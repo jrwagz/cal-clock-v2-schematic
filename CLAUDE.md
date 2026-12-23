@@ -167,6 +167,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   packaging/shipping, unit count, PSU included or not.
 - Diffuser front size (~170×90 mm assumed ±10 mm), cutting/attachment/
   spacing; Adafruit PID 4594 12×12 sheet restock (no ETA).
+- **No routing sign-off or fab order until the panel-fit and
+  case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
   current vs brightness (including through the diffuser), VEML
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,

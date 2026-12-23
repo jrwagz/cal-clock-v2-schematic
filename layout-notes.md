@@ -60,6 +60,9 @@ window. The LED is not visible from the front.
 
 ## Assumptions and open questions, by rework risk
 
+Measurements and limits: `panel-verification.md`. Its panel-fit and
+case-fit tables must pass before routing sign-off or a fab order.
+
 1. **J4 mating height.** The panel frame looks about 11.5 mm deep behind the
    panel PCB. The candidate socket (C30734, 8.5 mm) gives roughly 11 mm
    (estimate), so the board may touch the frame just before the socket seats.

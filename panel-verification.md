@@ -1,0 +1,79 @@
+# Panel verification checklist
+
+**Gate: no routing sign-off and no fab order until every item in the first two
+tables is confirmed in range, or the layout is updated to match.** One exact
+panel model must be measured; another brand or revision restarts the check.
+
+Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
+corner seen from behind, x right, y down. "Photo" means scaled from the
+Waveshare rear photo, about +/-1 mm. Acceptable ranges are derived from the
+current layout, not from a panel drawing. Use calipers, and measure positions
+from one screw insert as well as from the panel edge.
+
+Panel brand / model / revision: ____________  Measured on: ____________
+
+## Panel fit
+
+| Done | Measure | Assumed value (source) | Acceptable | If out of range |
+|---|---|---|---|---|
+| [ ] | HUB75 header pin 1 position, relative to the inserts | (38.1, 32.7) (photo) | +/-0.2 mm | Move J4, then recheck the logo edge, C9, C10, U4 and U5 |
+| [ ] | HUB75 orientation and pinout: key side, R1 at top left seen from behind, pin 8 to GND by continuity | As stated (standard pinout) | Exact match | Stop. Rotate J4 or correct the schematic |
+| [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (photo) | Right edge at x 45.9 or less, or shroud top at least 1 mm below the J2 pin tails | Move J2 right, which reduces plug clearance, or trim the tails |
+| [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket |
+| [ ] | Frame depth behind the panel PCB | 11.5 (estimate) | At least 0.5 mm less than the seated board height, about 11 with C30734 (estimate). **Current numbers fail this** | Taller or long-tail J4 socket |
+| [ ] | Board-to-frame gap with J4 seated, at the USB shell tabs and all pin tails | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws |
+| [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | Left 9.4 or less; bottom 65.3 or more | Move J2 or J4 so no tail is over the frame |
+| [ ] | Three screw insert centres | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (photo) | +/-0.1 mm for the 3.2 mm holes | Move or enlarge the holes and check nearby parts |
+| [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Change the hole size, screw length or spacers |
+| [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | At least 0.5 mm from the J2 plug: left edge at x 67.5 or more, or bottom edge at y 48.9 or less. **Current numbers fail this (0.4 mm)** | See "J2 options" below |
+| [ ] | J2 plug outline when mated | x 53.7-67, y 49.4-65.2 (drawing estimate) | Same 0.5 mm gap, with room to pull both plugs | See "J2 options" below |
+| [ ] | Panel 5 V connector orientation and polarity | Not known | Pigtail reaches J2 without a sharp bend | Reroute or replace the pigtail |
+| [ ] | Pigtail length and J2-end housing | About 60 mm loop, VH housing (estimate) | VH 4-pin housing; spare length can be tucked away | Order or crimp a VH pigtail |
+| [ ] | Pigtail pin order, by continuity | J2 pins 1-4 = 5V, 5V, GND, GND (assumed) | Exact match. **Reversed polarity can destroy the panel** | Re-pin the housing or correct the schematic |
+| [ ] | Panel size and PCB edges | 160 x 80 (product page) | +/-0.5 mm; antenna still fully above the top edge | Update the outline, notch and case |
+| [ ] | Panel depth | 14.5 (product page) | Total stack fits 43 mm case depth; 42.1 used now | Deepen the case |
+
+### J2 options
+
+J2 cannot simply move left: its pin tails would sit over the assumed header
+shroud. It also has under 1 mm of downward travel before a tail reaches the
+frame margin. If the measured gap is too small:
+
+1. Move J2 left, if the shroud is low enough to clear the tails.
+2. Turn J2 so its plug points down, and move J5 out of the way.
+
+## Case fit
+
+| Done | Measure | Assumed value (source) | Acceptable | If out of range |
+|---|---|---|---|---|
+| [ ] | Diffuser size | 170 x 90 (assumed) | Covers the 160 x 80 panel | Resize the case |
+| [ ] | Diffuser spacing | 8 (assumed) | Chosen by eye on a lit panel; case depth still closes | Change the case depth |
+| [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case |
+| [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
+| [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
+| [ ] | Light sensor window, centred on U6 | (60.4, 7.4) (layout) | Clear view through the case back, not shaded by the module can | Move or widen the window |
+| [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
+| [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
+
+## Fab quote
+
+- [ ] JLC Economic accepts the ESP32-S3-WROOM-1-N8R8 module.
+- [ ] JLC Economic accepts parts past the board edge: U3 and J1.
+- [ ] J4 is excluded from assembly and the order stays one-sided.
+- [ ] If any answer is no: compare JLC Standard and PCBWay before changing the
+      layout.
+
+## Prototype tests
+
+These need a built board, so they gate the production run, not the first order.
+
+- [ ] Wi-Fi RSSI in the closed case with the panel lit, compared with a bare
+      module in the same place.
+- [ ] Light sensor against a reference at the front of the clock: at several
+      wall distances, after warm-up, and with D2 on and off (90 mm apart).
+- [ ] SW1 solder joints: four pads are shorter than Alps' pattern.
+
+## Hand-assembly note
+
+SW1 is specified for reflow only. On a hand-assembled board, reflow it with hot
+air or a plate, or leave it off and wire a button to BTN_USER and GND.
