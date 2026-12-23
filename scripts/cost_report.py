@@ -7,8 +7,8 @@
 """Estimate what the boards cost at JLCPCB, and what a change does to that cost.
 
 Usage:
-  uv run scripts/cost_report.py                    20 and 50 boards, against the merge base with origin/main
-  uv run scripts/cost_report.py --qty 20 50 --base HEAD^1
+  uv run scripts/cost_report.py                    5, 20 and 50 boards, against the merge base with origin/main
+  uv run scripts/cost_report.py --qty 5 20 50 --base HEAD^1
   uv run scripts/cost_report.py --add-parts        read prices for new parts only, into cost/parts.yaml
   uv run scripts/cost_report.py --refresh-parts    read every part price again
 
@@ -225,9 +225,13 @@ def bare(fees, layers, width, height, qty, finish, mask):
     coat = look_up(fees["finish"], finish, "finish")
     tint = look_up(look_up(fees["mask"], mask, "mask colour"), layers, f"{mask} mask with layer count")
     area = width * height * qty / 1e6
+    engineering, boards, note = rate["engineering"], rate["board_per_m2"] * area, f"{layers} layers"
+    deal = fees["special"]
+    if qty == deal["qty"] and max(width, height) <= deal["max_mm"]:
+        engineering, boards, note = deal["layers"][layers], 0, f"{layers} layers, special price for {qty} boards, which are included"
     return [
-        ("engineering", "Engineering fee", rate["engineering"], f"{layers} layers"),
-        ("board", "Boards", rate["board_per_m2"] * area, f"{width:g} x {height:g} mm, {area:.3f} m2 in total, {layers} layers"),
+        ("engineering", "Engineering fee", engineering, note),
+        ("board", "Boards", boards, f"{width:g} x {height:g} mm, {area:.3f} m2 in total, {layers} layers"),
         ("finish", "Surface finish", coat["base"] + coat["per_m2"] * area, finish),
         ("mask", "Solder mask colour", tint, mask),
         ("test", "Electrical test", rate.get("test", 0) + rate.get("test_per_m2", 0) * area, "included" if not rate.get("test") else ""),
@@ -256,10 +260,12 @@ def by_part(bom):
     return {c: sorted(r, key=lambda x: (re.sub(r"\d", "", x), int(re.sub(r"\D", "", x)))) for c, r in out.items()}
 
 
-def estimate(d, qty, pricing, parts, force_tier=None):
+def estimate(d, qty, pricing, parts, force_tier=None, build=None):
+    """All cost lines for qty boards, of which build (default: all) get assembled."""
     limits = pricing["quantity"]
-    if not limits["min"] <= qty <= limits["max"]:
-        raise SystemExit(f"Quantity {qty}: cost/pricing.yaml covers {limits['min']} to {limits['max']} boards")
+    if qty != limits["smallest"] and not limits["min"] <= qty <= limits["max"]:
+        raise SystemExit(f"Quantity {qty}: cost/pricing.yaml covers {limits['smallest']}, and {limits['min']} to {limits['max']} boards")
+    build = build or qty
     if d.thickness != pricing["pcb"]["thickness_mm"]:
         raise SystemExit(f"cost/pricing.yaml has no price for a {d.thickness} mm board")
     items = []
@@ -284,15 +290,15 @@ def estimate(d, qty, pricing, parts, force_tier=None):
     add("pcba", "setup", "Setup", rate["setup"], f"{level.title()}, one side", src)
     add("pcba", "stencil", "Stencil", rate["stencil"], level.title(), src)
     smt, tht = (sum(j[r] for r in d.assembled()) for j in (d.smt, d.tht))
-    cost = smt * qty * fees["smt_joint"]
-    floor = rate.get("min_smt_per_board", 0) * qty
+    cost = smt * build * fees["smt_joint"]
+    floor = rate.get("min_smt_per_board", 0) * build
     add("pcba", "smt", "SMT placement", max(cost, floor), f"{smt} joints per board" + (", minimum charge" if cost < floor else ""), src)
     if tht:
-        cost = fees["hand_solder_order"] + tht * qty * fees["hand_joint"]
+        cost = fees["hand_solder_order"] + tht * build * fees["hand_joint"]
         add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${fees['hand_solder_order']} per order", src)
     add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", src)
     if "packing" in rate:
-        cost = rate["packing"] + rate["packing_per_cm2"] * d.width * d.height / 100 * qty
+        cost = rate["packing"] + rate["packing_per_cm2"] * d.width * d.height / 100 * build
         add("pcba", "packing", "Packing", cost, "", src)
     for lcsc, refs in fitted.items():
         part, name = parts["parts"][lcsc], ", ".join(refs)
@@ -301,7 +307,7 @@ def estimate(d, qty, pricing, parts, force_tier=None):
             add("pcba", f"feeder {lcsc}", f"Feeder: {name}", rate["feeder"], f"{lcsc}, {part['class']}", src)
     for lcsc, refs in by_part(d.bom).items():
         part, by_hand = parts["parts"][lcsc], set(refs) <= BY_HAND
-        n, each = buy(part, len(refs) * qty)
+        n, each = buy(part, len(refs) * build)
         note = f"{lcsc} {part['mpn']}, {part['class']}, {n} x ${each:.4f}"
         kind = "Hand-solder part, not assembled" if by_hand else "Part"
         add("pcba", f"part {lcsc}", f"{kind}: {', '.join(refs)}", n * each, note)
@@ -326,8 +332,10 @@ def subtotal(items, bucket=None):
 def references(d, qty, pricing, parts):
     """[(what, change to the order total before shipping and duty)]"""
     now = tier(d, qty, pricing)
-    goods = lambda design, level=now: subtotal([i for i in estimate(design, qty, pricing, parts, level) if i.bucket != "landed"])
-    here, out = goods(d), []
+    goods = lambda design, level=now, n=qty: subtotal([i for i in estimate(design, qty, pricing, parts, level, n) if i.bucket != "landed"])
+    here, out, least = goods(d), [], pricing["quantity"]
+    if qty == least["smallest"]:
+        out.append((f"Assemble only {least['assembled_at_least']} of the {qty} boards, the smallest order", goods(d, n=least["assembled_at_least"]) - here))
     if d.finish != "HASL":
         out.append((f"HASL (with lead) in place of {d.finish}", goods(replace(d, finish="HASL")) - here))
     other = "economic" if now == "standard" else "standard"
@@ -359,7 +367,7 @@ def findings(d, qtys, pricing, parts, classes):
     standard = [str(q) for q in qtys if tier(d, q, pricing) == "standard"]
     if standard:
         out.append(
-            f"Priced as **Standard** assembly at {' and '.join(standard)} boards: JLCPCB's Economic table does not list "
+            f"Priced as **Standard** assembly at {', '.join(standard)} boards: JLCPCB's Economic table does not list "
             f"{d.layers}-layer, {d.mask.lower()} mask, {d.finish}. Standard also asks for edge rails and fiducials, which are not in the price."
         )
     for lcsc, refs in by_part(d.bom).items():
@@ -400,10 +408,11 @@ def money(x, sign=False):
 
 
 def markdown(d, base, runs, notes, pricing, parts):
-    each = " and ".join(f"**{money(r['change'] / q, True)}** at {q}" for q, r in runs.items())
+    each = ", ".join(f"**{money(r['change'] / q, True)}** at {q}" for q, r in runs.items())
     lines = ["### Fabrication cost, JLCPCB estimate", "", f"Change per unit against the base branch: {each}.", ""]
     for q, r in runs.items():
-        lines += [f"**{q} units**", "", "| | Order | Change | Per unit | Change |", "|---|--:|--:|--:|--:|"]
+        smallest = " (JLCPCB's smallest board order, all assembled)" if q == pricing["quantity"]["smallest"] else ""
+        lines += [f"**{q} units{smallest}**", "", "| | Order | Change | Per unit | Change |", "|---|--:|--:|--:|--:|"]
         for bucket, name in [*BUCKETS.items(), (None, "**TOTAL**")]:
             now, diff = subtotal(r["items"], bucket), subtotal(r["items"], bucket) - subtotal(r["old"], bucket)
             cells = [money(now), money(diff, True), money(now / q), money(diff / q, True)]
@@ -469,7 +478,7 @@ def self_check(pricing):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--qty", type=int, nargs="+", default=[20, 50])
+    ap.add_argument("--qty", type=int, nargs="+", default=[5, 20, 50])
     ap.add_argument("--base", help="git ref to compare with (default: merge base with origin/main)")
     ap.add_argument("--refresh-parts", action="store_true", help="read all part prices from JLCPCB again, then stop")
     ap.add_argument("--add-parts", action="store_true", help="read the prices that cost/parts.yaml does not have, then stop")

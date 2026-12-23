@@ -1,7 +1,8 @@
 # Cost estimate
 
-`uv run scripts/cost_report.py` estimates what 20 and 50 boards cost at JLCPCB, and how a
-change moves that. CI posts the same report on every PR. It is an estimate for comparing
+`uv run scripts/cost_report.py` estimates what 5, 20 and 50 boards cost at JLCPCB, and how
+a change moves that. JLCPCB makes at least 5 boards per order, but can assemble as few as 2
+of them; the details of the 5-board table show that saving. CI posts the same report on every PR. It is an estimate for comparing
 designs, not a quote.
 
 | File | Holds | Updated by |
@@ -17,7 +18,8 @@ designs, not a quote.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
   and Standard assembly. The report then says which one it used.
-- Fixed fees make 20 boards dearer per unit than 50. Look at both.
+- Fixed fees make small orders dearer per unit. Use 20 and 50 for decisions; 5 is the price of
+  a first prototype order.
 
 ## Refresh the prices
 
@@ -43,13 +45,15 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
    flag at the top is the US and the currency is USD.
 2. Set 1.6 mm, black mask, ENIG, tented vias and 1 oz copper. Leave the rest alone. Leave PCB
    Assembly off, and choose the build time that costs $0.
-3. Read "Charge Details" for 75.5 x 75.5 mm and for 100 x 100 mm, at 20 and 50 boards. The
+3. Read "Charge Details" for 75.5 x 75.5 mm and for 100 x 100 mm, at 5, 20 and 50 boards. The
    lines are Engineering fee, Surface Finish, Board, and a colour fee.
 4. Work out the numbers:
    - `board_per_m2` = Board / area, where area = width x length x quantity in m2.
    - `finish`: `per_m2` = change in Surface Finish / change in area between two quotes;
      `base` = Surface Finish - `per_m2` x area.
    - `engineering` and `mask` are copied as they are.
+   - `special` is the flat price that 5 boards up to 100 x 100 mm get. Quote 110 x 100 mm too,
+     to see that it stops.
 5. Put the new totals in `quotes`. The script stops if its formulas miss one by over 1%.
 6. Repeat with 2 and 6 layers, HASL, or green mask if a design may use them. A full refresh
    covers every row in `quotes`; delete a row that you did not read again.
@@ -72,7 +76,7 @@ PR which prices moved.
 
 ## Check against real quotes
 
-Bare boards: 22 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
+Bare boards: 34 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
 them within 1%.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
@@ -103,6 +107,6 @@ where the error is over 5%.
 
 ## Limits
 
-- 20 to 50 boards, 1.6 mm, one-sided. Other values stop the script instead of giving a guess.
+- 5 boards, or 20 to 50; 1.6 mm, one-sided. Other values stop the script instead of giving a guess.
 - No PCBWay price: it has no price list that can be kept up to date by hand.
 - Labour for J4, sales tax and coupons are left out.

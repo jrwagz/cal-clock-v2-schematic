@@ -94,8 +94,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
   type the version anywhere else. Merging a changed `VERSION` publishes a release.
 - **Cost per board** (issue #23): `uv run scripts/cost_report.py` estimates the JLCPCB
-  cost at 20 and 50 boards and the change against `main`, split into PCB, PCBA, and
-  shipping and duty. `.github/workflows/cost.yml` posts it on each PR. Report only:
+  cost at 5 boards (the smallest order), 20 and 50, and the change against `main`, split
+  into PCB, PCBA, and shipping and duty. `.github/workflows/cost.yml` posts it on each PR. Report only:
   the owner decides the tradeoffs.
   - Run it before you push a change to parts, outline, layers, finish or mask colour. Explain
     in the PR any change per unit, and every line under "Check these".

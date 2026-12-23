@@ -22,7 +22,7 @@ jobs:
       - name: Estimate
         run: |
           mkdir -p build/cost
-          if ! uv run scripts/cost_report.py --qty 20 50 --base HEAD^1 2> build/cost/log.txt; then
+          if ! uv run scripts/cost_report.py --qty 5 20 50 --base HEAD^1 2> build/cost/log.txt; then
             echo "::warning title=Cost report failed::$(tail -n 1 build/cost/log.txt)"
             { echo "### Fabrication cost, JLCPCB estimate"; echo; echo "**The cost report failed.** This does not block the merge."
               echo; echo '```text'; tail -n 15 build/cost/log.txt; echo '```'; } > build/cost/comment.md

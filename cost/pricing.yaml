@@ -30,9 +30,10 @@ sources:
     read: 2026-12-23
     what: JLCPCB's pre-collected US import rate (page dated Dec 22, 2026)
 
-# Quantities the bare-board fit covers. Below 20 JLCPCB uses special prices, and
-# above 50 the price per square metre falls, so the script refuses other numbers.
-quantity: {min: 20, max: 50}
+# Quantities these prices cover. 5 is JLCPCB's smallest board order; it can assemble as few
+# as 2 of them. From 6 to 19 it uses other special prices, and above 50 the price per
+# square metre falls, so the script refuses those numbers.
+quantity: {smallest: 5, assembled_at_least: 2, min: 20, max: 50}
 
 pcb:
   source: quote
@@ -43,6 +44,8 @@ pcb:
     2: {engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film: 0.4, film_per_m2: 4.8}}
     4: {engineering: 25.0, board_per_m2: 123.5}
     6: {engineering: 33.0, board_per_m2: 129.3}
+  # 5 boards up to this size: one flat price in place of the engineering fee and the boards.
+  special: {qty: 5, max_mm: 100, layers: {2: 2.0, 4: 8.0, 6: 32.0}}
   finish:  # base + per_m2 x area
     ENIG: {base: 16.54, per_m2: 23.3}
     HASL: {base: 0, per_m2: 0}  # with lead
@@ -56,6 +59,18 @@ pcb:
   serial_qr: {price: 0, source: mark}
   # Quotes read from the page: tented vias. The script fails if its formulas miss any by over 1%.
   quotes:
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 33.30}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: HASL, mask: Black, total: 16.00}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: LeadFree HASL, mask: Black, total: 21.20}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Green, total: 25.30}
+    - {layers: 4, w: 100, h: 100, qty: 5, finish: ENIG, mask: Black, total: 33.70}
+    - {layers: 4, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 57.70}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 19.30}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 5, finish: HASL, mask: Green, total: 2.00}
+    - {layers: 2, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 27.20}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 82.40}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Green, total: 49.30}
+    - {layers: 6, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 91.10}
     - {layers: 4, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 66.30}
     - {layers: 4, w: 75.5, h: 75.5, qty: 30, finish: ENIG, mask: Black, total: 74.70}
     - {layers: 4, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 91.40}
