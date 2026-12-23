@@ -1,5 +1,12 @@
 # HUB75 CalClock — KiCad schematic
 
+[![Isometric render of the CalClock board](renders/iso.png)](renders/iso.png)
+
+Click the render for full size. More: [front](renders/front.png),
+[back](renders/back.png), [edge](renders/edge.png),
+[with the panel](renders/iso-panel.png), [STEP model](renders/calclock.step),
+[placement PDF](calclock-placement.pdf).
+
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 ERC: 0 errors, 21 known warnings (missing `CalClock` symbol library,
 spare-GPIO labels, unused U5 inputs tied to
@@ -73,6 +80,9 @@ component pins, 14 NC pins.
 The board is placed and provisionally routed, pending measurement of a real
 panel: see `layout-notes.md` and `calclock-placement.pdf`. To re-route it or
 re-measure power and signal integrity, see `scripts/routing/README.md`.
+
+Panel clock limits, expected firmware settings and display troubleshooting:
+`hub75-timing.md`.
 
 ## Open layout items (do not block schematic)
 

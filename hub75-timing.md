@@ -1,0 +1,138 @@
+# HUB75 speed, firmware settings and troubleshooting
+
+**Run the panel at 20 MHz or less, and start bring-up at 10 MHz.** The board is
+good for about 30 MHz by a worst-case estimate, and typical panel chips are
+rated 25 to 30 MHz. Nothing here has been measured yet; there is no prototype.
+
+## Board limit
+
+Data changes on one clock edge and the panel reads it on the other, so half a
+clock period has to cover every timing error.
+
+| Error source | Worst case | Likely |
+|---|---|---|
+| Traces: R/G/B are 6 to 13 mm shorter than CLK | 0.1 ns | 0.1 ns |
+| U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 10 ns | 3 ns |
+| ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
+| Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
+| **Half period needed** | **about 17 ns** | **about 10 ns** |
+| **Maximum clock** | **about 29 MHz** | **about 50 MHz** |
+
+- The traces are not the limit. The two buffer chips are.
+- 10 ns is the 1 to 11 ns delay range over full temperature in TI's datasheet
+  for the automotive SN74AHCT245-Q1, a close relative of our part. Two chips from
+  one batch at the same temperature should match far better.
+- At 20 MHz the half period is 25 ns, leaving about 8 ns in the worst case.
+- Trace lengths: `uv run scripts/routing/run.py --check`.
+
+## Panel limit
+
+| Driver chip | Rated clock | Confidence |
+|---|---|---|
+| MBI5124 | 25 MHz | Datasheet copy, seen in search results only |
+| FM6124 | 30 MHz | Datasheet copy and the JLCPCB listing, same |
+| FM6126A, ICN2037 | Not found | Look up once the panel's chip is known |
+
+The panel's own input buffers and wiring can lower this. Read the chip markings
+on the real panel and record them in `panel-verification.md`.
+
+## Expected firmware settings
+
+Names are from the
+[ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA)
+library, read from its source on Dec 23, 2026. No library has been chosen yet;
+the values apply to any driver.
+
+| Setting | Start with | Then |
+|---|---|---|
+| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` if clean. Do not go above 20 MHz. |
+| `driver` | `SHIFTREG` | Match the chip on the panel. FM6126A stays dark or wrong without its own setting. |
+| `clkphase` | Library default | The library forces it for some chips. Otherwise try both. |
+| `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
+| Colour depth | 8 bits | Lower it if refresh is too slow |
+| `min_refresh_rate` | 60 | Raise it if flicker is visible or shows on camera |
+| Display buffer | Internal RAM | Keep it there and do not define `SPIRAM_DMA_BUFFER`. PSRAM is slower; about 13 MHz is a reported limit, not found in the library's current documentation. |
+| Panel size | 64 x 32, 1/16 scan, one panel | |
+| Pins | The pin map in `CLAUDE.md`, E unused (-1) | |
+| Green/blue order | Normal | Swap if colours are wrong; Adafruit notes its panel needs it |
+| Brightness | Low, about 10% | Raise only up to the current cap |
+
+### Current cap: 2.1 A
+
+The board cannot measure panel current, so firmware estimates it. On the
+prototype:
+
+1. Power the board from a supply that shows current. Measure with the panel black, then
+   with full white at a few low brightness steps. Stay below 2.1 A.
+2. Fit a line: current = idle + k x brightness x average pixel level.
+3. In firmware, compute the estimate for each frame and lower brightness when
+   it would pass 2.1 A.
+4. Check red, green and blue alone too. They may draw different currents.
+
+Until that is done, use a fixed low brightness.
+
+## Troubleshooting
+
+**First, change one thing at a time and see what the fault follows:**
+
+- Gone at 8 or 10 MHz: **timing**. Look at clock edge, clock quality, then skew.
+- Gone at low brightness, same clock: **power**. Look at the 5 V rail and pigtail.
+- The same at every speed and brightness: **settings or wiring**.
+
+| Symptom | Likely cause | Try |
+|---|---|---|
+| Fully dark | OE held high, wrong `driver`, no panel power | D3 lit? 5 V at J2? OE toggling at TP4? Then the `FM6126A` setting |
+| Image shifted by one pixel | Wrong clock edge | Flip `clkphase` |
+| Random sparkle or wrong pixels | Timing margin or a ringing clock | Lower the speed, then scope CLK |
+| Faint copy of a row above or below | Row switching while lit | Raise `latch_blanking` |
+| Rows in the wrong place or repeated | A/B/C/D line or scan setting | Light one row at a time; check A to D at J4 |
+| One colour missing in one half | One of R1 to B2 | Solid red, green, blue; check that line at J4 |
+| Green and blue swapped | Panel colour order | Swap in firmware |
+| Flicker | Refresh too low | Lower colour depth or raise the speed |
+| Dimming, colour shift or resets on white | 5 V droop | Scope 5 V at TP1 and at the panel |
+| Panel cuts out after minutes, returns after cooling | PTC F1 tripping | Measure total current; lower the cap |
+| Wi-Fi drops when the panel runs | Clock noise at the antenna | Compare RSSI at 8, 10, 16 and 20 MHz and with the panel off |
+
+Useful test images: solid red, green, blue and white; one lit row stepping down;
+one lit column stepping across; a one-pixel checkerboard, which is the hardest
+on data timing.
+
+### Where to measure
+
+J4's pins can be probed from the side facing away from the panel. Use a short
+ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
+
+| Signal | Before the buffer (3.3 V) | At the panel connector (5 V) |
+|---|---|---|
+| CLK | TP5 | J4 pin 13 |
+| OE | TP4 | J4 pin 15 |
+| R1, for data timing | - | J4 pin 1 |
+| LAT | - | J4 pin 14 |
+| +5V | TP1 | J2 pins 1 and 2 |
+
+1. **Clock shape at J4 pin 13:** clean edges between about 0 and 5 V. Ringing
+   that swings back through the 1 to 3.5 V range can clock the panel twice.
+2. **Data against clock:** trigger on CLK (pin 13) and view R1 (pin 1). Data
+   should be steady for at least 5 ns on both sides of the edge the panel uses.
+   Repeat with G2 (pin 6) and B1 (pin 3).
+3. **Buffer or ESP32?** Compare TP5 with J4 pin 13. The delay should be about 5
+   to 10 ns.
+4. **5 V rail:** watch TP1 while switching between black and white. Compare with
+   the voltage at the panel end of the pigtail.
+
+### If it is the hardware
+
+- **Ringing clock:** add about 22 to 47 ohm in series close to U5 pin 16. The
+  trace is on the top layer for its whole 14 mm, so it can be cut on a
+  prototype. Make it a footprint in rev B.
+- **Buffer skew:** lower the clock. For rev B, choose a faster, better-matched
+  buffer or a part with all R/G/B and CLK lines in one package.
+- **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk
+  capacitance (C2 range is in `CLAUDE.md`).
+
+## Sources
+
+- Buffer: [TI SN74AHCT245-Q1](https://ti.com/document-viewer/SN74AHCT245-Q1/datasheet/GUID-40F8C4FD-4368-48D2-88DC-A9B9CEA604E2)
+- MBI5124: [datasheet copy](https://static.chipdip.ru/lib/133/DOC013133408.pdf)
+- FM6124: [datasheet copy](https://www.docdroid.net/Oy5GKYW/fm6124-pdf), [JLCPCB listing](https://jlcpcb.com/partdetail/Shenzhen_FumanElec-FM6124/C2887410)
+- Settings: [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), [ESPHome HUB75](https://esphome.io/components/display/hub75/) (offers 8, 10, 16 and 20 MHz)
