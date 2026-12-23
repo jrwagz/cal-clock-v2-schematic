@@ -38,7 +38,8 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
   toward the panel's 5 V connector.
-- Logo reserve 25 x 19 mm, with TP1-TP11 directly below it.
+- Logo reserve 25 x 34.7 mm (portrait), x -3.4 to 21.6, y 10.5 to 45.2, with
+  TP1-TP11 directly below it. No F.Cu tracks or vias allowed inside.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
