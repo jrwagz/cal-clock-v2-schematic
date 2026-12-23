@@ -25,9 +25,9 @@ still one-sided factory assembly.
 - The notch clears the panel's own 5 V connector and plug.
 - Three M3 holes match panel frame inserts: (16.6,6.7) (16.6,73.3) (67.1,73.3).
 
-Assumed case envelope: **176 x 96 x 55 mm** outside: 170 x 90 diffuser plus
+Assumed case envelope: **176 x 96 x 43 mm** outside: 170 x 90 diffuser plus
 3 mm walls. Depth: 3 front + 8 diffuser spacing + 14.5 panel + 0.5 gap + 1.6
-board + about 23 for the upright VH plug and wire bend + 3 back = 54.
+board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 
 ## Placement
 
@@ -36,17 +36,16 @@ board + about 23 for the upright VH plug and wire bend + 3 back = 54.
   F.Fab only.
 - U4 and U5 between U3 and J4, outputs facing J4 in connector order.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
+- J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
+  toward the panel's 5 V connector.
 - Logo reserve 25 x 19 mm, with TP1-TP11, BOOT and RESET directly below it.
 - Right column: U6 (VEML7700), USER button, D2. J5 (DNP) at the bottom.
 
-## Consequences to accept or change
+## Consequence of the orientation
 
-1. **The light sensor, RGB LED and USER button now face the back of the
-   case.** The sensor reads light behind the clock, not in front, and needs a
-   rear window. The LED is not visible from the front. The button needs a
-   rear plunger.
-2. **The upright VH plug sets the case depth.** It stands 16.5 mm off the
-   board. A side-entry VH header would save roughly 10 mm.
+**The light sensor, RGB LED and USER button face the back of the case**
+(rear-facing sensor accepted Dec 22, 2026). The sensor needs a rear
+window and the button a rear plunger. The LED is not visible from the front.
 
 ## Assumptions and open questions, by rework risk
 
@@ -63,8 +62,12 @@ board + about 23 for the upright VH plug and wire bend + 3 back = 54.
    edge and roughly 13 mm behind the panel PCB. Espressif asks for 15 mm clear
    in all directions, and the case top wall is about 1.5 mm away. Closer to
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
-4. **VH pigtail.** Allow about 80 mm from the panel connector to J2. Confirm
-   its far end is a VH housing, not fork terminals, and check its pin order.
+4. **VH pigtail.** The two connectors nearly touch, so the cable makes a
+   short loop of about 60 mm (estimate); a longer one needs tucking away.
+   The mated J2 plug ends at x 67, next to the panel connector at about
+   x 67.4 (+/-1), so check that both plugs fit. Confirm the
+   cable's far end is a VH housing, not fork terminals, and check its pin
+   order.
 5. **Diffuser size and spacing.** 170 x 90 and 8 mm assumed. They set the case
    size but no longer affect any part position.
 6. **USB reach.** The connector face is about 4 mm inside the assumed case

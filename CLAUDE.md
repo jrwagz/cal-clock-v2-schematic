@@ -88,7 +88,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   pending prototype (fallback rear debug-only) — a deliberately split
   decision; do not force it closed. Never substitute the
   XL-5050RGBC-2812B / -WS2812B addressable variants.
-- VEML7700-TT top-view (C1850416, Extended). The -TR side-view
+- J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
+  keep the case shallow (decided Dec 22, 2026).
+- VEML7700-TT top-view (C1850416, Extended). **Rear-facing is accepted**
+  (decided Dec 22, 2026); the case needs a rear window. The -TR side-view
   (C504893) has a different pad layout — do not substitute. Sensor
   must not sit behind the diffuser without a window/cutout.
 - STEMMA QT connector **DNP** on production units.
@@ -144,7 +147,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ## Assumptions baked into schematic v1 — verify before layout
 
-1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4P-VH, C160317) —
+1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
    verify against the actual panel pigtail gender and pin order.
 2. **XL-5050RGBC pin order** checked against the Xinglight datasheet
    (p. 9): 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA. Schematic corrected.

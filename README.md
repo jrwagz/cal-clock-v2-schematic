@@ -48,7 +48,7 @@ component pins, 14 NC pins.
 ## Assumptions made (review these first)
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
-   pigtail before layout. Footprint is a placeholder.
+   pigtail before layout. J2 is the side-entry B4PS-VH.
 2. **XL-5050RGBC pin order** checked against the datasheet: 1=BK 2=RK
    3=GK 4=GA 5=RA 6=BA, anodes tied to +3V3, GPIO sinks via series
    resistors. Do not substitute the -2812B addressable variant.
