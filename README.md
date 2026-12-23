@@ -91,11 +91,15 @@ This design is licensed under the CERN Open Hardware Licence Version 2 - Permiss
 
 SPDX-License-Identifier: CERN-OHL-P-2.0
 
-**Exception:** `CalClock.pretty/SW_XKB_TS-1187A_4Pad.kicad_mod` is
+**Exceptions:** `CalClock.pretty/SW_XKB_TS-1187A_4Pad.kicad_mod` is
 adapted from `SW_Push_1P1T_XKB_TS-1187A` in the
 [KiCad footprint library](https://gitlab.com/kicad/libraries/kicad-footprints),
 by the KiCad library contributors. Changes: renamed, pads renumbered
-1–4, description updated. It is licensed under
+1–4, description updated.
+`CalClock.pretty/ESP32-S3-WROOM-1_Via0.3mm.kicad_mod` is adapted from
+`ESP32-S3-WROOM-1` in the same library. Changes: renamed, thermal via
+drills enlarged from 0.2 to 0.3 mm, description updated. Both are
+licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
-not CERN-OHL-P, and is provided without warranty.
+not CERN-OHL-P, and are provided without warranty.

@@ -93,11 +93,11 @@ names and wiring did not change. `netlist-check.txt` updated to match.
 KiCad 10.0.9, with schematic parity: no clearance, courtyard, keepout or
 edge-copper violations; 0 parity issues.
 
-- 12 errors, `drill_out_of_range`: the stock WROOM-1 footprint has 0.2 mm
-  thermal vias under U3; the project minimum is 0.3 mm. Enlarge the vias or
-  lower the rule after checking JLC pricing. Not waived.
 - 4 warnings, `silk_edge_clearance`: stock J1 and U3 silkscreen runs past the
   board edge where those parts overhang. The fab clips it.
+- U3 uses a project copy of the stock footprint with its 12 thermal via
+  drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
+  0.6 mm.
 - 146 unconnected items: expected, nothing is routed.
 
 DRC does not check the panel connector and frame zones on Dwgs.User. Those
