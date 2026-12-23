@@ -116,6 +116,13 @@ parts:
     min: 2
     loss: 0
     prices: {1: 0.225, 50: 0.1793, 150: 0.1597, 500: 0.1353, 2500: 0.1244, 5000: 0.1179}
+  C160404:
+    mpn: SM04B-SRSS-TB(LF)(SN)
+    class: Extended
+    stock: 56036
+    min: 5
+    loss: 0
+    prices: {1: 0.2263, 50: 0.183, 150: 0.162, 500: 0.1431, 3000: 0.1342, 6000: 0.1311}
   C165948:
     mpn: TYPE-C-31-M-12
     class: Extended
