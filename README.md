@@ -103,7 +103,10 @@ description updated.
 `CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
 is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
 library. Changes: renamed, silkscreen trimmed at the board edge,
-description updated. All three are licensed under
+description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
+`SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010` in the same library.
+Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
+clearance, no-track area added, description updated. All four are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
 not CERN-OHL-P, and are provided without warranty.

@@ -2537,7 +2537,7 @@
 		)
 		(uuid "b0084fdc-902c-4dba-9389-0b16120d520c")
 	)
-	(text "GPIO21, active low. Case plunger reaches the 1.5 mm switch."
+	(text "GPIO21, active low. Side-push switch, pressed from the case side."
 		(exclude_from_sim no)
 		(at 15.24 105.918 0)
 		(effects
@@ -2778,7 +2778,7 @@
 				)
 			)
 		)
-		(property "Footprint" "CalClock:SW_XKB_TS-1187A_4Pad"
+		(property "Footprint" "CalClock:SW_Alps_SKRTLAE010_4Pad"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2811,7 +2811,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C318884"
+		(property "LCSC" "C110293"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2822,7 +2822,7 @@
 				)
 			)
 		)
-		(property "MPN" "TS-1187A-B-A-B"
+		(property "MPN" "SKRTLAE010"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2833,7 +2833,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO21, active low; case plunger to reach 1.5mm switch"
+		(property "Note" "GPIO21, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)

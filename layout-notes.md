@@ -39,13 +39,18 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
   toward the panel's 5 V connector.
 - Logo reserve 25 x 19 mm, with TP1-TP11, BOOT and RESET directly below it.
-- Right column: U6 (VEML7700), USER button, D2. J5 (DNP) at the bottom.
+- SW1 (USER) at the top-left corner, pressed from the left side of the case,
+  the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
+  with frame solder pads and locating pegs. Its tip is flush with the board
+  edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
+  case needs a plunger or flexure there; travel is 0.2 mm.
+- Right column: U6 (VEML7700), D2. J5 (DNP) at the bottom.
 
 ## Consequence of the orientation
 
-**The light sensor, RGB LED and USER button face the back of the case**
+**The light sensor and RGB LED face the back of the case**
 (rear-facing sensor accepted Dec 22, 2026). The sensor needs a rear
-window and the button a rear plunger. The LED is not visible from the front.
+window. The LED is not visible from the front.
 
 ## Assumptions and open questions, by rework risk
 
@@ -77,6 +82,10 @@ window and the button a rear plunger. The LED is not visible from the front.
 8. **VEML7700 footprint.** Pads are Vishay's top-view pattern. The body offset
    is estimated from the lead drawing. Check a sample.
 
+9. **SW1 pads.** Four pads are slightly shorter than Alps' land pattern, which
+   is too close to the peg holes for the 0.25 mm rule. Check solder joints on
+   the first boards.
+
 Solder J4 last, with the board screwed to the panel and the socket already
 plugged in. That sets its position and height from the real parts.
 
@@ -98,7 +107,7 @@ edge-copper violations; 0 parity issues.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- 146 unconnected items: expected, nothing is routed.
+- 147 unconnected items: expected, nothing is routed.
 
 DRC does not check the panel connector and frame zones on Dwgs.User. Those
 were checked with a one-off script.

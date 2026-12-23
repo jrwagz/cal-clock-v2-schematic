@@ -78,11 +78,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
   **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−. USB 22 Ω series
   resistors omitted; SBU NC; shield to GND.
-- Buttons: user + populated BOOT + RESET, all **XKB TS-1187A-B-A-B**
-  (C318884, Basic, 5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent
-  pairs, press connects the pairs). BOOT/RESET live on the rear inside
-  the case with the logo/test field. Flat 1.5 mm button needs a case
-  plunger/flexure to reach it.
+- USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
+  Extended) at the top-left board edge, pressed from the side of the case
+  (decided Dec 22, 2026). Alps specifies reflow, not hand soldering.
+- BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
+  5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
+  the pairs). They live on the rear inside the case with the logo/test
+  field.
 - RGB LED: 5050 common-anode, XL-5050RGBC class (C2843868), series
   330/100/100 Ω, anodes to +3V3, GPIO sinks. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
@@ -123,7 +125,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - Parts LCSC-first, Basic preferred, Extended count tracked. BOM v1
   (exact C-numbers, class, stock snapshots): `../calclock-bom/lcsc-bom-v1.md`
   in the original workspace — copy it into this folder if missing.
-  Headline: **12 budgeted Extended lines** (module, 245, VEML7700,
+  Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
   connector). The Dec 20 cost model assumed 5 Extended and needs
   upward revision. No passive forces Extended (0805 Basic
