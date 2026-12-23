@@ -12,16 +12,6 @@ ERC warning isolated_pin_label: Label connected to only one pin | Global Label '
 ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO38'
 ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO39'
 
-# J1 shell slots: HRO's land pattern, ring 0.20. JLCPCB recommends 0.20 or more.
-DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
-DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
-DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
-DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
-
-# The pair fans out to 0.95 at the U3 pads. Full-speed USB tolerates it.
-DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9516 mm) | Track [USB_DN] on F.Cu, length 0.7071 mm / Track [USB_DP] on F.Cu, length 0.7071 mm
-DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9700 mm) | Track [USB_DN] on F.Cu, length 5.3000 mm / Track [USB_DP] on F.Cu, length 4.8000 mm
-
 # Printed outlines 0.01 too close to test pads (stock KiCad footprint), and up to 0.09
 # too close at SW1. Both fabs clip the ink; no text is affected.
 DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.0606 mm) | NPTH pad of SW1 / Segment of SW1 on F.Silkscreen
@@ -44,10 +34,10 @@ DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscree
 
 # J1 shell tabs are over the panel frame, at the board's left edge. Clearance depends
 # on the J4 socket height: open item in panel-verification.md.
-PANEL panel: J1.SH at (-2.5, 57.8): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.85)
-PANEL panel: J1.SH at (-2.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.85)
-PANEL panel: J1.SH at (1.5, 57.8): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.92)
-PANEL panel: J1.SH at (1.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.92)
+PANEL panel: J1.SH at (-2.5, 57.7): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.90)
+PANEL panel: J1.SH at (-2.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.90)
+PANEL panel: J1.SH at (1.4, 57.7): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.97)
+PANEL panel: J1.SH at (1.4, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.97)
 
 # J1, SW1 and U3 reach the edge on purpose. J5 (not fitted) faces the edge. D2 is
 # 0.05 short of the target; moving it means re-routing.

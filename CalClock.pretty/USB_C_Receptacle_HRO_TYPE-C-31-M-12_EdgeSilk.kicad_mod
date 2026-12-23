@@ -56,8 +56,8 @@
 	(attr smd)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_line
-		(start -4.7 -1.9)
-		(end -4.7 0.1)
+		(start -4.7 -1.85)
+		(end -4.7 0.05)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -66,7 +66,7 @@
 		(uuid "9513b845-7495-41b4-99da-c8a12a5f4b76")
 	)
 	(fp_line
-		(start -4.7 2)
+		(start -4.7 2.05)
 		(end -4.7 3.15)
 		(stroke
 			(width 0.12)
@@ -76,8 +76,8 @@
 		(uuid "7abeef8d-db92-4e88-b3d6-7c7e4efa4938")
 	)
 	(fp_line
-		(start 4.7 -1.9)
-		(end 4.7 0.1)
+		(start 4.7 -1.85)
+		(end 4.7 0.05)
 		(stroke
 			(width 0.12)
 			(type solid)
@@ -86,7 +86,7 @@
 		(uuid "177e7db1-b916-4e65-ace8-532e6e1f85db")
 	)
 	(fp_line
-		(start 4.7 2)
+		(start 4.7 2.05)
 		(end 4.7 3.15)
 		(stroke
 			(width 0.12)
@@ -314,7 +314,7 @@
 	)
 	(pad "SH" thru_hole oval
 		(at -4.32 -3.13)
-		(size 1 2.1)
+		(size 1.1 2.2)
 		(drill oval 0.6 1.7)
 		(property pad_prop_mechanical)
 		(layers "*.Cu" "*.Mask")
@@ -323,7 +323,7 @@
 	)
 	(pad "SH" thru_hole oval
 		(at -4.32 1.05)
-		(size 1 1.6)
+		(size 1.1 1.7)
 		(drill oval 0.6 1.2)
 		(property pad_prop_mechanical)
 		(layers "*.Cu" "*.Mask")
@@ -332,7 +332,7 @@
 	)
 	(pad "SH" thru_hole oval
 		(at 4.32 -3.13)
-		(size 1 2.1)
+		(size 1.1 2.2)
 		(drill oval 0.6 1.7)
 		(property pad_prop_mechanical)
 		(layers "*.Cu" "*.Mask")
@@ -341,7 +341,7 @@
 	)
 	(pad "SH" thru_hole oval
 		(at 4.32 1.05)
-		(size 1 1.6)
+		(size 1.1 1.7)
 		(drill oval 0.6 1.2)
 		(property pad_prop_mechanical)
 		(layers "*.Cu" "*.Mask")
