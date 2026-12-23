@@ -1,9 +1,9 @@
 # HUB75 CalClock — KiCad schematic
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
-ERC: 0 errors, 20 known warnings (missing `CalClock` symbol library,
+ERC: 0 errors, 21 known warnings (missing `CalClock` symbol library,
 spare-GPIO labels, unused U5 inputs tied to
-GND). The exported netlist matches `netlist-check.txt`: 52 nets, 198
+GND). The exported netlist matches `netlist-check.txt`: 51 nets, 196
 component pins, 14 NC pins.
 
 ## Open / review
@@ -28,14 +28,15 @@ component pins, 14 NC pins.
    blanked at boot, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — VEML7700-TT (0x10),
    single 4.7k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
-   SW1 (GPIO21), 5050 common-anode RGB D2 + 330/100/100.
+   SW1 (GPIO21), addressable RGB LED D2 (WS2812B-V6, +5V) fed from
+   GPIO1 through U5.
 
 ## Locked decisions embodied
 
 - Pins: R1=GPIO4 G1=5 B1=6 R2=7 G2=15 B2=16 A=18 B=8 C=17 D=42
-  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB R=1 G=10 B=11.
+  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB LED data=1.
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; spares IO12/38/39 labelled.
+  BOOT on IO0 with pull-up; spares IO10/11/12/38/39 labelled.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
 - Standards: 0805 min passives, 1206 power/big caps, SOIC over
@@ -49,9 +50,9 @@ component pins, 14 NC pins.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
    pigtail before layout. J2 is the side-entry B4PS-VH.
-2. **XL-5050RGBC pin order** checked against the datasheet: 1=BK 2=RK
-   3=GK 4=GA 5=RA 6=BA, anodes tied to +3V3, GPIO sinks via series
-   resistors. Do not substitute the -2812B addressable variant.
+2. **WS2812B-V6 pin order** checked against the datasheet: 1=VDD 2=DOUT
+   3=VSS 4=DIN. R13 (10k) holds the U5 input low at boot so the LED
+   stays dark. Check the pin order before substituting an SK6812.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
    Vertical female socket on the panel side of the board, soldered by
    hand. Mating height still open vs the actual panel.

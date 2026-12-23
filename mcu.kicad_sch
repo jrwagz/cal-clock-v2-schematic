@@ -3328,7 +3328,7 @@
 			)
 		)
 	)
-	(global_label "RGB_R"
+	(global_label "RGB_DATA_MCU"
 		(shape bidirectional)
 		(at 114.3 71.12 180)
 		(effects
@@ -3348,7 +3348,7 @@
 			)
 		)
 	)
-	(global_label "RGB_G"
+	(global_label "SPARE_IO10"
 		(shape bidirectional)
 		(at 114.3 73.66 180)
 		(effects
@@ -3368,7 +3368,7 @@
 			)
 		)
 	)
-	(global_label "RGB_B"
+	(global_label "SPARE_IO11"
 		(shape bidirectional)
 		(at 114.3 76.2 180)
 		(effects
@@ -6100,7 +6100,7 @@
 		)
 		(uuid "56363c1d-1cf5-490c-aae3-75cff49f1c2d")
 	)
-	(text "I2C: SDA=13 SCL=14. User button=21. RGB LED: R=1 G=10 B=11. Spares: 12, 38, 39."
+	(text "I2C: SDA=13 SCL=14. User button=21. RGB LED data=1. Spares: 10, 11, 12, 38, 39."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects

@@ -50,8 +50,9 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   right beside U3, whose metal can may shade or warm it; place the case window
   with that in mind.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
-- D2 and R9-R11 in the bottom-left corner below J1, about 90 mm from U6 to
-  keep LED light off the sensor.
+- D2, R12 and C12 in the bottom-left corner below J1. D2 is about 90 mm from
+  U6 to keep LED light off the sensor.
+- R13 (LED data pull-down) between U4 and U5, beside C9.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
   pads are not counted. Keep this when moving parts.
 
@@ -102,11 +103,11 @@ plugged in. That sets its position and height from the real parts.
 
 Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.
 
-## D2 pin order (fixed)
+## D2 (WS2812B-V6)
 
-Datasheet p. 9: 1=B cathode, 2=R cathode, 3=G cathode, 4=G anode, 5=R anode,
-6=B anode. The schematic symbol had anodes on 1-3. Pin numbers corrected; net
-names and wiring did not change. `netlist-check.txt` updated to match.
+Datasheet p. 2: 1=VDD, 2=DOUT, 3=VSS, 4=DIN. The stock KiCad WS2812B footprint
+is within 0.1 mm of the recommended pads. RGB_DATA crosses the board from U5 to
+R12; route it over solid ground.
 
 ## DRC
 
@@ -118,12 +119,12 @@ edge-copper violations; 0 parity issues.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- 147 unconnected items: expected, nothing is routed.
+- 146 unconnected items: expected, nothing is routed.
 
-A rough scratch autoroute completed all 45 signal nets on the two outer layers
-(0.2 mm track and spacing, no F.Cu under the logo). It did not pair USB D+/D-
-or size the 5 V copper. USB and HUB_CLK_MCU came out near 60 mm; route USB as a
-pair over solid ground.
+Before the D2 change, a rough scratch autoroute completed all 45 signal nets on
+the two outer layers (0.2 mm track and spacing, no F.Cu under the logo). It did
+not pair USB D+/D- or size the 5 V copper. USB and HUB_CLK_MCU came out near 60
+mm; route USB as a pair over solid ground.
 
 DRC does not check the panel connector and frame zones on Dwgs.User. Those
 were checked with a one-off script.
@@ -135,5 +136,5 @@ were checked with a one-off script.
 - Antenna: <https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html>
 - VH height: <https://www.farnell.com/datasheets/2322788.pdf>
 - VEML7700: <https://www.vishay.com/docs/84286/veml7700.pdf>
-- LED: <https://www.lcsc.com/datasheet/C2843868.pdf>
+- LED: <https://www.lcsc.com/datasheet/C52917433.pdf>
 - J4 candidate: <https://www.lcsc.com/product-detail/C30734.html>
