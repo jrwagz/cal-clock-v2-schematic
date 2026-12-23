@@ -17,8 +17,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   those scripts are gone.
 - After any schematic edit: run ERC (baseline: 0 errors, 21 known
   warnings), export the netlist, and compare it pin-by-pin against
-  `netlist-check.txt` (51 nets, 196 component pins, 14 intentional NC
-  pins; its 52 components include 3 PWR_FLAGs that KiCad's netlist
+  `netlist-check.txt` (53 nets, 204 component pins, 14 intentional NC
+  pins; its 56 components include 3 PWR_FLAGs that KiCad's netlist
   omits). Report mismatches — ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
   change.
@@ -96,6 +96,14 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   pending prototype (fallback rear debug-only) — a deliberately split
   decision; do not force it closed. Do not substitute an SK6812 or
   another WS2812B-type part without checking its pin order.
+- Diagnostic power LEDs (issue #3): **D3 on +5V** (after the PTC) and
+  **D4 on +3V3**, each with a series resistor to GND. Always on, no GPIO
+  or firmware; separate from the status LED D2. Both are red **NationStar
+  NCD0805R1** (C84256, Basic; JLC stock 1,299,956 on Dec 22, 2026).
+  Datasheet Vf at 20 mA is 1.5/2.0/2.6 V (min/typ/max). R14 = 1.5 kΩ
+  (C4310, Basic, stock 852,589) gives 2.0 mA; R15 = 680 Ω (C17798,
+  Basic, stock 803,102) gives 1.9 mA. Power budget: 3.9 mA total typical,
+  5.0 mA at minimum Vf. Do not use green or blue on +3V3: Vf is too high.
 - J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
   keep the case shallow (decided Dec 22, 2026).
 - VEML7700-TT top-view (C1850416, Extended). **Rear-facing is accepted**
@@ -128,9 +136,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **4-layer, 1.6 mm, ENIG, black solder mask, white silkscreen.**
 - Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
   point (TP2) and the UART pogo 3V3 pad (TP11).
-- Parts LCSC-first, Basic preferred, Extended count tracked. BOM v1
-  (exact C-numbers, class, stock snapshots): `../calclock-bom/lcsc-bom-v1.md`
-  in the original workspace — copy it into this folder if missing.
+- Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
+  source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
+  the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
   connector). The Dec 20 cost model assumed 5 Extended and needs

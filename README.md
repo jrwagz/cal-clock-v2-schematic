@@ -3,7 +3,7 @@
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 ERC: 0 errors, 21 known warnings (missing `CalClock` symbol library,
 spare-GPIO labels, unused U5 inputs tied to
-GND). The exported netlist matches `netlist-check.txt`: 51 nets, 196
+GND). The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
 ## Open / review
@@ -19,7 +19,8 @@ component pins, 14 NC pins.
 1. **Power** (`power.kicad_sch`) — USB-C TYPE-C-31-M-12, CC 5.1k Rd
    (5 V sink only), USBLC6-2SC6 ESD flow-through on D+/D−, PTC F1
    (VBUS_RAW → +5V), TVS D1 + 680 µF polymer bulk C2 across +5V,
-   AP7361C-33E LDO → +3V3, VH-4P panel power out (always-on).
+   AP7361C-33E LDO → +3V3, VH-4P panel power out (always-on),
+   red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 mA each.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R8, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP11,
    test points TP1–TP7 (+5V/+3V3/GND/OE/CLK/SDA/SCL).
@@ -43,7 +44,7 @@ component pins, 14 NC pins.
   TSSOP, hand-solder footprints, one-sided assembly intent,
   4-layer 1.6 mm ENIG black mask at layout.
 - Every symbol carries `LCSC` and `MPN` fields (BOM:
-  `~/workspace/calclock-bom/lcsc-bom-v1.md`); `Note` field carries
+  `BOM.md`, updated in the same PR as any part change); `Note` field carries
   per-part flags. Test points/pogo have LCSC `-`.
 
 ## Assumptions made (review these first)
