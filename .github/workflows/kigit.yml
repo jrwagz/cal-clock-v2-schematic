@@ -59,11 +59,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/kigit-visual.html
           archive: false  # one HTML file that opens in the browser
+          if-no-files-found: error  # no picture, no comment
   comment:
     # Apart from the other jobs, so that no third-party tool runs with a write token.
+    # Runs only after both jobs pass, so the text and the uploaded picture are ready.
     needs: [semantic, visual]
-    # Still comments if a tool failed. A PR from a fork gets no write token.
-    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    # A PR from a fork gets no write token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -82,20 +84,12 @@ jobs:
           {
             echo "### Design diff for $SHA"
             echo
-            if [ -n "$URL" ]; then
-              echo "**[Open the board and schematic picture]($URL)** (kigit-visual; needs a GitHub login)"
-            else
-              echo "**kigit-visual made no picture.** See the [run]($RUN)."
-            fi
+            echo "**[Open the board and schematic picture]($URL)** (kigit-visual; needs a GitHub login)"
             echo
-            if [ -n "$DIFF" ]; then
-              # Short diffs start open.
-              [ "$(wc -l <<< "$DIFF")" -gt 40 ] && open= || open=' open'
-              echo "<details$open><summary>Parts, nets and placement (kigit-semantic)</summary>"
-              printf '\n``````````text\n%s\n``````````\n\n</details>\n' "$DIFF"
-            else
-              echo "**kigit-semantic made no diff.** See the [run]($RUN)."
-            fi
+            # Short diffs start open.
+            [ "$(wc -l <<< "$DIFF")" -gt 40 ] && open= || open=' open'
+            echo "<details$open><summary>Parts, nets and placement (kigit-semantic)</summary>"
+            printf '\n``````````text\n%s\n``````````\n\n</details>\n' "$DIFF"
             echo
             echo "Report only. The text does not show tracks, vias or silkscreen: look at the picture. [Run]($RUN)"
           } > body.md
