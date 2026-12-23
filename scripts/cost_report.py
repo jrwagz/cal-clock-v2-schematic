@@ -9,7 +9,8 @@
 Usage:
   uv run scripts/cost_report.py                    20 and 50 boards, against the merge base with origin/main
   uv run scripts/cost_report.py --qty 20 50 --base HEAD^1
-  uv run scripts/cost_report.py --refresh-parts    read every part price again into cost/parts.yaml
+  uv run scripts/cost_report.py --add-parts        read prices for new parts only, into cost/parts.yaml
+  uv run scripts/cost_report.py --refresh-parts    read every part price again
 
 Writes build/cost/comment.md (the PR comment), cost.json and cost.csv. Reads the
 board, the schematics, BOM.md, cost/pricing.yaml and cost/parts.yaml. Both sides of
@@ -172,8 +173,12 @@ def bom_classes(text):
 def fetch_part(lcsc):
     body = json.dumps({"keyword": lcsc, "currentPage": 1, "pageSize": 10}).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    with urllib.request.urlopen(urllib.request.Request(PARTS_API, body, headers), timeout=30) as r:
-        found = json.load(r)["data"]["componentPageInfo"]["list"] or []
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PARTS_API, body, headers), timeout=30) as r:
+            found = json.load(r)["data"]["componentPageInfo"]["list"] or []
+    except (OSError, ValueError, KeyError, TypeError) as e:  # offline, blocked, or the site changed
+        raise SystemExit(f"JLCPCB gave no price for {lcsc}: {e!r}. cost/parts.yaml is unchanged. "
+                         "For error 429 wait an hour; otherwise see cost/README.md.")  # fmt: skip
     part = next((p for p in found if p["componentCode"] == lcsc), None)
     if not part or not part["componentPrices"]:
         raise SystemExit(f"JLCPCB lists no price for {lcsc}")
@@ -188,18 +193,22 @@ def fetch_part(lcsc):
     }
 
 
-def refresh_parts():
+def refresh_parts(only_new):
+    """Write cost/parts.yaml. New parts keep the older date of the rest, so the age warning errs early."""
+    old = yaml.safe_load(PARTS.read_text()) if only_new else {"read": datetime.date.today(), "parts": {}}
     numbers = sorted(set(bom_md().values()), key=lambda c: int(c[1:]))
-    with ThreadPoolExecutor(4) as pool:  # few at a time: this is a public website
-        parts = dict(zip(numbers, pool.map(fetch_part, numbers)))
+    todo = [c for c in numbers if c not in old["parts"]]
+    with ThreadPoolExecutor(2) as pool:  # few at a time: the site answers 429 to too many
+        got = old["parts"] | dict(zip(todo, pool.map(fetch_part, todo)))
+    parts = {c: got[c] for c in numbers}
     head = (
-        "# Written by `uv run scripts/cost_report.py --refresh-parts`. Do not edit.\n"
+        "# Written by `uv run scripts/cost_report.py --refresh-parts` or `--add-parts`.\n"
         "# prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.\n"
         "# loss: extra pieces it charges for placement losses.\n"
     )
-    data = {"read": datetime.date.today(), "source": PARTS_API, "parts": parts}
+    data = {"read": old["read"], "source": PARTS_API, "parts": parts}
     PARTS.write_text(head + yaml.safe_dump(data, sort_keys=False, default_flow_style=None, width=200))
-    print(f"Wrote {len(parts)} part prices to {PARTS.relative_to(ROOT)}")
+    print(f"Read {len(todo)} part prices, {len(parts)} in {PARTS.relative_to(ROOT)}")
 
 
 def look_up(table, key, what):
@@ -463,9 +472,10 @@ def main():
     ap.add_argument("--qty", type=int, nargs="+", default=[20, 50])
     ap.add_argument("--base", help="git ref to compare with (default: merge base with origin/main)")
     ap.add_argument("--refresh-parts", action="store_true", help="read all part prices from JLCPCB again, then stop")
+    ap.add_argument("--add-parts", action="store_true", help="read the prices that cost/parts.yaml does not have, then stop")
     args = ap.parse_args()
-    if args.refresh_parts:
-        return refresh_parts()
+    if args.refresh_parts or args.add_parts:
+        return refresh_parts(only_new=not args.refresh_parts)
     pricing, parts = yaml.safe_load(PRICING.read_text()), yaml.safe_load(PARTS.read_text())
     self_check(pricing)
     ref = args.base or subprocess.run(
@@ -476,7 +486,7 @@ def main():
     if known.returncode == 0:  # the price of a part that this change removes
         parts["parts"] = yaml.safe_load(known.stdout)["parts"] | parts["parts"]
     if missing := sorted((set(new.bom.values()) | set(old.bom.values())) - set(parts["parts"])):
-        raise SystemExit(f"No price for {', '.join(missing)}. Run: uv run scripts/cost_report.py --refresh-parts")
+        raise SystemExit(f"No price for {', '.join(missing)}. Run: uv run scripts/cost_report.py --add-parts")
     notes += findings(new, args.qty, pricing, parts, bom_classes((ROOT / "BOM.md").read_text()))
     runs = {}
     for q in args.qty:

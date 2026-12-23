@@ -1,4 +1,4 @@
-# Written by `uv run scripts/cost_report.py --refresh-parts`. Do not edit.
+# Written by `uv run scripts/cost_report.py --refresh-parts` or `--add-parts`.
 # prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.
 # loss: extra pieces it charges for placement losses.
 read: 2026-12-23

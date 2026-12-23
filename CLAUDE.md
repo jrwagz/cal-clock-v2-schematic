@@ -99,7 +99,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the owner decides the tradeoffs.
   - Run it before you push a change to parts, outline, layers, finish or mask colour. Explain
     in the PR any change per unit, and every line under "Check these".
-  - A new part needs a price first: `uv run scripts/cost_report.py --refresh-parts`, and
+  - A new part needs a price first: `uv run scripts/cost_report.py --add-parts`, and
     commit `cost/parts.yaml`.
   - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
     them (when the report says they are over 30 days old, and before an order) and how

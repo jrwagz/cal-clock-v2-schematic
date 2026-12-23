@@ -7,7 +7,7 @@ designs, not a quote.
 | File | Holds | Updated by |
 |---|---|---|
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
-| `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--refresh-parts` |
+| `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
 
 ## Read a delta
 
@@ -21,14 +21,15 @@ designs, not a quote.
 
 ## Refresh the prices
 
-Do this when the report says that prices are over 30 days old, when a part is added, and
-before an order.
+Do this when the report says that prices are over 30 days old, and before an order. A new
+part needs only `--add-parts`.
 
 ### 1. Parts (automatic)
 
-    uv run scripts/cost_report.py --refresh-parts
+    uv run scripts/cost_report.py --add-parts       new parts only
+    uv run scripts/cost_report.py --refresh-parts   all parts
 
-This reads the public search behind <https://jlcpcb.com/parts>, without a login. It is not a
+Do not repeat a full refresh soon after another: JLCPCB answers with error 429. This reads the public search behind <https://jlcpcb.com/parts>, without a login. It is not a
 documented API, so it can stop working. It then writes nothing, and the old file still works.
 By hand: search for the C-number on that page and copy the price steps, class and stock.
 `min` and `loss` are `leastPatchNumber` and `lossNumber` in the search reply. If you cannot
