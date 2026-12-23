@@ -8,7 +8,7 @@
 Usage: uv run scripts/fab_outputs.py
 
   renders/ibom.html       InteractiveHtmlBom: one row per part number,
-                          in hand-assembly order (ORDER below)
+                          hotplate parts first, then hand-soldered, lowest first
   build/fab/production/   Fabrication Toolkit: Gerber zip, bom.csv, positions.csv
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
@@ -17,6 +17,7 @@ build/tools/ on the first run.
 """
 
 import csv
+import json
 import os
 import re
 import shutil
@@ -30,32 +31,53 @@ REPOS = {
     "InteractiveHtmlBom": ("https://github.com/openscopeproject/InteractiveHtmlBom", "v2.13.0"),
     "Fabrication-Toolkit": ("https://github.com/bennymeg/Fabrication-Toolkit", "5.3.1"),
 }
-# Hand-assembly order, one entry per part number: hot-air parts and fine pitch
-# while the board is empty, then low to tall, with heat-sensitive parts late and
-# J4 last, screwed to the panel. Any one reference names the whole group.
-ORDER = (
-    "J1 U6 SW1 U3 "  # hot air: USB-C, light sensor, USER button (reflow only), module
-    "U1 U4 U2 F1 D1 "  # ICs, fuse, TVS
-    "R1 R3 R6 R12 R14 R15 C1 C6 "  # 0805
-    "C3 C4 "  # 1206
-    "D3 D2 SW2 "  # LEDs and buttons
-    "C2 J2 J4"  # tall
-).split()
+# Assembly order: lowest first within each pass. Any one reference names the
+# whole part group. Heights above the board in mm, from the 3D models in
+# renders/calclock.step (3dmodels/README.md); J4 is below the board.
+HOTPLATE = {  # stencil paste, place all, then heat once
+    "R1": 0.45, "R3": 0.45, "R6": 0.45, "R12": 0.45, "R14": 0.45, "R15": 0.45, "D1": 1.0, "D3": 1.1,
+    "C1": 1.25, "C6": 1.25, "F1": 1.5, "SW2": 1.5, "U1": 1.55, "C3": 1.6, "C4": 1.6, "D2": 1.6, "U2": 1.7,
+    "U6": 2.35, "U4": 2.75, "U3": 3.1, "J1": 3.25, "SW1": 3.3, "C2": 7.7,
+}  # fmt: skip
+HAND = {"J2": 8.5, "J4": 8.5}  # through-hole; J4 last, with the board screwed to the panel
+NOTES = {"J1": "then hand-solder the 4 shell legs"}
+
+
+def steps():
+    """[(ref, text for the Assembly column)] in order."""
+    rows = []
+    for n, (name, parts) in enumerate((("hotplate", HOTPLATE), ("hand", HAND)), 1):
+        for ref, mm in sorted(parts.items(), key=lambda p: p[1]):  # stable: ties keep the order above
+            rows.append((ref, f"{n} {name}, {mm} mm" + (f"; {NOTES[ref]}" if ref in NOTES else "")))
+    return rows
+
+
 # InteractiveHtmlBom can only sort by reference prefix, so reorder its table.
 IBOM = """
-import runpy, sys
-script, order = sys.argv[1], sys.argv[2].split(",")
+import json, runpy, sys
+import pcbnew
+script, steps = sys.argv[1], json.loads(sys.argv[2])
 sys.argv = [script] + sys.argv[3:]
 sys.path.insert(0, script.rsplit("/", 2)[0])
 from InteractiveHtmlBom.core import ibom
+order = [ref for ref, _ in steps]
+board = pcbnew.LoadBoard(sys.argv[-1])
+lcsc = {f.GetReference(): f.GetFieldText("LCSC") for f in board.GetFootprints() if f.HasField("LCSC")}
+pasted = {f.GetReference() for f in board.GetFootprints() if any(p.IsOnLayer(pcbnew.F_Paste) for p in f.Pads())}
+text = {lcsc.get(ref): t for ref, t in steps}
 original = ibom.generate_bom
 def ordered(footprints, config):
+    for f in footprints:
+        f.extra_fields["Assembly"] = text.get(lcsc.get(f.ref), "")
     bom = original(footprints, config)
     key = lambda row: min((order.index(ref) for ref, _ in row if ref in order), default=-1)
     groups = [key(row) for row in bom["both"]]
     if sorted(groups) != list(range(len(order))):
-        sys.exit("ORDER in fab_outputs.py must name each part group once. Not matched: %s" % (
+        sys.exit("HOTPLATE and HAND must name each part group once. Not matched: %s" % (
             [row[0][0] for row in bom["both"] if key(row) < 0] + [order[i] for i in range(len(order)) if i not in groups]))
+    wrong = [r for row in bom["both"] for r, _ in row if (r in pasted) != ("hotplate" in steps[key(row)][1])]
+    if wrong:
+        sys.exit("Hotplate parts need solder paste on F.Paste, hand parts must have none: %s" % wrong)
     for side in ("both", "F", "B"):
         bom[side].sort(key=key)
     return bom
@@ -111,11 +133,11 @@ def main():
     os.environ["INTERACTIVE_HTML_BOM_NO_DISPLAY"] = "1"
     run(
         KPY, "-c", IBOM, tool("InteractiveHtmlBom") / "InteractiveHtmlBom/generate_interactive_bom.py",
-        ",".join(ORDER), "--no-browser", "--blacklist", "TP*",
+        json.dumps(steps()), "--no-browser", "--blacklist", "TP*",
         "--dest-dir", ROOT / "renders", "--name-format", "ibom", "--highlight-pin1", "all",
         "--dnp-field", "kicad_dnp",
         # Do not add --extra-fields: it overrides both of these.
-        "--show-fields", "Value,LCSC,MPN,Note,Footprint",
+        "--show-fields", "Assembly,Value,LCSC,MPN,Note,Footprint",
         "--group-fields", "LCSC", "--checkboxes", "Sourced,Placed", ROOT / "calclock.kicad_pcb",
     )  # fmt: skip
 

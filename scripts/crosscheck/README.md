@@ -137,6 +137,15 @@ estimates U2 at 66 C at 40 C ambient. The EMC score is a rough risk guide.
 `fab_outputs.py` found 41 fitted parts, 25 part numbers and 40 placed parts. J4 is
 the one difference, and it is hand-soldered.
 
+`renders/ibom.html` lists one row per part number, in assembly order:
+
+1. **Hotplate:** paste through the stencil, place every surface-mount part from
+   lowest to tallest, then heat once. The back is flat at this point, because J2
+   and J4 are not fitted.
+2. **Hand:** J1's four shell legs, J2, then J4 with the board screwed to the panel.
+
+The stencil also has openings for J5, which is not fitted. Tape over them.
+
 - `bom.csv` also lists the 11 bare test pads. **Delete those rows before upload.**
 - The toolkit applies its own rotation fixes. Check every part's rotation in
   JLCPCB's preview, above all U1 to U6, D1, D2 and C2.
