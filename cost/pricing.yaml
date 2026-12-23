@@ -21,6 +21,10 @@ sources:
     url: https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype
     read: 2026-12-23
     what: JLCPCB's own example quotes (Oct 9 and 13, 2026)
+  stencil:
+    url: https://cart.jlcpcb.com/quote
+    read: 2026-12-23
+    what: Smallest stencil in the quote page's "SMT Stencil" size list, price and weight
   mark:
     url: https://jlcpcb.com/help/article/How-to-mark-on-PCB
     read: 2026-12-23
@@ -107,6 +111,11 @@ pcba:
   # Not in the total: JLCPCB lists it, but its own example Standard quote has no such line.
   standard_fixtures: {each: 8.21, count_up_to_qty: {29: 2, 99: 3}}
 
+# Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
+self_assembly:
+  source: stencil
+  stencil: {price: 7.22, grams: 800}
+
 # Boards that Economic assembly takes. Anything else is priced as Standard.
 economic_boards:
   - {layers: 2, thickness: 1.6, masks: [Green], finishes: [HASL, LeadFree HASL, ENIG], max_qty: 50}
@@ -122,4 +131,4 @@ landed:
   shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
     source: quote
     up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 5000: 65.30, 7000: 85.31}
-  duty: {rate: 0.35, source: duty}  # on boards, assembly and parts, not on shipping
+  duty: {rate: 0.35, stencil_rate: 0.90, source: duty}  # on boards, assembly and parts, not on shipping

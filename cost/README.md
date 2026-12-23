@@ -10,6 +10,15 @@ designs, not a quote.
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
 
+## The two options
+
+1. **JLCPCB assembles:** boards, assembly and parts from JLCPCB.
+2. **PCB + parts, self-assembled:** the same boards, a stencil, and the parts from LCSC in one box
+   (choose "combine with JLCPCB order" at the LCSC checkout).
+
+"2 against 1" is negative when self-assembly is cheaper. Your time, solder paste and spoiled boards
+are not priced, so compare that saving per board with the work on one board.
+
 ## Read a delta
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
@@ -35,7 +44,8 @@ part needs only `--add-parts`.
 Do not repeat a full refresh soon after another: JLCPCB answers with error 429. This reads the public search behind <https://jlcpcb.com/parts>, without a login. It is not a
 documented API, so it can stop working. It then writes nothing, and the old file still works.
 By hand: search for the C-number on that page and copy the price steps, class and stock.
-`min` and `loss` are `leastPatchNumber` and `lossNumber` in the search reply. If you cannot
+The same run reads each part's retail price from LCSC (`lcsc:`); by hand, open
+`https://www.lcsc.com/search?q=<C-number>`. `min` and `loss` are `leastPatchNumber` and `lossNumber` in the search reply. If you cannot
 see them, use 20 and 10 for 0805 passives and 5 and 3 for the rest.
 
 ### 2. Bare boards (by hand, about 10 minutes)
@@ -66,9 +76,10 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 | `pcba` | The `pcba` URL: the fee table |
 | `economic_boards` | The `economic` URL: "PCB Specs for Economic PCB Assembly" |
 | `confirm_production_file` | The quote page: set "Confirm Production file" to Yes |
+| `self_assembly` | The quote page, "SMT Stencil": price and weight of the smallest size without a frame |
 | `serial_qr` | The `mark` URL |
 | `shipping` | The quote page, "Shipping Estimate". It shows one weight at a time, so raise the PCB quantity to reach the next one |
-| `duty` | The `duty` URL, section 2.1. The rates are in a picture: use the SMT row |
+| `duty` | The `duty` URL, section 2.1. The rates are in a picture: use the SMT row, and Stencil for `stencil_rate` |
 
 ### 4. Finish
 
