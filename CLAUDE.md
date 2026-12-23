@@ -43,12 +43,15 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   renders. Update the "after" SHA if the renders change again.
 - **A PR that mainly changes routing must also embed before/after snapshots of
   the most important copper layer (F.Cu or B.Cu), zoomed in, plus the whole-board
-  context picture.** Run `uv run scripts/routing/snapshot.py`, look at the
-  pictures, and commit `renders/routing/`. It picks the layer and area that
-  changed most; use `--layer` or `--box` if the important change is elsewhere or
-  the zoom is too wide to read. Name the layer in the PR. Embed `before.png` and
-  `after.png` side by side as above, then `context.png` (`width="49%"`) below, all
-  from the same commit SHA.
+  context picture.** Run `uv run scripts/routing/snapshot.py` and look at the
+  pictures in `renders/routing/`. It picks the layer and area that changed most;
+  use `--layer` or `--box` if the important change is elsewhere or the zoom is too
+  wide to read. Name the layer in the PR. Embed `before.png` and `after.png` side
+  by side as above, then `context.png` (`width="49%"`) below.
+  **These pictures must not reach `main`:** commit and push them, embed them by
+  that commit's SHA, then `git rm -r renders/routing` in the next commit. The
+  URLs keep working because GitHub keeps a PR's commits, and squash merging
+  leaves the files out. Do not force-push the branch after that.
 - Routing and PI/SI scripts are in `scripts/routing/`; read its `README.md`
   before moving parts or re-routing. `uv run scripts/routing/run.py --check`
   measures the board without changing it. Re-routing discards all copper on
