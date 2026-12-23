@@ -1524,7 +1524,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Sensor_Optical:Vishay_VEML7700_TopView_PLACEHOLDER"
+		(property "Footprint" "CalClock:Vishay_VEML7700-TT_TopView"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -3009,7 +3009,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_5050_5.0x5.0mm_PLACEHOLDER"
+		(property "Footprint" "LED_SMD:LED_RGB_5050-6"
 			(at 162.56 119.38 0)
 			(hide yes)
 			(show_name no)

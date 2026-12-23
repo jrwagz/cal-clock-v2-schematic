@@ -1,8 +1,8 @@
 # HUB75 CalClock — KiCad schematic
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
-ERC: 0 errors, 23 known warnings (missing `CalClock` symbol library,
-spare-GPIO labels, placeholder footprints, unused U5 inputs tied to
+ERC: 0 errors, 20 known warnings (missing `CalClock` symbol library,
+spare-GPIO labels, unused U5 inputs tied to
 GND). The exported netlist matches `netlist-check.txt`: 52 nets, 198
 component pins, 14 NC pins.
 
@@ -63,12 +63,14 @@ component pins, 14 NC pins.
    AMS1117 drop-in. LDO caps 10 µF in / 22 µF out (1206 Basic).
 6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
    draw — nuisance-trip check on prototype.
-7. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
-   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
-   Replace with verified footprints at layout; schematic nets do
-   not change.
+7. No `_PLACEHOLDER` footprints remain. J4 is still provisional until
+   checked against the actual panel.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
+
+Placement pass 1 is done (unrouted): see `layout-notes.md` and
+`calclock-placement.pdf`. It found that item 2 is wrong for the actual
+part, and that the J4 candidate part does not match its footprint.
 
 ## Open layout items (do not block schematic)
 

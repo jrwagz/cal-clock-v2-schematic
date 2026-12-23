@@ -15,7 +15,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
   Note fields on every part). Schematic v1 was script-generated;
   those scripts are gone.
-- After any schematic edit: run ERC (baseline: 0 errors, 23 known
+- After any schematic edit: run ERC (baseline: 0 errors, 20 known
   warnings), export the netlist, and compare it pin-by-pin against
   `netlist-check.txt` (52 nets, 198 component pins, 14 intentional NC
   pins; its 52 components include 3 PWR_FLAGs that KiCad's netlist
