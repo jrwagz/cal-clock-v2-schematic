@@ -2214,7 +2214,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+		(property "Footprint" "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk"
 			(at 27.94 38.1 0)
 			(hide yes)
 			(show_name no)

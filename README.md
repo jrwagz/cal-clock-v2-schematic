@@ -98,8 +98,12 @@ by the KiCad library contributors. Changes: renamed, pads renumbered
 1–4, description updated.
 `CalClock.pretty/ESP32-S3-WROOM-1_Via0.3mm.kicad_mod` is adapted from
 `ESP32-S3-WROOM-1` in the same library. Changes: renamed, thermal via
-drills enlarged from 0.2 to 0.3 mm, description updated. Both are
-licensed under
+drills enlarged from 0.2 to 0.3 mm, off-board silkscreen removed,
+description updated.
+`CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
+is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
+library. Changes: renamed, silkscreen trimmed at the board edge,
+description updated. All three are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
 not CERN-OHL-P, and are provided without warranty.

@@ -93,8 +93,8 @@ names and wiring did not change. `netlist-check.txt` updated to match.
 KiCad 10.0.9, with schematic parity: no clearance, courtyard, keepout or
 edge-copper violations; 0 parity issues.
 
-- 4 warnings, `silk_edge_clearance`: stock J1 and U3 silkscreen runs past the
-  board edge where those parts overhang. The fab clips it.
+- U3 and J1 overhang the board edge. Their project footprints have the
+  off-board silkscreen removed; the full outlines are still on F.Fab.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
