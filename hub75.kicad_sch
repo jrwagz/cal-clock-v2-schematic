@@ -496,7 +496,7 @@
 					)
 				)
 			)
-			(property "Description" "HUB75 2x8 IDC, PLACEHOLDER footprint - gender/orientation open"
+			(property "Description" "HUB75 2x8 vertical female socket, panel side"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3530,7 +3530,7 @@
 		)
 		(uuid "9cbacce4-ebed-481a-b8ab-73d7b922d048")
 	)
-	(text "PLACEHOLDER footprint: female socket; orientation and mating height open."
+	(text "Vertical female socket on the panel side, hand-soldered; mating height open."
 		(exclude_from_sim no)
 		(at 15.24 110.998 0)
 		(effects
@@ -3585,7 +3585,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical_PLACEHOLDER"
+		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical"
 			(at 68.58 124.46 0)
 			(hide yes)
 			(show_name no)
@@ -3618,7 +3618,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C239359"
+		(property "LCSC" "C30734"
 			(at 68.58 124.46 0)
 			(hide yes)
 			(show_name no)
@@ -3629,7 +3629,7 @@
 				)
 			)
 		)
-		(property "MPN" "A2541HWR-2x8P (candidate)"
+		(property "MPN" "2.54-2*8P (candidate)"
 			(at 68.58 124.46 0)
 			(hide yes)
 			(show_name no)
@@ -3640,7 +3640,7 @@
 				)
 			)
 		)
-		(property "Note" "PLACEHOLDER: female socket, orientation/mating height OPEN; pin8=GND (E unused, 1/16 scan)"
+		(property "Note" "Vertical female socket on the panel side (B.Cu), hand-soldered; mating height OPEN; pin8=GND (E unused, 1/16 scan)"
 			(at 68.58 124.46 0)
 			(hide yes)
 			(show_name no)

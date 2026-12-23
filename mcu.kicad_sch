@@ -2925,7 +2925,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RF_Module:ESP32-S3-WROOM-1"
+		(property "Footprint" "CalClock:ESP32-S3-WROOM-1_Via0.3mm"
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)

@@ -1,8 +1,8 @@
 # HUB75 CalClock — KiCad schematic
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
-ERC: 0 errors, 23 known warnings (missing `CalClock` symbol library,
-spare-GPIO labels, placeholder footprints, unused U5 inputs tied to
+ERC: 0 errors, 20 known warnings (missing `CalClock` symbol library,
+spare-GPIO labels, unused U5 inputs tied to
 GND). The exported netlist matches `netlist-check.txt`: 52 nets, 198
 component pins, 14 NC pins.
 
@@ -48,14 +48,13 @@ component pins, 14 NC pins.
 ## Assumptions made (review these first)
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
-   pigtail before layout. Footprint is a placeholder.
-2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6,
-   anodes tied to +3V3, GPIO sinks via series resistors. Verify
-   against the Xinglight datasheet; do not substitute the
-   -2812B addressable variant.
-3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16
-   scan). Footprint placeholder — female socket gender/orientation/
-   mating height still open vs the actual panel.
+   pigtail before layout. J2 is the side-entry B4PS-VH.
+2. **XL-5050RGBC pin order** checked against the datasheet: 1=BK 2=RK
+   3=GK 4=GA 5=RA 6=BA, anodes tied to +3V3, GPIO sinks via series
+   resistors. Do not substitute the -2812B addressable variant.
+3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
+   Vertical female socket on the panel side of the board, soldered by
+   hand. Mating height still open vs the actual panel.
 4. **OE pull-up** R5 is on the MCU side of the 245 (to +3V3), so
    panel OE is held high through the always-enabled buffer.
    DIR tied to +5V.
@@ -63,16 +62,17 @@ component pins, 14 NC pins.
    AMS1117 drop-in. LDO caps 10 µF in / 22 µF out (1206 Basic).
 6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
    draw — nuisance-trip check on prototype.
-7. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
-   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
-   Replace with verified footprints at layout; schematic nets do
-   not change.
+7. No `_PLACEHOLDER` footprints remain. J4 is still provisional until
+   checked against the actual panel.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
 
+Placement pass 2 is done (unrouted): see `layout-notes.md` and
+`calclock-placement.pdf`.
+
 ## Open layout items (do not block schematic)
 
-HUB75 socket gender/orientation/mating height; VH pin order;
+HUB75 socket mating height; VH pin order;
 VEML7700 placement (not behind diffuser without window) and RGB
 placement; board outline/mounting/antenna overhang; logo/test
 field (gold ENIG / black mask / white silk, ≥25×18 mm rear);
@@ -91,11 +91,22 @@ This design is licensed under the CERN Open Hardware Licence Version 2 - Permiss
 
 SPDX-License-Identifier: CERN-OHL-P-2.0
 
-**Exception:** `CalClock.pretty/SW_XKB_TS-1187A_4Pad.kicad_mod` is
+**Exceptions:** `CalClock.pretty/SW_XKB_TS-1187A_4Pad.kicad_mod` is
 adapted from `SW_Push_1P1T_XKB_TS-1187A` in the
 [KiCad footprint library](https://gitlab.com/kicad/libraries/kicad-footprints),
 by the KiCad library contributors. Changes: renamed, pads renumbered
-1–4, description updated. It is licensed under
+1–4, description updated.
+`CalClock.pretty/ESP32-S3-WROOM-1_Via0.3mm.kicad_mod` is adapted from
+`ESP32-S3-WROOM-1` in the same library. Changes: renamed, thermal via
+drills enlarged from 0.2 to 0.3 mm, off-board silkscreen removed,
+description updated.
+`CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
+is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
+library. Changes: renamed, silkscreen trimmed at the board edge,
+description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
+`SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010` in the same library.
+Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
+clearance, no-track area added, description updated. All four are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
-not CERN-OHL-P, and is provided without warranty.
+not CERN-OHL-P, and are provided without warranty.

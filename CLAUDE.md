@@ -15,7 +15,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
   Note fields on every part). Schematic v1 was script-generated;
   those scripts are gone.
-- After any schematic edit: run ERC (baseline: 0 errors, 23 known
+- After any schematic edit: run ERC (baseline: 0 errors, 20 known
   warnings), export the netlist, and compare it pin-by-pin against
   `netlist-check.txt` (52 nets, 198 component pins, 14 intentional NC
   pins; its 52 components include 3 PWR_FLAGs that KiCad's netlist
@@ -78,17 +78,22 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
   **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−. USB 22 Ω series
   resistors omitted; SBU NC; shield to GND.
-- Buttons: user + populated BOOT + RESET, all **XKB TS-1187A-B-A-B**
-  (C318884, Basic, 5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent
-  pairs, press connects the pairs). BOOT/RESET live on the rear inside
-  the case with the logo/test field. Flat 1.5 mm button needs a case
-  plunger/flexure to reach it.
+- USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
+  Extended) at the top-left board edge, pressed from the side of the case
+  (decided Dec 22, 2026). Alps specifies reflow, not hand soldering.
+- BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
+  5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
+  the pairs). They live on the rear inside the case, between the light
+  sensor and J2 (decided Dec 22, 2026).
 - RGB LED: 5050 common-anode, XL-5050RGBC class (C2843868), series
   330/100/100 Ω, anodes to +3V3, GPIO sinks. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
   decision; do not force it closed. Never substitute the
   XL-5050RGBC-2812B / -WS2812B addressable variants.
-- VEML7700-TT top-view (C1850416, Extended). The -TR side-view
+- J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
+  keep the case shallow (decided Dec 22, 2026).
+- VEML7700-TT top-view (C1850416, Extended). **Rear-facing is accepted**
+  (decided Dec 22, 2026); the case needs a rear window. The -TR side-view
   (C504893) has a different pad layout — do not substitute. Sensor
   must not sit behind the diffuser without a window/cutout.
 - STEMMA QT connector **DNP** on production units.
@@ -101,11 +106,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **JLCPCB primary, PCBWay same-files fallback** (stockouts,
   double-sided, testing). Designing to the JLC/LCSC library does not
   lock out PCBWay.
-- **One-sided assembly if possible** — all SMT+THT on the same side
-  for JLC Economic; an opposite-side part forces Standard PCBA.
-  Everything is JLC-assembled for the production run (hand-soldering
-  the through-hole connectors saves too little — decided against Dec
-  22). A hand-assembly batch from bare boards plus an LCSC parts order
+- **All parts, test pads and the logo go on F.Cu, facing away from the
+  panel; only J4 is on B.Cu** (decided Dec 22, 2026). J4 is a vertical
+  female socket so the board sits parallel to the panel. Hand-soldering
+  J4 is accepted, which keeps factory assembly one-sided (JLC Economic).
+  Everything except J4 is JLC-assembled for the production run
+  (hand-soldering the other through-hole connectors saves too little —
+  decided against Dec 22). A hand-assembly batch from bare boards plus an LCSC parts order
   stays a pure ordering decision; the size standards below keep that
   possible.
 - **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
@@ -118,7 +125,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - Parts LCSC-first, Basic preferred, Extended count tracked. BOM v1
   (exact C-numbers, class, stock snapshots): `../calclock-bom/lcsc-bom-v1.md`
   in the original workspace — copy it into this folder if missing.
-  Headline: **12 budgeted Extended lines** (module, 245, VEML7700,
+  Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
   connector). The Dec 20 cost model assumed 5 Extended and needs
   upward revision. No passive forces Extended (0805 Basic
@@ -132,8 +139,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Logo
 
-- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points
-  and the BOOT/RESET buttons.
+- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points.
 - Palette is exactly three tones: **exposed ENIG gold copper**
   (mask opening), **black mask field**, **white silkscreen**.
   Single-color layers separated for copper/mask/silkscreen if
@@ -142,23 +148,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ## Assumptions baked into schematic v1 — verify before layout
 
-1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4P-VH, C160317) —
+1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
    verify against the actual panel pigtail gender and pin order.
-2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6 —
-   verify against the Xinglight datasheet for the exact part.
+2. **XL-5050RGBC pin order** checked against the Xinglight datasheet
+   (p. 9): 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA. Schematic corrected.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
-   Footprint is a placeholder. The board needs a **2×8 female
-   socket** for direct plug-on to the panel's male shrouded IDC (a
-   male box header is only right with a ribbon cable); right-angle
-   vs vertical depends on board-to-panel geometry. Gender,
-   orientation, and mating height resolve against the actual panel.
-4. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
-   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
-   Replace with verified footprints at layout; nets do not change.
+   Vertical 2×8 female socket on B.Cu, plugging onto the panel's male
+   shrouded IDC. Mating height resolves against the actual panel.
+4. No placeholder footprints remain.
 
 ## Open items (layout/mechanical — none block the electrical schematic)
 
-- HUB75 socket gender/orientation/mating height; VH pin order.
+- HUB75 socket mating height; VH pin order.
 - VEML7700 and RGB placement; board outline/mounting/antenna overhang.
 - Case/ID (MakerWorld 1593477 is a starting reference only — its
   license bars distributing derivatives/printed versions, so the
@@ -166,6 +167,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   packaging/shipping, unit count, PSU included or not.
 - Diffuser front size (~170×90 mm assumed ±10 mm), cutting/attachment/
   spacing; Adafruit PID 4594 12×12 sheet restock (no ETA).
+- **No routing sign-off or fab order until the panel-fit and
+  case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
   current vs brightness (including through the diffuser), VEML
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,

@@ -60,7 +60,7 @@
 					)
 				)
 			)
-			(property "Description" "5050 RGB common-anode (anodes tied to 3V3), VERIFY pin order vs datasheet"
+			(property "Description" "5050 RGB, anodes tied to 3V3; pins per Xinglight datasheet p.9: 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -275,7 +275,7 @@
 							)
 						)
 					)
-					(number "1"
+					(number "5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -293,7 +293,7 @@
 							)
 						)
 					)
-					(number "2"
+					(number "4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -311,7 +311,7 @@
 							)
 						)
 					)
-					(number "3"
+					(number "6"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -329,7 +329,7 @@
 							)
 						)
 					)
-					(number "4"
+					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -347,7 +347,7 @@
 							)
 						)
 					)
-					(number "5"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -365,7 +365,7 @@
 							)
 						)
 					)
-					(number "6"
+					(number "1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1524,7 +1524,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Sensor_Optical:Vishay_VEML7700_TopView_PLACEHOLDER"
+		(property "Footprint" "CalClock:Vishay_VEML7700-TT_TopView"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -2537,7 +2537,7 @@
 		)
 		(uuid "b0084fdc-902c-4dba-9389-0b16120d520c")
 	)
-	(text "GPIO21, active low. Case plunger reaches the 1.5 mm switch."
+	(text "GPIO21, active low. Side-push switch, pressed from the case side."
 		(exclude_from_sim no)
 		(at 15.24 105.918 0)
 		(effects
@@ -2778,7 +2778,7 @@
 				)
 			)
 		)
-		(property "Footprint" "CalClock:SW_XKB_TS-1187A_4Pad"
+		(property "Footprint" "CalClock:SW_Alps_SKRTLAE010_4Pad"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2811,7 +2811,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C318884"
+		(property "LCSC" "C110293"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2822,7 +2822,7 @@
 				)
 			)
 		)
-		(property "MPN" "TS-1187A-B-A-B"
+		(property "MPN" "SKRTLAE010"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2833,7 +2833,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO21, active low; case plunger to reach 1.5mm switch"
+		(property "Note" "GPIO21, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -2965,7 +2965,7 @@
 		)
 		(uuid "7c2232fb-98e6-4de7-b13d-7520b85c5ac5")
 	)
-	(text "VERIFY XL-5050RGBC pin order against the datasheet before layout."
+	(text "XL-5050RGBC pins per datasheet p.9: 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA."
 		(exclude_from_sim no)
 		(at 129.54 108.712 0)
 		(effects
@@ -3009,7 +3009,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_5050_5.0x5.0mm_PLACEHOLDER"
+		(property "Footprint" "LED_SMD:LED_RGB_5050-6"
 			(at 162.56 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -3064,7 +3064,7 @@
 				)
 			)
 		)
-		(property "Note" "Common-anode, GPIO sinks current; placement OPEN; VERIFY pin order"
+		(property "Note" "Anodes to +3V3, GPIO sinks current; pin order checked against datasheet; rear-facing, placement OPEN"
 			(at 162.56 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -3075,22 +3075,22 @@
 				)
 			)
 		)
-		(pin "1"
+		(pin "5"
 			(uuid "d943a878-4b96-4bb9-ae3b-e5fcafe4a925")
 		)
-		(pin "2"
+		(pin "4"
 			(uuid "8baa10f5-0840-4d92-ae48-06b0de730355")
 		)
-		(pin "3"
+		(pin "6"
 			(uuid "d8719f1f-5bc0-4192-8dc6-048e032027ee")
 		)
-		(pin "4"
+		(pin "2"
 			(uuid "c3b10631-b652-4193-8cc7-1db7d228f1d5")
 		)
-		(pin "5"
+		(pin "3"
 			(uuid "7cb47981-6556-4b75-af2e-647c5f4795d1")
 		)
-		(pin "6"
+		(pin "1"
 			(uuid "80222dbb-b82d-41f4-bc15-445ddb329e19")
 		)
 		(instances
