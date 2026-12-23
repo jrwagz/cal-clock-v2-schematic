@@ -36,6 +36,12 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   before moving parts or re-routing. `uv run scripts/routing/run.py --check`
   measures the board without changing it. Re-routing discards all copper on
   the board, so put hand-drawn changes in `critical.py`.
+- Second opinions on PI/SI (FYPA, atlc, ngspice) are in `scripts/crosscheck/`;
+  its `README.md` has the results and the prototype measurements that decide.
+  They are not gates. Run them after a stackup, USB or 5 V copper change.
+- `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
+  (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
+  that changes parts or placement.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.
 - Keep net names stable — firmware and BOM notes refer to them.

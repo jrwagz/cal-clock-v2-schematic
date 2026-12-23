@@ -122,7 +122,8 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 
 ### If it is the hardware
 
-- **Ringing clock:** add about 22 to 47 ohm in series close to U5 pin 16. The
+- **Ringing clock:** not expected; a simulation shows clean edges without a
+  resistor (`scripts/crosscheck/README.md`). If it does ring, add about 22 to 47 ohm in series close to U5 pin 16. The
   trace is on the top layer for its whole 14 mm, so it can be cut on a
   prototype. Make it a footprint in rev B.
 - **Buffer skew:** lower the clock. For rev B, choose a faster, better-matched

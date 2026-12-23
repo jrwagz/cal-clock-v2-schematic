@@ -15,7 +15,7 @@ import math
 import sys
 
 import pcbnew
-from common import B_Cu, COPPER, F_Cu, SCREWS, T, outline, xy
+from common import B_Cu, COPPER, F_Cu, SCREWS, T, outline, seg_dist, xy
 
 b = pcbnew.LoadBoard(sys.argv[1])
 C = COPPER
@@ -225,6 +225,25 @@ for g in ("HUB_CLK", "HUB_CLK_MCU", "USB_DP", "USB_DN"):
                     r.append((c, u.GetNetname()))
                     break
     print(g, "same-layer neighbours, by distance limit (mm):", sorted(set(r)))
+# USB / CLK: distance to the board edge, to the nearest hole in the plane (another
+# net's via or pin; the planes have no splits), and to the nearest foreign copper
+ol = outline(b)
+for g in ("USB_DP", "USB_DN", "HUB_CLK", "HUB_CLK_MCU"):
+    edge, hole, near = 1e9, 1e9, (1e9, "")
+    for t in b.GetTracks():
+        if t.GetNetname() != g or t.GetClass() == "PCB_VIA":
+            continue
+        s, e = P(t.GetStart()), P(t.GetEnd())
+        n = max(1, int(math.dist(s, e) / 0.2))
+        for i in range(n + 1):
+            x, y = s[0] + (e[0] - s[0]) * i / n, s[1] + (e[1] - s[1]) * i / n
+            edge = min(edge, *(seg_dist(x, y, *p, *q) for p, q in zip(ol, ol[1:] + ol[:1])))
+            hole = min(hole, min(math.dist((x, y), v) for m, l in own.items() if m not in (g, "GND") for v, _ in l))
+        for u in b.GetTracks():
+            if u.GetNetname() not in (g, "GND") and u.IsOnLayer(t.GetLayer()):
+                d = T(t.GetEffectiveShape().GetClearance(u.GetEffectiveShape(t.GetLayer())))
+                near = min(near, (round(d, 2), u.GetNetname()))
+    print(f"{g}: board edge {edge:.1f} mm, nearest via or pin of another net {hole:.2f} mm centre to centre, nearest copper {near}")
 # placement gaps + keepouts
 fl = list(b.GetFootprints())
 for f, g in itertools.combinations(fl, 2):
