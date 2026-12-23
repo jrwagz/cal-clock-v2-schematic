@@ -153,8 +153,14 @@ def main():
     want = bom_md()
     bad, pads = compare(want, bom, {r["Designator"] for r in pos})
     print(f"BOM.md: {len(want)} fitted parts, {len(set(want.values()))} part numbers. Placement file: {len(pos)} parts.")
-    if pads:
-        print(f"bom.csv also lists {len(pads)} bare test pads with no part number: delete those rows before upload.")
+    # JLCPCB wants a Comment column, and only rows that have a part.
+    with (out / "bom.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "Quantity"])
+        for r in bom:
+            if not split(r["Designator"]) <= pads:
+                w.writerow([r["Value"], r["Designator"], r["Footprint"], r["LCSC Part #"], r["Quantity"]])
+    print(f"Left {len(pads)} bare test pads out of bom.csv.")
     print("\n".join(bad) or "No differences from BOM.md.")
     print(f"Wrote renders/ibom.html and {out.relative_to(ROOT)}/")
     sys.exit(int(bool(bad)))

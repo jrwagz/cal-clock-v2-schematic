@@ -146,7 +146,7 @@ the one difference, and it is hand-soldered.
 
 The stencil also has openings for J5, which is not fitted. Tape over them.
 
-- `bom.csv` also lists the 11 bare test pads. **Delete those rows before upload.**
+- `fab_outputs.py` leaves the 11 bare test pads out of `bom.csv`.
 - The toolkit applies its own rotation fixes. Check every part's rotation in
   JLCPCB's preview, above all U1 to U6, D1, D2 and C2.
 - Fabrication Toolkit was chosen because it has a command line.

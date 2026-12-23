@@ -14480,6 +14480,72 @@
 		(layer "Edge.Cuts")
 		(uuid "d3a3ffcc-df78-4d0b-a0a9-e9fbd9316ad2")
 	)
+	(gr_text "CalClock V2"
+		(at 66.4 44.7 0)
+		(layer "F.SilkS")
+		(uuid "ed55eeb6-d464-4288-a0fe-53a15ad6fda0")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "v0.1.0-alpha.1"
+		(at 66.4 46.4 0)
+		(layer "F.SilkS")
+		(uuid "89c85703-4868-4d86-b29a-55e8b0e30f7f")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_rect
+		(start 66 97)
+		(end 71 102)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "61ce4431-ddb2-4f5d-9340-c92eb796c0ef")
+	)
+	(gr_rect
+		(start 65.5 97)
+		(end 71.5 105)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "Dwgs.User")
+		(uuid "1f3102f5-060f-437e-b0e0-5944f0c1efa6")
+	)
+	(gr_text "QR 5x5"
+		(at 68.5 99.5 0)
+		(layer "Dwgs.User")
+		(uuid "e90bba7a-bbdf-424a-bdfc-80d7a1edebb8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+		)
+	)
+	(gr_text "SERIAL"
+		(at 68.5 103.5 0)
+		(layer "Dwgs.User")
+		(uuid "318f4621-53c9-4ee8-a9e6-6fb4a18372e3")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.1)
+			)
+		)
+	)
 	(gr_text "BENCH 5V IN"
 		(at 36.6 95.2 0)
 		(layer "F.SilkS")
@@ -21684,6 +21750,36 @@
 		(polygon
 			(pts
 				(xy 36.6 50.5) (xy 72.9 50.5) (xy 72.9 90.6) (xy 36.6 90.6)
+			)
+		)
+	)	(zone
+		(layer "F.Cu")
+		(uuid "67b4a64f-b929-4c2e-9cbb-26390fc08102")
+		(name "SERIAL_RESERVE")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks not_allowed)
+			(vias not_allowed)
+			(pads not_allowed)
+			(copperpour allowed)
+			(footprints not_allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 65.5 97) (xy 71.5 97) (xy 71.5 105) (xy 65.5 105)
 			)
 		)
 	)

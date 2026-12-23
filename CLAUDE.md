@@ -42,6 +42,11 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
   (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
   that changes parts or placement.
+- **Versions:** a PR that changes the schematic, placement, routing or silkscreen
+  must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
+  "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
+  type the version anywhere else. Merging a changed `VERSION` publishes a release.
+- `uv run scripts/release.py` builds the order package in `build/release/`.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.
 - Keep net names stable — firmware and BOM notes refer to them.

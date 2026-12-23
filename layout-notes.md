@@ -72,6 +72,36 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
   pads are not counted. DRC checks this.
 
+## Version text and serial number area
+
+- **Version:** two silkscreen lines, "CalClock V2" and the version, between H1 and
+  U3 at the top edge. The version is plain text, not a KiCad text variable: a
+  variable prints wrongly in any tool that does not get its value. There is no copy
+  in copper, because the board is inside a case and the silkscreen does not wear. The
+  git commit is in the release notes; a file cannot contain its own commit hash.
+- **Serial number area:** x 25.5 to 31.5, y 57 to 65, between D1 and C2, on F.Cu so
+  it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
+  parts there. The +5V pour stays, because JLCPCB prefers large copper under the
+  code. The 5 x 5 mm white square is JLCPCB's position marker for its QR code, and
+  the serial number goes below it. Without that service it is a blank to write on.
+
+Fab services, read on Dec 23, 2026:
+
+| | JLCPCB | PCBWay |
+|---|---|---|
+| Number on each board | Yes: QR or Data Matrix, number, or both | Yes: number or QR |
+| Fee | Free | Not published; ask at the quote |
+| Size | 5, 8 or 10 mm square; number only, 2 x 10 mm | Not published |
+| Position | A solid silkscreen square of that size, and "Specify Position". Otherwise any empty area, which could be the logo | Ask at the quote |
+| Quiet zone | No figure: keep away from tracks, holes and other silkscreen | Not published |
+| Limits | Numbers can have gaps. No claims if a code does not scan | Gap-free numbers need partly manual printing |
+| Fab's own order number | Not added since May 2026. Do not add "JLCJLCJLCJLC" | Added by default. Free to position with "WayWayWay"; $1.50 to remove (2023 page) |
+
+An 8 or 10 mm code fits only inside the logo reserve, so it needs the owner's
+approval. Sources: [JLCPCB](https://jlcpcb.com/help/article/How-to-mark-on-PCB),
+[PCBWay serial numbers](https://www.pcbway.com/helpcenter/ordering_parameter_instruction/Add_Serial_Numbers_on_PCBs.html),
+[PCBWay product number](https://pcbway.com/blog/help_center/Notes_of_Product_No_on_Your_PCB_78d5a03c.html).
+
 ## Routing and PI/SI
 
 Provisional. Moving J4, J2, a mounting hole or the outline after the panel is
