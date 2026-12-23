@@ -81,7 +81,9 @@ for i in range(int(abs(y1 - y0) / 2)):
 for g in list(fp["R2"].GraphicalItems()):
     if g.GetLayer() == pcbnew.F_CrtYd:
         fp["R2"].Delete(g)
-# panel_check.py: insert position, panel side, edge gap
+# panel_check.py: insert position, panel side, edge gap, edge position, pin tail
+fp["SW1"].Move(V(0.3, 0))
+fp["J2"].FindPadByNumber("4").SetPosition(V(100.3, 105.5))
 fp["H1"].Move(V(0.5, 0))
 fp["R8"].Flip(fp["R8"].GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
 fp["R12"].SetPosition(V(47.6, 117))

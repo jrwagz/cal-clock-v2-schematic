@@ -5,15 +5,4 @@
 # exclusion list. If a finding changes or goes away, the check fails until its
 # line is updated. Copy lines from the output of scripts/check.py.
 
-# J1 shell tabs are over the panel frame, but have no tails. HRO's drawing (LCSC C165948)
-# gives 1.01 +/-0.10 below the board surface, so they end about 0.5 inside the 1.6 board.
-PANEL panel: J1.SH at (-2.5, 57.7): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.90)
-PANEL panel: J1.SH at (-2.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.90)
-PANEL panel: J1.SH at (1.4, 57.7): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.97)
-PANEL panel: J1.SH at (1.4, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.97)
-
-# These must reach the edge: the USB plug and the USER button are used from outside,
-# and the antenna needs open space.
-PANEL panel: J1 body is 0.00 mm from the board edge, need 1.0
-PANEL panel: SW1 body is 0.00 mm from the board edge, need 1.0
-PANEL panel: U3 body is 0.00 mm from the board edge, need 1.0
+# None at present.

@@ -9,8 +9,8 @@ Click the render for full size. More: [front](renders/front.png),
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 `uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
-ERC and DRC: 0 findings. Accepted ERC and DRC
-findings are in `known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
+ERC, DRC and panel checks: 0 findings, and none waived in
+`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
 ## Open / review

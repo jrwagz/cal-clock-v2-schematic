@@ -154,6 +154,8 @@ def rules():
         "panel: H1 is",
         "panel: R8 is on the panel side",
         "panel: R12 body",
+        "panel: SW1 is",
+        "pin tail is over",
     ]
     dead += [w for w in others if w not in text]
     summary = f"RULES: {len(names) + len(others)} tested, {len(dead)} dead"

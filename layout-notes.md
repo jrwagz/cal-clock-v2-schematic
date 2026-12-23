@@ -168,7 +168,7 @@ R12; route it over solid ground.
 ## DRC
 
 KiCad 10.0.9, with schematic parity: 0 unconnected items and 0 parity issues.
-Accepted findings and their reasons are in `known-violations.txt`. Run
+No findings are waived; any would be in `known-violations.txt`. Run
 `uv run scripts/check.py` for all checks.
 
 - U3 and J1 overhang the board edge. Their project footprints have the
@@ -182,6 +182,7 @@ Accepted findings and their reasons are in `known-violations.txt`. Run
 
 DRC does not check the panel connector and frame zones on Dwgs.User.
 `scripts/panel_check.py` does, and also the gap from each part to the board edge.
+J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 
 ## Sources
 

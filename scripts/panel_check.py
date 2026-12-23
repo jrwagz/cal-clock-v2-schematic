@@ -23,6 +23,12 @@ SHROUD = (32.9, 25.4, 45.9, 57.8)  # panel HUB75 header
 SHROUD_GAP = 1.1  # J2 tails to shroud: its right edge may reach x 47.0
 PLUG_5V, PLUG_GAP = (67.4, 30, 89, 52), 0.5  # panel 5 V connector to board edge
 EDGE_GAP = 1.0  # part body (Fab outline) to board edge
+# Plated holes with nothing below the board. U3: thermal vias. J1: HRO's drawing (LCSC
+# C165948) gives the shell tabs as 1.01 +/-0.10, so they end inside the 1.6 board.
+NO_TAILS = ("U3", "J1")
+# These must cross one edge: the USB plug and the USER button are used from outside, and
+# the antenna needs open space. Side, and how far the Fab outline passes the edge.
+AT_EDGE, AT_EDGE_TOL = {"J1": ("left", 0.3), "SW1": ("left", 0.09), "U3": ("top", 6.0)}, 0.1
 
 
 def rect(bb):
@@ -58,7 +64,7 @@ def check(b):
         if f.IsFlipped() and ref != "J4":
             out.append(f"{ref} is on the panel side; only J4 may be")
         for q in f.Pads():
-            if q.GetAttribute() != pcbnew.PAD_ATTRIB_PTH or ref == "U3":  # U3: thermal vias, no tails
+            if q.GetAttribute() != pcbnew.PAD_ATTRIB_PTH or ref in NO_TAILS:
                 continue
             r = rect(q.GetBoundingBox())
             at = f"{ref}.{q.GetNumber()} at ({r[0]:.1f}, {r[1]:.1f})"
@@ -80,7 +86,15 @@ def check(b):
         for bb in fab[1:]:
             body.Merge(bb)
         body = rect(body)
-        m = min(gap(body, e) for e in edges)
+        near = edges
+        if ref in AT_EDGE:
+            side, want = AT_EDGE[ref]
+            i = ("left", "top").index(side)
+            edge = min(e[i] for e in edges)
+            if abs(edge - body[i] - want) > AT_EDGE_TOL:
+                out.append(f"{ref} is {edge - body[i]:.2f} mm past the {side} board edge, need {want}")
+            near = [e for e in edges if not e[i] == e[i + 2] == edge]  # the other edges still need the gap
+        m = min(gap(body, e) for e in near)
         if m < EDGE_GAP:
             out.append(f"{ref} body is {m:.2f} mm from the board edge, need {EDGE_GAP}")
     m = min(gap(PLUG_5V, e) for e in edges)
