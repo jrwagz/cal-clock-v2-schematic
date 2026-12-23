@@ -128,8 +128,8 @@ drills enlarged from 0.2 to 0.3 mm, off-board silkscreen removed,
 description updated.
 `CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
 is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
-library. Changes: renamed, silkscreen trimmed at the board edge,
-3D model path changed, description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
+library. Changes: renamed, silkscreen trimmed at the board edge, signal
+pads 0.02 mm narrower for the solder mask, 3D model path changed, description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
 `SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010` in the same library.
 Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
 clearance, no-track area added, 3D model path changed, description updated. All four are licensed under

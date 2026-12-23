@@ -18,49 +18,9 @@ DRC warning annular_width: Annular width (rule 'component hole ring' min annular
 DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
 DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
 
-# J1 has 0.5 mm pitch and 0.20 gaps. JLCPCB can print the black dam (needs 0.13).
-# PCBWay may open the mask across these pads instead: check J1 for bridges.
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A1 [GND] of J1 on F.Cu / Pad A4 [VBUS_RAW] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A1 [GND] of J1 on F.Cu / Pad B9 [VBUS_RAW] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A12 [GND] of J1 on F.Cu / Pad A9 [VBUS_RAW] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A12 [GND] of J1 on F.Cu / Pad B4 [VBUS_RAW] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A4 [VBUS_RAW] of J1 on F.Cu / Pad B12 [GND] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A5 [CC1] of J1 on F.Cu / Pad B7 [USB_DN_CONN] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A5 [CC1] of J1 on F.Cu / Pad B8 [unconnected-(J1-SBU2-PadB8)] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A6 [USB_DP_CONN] of J1 on F.Cu / Pad A7 [USB_DN_CONN] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A6 [USB_DP_CONN] of J1 on F.Cu / Pad B7 [USB_DN_CONN] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A7 [USB_DN_CONN] of J1 on F.Cu / Pad B6 [USB_DP_CONN] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A8 [unconnected-(J1-SBU1-PadA8)] of J1 on F.Cu / Pad B5 [CC2] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A8 [unconnected-(J1-SBU1-PadA8)] of J1 on F.Cu / Pad B6 [USB_DP_CONN] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A9 [VBUS_RAW] of J1 on F.Cu / Pad B1 [GND] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad B1 [GND] of J1 on F.Cu / Pad B4 [VBUS_RAW] of J1 on F.Cu
-DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad B12 [GND] of J1 on F.Cu / Pad B9 [VBUS_RAW] of J1 on F.Cu
-
-# Close to a tall or hot-air part. All these pairs still have 1.0 body gap and 1.5
-# pad gap. The capacitors are decoupling or EN parts that must be near the chip; the
-# others are limited by board space. Use a small nozzle or shield neighbours for rework.
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.6800 mm) | Footprint C9 / Footprint U4
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.6800 mm) | Footprint C9 / Footprint U5
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint R13 / Footprint U4
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint R13 / Footprint U5
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint U3 / Footprint U4
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint C7 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint SW2 / Footprint U4
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint SW3 / Footprint U5
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.8100 mm) | Footprint J2 / Footprint U5
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.8920 mm) | Footprint C10 / Footprint U5
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.0600 mm) | Footprint U3 / Footprint U6
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1300 mm) | Footprint C11 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R4 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R6 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R7 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.2736 mm) | Footprint H3 / Footprint J2
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.4100 mm) | Footprint C8 / Footprint U3
-DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.4800 mm) | Footprint C6 / Footprint U3
-
 # The pair fans out to 0.95 at the U3 pads. Full-speed USB tolerates it.
 DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9516 mm) | Track [USB_DN] on F.Cu, length 0.7071 mm / Track [USB_DP] on F.Cu, length 0.7071 mm
-DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9700 mm) | Track [USB_DN] on F.Cu, length 5.7000 mm / Track [USB_DP] on F.Cu, length 5.2000 mm
+DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9700 mm) | Track [USB_DN] on F.Cu, length 5.3000 mm / Track [USB_DP] on F.Cu, length 4.8000 mm
 
 # Printed outlines 0.01 too close to test pads (stock KiCad footprint), and up to 0.09
 # too close at SW1. Both fabs clip the ink; no text is affected.
