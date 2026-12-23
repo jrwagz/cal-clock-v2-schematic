@@ -125,8 +125,9 @@ case-fit tables must pass before routing sign-off or a fab order.
 1. **J4 mating height.** The panel frame looks about 11.5 mm deep behind the
    panel PCB. The candidate socket (C30734, 8.5 mm) gives roughly 11 mm
    (estimate), so the board may touch the frame just before the socket seats.
-   A small gap is also wanted for the USB shell tabs, which sit over the
-   frame. Measure shroud height and frame depth, then pick the socket. A
+   The USB shell tabs sit over the frame but do not reach it: HRO's drawing gives
+   1.01 +/-0.10 mm below the board surface, so they end about 0.5 mm inside the
+   1.6 mm board. Only their solder needs a small gap. Measure shroud height and frame depth, then pick the socket. A
    taller or long-tail socket covers the gap.
 2. **Panel brand.** Header, power connector, frame and insert positions are
    scaled from Waveshare's rear photo, about +/-1 mm. Another brand can move

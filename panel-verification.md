@@ -29,7 +29,7 @@ the order): ____________
 | [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (photo) | Right edge at x 47.0 or less, so it stays clear of the J2 pin tails | Move J2 right. It is already as close to the bottom-right screw as the 2 mm body gap allows, so that needs a waiver |
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket |
 | [ ] | Frame depth behind the panel PCB | 11.5 (estimate) | At least 0.5 mm less than the seated board height, about 11 with C30734 (estimate). **Current numbers fail this** | Taller or long-tail J4 socket |
-| [ ] | Board-to-frame gap with J4 seated, at the USB shell tabs and all pin tails | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws |
+| [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws |
 | [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 57.4 or more | Move J2 or J4 so no tail is over the frame |
 | [ ] | Three screw insert centres | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (photo) | +/-0.1 mm for the 3.2 mm holes | Move or enlarge the holes and check nearby parts |
 | [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Change the hole size, screw length or spacers |
