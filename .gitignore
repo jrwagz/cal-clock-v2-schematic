@@ -3,6 +3,7 @@
 *-backups/
 fp-info-cache
 build/
+__pycache__/
 
 # Local-only
 .mcp.json
