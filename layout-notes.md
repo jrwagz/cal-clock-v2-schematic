@@ -38,13 +38,15 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
   toward the panel's 5 V connector.
-- Logo reserve 25 x 19 mm, with TP1-TP11, BOOT and RESET directly below it.
+- Logo reserve 25 x 19 mm, with TP1-TP11 directly below it.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- Right column: U6 (VEML7700), D2. J5 (DNP) at the bottom.
+- Right column: U6 (VEML7700), BOOT, RESET, J2. J5 (DNP) at the bottom.
+- D2 and R9-R11 in the bottom-left corner below J1, about 87 mm from U6 to
+  keep LED light off the sensor.
 
 ## Consequence of the orientation
 

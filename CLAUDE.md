@@ -83,8 +83,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   (decided Dec 22, 2026). Alps specifies reflow, not hand soldering.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
-  the pairs). They live on the rear inside the case with the logo/test
-  field.
+  the pairs). They live on the rear inside the case, between the light
+  sensor and J2 (decided Dec 22, 2026).
 - RGB LED: 5050 common-anode, XL-5050RGBC class (C2843868), series
   330/100/100 Ω, anodes to +3V3, GPIO sinks. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
@@ -139,8 +139,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Logo
 
-- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points
-  and the BOOT/RESET buttons.
+- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points.
 - Palette is exactly three tones: **exposed ENIG gold copper**
   (mask opening), **black mask field**, **white silkscreen**.
   Single-color layers separated for copper/mask/silkscreen if
