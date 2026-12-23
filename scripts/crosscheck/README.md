@@ -22,7 +22,7 @@ copper change.
 | FYPA, DC drop | 11.8 mV against 12.7 mV from `pi_report.py` (-7%) | Keep |
 | atlc, USB pair | 92.0 ohm against 88.8 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors | Keep |
-| kicad-happy | No blocker; three points ERC and DRC do not cover | Run once more before the fab order; do not install |
+| kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
 | InteractiveHtmlBom | `renders/ibom.html` | Keep |
 | Fabrication Toolkit | Parts, numbers and quantities match `BOM.md` | Keep |
 | padne | Not run | Drop, FYPA covers it |

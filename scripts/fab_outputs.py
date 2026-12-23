@@ -7,7 +7,8 @@
 
 Usage: uv run scripts/fab_outputs.py
 
-  renders/ibom.html       InteractiveHtmlBom: click a part to find it on the board
+  renders/ibom.html       InteractiveHtmlBom: one row per part number,
+                          in hand-assembly order (ORDER below)
   build/fab/production/   Fabrication Toolkit: Gerber zip, bom.csv, positions.csv
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
@@ -29,6 +30,38 @@ REPOS = {
     "InteractiveHtmlBom": ("https://github.com/openscopeproject/InteractiveHtmlBom", "v2.13.0"),
     "Fabrication-Toolkit": ("https://github.com/bennymeg/Fabrication-Toolkit", "5.3.1"),
 }
+# Hand-assembly order, one entry per part number: hot-air parts and fine pitch
+# while the board is empty, then low to tall, with heat-sensitive parts late and
+# J4 last, screwed to the panel. Any one reference names the whole group.
+ORDER = (
+    "J1 U6 SW1 U3 "  # hot air: USB-C, light sensor, USER button (reflow only), module
+    "U1 U4 U2 F1 D1 "  # ICs, fuse, TVS
+    "R1 R3 R6 R12 R14 R15 C1 C6 "  # 0805
+    "C3 C4 "  # 1206
+    "D3 D2 SW2 "  # LEDs and buttons
+    "C2 J2 J4"  # tall
+).split()
+# InteractiveHtmlBom can only sort by reference prefix, so reorder its table.
+IBOM = """
+import runpy, sys
+script, order = sys.argv[1], sys.argv[2].split(",")
+sys.argv = [script] + sys.argv[3:]
+sys.path.insert(0, script.rsplit("/", 2)[0])
+from InteractiveHtmlBom.core import ibom
+original = ibom.generate_bom
+def ordered(footprints, config):
+    bom = original(footprints, config)
+    key = lambda row: min((order.index(ref) for ref, _ in row if ref in order), default=-1)
+    groups = [key(row) for row in bom["both"]]
+    if sorted(groups) != list(range(len(order))):
+        sys.exit("ORDER in fab_outputs.py must name each part group once. Not matched: %s" % (
+            [row[0][0] for row in bom["both"] if key(row) < 0] + [order[i] for i in range(len(order)) if i not in groups]))
+    for side in ("both", "F", "B"):
+        bom[side].sort(key=key)
+    return bom
+ibom.generate_bom = ordered
+runpy.run_path(script, run_name="__main__")
+"""
 BY_HAND = {"J4"}  # in the BOM, not in the placement file
 
 
@@ -77,10 +110,13 @@ def main():
     TOOLS.mkdir(parents=True, exist_ok=True)
     os.environ["INTERACTIVE_HTML_BOM_NO_DISPLAY"] = "1"
     run(
-        KPY, tool("InteractiveHtmlBom") / "InteractiveHtmlBom/generate_interactive_bom.py", "--no-browser",
+        KPY, "-c", IBOM, tool("InteractiveHtmlBom") / "InteractiveHtmlBom/generate_interactive_bom.py",
+        ",".join(ORDER), "--no-browser", "--blacklist", "TP*",
         "--dest-dir", ROOT / "renders", "--name-format", "ibom", "--highlight-pin1", "all",
-        "--extra-fields", "LCSC,MPN,Note", "--show-fields", "Value,LCSC,MPN,Note,Footprint",
-        "--group-fields", "Value,Footprint,LCSC", "--checkboxes", "Sourced,Placed", ROOT / "calclock.kicad_pcb",
+        "--dnp-field", "kicad_dnp",
+        # Do not add --extra-fields: it overrides both of these.
+        "--show-fields", "Value,LCSC,MPN,Note,Footprint",
+        "--group-fields", "LCSC", "--checkboxes", "Sourced,Placed", ROOT / "calclock.kicad_pcb",
     )  # fmt: skip
 
     shutil.rmtree(FAB, ignore_errors=True)
