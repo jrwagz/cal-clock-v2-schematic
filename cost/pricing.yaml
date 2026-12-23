@@ -13,6 +13,10 @@ sources:
     url: https://jlcpcb.com/help/article/pcb-assembly-price
     read: 2026-12-23
     what: JLCPCB assembly fee table (page dated Oct 22, 2026)
+  own_quote:
+    url: https://github.com/jrwagz/cal-clock-v2-schematic/pull/25#issuecomment-8012773409
+    read: 2026-12-23
+    what: JLCPCB quote for our own v0.1.0-alpha.1 files, 20 and 50 boards, logged in, not ordered
   economic:
     url: https://jlcpcb.com/capabilities/pcb-assembly-capabilities
     read: 2026-12-23
@@ -97,19 +101,25 @@ pcb:
     - {layers: 6, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 126.10}
     - {layers: 6, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Green, total: 67.00}
     - {layers: 6, w: 100, h: 100, qty: 50, finish: ENIG, mask: Black, total: 158.90}
+    # own_quote: the same board with the edge rails that JLCPCB adds
+    - {layers: 4, w: 85.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 68.60}
+    - {layers: 4, w: 85.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 97.00}
 
 pcba:
   source: pcba
-  hand_solder_order: 3.58
-  hand_joint: 0.0164  # up to 10,000 joints
-  smt_joint: 0.0016  # up to 50,000 joints
   confirm_placement: 0.45
-  # feeder: per part number. Economic charges Extended parts only, and not
-  # "Preferred" ones; Standard charges every part number.
+  # Corrected on Dec 23, 2026 from own_quote. The fee table's older figures are in brackets.
+  joints: {source: own_quote, hand_solder_order: 3.61, hand_joint: 0.0165, smt_joint: 0.0017}  # (3.58, 0.0164, 0.0016)
+  # feeder: per SMT part number. Economic charges Extended parts only, and not "Preferred"
+  # ones; Standard charges every one. The quote charged 22 feeders for our 22 SMT part
+  # numbers, so the through-hole J2 paid none.
   economic: {setup: 8.18, stencil: 1.53, feeder: 3.07}
-  standard: {setup: 25.56, stencil: 8.21, feeder: 1.53, min_smt_per_board: 0.48, packing: 0.50, packing_per_cm2: 0.00003}
-  # Not in the total: JLCPCB lists it, but its own example Standard quote has no such line.
-  standard_fixtures: {each: 8.21, count_up_to_qty: {29: 2, 99: 3}}
+  # Standard, corrected on Dec 23, 2026 from own_quote (setup 25.56, stencil 8.21, feeder 1.53).
+  # Its lines add up to its total with this packing fee, and without the fixture fee and the
+  # 0.48 minimum per board that the fee table lists. It did not have confirm_placement either,
+  # which is an option that we want. rails_mm: JLCPCB adds edge rails with
+  # fiducials, which make the board this much longer.
+  standard: {source: own_quote, setup: 25.75, stencil: 8.27, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
 
 # Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
 self_assembly:
@@ -124,11 +134,11 @@ economic_boards:
   - {layers: 6, thickness: 1.6, masks: [Green], finishes: [ENIG], max_qty: 30}
 
 landed:
-  # Shipping weight in grams = pcba_factor x (bare_fixed + bare_per_m2 x area). The bare
-  # part fits the quote page. The factor is a guess from JLCPCB's example orders, where
-  # assembled boards weighed 2.9 and 3.1 times as much as bare ones.
-  weight: {bare_fixed: 115, bare_per_m2: 3500, pcba_factor: 3}
+  # Shipping weight in grams = bare_fixed + bare_per_m2 x area + assembled_each x boards that
+  # JLCPCB assembles. The bare part fits the quote page. assembled_each fits own_quote of
+  # Dec 23, 2026 at both sizes: 2.21 kg for 20 and 5.31 kg for 50. (Before: 3 x the bare weight.)
+  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 82}
   shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
     source: quote
-    up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 5000: 65.30, 7000: 85.31}
+    up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 4500: 59.99, 5000: 65.30, 5500: 69.56, 6000: 74.85, 7000: 85.31}
   duty: {rate: 0.35, stencil_rate: 0.90, source: duty}  # on boards, assembly and parts, not on shipping

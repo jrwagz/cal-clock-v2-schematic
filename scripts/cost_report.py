@@ -127,10 +127,12 @@ def outline(board):
 
 
 def joints(footprint):
-    """(SMT joints, through-hole joints). Vias inside an SMT pad are not joints."""
+    """(SMT joints, hand-soldered joints). JLCPCB's quote counted the shell legs of an SMT part (J1) as
+    SMT joints. Vias inside an SMT pad are not joints."""
     pads = [p for p in kids(footprint, "pad") if p[1]]
     smd = [p[1] for p in pads if p[2] == "smd"]
-    return len(smd), sum(p[2] == "thru_hole" and p[1] not in smd for p in pads)
+    legs = sum(p[2] == "thru_hole" and p[1] not in smd for p in pads)
+    return (len(smd) + legs, 0) if smd else (0, legs)
 
 
 def load(ref=None):
@@ -297,19 +299,24 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         where = pricing["sources"][source] if source else {"url": PARTS_API, "read": parts["read"]}
         items.append(Item(bucket, key, name, round(cost, 2), note, where["url"], str(where["read"])))
 
+    level = force_tier or tier(d, qty, pricing)
+    # JLCPCB adds the rails for its own assembly line. Boards for self-assembly have none.
+    rails = pricing["pcba"][level].get("rails_mm", 0) if option == "pcba" else 0
+    width = d.width + rails
     pcb, src = pricing["pcb"], pricing["pcb"]["source"]
-    for key, name, cost, note in bare(pcb, d.layers, d.width, d.height, qty, d.finish, d.mask):
+    for key, name, cost, note in bare(pcb, d.layers, width, d.height, qty, d.finish, d.mask):
         add("pcb", key, name, cost, note, src)
     add("pcb", "silk", "Silkscreen colour", look_up(pcb["silkscreen"], d.silk, "silkscreen colour"), d.silk, src)
     add("pcb", "stackup", "Controlled stackup", pcb["impedance_stackup"], "7628 prepreg", src)
-    add("pcb", "panel", "Panel, routing and tooling", 0, "single boards, no panel", src)
+    note = f"single boards; {rails} mm of edge rails with fiducials, in the size above" if rails else "single boards, no rails"
+    add("pcb", "panel", "Panel, routing and tooling", 0, note, src)
     add("pcb", "serial", "Serial number and QR code", pcb["serial_qr"]["price"], "issue #14", pcb["serial_qr"]["source"])
     confirm = pcb["confirm_production_file"]
     add("pcb", "confirm-file", "Confirm production file", confirm["price"], "", confirm["source"])
 
     land = pricing["landed"]
     w = land["weight"]
-    grams = w["bare_fixed"] + w["bare_per_m2"] * d.width * d.height * qty / 1e6
+    grams = w["bare_fixed"] + w["bare_per_m2"] * width * d.height * qty / 1e6
     if option == "self":
         kit = pricing["self_assembly"]
         add("pcba", "stencil", "Solder paste stencil", kit["stencil"]["price"], "one, no frame", kit["source"])
@@ -323,25 +330,23 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
             items[-1] = replace(items[-1], source=LCSC_API + lcsc)
         return items + landed(items, grams, "boards, stencil and parts", pricing)
 
-    fees, src = pricing["pcba"], pricing["pcba"]["source"]
-    level = force_tier or tier(d, qty, pricing)
-    rate, fitted = fees[level], by_part(d.assembled())
+    fees = pricing["pcba"]
+    rate, fitted, joint = fees[level], by_part(d.assembled()), fees["joints"]
+    src = rate.get("source", fees["source"])
     add("pcba", "setup", "Setup", rate["setup"], f"{level.title()}, one side", src)
     add("pcba", "stencil", "Stencil", rate["stencil"], level.title(), src)
     smt, tht = (sum(j[r] for r in d.assembled()) for j in (d.smt, d.tht))
-    cost = smt * build * fees["smt_joint"]
-    floor = rate.get("min_smt_per_board", 0) * build
-    add("pcba", "smt", "SMT placement", max(cost, floor), f"{smt} joints per board" + (", minimum charge" if cost < floor else ""), src)
+    add("pcba", "smt", "SMT placement", smt * build * joint["smt_joint"], f"{smt} joints per board", joint["source"])
     if tht:
-        cost = fees["hand_solder_order"] + tht * build * fees["hand_joint"]
-        add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${fees['hand_solder_order']} per order", src)
-    add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", src)
+        cost = joint["hand_solder_order"] + tht * build * joint["hand_joint"]
+        add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${joint['hand_solder_order']} per order", joint["source"])
+    add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", fees["source"])
     if "packing" in rate:
-        cost = rate["packing"] + rate["packing_per_cm2"] * d.width * d.height / 100 * build
+        cost = rate["packing"] + rate["packing_per_cm2"] * width * d.height / 100 * build
         add("pcba", "packing", "Packing", cost, "", src)
     for lcsc, refs in fitted.items():
         part, name = parts["parts"][lcsc], ", ".join(refs)
-        pays = level == "standard" or part["class"] == "Extended"
+        pays = any(d.smt[r] for r in refs) and (level == "standard" or part["class"] == "Extended")
         if pays:
             add("pcba", f"feeder {lcsc}", f"Feeder: {name}", rate["feeder"], f"{lcsc}, {part['class']}", src)
     for lcsc, refs in by_part(d.bom).items():
@@ -351,7 +356,7 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         kind = "Hand-solder part, not assembled" if by_hand else "Part"
         add("pcba", f"part {lcsc}", f"{kind}: {', '.join(refs)}", n * each, note)
 
-    return items + landed(items, w["pcba_factor"] * grams, "boards, assembly and parts", pricing)
+    return items + landed(items, grams + w["assembled_each"] * build, "boards, assembly and parts", pricing)
 
 
 def landed(items, grams, what, pricing):
@@ -386,19 +391,11 @@ def references(d, qty, pricing, parts):
         out.append((f"Assemble only {least['assembled_at_least']} of the {qty} boards, the smallest order", goods(d, n=least["assembled_at_least"]) - here))
     if d.finish != "HASL":
         out.append((f"HASL (with lead) in place of {d.finish}", goods(replace(d, finish="HASL")) - here))
-    other = "economic" if now == "standard" else "standard"
-    out.append((f"{other.title()} assembly in place of {now.title()}, if JLCPCB accepts it", goods(d, other) - here))
     if d.mask != "Green" and tier(green := replace(d, mask="Green"), qty, pricing) != now:
-        out.append((f"Green mask in place of {d.mask}, which also allows Economic assembly", goods(green, "economic") - here))
+        out.append((f"Green mask in place of {d.mask}, if JLCPCB then accepts Economic assembly", goods(green, "economic") - here))
     fees = pricing["pcba"]
     for ref in sorted(BY_HAND & set(d.bom)):
-        kind = parts["parts"][d.bom[ref]]["class"]
-        feeder = fees[now]["feeder"] if now == "standard" or kind == "Extended" else 0
-        out.append((f"JLCPCB solders {ref} (on the back)", feeder + (d.smt[ref] + d.tht[ref]) * qty * fees["hand_joint"]))
-    if now == "standard":
-        fix = fees["standard_fixtures"]
-        n = next(n for top, n in fix["count_up_to_qty"].items() if qty <= top)
-        out.append((f"Fixtures ({n}), if JLCPCB charges for them", n * fix["each"]))
+        out.append((f"JLCPCB solders {ref} (on the back)", (d.smt[ref] + d.tht[ref]) * qty * fees["joints"]["hand_joint"]))
     return out
 
 
@@ -416,7 +413,7 @@ def findings(d, qtys, pricing, parts, classes):
     if standard:
         out.append(
             f"Option 1 is priced as **Standard** assembly at {', '.join(standard)} boards: JLCPCB's Economic table does not list "
-            f"{d.layers}-layer, {d.mask.lower()} mask, {d.finish}. Standard also asks for edge rails and fiducials, which are not in the price."
+            f"{d.layers}-layer, {d.mask.lower()} mask, {d.finish}. The price includes the edge rails and fiducials that JLCPCB adds."
         )
     for lcsc, refs in by_part(d.bom).items():
         part = parts["parts"][lcsc]
@@ -479,7 +476,7 @@ def markdown(d, base, runs, notes, pricing, parts):
         for bucket, name in [("pcb", BUCKETS["pcb"]), ("pcba", BUCKETS["pcba"]), *split, ("landed", BUCKETS["landed"]), (None, "**TOTAL**"), ("each", "**Per unit**")]:
             per, key = (q, None) if bucket == "each" else (1, bucket)
             one, two = ((total(r, o, "items", key) / per, total(r, o, "old", key) / per) for o in OPTIONS)
-            cells = [money(one[0]), money(one[0] - one[1], True), money(two[0]), money(two[0] - two[1], True), money(two[0] - one[0], True)]
+            cells = [money(one[0]), money(one[0] - one[1], True), money(two[0]), money(two[0] - two[1], True), money((total(r, "self", "items", key) - total(r, "pcba", "items", key)) / per, True)]
             lines.append(row(name, cells, key is None))
         lines.append("")
     before, after = facts(base, parts), facts(d, parts)
@@ -512,11 +509,12 @@ def markdown(d, base, runs, notes, pricing, parts):
         "<details><summary>Assumptions</summary>",
         "",
         f"- Prices come from the files in `cost/`, not from a live quote: fees read on {fees}, parts on {parts['read']}. Both sides use the same prices.",
-        "- No JLCPCB quote with our Gerber, BOM and CPL files has checked this model yet.",
-        "- Extended is JLCPCB's class today. Economic charges a feeder fee for Extended parts only, Standard for every part number.",
-        "- JLCPCB has not confirmed that Economic takes the ESP32-S3-WROOM-1 module (U3), or parts past the board edge.",
+        "- Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see `cost/README.md`. "
+        "That quote did not cover shipping and duty of assembled boards, or assembly of 5 boards.",
+        "- 5 boards keep JLCPCB's special board price with the edge rails. If JLCPCB does not allow that, option 1 costs about $21 more before duty.",
+        "- Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
         "- One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand; that labour is not priced.",
-        "- One shipment. The weight of assembled boards is a guess. The quote page asks for a country only, so shipping is the US price for every state.",
+        "- One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
         "- Option 2 buys the parts at LCSC in its minimum quantities, without other spares, and ships them in one box with the boards. "
         "LCSC does not collect duty itself, so its parts carry JLCPCB's rate here.",
         "- No sales tax, coupons, card fees or PCBWay price.",
@@ -541,7 +539,8 @@ def self_check(pricing):
     assert buy(part("Basic"), 45) == (50, 1.0) and buy(part("Basic"), 44) == (49, 2.0)
     assert [buy_retail(part("Basic")["lcsc"], n) for n in (5, 20, 21)] == [(20, 2.0), (20, 2.0), (40, 1.0)]
     own = estimate(a, 20, pricing, parts, option="self")
-    assert subtotal(own, "pcb") == subtotal(estimate(a, 20, pricing, parts), "pcb"), "both options need the same boards"
+    railed = estimate(replace(a, width=85.5), 20, pricing, parts, option="self")
+    assert subtotal(estimate(a, 20, pricing, parts), "pcb") == subtotal(railed, "pcb") > subtotal(own, "pcb"), "only option 1 has rails"
     assert abs(subtotal(own, "pcba_parts") - 40) < 0.001 and subtotal(own, "pcba_assembly") == pricing["self_assembly"]["stencil"]["price"]
     six, more = replace(a, layers=6), replace(a, bom={"R1": "C1", "U1": "C2"})
     assert move(six, "pcb") > 0 and abs(move(six, "pcba")) < 0.001, "a layer change must move only the PCB"

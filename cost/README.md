@@ -74,6 +74,7 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 | Values | Where |
 |---|---|
 | `pcba` | The `pcba` URL: the fee table |
+| `joints`, `standard`, `assembled_each` | A quote for our own files, logged in. These replace the fee table where the two differ |
 | `economic_boards` | The `economic` URL: "PCB Specs for Economic PCB Assembly" |
 | `confirm_production_file` | The quote page: set "Confirm Production file" to Yes |
 | `self_assembly` | The quote page, "SMT Stencil": price and weight of the smallest size without a frame |
@@ -88,7 +89,7 @@ PR which prices moved.
 
 ## Check against real quotes
 
-Bare boards: 34 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
+Bare boards: 36 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
 them within 1%.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
@@ -100,22 +101,47 @@ of Oct 13, 2026, for another board:
 | Stencil | $1.53 | $1.55 | -1.3% |
 | Feeders, 43 parts | $132.01 | $132.33 | -0.2% |
 
-**Our own board: not done.** The owner uploads the files from the latest release (Gerber, BOM, CPL) to
-the quote page, stops before payment, and fills this in for 20 boards. Correct `pricing.yaml`
-where the error is over 5%.
+**Our own board:** a [JLCPCB quote](https://github.com/jrwagz/cal-clock-v2-schematic/pull/25#issuecomment-8012773409)
+of Dec 23, 2026 for the v0.1.0-alpha.1 files, logged in, stopped before the cart. `pricing.yaml` was
+then corrected from it, so "Before" is the model as it was and "Now" is after the correction.
 
-| Line | Model | Quote | Error |
+JLCPCB left out U4 and U5 (out of stock) and J4 (soldered by hand). Lines marked * leave them out of
+"Now" too, to compare the same thing.
+
+| Line, 20 boards | Before | Quote | Now | Error now |
+|---|--:|--:|--:|--:|
+| Assembly type | Standard | Standard (Economic greyed out) | Standard | |
+| PCB, bare | $66.28 | $66.30 | $66.28 | 0.0% |
+| PCB with edge rails, 85.5 x 75.5 mm | not in the model | $68.60 | $68.49 | -0.2% |
+| Setup | $25.56 | $25.75 | $25.75 | 0.0% |
+| Stencil | $8.21 | $8.27 | $8.27 | 0.0% |
+| Feeders * | $36.72 with U4, U5 | $34.10 (22 x $1.55) | $34.10 | 0.0% |
+| SMT placement * | | $5.64 ($0.0017 per joint) | $5.03 | -10.8% |
+| Hand-solder fee | $3.58 | $3.61 | $3.61 | 0.0% |
+| Manual joints * | | $1.32 ($0.0165 per joint) | $1.32 | 0.0% |
+| Parts, without J4 | $184.44 | $184.45 ($163.81 + $20.64 for U4, U5) | $184.44 | 0.0% |
+| PCBA total * | | $243.04 | $242.87 | -0.1% |
+| Shipping weight | 1.5 kg | 2.21 kg | 2.2 kg | |
+| Shipping | $41.70 | not checked | $38.40 | |
+| Duty | $119.75 | not checked | $118.67 | |
+
+| Line, 50 boards | Quote | Now | Error now |
 |---|--:|--:|--:|
-| PCB | $67.33 | | |
-| Assembly type | Standard | | |
-| Setup and stencil | $33.77 | | |
-| Feeders | $36.72 | | |
-| SMT and through-hole soldering | $15.80 | | |
-| Parts, without J4 | $184.44 | | |
-| Fixtures | not in the model | | |
-| Shipping weight | 1.5 kg | | |
-| Shipping | $41.70 | | |
-| Duty | $119.75 | | |
+| PCB, bare | $91.40 | $91.38 | 0.0% |
+| PCB with edge rails | $97.00 | $96.92 | -0.1% |
+| Parts, without J4 | $408.08 ($361.69 + $46.39 for U4, U5) | $408.08 | 0.0% |
+| PCBA total * | $450.70 | $450.36 | -0.1% |
+| Shipping weight | 5.31 kg | 5.3 kg | |
+
+5 bare boards: quote $33.30, model $33.20.
+
+- The PCB lines leave out the "Confirm production file" option ($1.05), which the quote did not have.
+  The report includes it.
+- SMT placement: the rate is the quote's, but JLCPCB counted about 166 joints per board and the script
+  counts 148. The reason is not known. It is worth $0.61 per 20 boards.
+- Heavier but cheaper shipping is not a mistake: JLCPCB's price for 2.5 kg is below its price for 2 kg.
+- **Still to check:** shipping and duty of assembled boards (they show only in the cart or at checkout),
+  and assembly of 5 boards.
 
 ## Limits
 
