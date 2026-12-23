@@ -14,6 +14,9 @@ If a part or the outline moves, re-route with `scripts/routing/README.md`.
 
 Panel brand / model / revision: ____________  Measured on: ____________
 
+Driver chip markings on the panel's back (for `hub75-timing.md`; does not gate
+the order): ____________
+
 ## Panel fit
 
 | Done | Measure | Assumed value (source) | Acceptable | If out of range |

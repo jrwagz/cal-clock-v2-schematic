@@ -33,6 +33,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   before moving parts or re-routing. `uv run scripts/routing/run.py --check`
   measures the board without changing it. Re-routing discards all copper on
   the board, so put hand-drawn changes in `critical.py`.
+- HUB75 clock limits, starting firmware settings and display troubleshooting
+  are in `hub75-timing.md`.
 - Keep net names stable — firmware and BOM notes refer to them.
 - When a decision below conflicts with something you find, stop and
   flag it rather than silently changing the design. Locked decisions
