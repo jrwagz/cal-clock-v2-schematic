@@ -1,0 +1,69 @@
+# Routing and PI/SI scripts
+
+Re-route the board after a part or the outline moves, and re-measure power and
+signal integrity. Needs KiCad 10, Node.js and uv. A full run takes under a minute.
+
+```sh
+uv run scripts/routing/run.py --check     # measure calclock.kicad_pcb, change nothing
+uv run scripts/routing/run.py             # route into build/routing/, then measure
+uv run scripts/routing/run.py --install   # the same, then replace calclock.kicad_pcb
+uv run scripts/routing/impedance.py 0.30 0.20   # pair impedance: width, gap
+```
+
+**Routing discards every track, via and pour on the board**, including any drawn
+by hand in KiCad. After hand edits, use only `--check`, or move the edit into
+`critical.py`.
+
+`--install` refuses if DRC or the netlist comparison fails. The PI/SI report has
+no pass limits, so read it.
+
+The same input always gives the same output. The first routed board was made
+before that was true, so a fresh run gives different but equivalent signal
+routes. Its USB, power and ground copper at the pads is identical.
+
+## After moving a part
+
+1. Move it in KiCad, save, and close the board.
+2. Run `run.py`. It warns about each part that `critical.py` was drawn around
+   and that has moved.
+3. Fix the coordinates near that part in `critical.py`, then update its line in
+   `DRAWN_FOR`. Coordinates are KiCad sheet mm; panel coordinates are 40 less.
+4. Repeat until DRC is clean, look at `build/routing/calclock.kicad_pcb` in
+   KiCad, then run with `--install`.
+5. Regenerate the renders (`uv run scripts/render-3d.py`) and update the numbers
+   in `layout-notes.md`.
+
+Moving only parts that are not in `DRAWN_FOR` (J4, U6, the switches, most
+resistors) normally needs no edits. The board outline is read from the board.
+
+## Where to change things
+
+| To change | Edit |
+|---|---|
+| USB, CC, VBUS, +5V, +3V3 trunk, pours, LDO vias | `critical.py` |
+| Number of GND vias at a part | `GND_VIAS` in `critical.py` |
+| Track width and clearance | `cls` and `icl` in `route.js`, and the net classes in `calclock.kicad_pro` |
+| Fewer vias or shorter tracks | `VC` in `route.js` |
+| Areas to avoid | `soft` in `route.js`, or a rule area on the board (hard limit) |
+| Which nets route first | `first` in `route.js` |
+| Screw-head keepout | `SCREW_KEEPOUT` in `common.py` |
+| Stitching via spacing | constants at the top of `stitch.py` |
+| Currents and paths in the voltage-drop report | `CASES` in `pi_report.py` |
+| Copper weight and layer spacing | `TH` and `LZ` in `pi_report.py` |
+| Nets in the length report | the lists in `si_report.py` |
+| Solid pads, thermal spokes | `calclock.kicad_dru` |
+
+## Order of the steps
+
+`critical.py`, `grid_export.py`, `route.js`, `grid_import.py`, `stitch.py`, then
+the checks: DRC, `netcheck.py`, `si_report.py`, `pi_report.py`. `common.py` holds
+the shared helpers.
+
+## Limits
+
+- The router uses F.Cu and B.Cu only, on a 0.1 mm grid. It does not match
+  lengths or route pairs. The USB pair is drawn in `critical.py`.
+- If it prints `ROUTING INCOMPLETE`, nets still overlap or have no path. Give
+  them more room, or raise the pass limit and time cap in `route.js`.
+- The voltage-drop report covers copper only, not the PTC or connectors.
+- Freerouting 2.1.0 was tried first and stalled with internal errors.

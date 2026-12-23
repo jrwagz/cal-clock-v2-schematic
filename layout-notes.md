@@ -1,8 +1,9 @@
-# Placement pass 2: outline, assumptions, open questions
+# Layout notes: placement, routing, PI/SI, open questions
 
 Review file: `calclock-placement.pdf` (front and back plots, then
 every 3D view in `renders/`).
-Nothing is routed. Replaces pass 1, which had the parts facing the panel.
+Routed, but **provisional**: no physical panel has been measured yet. See
+"Routing and PI/SI" below.
 
 Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
 corner seen from behind. On the KiCad sheet that point is (40,40).
@@ -51,7 +52,11 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   right beside U3, whose metal can may shade or warm it; place the case window
   with that in mind.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
-- D2, R12 and C12 in the bottom-left corner below J1. D2 is about 90 mm from
+- J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
+  The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
+  pinout; check the pigtail against it (`panel-verification.md`).
+- D2, R12 and C12 in the bottom-left corner below J1. C12 is directly above
+  D2's VDD pin. D2 is about 90 mm from
   U6 to keep LED light off the sensor.
 - D3 (+5V) and D4 (+3V3) diagnostic LEDs, with R14 and R15, in a column
   between U2 and J2. Silkscreen "5V" and "3V3" to the right of each LED. They
@@ -60,6 +65,43 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - R13 (LED data pull-down) between U4 and U5, beside C9.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
   pads are not counted. Keep this when moving parts.
+
+## Routing and PI/SI
+
+Provisional. Moving J4, J2, a mounting hole or the outline after the panel is
+measured means re-routing that area: see `scripts/routing/README.md`. Method: USB, power and ground by explicit
+geometry; other nets by a grid router; DC drop from a resistive solve of the
+filled copper (45 C copper, 0.2 mm grid).
+
+**Stackup.** JLC 7628 4-layer, 1.6 mm: L1 signal and +5V (35 um), 0.2104 mm
+prepreg, L2 GND (15 um), about 1.06 mm core, L3 GND (15 um), 0.2104 mm prepreg,
+L4 signal, VBUS and +3V3 (35 um). There is no power plane. Both inner layers
+are one unbroken GND area, so every outer trace has solid ground under it.
+
+**Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
+0.5 mm, hole to hole 0.25 mm. No non-GND copper within 3 mm of a screw centre.
+
+**USB.** 0.30 mm wide, 0.20 mm gap on L1: 89 ohm differential by a 2D field
+solve (86 to 92 over the expected dielectric spread). D+ 72.2 mm, D-
+71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
+U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
+
+**+5V.** At 2.5 A: 4.5 mV J1 to F1, 6.0 mV F1 to J2, 2.4 mV ground return.
+About 13 mV of copper in total, before the PTC.
+
+**HUB75.** U3 to J4 totals 38 to 56 mm, OE 87 mm. HUB_CLK stays on L1 with no
+vias: 38 mm to U5 and 14 mm to J4.
+
+**Antenna.** No copper above y 3.0; the antenna is fully off the board.
+
+**Placement changes made for PI/SI:**
+
+- C8 (10 uF) moved next to C7 and the module's 3V3 pin; C6, R3 and R5 moved
+  down. The USB pair passes between C6 and R3.
+- C12 moved from beside R12 to D2's VDD pin.
+- TP5 (CLK) moved out of the test-point row to beside U5, so the clock stub is
+  3.5 mm.
+- F1 moved 1 mm right to make a lane for the USB pair.
 
 ## Consequence of the orientation
 
@@ -124,12 +166,9 @@ edge-copper violations; 0 parity issues.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- 152 unconnected items: expected, nothing is routed.
-
-Before the D2 change, a rough scratch autoroute completed all 45 signal nets on
-the two outer layers (0.2 mm track and spacing, no F.Cu under the logo). It did
-not pair USB D+/D- or size the 5 V copper. USB and HUB_CLK_MCU came out near 60
-mm; route USB as a pair over solid ground.
+- `calclock.kicad_dru` holds the project rules: solid copper on the
+  high-current pads, and one thermal spoke accepted on GND pads because each
+  has its own via.
 
 DRC does not check the panel connector and frame zones on Dwgs.User. Those
 were checked with a one-off script.

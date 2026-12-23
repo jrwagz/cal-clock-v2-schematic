@@ -63,14 +63,16 @@ component pins, 14 NC pins.
 5. **AP7361C** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not an
    AMS1117 drop-in. LDO caps 10 µF in / 22 µF out (1206 Basic).
 6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
-   draw — nuisance-trip check on prototype.
+   draw, so firmware caps the panel at 2.1 A. Nuisance-trip check on
+   prototype.
 7. No `_PLACEHOLDER` footprints remain. J4 is still provisional until
    checked against the actual panel.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
 
-Placement pass 2 is done (unrouted): see `layout-notes.md` and
-`calclock-placement.pdf`.
+The board is placed and provisionally routed, pending measurement of a real
+panel: see `layout-notes.md` and `calclock-placement.pdf`. To re-route it or
+re-measure power and signal integrity, see `scripts/routing/README.md`.
 
 ## Open layout items (do not block schematic)
 

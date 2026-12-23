@@ -29,6 +29,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   regenerate `renders/` and `calclock-placement.pdf` in the same PR (same
   rule as `BOM.md`): `uv run scripts/render-3d.py`. The script fails if a
   part has no 3D model; add one as described in `3dmodels/README.md`.
+- Routing and PI/SI scripts are in `scripts/routing/`; read its `README.md`
+  before moving parts or re-routing. `uv run scripts/routing/run.py --check`
+  measures the board without changing it. Re-routing discards all copper on
+  the board, so put hand-drawn changes in `critical.py`.
 - Keep net names stable — firmware and BOM notes refer to them.
 - When a decision below conflicts with something you find, stop and
   flag it rather than silently changing the design. Locked decisions
@@ -63,6 +67,11 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   unused inputs are tied to GND; their outputs are NC.
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
+- **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
+  about 2.55 A at 40 °C and also feeds the ESP32 (0.35 A Wi-Fi peak, assumed)
+  and LEDs (about 0.04 A), so the total stays near 2.5 A. The board cannot
+  measure panel current: firmware must estimate it from pixel data and
+  brightness, calibrated on the prototype.
 - Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
   PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
@@ -81,7 +90,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   UART pogo 3V3 pad (TP11) are **sense/reference only, do not drive**:
   LDO reverse-current behavior is unspecified in the datasheet.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
-  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−. USB 22 Ω series
+  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−:
+  D− on pins 1/6, D+ on pins 3/4 (swapped Dec 23, 2026 so the pair routes
+  without crossing; the two channels are identical). USB 22 Ω series
   resistors omitted; SBU NC; shield to GND.
 - USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
   Extended) at the top-left board edge, pressed from the side of the case

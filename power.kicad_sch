@@ -3204,7 +3204,7 @@
 			)
 		)
 	)
-	(global_label "USB_DP_CONN"
+	(global_label "USB_DN_CONN"
 		(shape bidirectional)
 		(at 190.5 58.42 180)
 		(effects
@@ -3224,7 +3224,7 @@
 			)
 		)
 	)
-	(global_label "USB_DN_CONN"
+	(global_label "USB_DP_CONN"
 		(shape bidirectional)
 		(at 190.5 63.5 180)
 		(effects
@@ -3244,7 +3244,7 @@
 			)
 		)
 	)
-	(global_label "USB_DP"
+	(global_label "USB_DN"
 		(shape bidirectional)
 		(at 236.22 58.42 0)
 		(effects
@@ -3264,7 +3264,7 @@
 			)
 		)
 	)
-	(global_label "USB_DN"
+	(global_label "USB_DP"
 		(shape bidirectional)
 		(at 236.22 63.5 0)
 		(effects
