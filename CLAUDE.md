@@ -67,6 +67,11 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   unused inputs are tied to GND; their outputs are NC.
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
+- **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
+  about 2.55 A at 40 °C and also feeds the ESP32 (0.35 A Wi-Fi peak, assumed)
+  and LEDs (about 0.04 A), so the total stays near 2.5 A. The board cannot
+  measure panel current: firmware must estimate it from pixel data and
+  brightness, calibrated on the prototype.
 - Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
   PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip

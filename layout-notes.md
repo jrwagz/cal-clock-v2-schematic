@@ -52,6 +52,9 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   right beside U3, whose metal can may shade or warm it; place the case window
   with that in mind.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
+- J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
+  The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
+  pinout; check the pigtail against it (`panel-verification.md`).
 - D2, R12 and C12 in the bottom-left corner below J1. C12 is directly above
   D2's VDD pin. D2 is about 90 mm from
   U6 to keep LED light off the sensor.

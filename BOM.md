@@ -60,8 +60,8 @@ not apply in practice; confirm at quote.
 - VEML7700-TR (side-view, C504893) has a different pad layout; do not substitute.
 - WS2812B-V6 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812.
 - PTC 3 A hold derates to ~2.55 A at 40 C vs ~2.5 A panel draw; the PTC
-  feeds total load (panel + ESP32 peaks). Firmware current cap must budget
-  total draw; nuisance-trip check on prototype.
+  feeds total load (panel + ESP32 peaks). Firmware caps the panel at 2.1 A
+  (decided Dec 23, 2026); nuisance-trip check on prototype.
 - Bulk cap 680 uF exceeds the USB 10 uF attach spec; accepted for rev A
   (dedicated 5 V/3 A supply, PTC in series). Attach/inrush test on
   prototype; eFuse soft-start is the rev B fix if needed. Final value

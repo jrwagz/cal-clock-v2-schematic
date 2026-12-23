@@ -14703,6 +14703,28 @@
 			)
 		)
 	)
+	(gr_text "+5V"
+		(at 90.44 98.6 0)
+		(layer "F.SilkS")
+		(uuid "e8ebc2f4-0b9d-4de9-af21-666d86e4493d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.128)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 98.36 98.6 0)
+		(layer "F.SilkS")
+		(uuid "4237d6d8-8d42-4506-8cec-13815b34fc6b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.128)
+			)
+		)
+	)
 	(gr_text "USER"
 		(at 41.4 47.4 0)
 		(layer "F.SilkS")
@@ -14734,6 +14756,61 @@
 			(font
 				(size 0.9 0.9)
 				(thickness 0.135)
+			)
+		)
+	)
+	(gr_text "+5V"
+		(at 88.46 113 0)
+		(layer "F.SilkS")
+		(uuid "4386bcbf-2d3e-4f4a-bd93-a7e68c002360")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(gr_text "+5V"
+		(at 92.42 113 0)
+		(layer "F.SilkS")
+		(uuid "ac1218b6-c8f1-4afa-bcf8-d5e5828c791f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(gr_text "J2 PANEL POWER OUT"
+		(at 94.4 115.2 0)
+		(layer "F.SilkS")
+		(uuid "d4b1fa3d-8e0d-4621-91cc-043c1659dea0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 96.38 113 0)
+		(layer "F.SilkS")
+		(uuid "063892f3-e78c-4800-be16-a05e2f5ca164")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 100.34 113 0)
+		(layer "F.SilkS")
+		(uuid "15c2bd39-0497-48ce-b6db-f2d0d2de0dca")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
 			)
 		)
 	)
