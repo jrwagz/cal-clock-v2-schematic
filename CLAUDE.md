@@ -101,11 +101,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **JLCPCB primary, PCBWay same-files fallback** (stockouts,
   double-sided, testing). Designing to the JLC/LCSC library does not
   lock out PCBWay.
-- **One-sided assembly if possible** — all SMT+THT on the same side
-  for JLC Economic; an opposite-side part forces Standard PCBA.
-  Everything is JLC-assembled for the production run (hand-soldering
-  the through-hole connectors saves too little — decided against Dec
-  22). A hand-assembly batch from bare boards plus an LCSC parts order
+- **All parts, test pads and the logo go on F.Cu, facing away from the
+  panel; only J4 is on B.Cu** (decided Dec 22, 2026). J4 is a vertical
+  female socket so the board sits parallel to the panel. Hand-soldering
+  J4 is accepted, which keeps factory assembly one-sided (JLC Economic).
+  Everything except J4 is JLC-assembled for the production run
+  (hand-soldering the other through-hole connectors saves too little —
+  decided against Dec 22). A hand-assembly batch from bare boards plus an LCSC parts order
   stays a pure ordering decision; the size standards below keep that
   possible.
 - **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
@@ -144,21 +146,16 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4P-VH, C160317) —
    verify against the actual panel pigtail gender and pin order.
-2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6 —
-   verify against the Xinglight datasheet for the exact part.
+2. **XL-5050RGBC pin order** checked against the Xinglight datasheet
+   (p. 9): 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA. Schematic corrected.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
-   Footprint is a placeholder. The board needs a **2×8 female
-   socket** for direct plug-on to the panel's male shrouded IDC (a
-   male box header is only right with a ribbon cable); right-angle
-   vs vertical depends on board-to-panel geometry. Gender,
-   orientation, and mating height resolve against the actual panel.
-4. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
-   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
-   Replace with verified footprints at layout; nets do not change.
+   Vertical 2×8 female socket on B.Cu, plugging onto the panel's male
+   shrouded IDC. Mating height resolves against the actual panel.
+4. No placeholder footprints remain.
 
 ## Open items (layout/mechanical — none block the electrical schematic)
 
-- HUB75 socket gender/orientation/mating height; VH pin order.
+- HUB75 socket mating height; VH pin order.
 - VEML7700 and RGB placement; board outline/mounting/antenna overhang.
 - Case/ID (MakerWorld 1593477 is a starting reference only — its
   license bars distributing derivatives/printed versions, so the

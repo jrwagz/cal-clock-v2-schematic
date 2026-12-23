@@ -49,13 +49,12 @@ component pins, 14 NC pins.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
    pigtail before layout. Footprint is a placeholder.
-2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6,
-   anodes tied to +3V3, GPIO sinks via series resistors. Verify
-   against the Xinglight datasheet; do not substitute the
-   -2812B addressable variant.
-3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16
-   scan). Footprint placeholder — female socket gender/orientation/
-   mating height still open vs the actual panel.
+2. **XL-5050RGBC pin order** checked against the datasheet: 1=BK 2=RK
+   3=GK 4=GA 5=RA 6=BA, anodes tied to +3V3, GPIO sinks via series
+   resistors. Do not substitute the -2812B addressable variant.
+3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
+   Vertical female socket on the panel side of the board, soldered by
+   hand. Mating height still open vs the actual panel.
 4. **OE pull-up** R5 is on the MCU side of the 245 (to +3V3), so
    panel OE is held high through the always-enabled buffer.
    DIR tied to +5V.
@@ -68,13 +67,12 @@ component pins, 14 NC pins.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
 
-Placement pass 1 is done (unrouted): see `layout-notes.md` and
-`calclock-placement.pdf`. It found that item 2 is wrong for the actual
-part, and that the J4 candidate part does not match its footprint.
+Placement pass 2 is done (unrouted): see `layout-notes.md` and
+`calclock-placement.pdf`.
 
 ## Open layout items (do not block schematic)
 
-HUB75 socket gender/orientation/mating height; VH pin order;
+HUB75 socket mating height; VH pin order;
 VEML7700 placement (not behind diffuser without window) and RGB
 placement; board outline/mounting/antenna overhang; logo/test
 field (gold ENIG / black mask / white silk, ≥25×18 mm rear);

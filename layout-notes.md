@@ -1,108 +1,89 @@
-# Placement pass 1: outline, assumptions, open questions
+# Placement pass 2: outline, assumptions, open questions
 
-Review file: `calclock-placement.pdf` (front, rear, 3D front, 3D rear).
-Nothing is routed. Schematic nets are unchanged.
+Review file: `calclock-placement.pdf` (front, back, 3D front, 3D back).
+Nothing is routed. Replaces pass 1, which had the parts facing the panel.
 
-Coordinates are panel front-view millimetres: (0,0) is the panel's top-left
-corner seen from the front. On the KiCad sheet that point is (40,40).
+Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
+corner seen from behind. On the KiCad sheet that point is (40,40).
 
 ## Orientation
 
-A vertical socket plugged onto the panel's rear header makes the component
-side (F.Cu) face the panel, which is toward the viewer. The bare side (B.Cu)
-faces the back of the case. This drives most of the choices below.
+F.Cu faces away from the panel and carries every part, all test pads and the
+logo. J4 alone is on B.Cu: a vertical female socket that plugs onto the
+panel's shrouded pin header, so the board sits parallel to the panel. J4 is
+soldered by hand and excluded from the placement file. Everything else is
+still one-sided factory assembly.
 
 ## Outline
 
-86 x 79.5 mm overall, stepped, 4-layer 1.6 mm, inside the 100 x 100 mm
-low-cost size. Vertices: (96,22) (151,22) (151,80) (165,80) (165,101.5)
-(79,101.5) (79,66) (96,66).
+75.5 x 75.5 mm overall with one notch. Vertices: (-4,2.5) (64,2.5) (64,58)
+(71.5,58) (71.5,78) (-4,78).
 
-| Zone | Extent | Why |
-|---|---|---|
-| Upper tab | x 96-151, y 22-66 | Sits over the recess in the panel frame. Holds J4 and the 245s. Left edge clears the panel's own 5 V connector. |
-| Frame band | y 66-80 | Lies on the panel's plastic frame. No front-side parts. Two M3 holes match frame inserts. |
-| Service strip | x 79-165, y 80-101.5 | Below the panel. Holds everything that is tall, touched, seen, or radiates. |
+- The board now fits behind the panel. Pass 1 needed a strip below the panel
+  only because its parts faced the panel; that strip is gone.
+- Left edge reaches past the panel so USB-C can meet the case side wall.
+- The notch clears the panel's own 5 V connector and plug.
+- Three M3 holes match panel frame inserts: (16.6,6.7) (16.6,73.3) (67.1,73.3).
 
-Assumed case envelope: **176 x 120 x 40 mm** outside. That is the 170 x 90
-diffuser centred on the panel plus 3 mm walls, with about 27 mm of extra
-height below the diffuser. Depth: 3 front + 8 diffuser spacing + 14.5 panel
-+ 1.6 board + 5 rear clearance + 3 back = 35, rounded up to 40.
-The strip can also be the top bar if firmware rotates the image 180 degrees.
-That is better for the antenna and worse for the USB cable.
+Assumed case envelope: **176 x 96 x 55 mm** outside: 170 x 90 diffuser plus
+3 mm walls. Depth: 3 front + 8 diffuser spacing + 14.5 panel + 0.5 gap + 1.6
+board + about 23 for the upright VH plug and wire bend + 3 back = 54.
 
 ## Placement
 
-- U3 at the lower-left corner, antenna pointing down and fully past the board
-  edge. The WROOM-1U end line is on silkscreen. The part of the WROOM-1
-  outline past the edge cannot be printed; it is on F.Fab.
-- J1 USB-C on the right edge, then U1 (D+/D- in line), F1, D1, C2, J2, U2,
-  all within about 40 mm of the USB connector.
-- U4 and U5 between U3 and J4, B outputs facing J4 in connector order.
-  U5 (CLK, LAT, OE) is the nearer one to the MCU.
-- D2, SW1 and U6 (VEML7700) in the strip, facing forward, below the diffuser
-  edge. SW1 sits between the LED and the sensor.
-- Rear: 25 x 20 mm logo reserve, then TP1-TP11 with "3V3 SENSE ONLY" beside
-  TP2 and TP11, and "BENCH 5V IN" by TP1.
-- J5 (DNP) at the top of the tab.
+- U3 at the top edge, antenna pointing up and fully past the board edge. The
+  WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
+  F.Fab only.
+- U4 and U5 between U3 and J4, outputs facing J4 in connector order.
+- J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
+- Logo reserve 25 x 19 mm, with TP1-TP11, BOOT and RESET directly below it.
+- Right column: U6 (VEML7700), USER button, D2. J5 (DNP) at the bottom.
 
-## Conflicts needing a decision
+## Consequences to accept or change
 
-1. **RGB LED pinout is reversed in the schematic.** The Xinglight datasheet
-   (p. 9) gives 1=B cathode, 2=R cathode, 3=G cathode, 4=G anode, 5=R anode,
-   6=B anode. The schematic puts +3V3 on 1-3 and the sinks on 4-6 in R/G/B
-   order, so the LED would never light. Not changed. D2's pads follow the
-   datasheet numbers. Fix the symbol before routing.
-2. **BOOT/RESET cannot be both on the rear and on the one assembled side.**
-   They are on the front in this pass, so they are usable only with the board
-   off the panel. The rear area directly behind them is kept clear, so moving
-   them to the rear is a flip in place, at the cost of two-sided assembly or
-   hand soldering.
-3. **J4 part and footprint disagree.** C239359 is a right-angle socket (LCSC).
-   The footprint is vertical, which plug-on mounting needs. Choose a vertical
-   part once the mating height is measured.
+1. **The light sensor, RGB LED and USER button now face the back of the
+   case.** The sensor reads light behind the clock, not in front, and needs a
+   rear window. The LED is not visible from the front. The button needs a
+   rear plunger.
+2. **The upright VH plug sets the case depth.** It stands 16.5 mm off the
+   board. A side-entry VH header would save roughly 10 mm.
 
 ## Assumptions and open questions, by rework risk
 
-1. **J4 height, position and gender.** Changes the outline and most of the
-   board. Position (centre x 120.6, y 41.6) is scaled from Waveshare's rear
-   photo, about +/-1 mm. The frame looks about 11.5 mm deep behind the panel
-   PCB; a common 8.5 mm socket gives roughly 11 mm (estimate), so the board
-   could hit the frame before the socket seats. Measure header position,
-   shroud height and frame depth. Fallback: ribbon cable and box header,
-   which also allows all parts on the rear. The box header's row numbering is
-   mirrored relative to the socket, so that swap needs a new footprint.
-2. **Panel brand.** All panel geometry comes from the Waveshare P2.5 64x32
-   photo. Another brand can move the header, power connector, frame and
-   inserts. Buy the panel before finalising the outline.
-3. **Strip and case shape.** The strip adds about 27 mm of case height. If
-   that is not acceptable, the antenna, USB, button and sensor all move.
-4. **M3 holes.** H1 (143.4,73.3) and H2 (92.9,73.3) are from the same photo,
-   +/-1 mm. H3 (160.2,84) needs a case standoff to take USB plug force.
-5. **VH plug depth and pigtail.** A mated VH plug stands 16.5 mm off the
-   board (JST), plus wire bend. The strip has about 22 mm in front of it.
-   Tight. The pigtail runs around the board's left end to J2: allow about
-   150 mm. Confirm its far end is a VH housing, not fork terminals. A
-   side-entry VH header is the fallback. Waveshare shows 5V/5V/GND/GND at
-   the panel end; the J2 end is unverified.
-6. **Diffuser spacing and size.** 8 mm and 170 x 90 assumed. A taller diffuser
-   would cover D2, SW1 or U6. The sensor needs its own window and sits about
-   20 mm behind the front face, so it needs a wide opening or a light pipe.
-7. **Antenna surroundings.** Espressif asks for 15 mm clear in all directions
-   inside the housing. The antenna is about 21 mm from the panel edge, but
-   only about 5 mm from the assumed case bottom, so the table is inside that
-   zone. Keep the pigtail away from it. Test RSSI.
-8. **Case depth.** C2 (7.7 mm) fits: it is in the strip, not behind the panel.
-   Solder tails need about 3 mm behind the board.
-9. **USB reach.** The connector face is at x 165.2 and the assumed case
-   outside is at x 168. The wall needs a recess there.
-10. **USER button.** The plunger is about 20 mm long from the front face.
-11. **Assembly.** U3 overhangs one edge and J1 another. Confirm with JLC that
-    Economic assembly accepts both, along with the module itself.
-12. **VEML7700 footprint.** Pads are Vishay's top-view pattern. The body
-    offset from the pads is estimated from the lead drawing. Check a sample.
+1. **J4 mating height.** The panel frame looks about 11.5 mm deep behind the
+   panel PCB. The candidate socket (C30734, 8.5 mm) gives roughly 11 mm
+   (estimate), so the board may touch the frame just before the socket seats.
+   A small gap is also wanted for the USB shell tabs, which sit over the
+   frame. Measure shroud height and frame depth, then pick the socket. A
+   taller or long-tail socket covers the gap.
+2. **Panel brand.** Header, power connector, frame and insert positions are
+   scaled from Waveshare's rear photo, about +/-1 mm. Another brand can move
+   all of them. Measure a real panel before finalising the outline.
+3. **Antenna surroundings.** The antenna tip is about 3.5 mm above the panel
+   edge and roughly 13 mm behind the panel PCB. Espressif asks for 15 mm clear
+   in all directions, and the case top wall is about 1.5 mm away. Closer to
+   the panel than pass 1. Test RSSI; more height above the panel is the fix.
+4. **VH pigtail.** Allow about 80 mm from the panel connector to J2. Confirm
+   its far end is a VH housing, not fork terminals, and check its pin order.
+5. **Diffuser size and spacing.** 170 x 90 and 8 mm assumed. They set the case
+   size but no longer affect any part position.
+6. **USB reach.** The connector face is about 4 mm inside the assumed case
+   outside. The wall needs a recess for the plug.
+7. **Assembly.** U3 overhangs one edge and J1 another. Confirm that JLC
+   Economic assembly accepts both, along with the module itself.
+8. **VEML7700 footprint.** Pads are Vishay's top-view pattern. The body offset
+   is estimated from the lead drawing. Check a sample.
+
+Solder J4 last, with the board screwed to the panel and the socket already
+plugged in. That sets its position and height from the real parts.
 
 Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.
+
+## D2 pin order (fixed)
+
+Datasheet p. 9: 1=B cathode, 2=R cathode, 3=G cathode, 4=G anode, 5=R anode,
+6=B anode. The schematic symbol had anodes on 1-3. Pin numbers corrected; net
+names and wiring did not change. `netlist-check.txt` updated to match.
 
 ## DRC
 
@@ -116,8 +97,8 @@ edge-copper violations; 0 parity issues.
   board edge where those parts overhang. The fab clips it.
 - 146 unconnected items: expected, nothing is routed.
 
-DRC does not check the J4 shroud, diffuser edge or panel connector zones,
-which are drawn on Dwgs.User. Those were checked with a one-off script.
+DRC does not check the panel connector and frame zones on Dwgs.User. Those
+were checked with a one-off script.
 
 ## Sources
 
@@ -127,4 +108,4 @@ which are drawn on Dwgs.User. Those were checked with a one-off script.
 - VH height: <https://www.farnell.com/datasheets/2322788.pdf>
 - VEML7700: <https://www.vishay.com/docs/84286/veml7700.pdf>
 - LED: <https://www.lcsc.com/datasheet/C2843868.pdf>
-- J4 candidate: <https://www.lcsc.com/product-detail/C239359.html>
+- J4 candidate: <https://www.lcsc.com/product-detail/C30734.html>
