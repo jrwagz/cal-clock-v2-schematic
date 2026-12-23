@@ -145,6 +145,7 @@ const soft = (l, k) => {
     y = Y0 + ((k / NX) | 0) * G;
   let s = 1;
   if (l == 0 && x > 80 && x < 96.5 && y < 61) s = 2.5;
+  if (l == 1) s = 8;
   return s;
 };
 const S0 = [new Float32Array(N), new Float32Array(N)];

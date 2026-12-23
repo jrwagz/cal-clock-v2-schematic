@@ -62,8 +62,8 @@ for z in b.Zones():
             for i in range(fp.OutlineCount()):
                 assert fp.HoleCount(i) == 0
                 ex[z.GetNetname()][k].append([P(v) for v in fp.Outline(i).CPoints()])
-            if k in "12":
-                planes[k] = fp
+            if z.GetZoneName() in ("GND_F", "GND_B"):
+                planes[{"F": "2", "B": "1"}[k]] = fp
 json.dump(dict(outline=outline(b), ex=ex, vias=vias, pads=pads), open(sys.argv[2], "w"))
 # ---- SI
 padpos = collections.defaultdict(list)

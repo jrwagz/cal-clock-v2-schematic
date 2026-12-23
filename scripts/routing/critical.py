@@ -294,8 +294,7 @@ for x, y in [
 tr("GND", 2.0, [(75.55, 112.4), (77.7, 112.4)])
 
 # Ground: pours on the outer layers, unbroken planes on both inner layers.
-for layer, name in ((F_Cu, "GND_F"), (In1_Cu, "GND_L2"), (In2_Cu, "GND_L3"), (B_Cu, "GND_B")):
+for layer, name in ((F_Cu, "GND_F"), (B_Cu, "GND_B")):
     zone(name, "GND", layer, B.ol, 0, min_width=0.2, clearance=0.2 if layer in (F_Cu, B_Cu) else 0.25)
-B.b.SetLayerType(In1_Cu, pcbnew.LT_POWER)
-B.b.SetLayerType(In2_Cu, pcbnew.LT_POWER)
+B.b.SetCopperLayerCount(2)
 B.save(sys.argv[2])
