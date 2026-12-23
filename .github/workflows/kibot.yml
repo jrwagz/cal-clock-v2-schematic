@@ -1,0 +1,50 @@
+name: kibot (shadow)
+# Compares KiBot's files with the existing scripts' files (issue #19). Nothing here
+# is released or ordered.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "*.kicad_*"
+      - "*.pretty/**"
+      - 3dmodels/**
+      - BOM.md
+      - VERSION
+      - calclock.kibot.yaml
+      - scripts/check.py
+      - scripts/fab_outputs.py
+      - scripts/kibot.py
+      - .github/workflows/kibot.yml
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      # The same image as in scripts/kibot.py, which checks this line.
+      image: ghcr.io/inti-cmnb/kicad10_auto_full:1.9.1-2_k10.0.9_u2604_b4.2.4LTS@sha256:67f23fc4b352a77e40473a355a179460c060cfe6b497f1f14536217e2fc762a8
+      options: --user root
+    env:
+      KICAD_PYTHON: /usr/bin/python3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Make the existing files
+        run: python3 scripts/fab_outputs.py
+      - name: Run KiBot and compare
+        run: uv run scripts/kibot.py
+      - name: Show the table
+        if: always()
+        run: cat build/kibot/parity.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kibot-shadow
+          path: |
+            build/kibot/out/
+            build/kibot/parity.md
+            build/kibot/kibot.log

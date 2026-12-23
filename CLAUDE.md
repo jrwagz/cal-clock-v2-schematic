@@ -62,6 +62,17 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
   (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
   that changes parts or placement.
+- **KiBot is in shadow mode** (issue #19). `calclock.kibot.yaml` makes the same
+  kinds of file as the scripts, and `.github/workflows/kibot.yml` compares the two
+  on each PR that changes the design. Order only from `scripts/release.py`. Locally, run
+  `uv run scripts/fab_outputs.py`, then `uv run scripts/kibot.py` (needs Docker).
+  - Pinned: KiBot 1.9.1-2 with KiCad 10.0.9, by digest in `scripts/kibot.py` and
+    `kibot.yml`. Change both together, and keep KiCad the same as in `checks.yml`.
+  - Never run KiBot on the repo folder: some preflights rewrite the design files.
+  - No ERC or DRC filters without owner approval, as for `known-violations.txt`.
+  - Cutover needs owner approval, matching results on two releases or PRs in a
+    row, and every difference in its table explained. The PI/SI scripts,
+    `calclock.kicad_dru`, `check.py` and `render-3d.py` stay in any case.
 - **Versions:** a PR that changes the schematic, placement, routing or silkscreen
   must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
   "Versions and releases". Then run `uv run scripts/release.py --stamp`; never

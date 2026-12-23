@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# KiBot in shadow mode (issue #19). scripts/release.py still makes the order files.
+# Run it with: uv run scripts/kibot.py
+# Do not run KiBot on the repo folder itself: some preflights change the design
+# files. The script runs it on a copy, with the pinned image.
+kibot:
+  version: 1
+
+global:
+  output: '%f-v${VERSION}-%i.%x'
+  field_lcsc_part: LCSC
+
+preflight:
+  # No filters. A filter waives a finding, so it needs the project owner's approval,
+  # the same as a line in known-violations.txt. KiBot does not read that file.
+  erc:
+    warnings_as_errors: true
+    format: [HTML, JSON]
+    dir: checks
+  drc:
+    warnings_as_errors: true
+    schematic_parity: true
+    format: [HTML, JSON]
+    dir: checks
+  check_zone_fills: true
+  check_fields:
+    - field: LCSC
+      regex: '^(C\d+|-)$'  # "-" is a bare test pad
+      severity_missing: error
+    - field: MPN
+      regex: '.'
+      severity_missing: error
+    - field: Footprint
+      regex: '^[^:]+:[^:]+$'
+      severity_missing: error
+  # Used only in file names. The silkscreen version is plain text on purpose;
+  # scripts/check.py compares it with VERSION.
+  set_text_variables:
+    - name: VERSION
+      command: cat VERSION
+  # Goes on Cmts.User of the copy, which no other output plots.
+  draw_fancy_stackup:
+    enabled: true
+    layer: Cmts.User
+    pos_x: 160
+    pos_y: 45
+    width: 110
+
+# KiBot's own JLCPCB template: Gerbers, drill, BOM and CPL.
+import:
+  - file: JLCPCB
+    definitions:
+      _KIBOT_IMPORT_DIR: jlcpcb
+      _KIBOT_POS_ONLY_SMD: false  # J2 is through-hole and JLCPCB places it
+      _KIBOT_COMPRESS_MOVE: false
+      _KIBOT_F_PASTE: '- F.Paste'
+      _KIBOT_B_PASTE: '- B.Paste'
+
+outputs:
+  - name: schematic
+    comment: Schematic PDF
+    type: pdf_sch_print
+    dir: docs
+
+  - name: placement
+    comment: First two pages of calclock-placement.pdf. render-3d.py adds the renders.
+    type: pcb_print
+    dir: docs
+    options:
+      output: '%f-v${VERSION}-placement.%x'
+      color_theme: _builtin_default
+      realistic_solder_mask: false  # else the mask hides the copper
+      plot_sheet_reference: false
+      pages:
+        - layers: [F.Cu, F.Mask, F.SilkS, F.CrtYd, Dwgs.User, Edge.Cuts]
+        - layers: [B.Cu, B.SilkS, Edge.Cuts]
+          mirror: true
+
+  - name: stackup
+    comment: Stackup drawing
+    type: pcb_print
+    dir: docs
+    options:
+      output: '%f-v${VERSION}-stackup.%x'
+      plot_sheet_reference: false
+      pages:
+        - layers: [Cmts.User, Edge.Cuts]
+
+  - name: step
+    comment: STEP model with the same origin as render-3d.py
+    type: export_3d
+    dir: 3d
+    options:
+      format: step
+      origin: '40,40'
+      download: true  # the image has no KiCad models; this gets the ones for its version
+      download_lcsc: false
+
+  - name: ibom
+    comment: Interactive BOM. It has no Assembly column and no soldering order.
+    type: ibom
+    dir: docs
+    options:
+      blacklist: 'TP*'
+      dnp_field: kicad_dnp
+      highlight_pin1: all
+      show_fields: 'Value,LCSC,MPN,Note,Footprint'
+      group_fields: LCSC
