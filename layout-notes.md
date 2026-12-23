@@ -36,16 +36,17 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   F.Fab only.
 - U4 and U5 below U3, to the right of J4, with their outputs facing J4.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
-- J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
-  toward the panel's 5 V connector.
-- Logo reserve 38.3 x 45.1 mm (portrait), x -3.4 to 34.9, y 10.5 to 55.6, with
+- J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down, about
+  5 mm clear of the panel's 5 V connector.
+- Logo reserve 36.3 x 40.1 mm (portrait), x -3.4 to 32.9, y 10.5 to 50.6, with
   TP1-TP11 in one row directly below it. No F.Cu tracks or vias allowed inside.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- Right column: U6 (VEML7700), BOOT, RESET, J2. J5 (DNP) at the bottom. U6 is
+- Right column: U6 (VEML7700), BOOT, RESET. J5 (DNP) is on the right edge below
+  the notch, facing right. U6 is
   right beside U3, whose metal can may shade or warm it; place the case window
   with that in mind.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
@@ -76,10 +77,9 @@ case-fit tables must pass before routing sign-off or a fab order.
    edge and roughly 13 mm behind the panel PCB. Espressif asks for 15 mm clear
    in all directions, and the case top wall is about 1.5 mm away. Closer to
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
-4. **VH pigtail.** The two connectors nearly touch, so the cable makes a
-   short loop of about 60 mm (estimate); a longer one needs tucking away.
-   The mated J2 plug ends at x 67, next to the panel connector at about
-   x 67.4 (+/-1), so check that both plugs fit. Confirm the
+4. **VH pigtail.** The cable leaves J2 downward and loops back up to the panel
+   connector. The mated plug ends at y 76.5, about 8.5 mm from the assumed
+   case bottom wall, so check the cable bend and length. Confirm the
    cable's far end is a VH housing, not fork terminals, and check its pin
    order.
 5. **Diffuser size and spacing.** 170 x 90 and 8 mm assumed. They set the case
