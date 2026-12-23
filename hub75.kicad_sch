@@ -2534,7 +2534,7 @@
 		)
 		(uuid "2c4a5da7-364f-4930-8a74-6c6313d63a12")
 	)
-	(text "Level shifter 2: C, D, CLK, LAT, OE"
+	(text "Level shifter 2: C, D, CLK, LAT, OE, LED data"
 		(exclude_from_sim no)
 		(at 153.67 25.908 0)
 		(effects
@@ -3054,10 +3054,6 @@
 				)
 			)
 		)
-	)
-	(no_connect
-		(at 219.71 63.5)
-		(uuid "0c361be9-1663-44ca-b5ea-cc5f1916b0ac")
 	)
 	(no_connect
 		(at 219.71 66.04)
@@ -4689,22 +4685,6 @@
 		(uuid "1381f151-4ef3-463b-b4b8-5f3fe7b915ff")
 	)
 	(wire
-		(pts (xy 189.23 63.5) (xy 189.23 66.04))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e0a4aa5b-85d9-4267-a939-ea94ae471aff")
-	)
-	(wire
-		(pts (xy 189.23 63.5) (xy 194.31 63.5))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "933e1423-e0a1-46a0-bce8-d430aa3eee60")
-	)
-	(wire
 		(pts (xy 189.23 66.04) (xy 189.23 68.58))
 		(stroke
 			(width 0)
@@ -4849,15 +4829,65 @@
 		(uuid "ec380b36-2cc2-465f-8ad8-ab714271148e")
 	)
 	(junction
-		(at 189.23 66.04)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4ca91343-0df1-4e00-993a-499855ad83c4")
-	)
-	(junction
 		(at 189.23 68.58)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "a79fd2d0-04f8-4a03-b032-61082dccc660")
+	)
+	(wire
+		(pts (xy 191.77 63.5) (xy 194.31 63.5))
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93447ccf-be13-4de5-8f1b-33ea8ba3b342")
+	)
+	(wire
+		(pts (xy 219.71 63.5) (xy 222.25 63.5))
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b5bcb4af-0b6c-4a8f-bf39-15aacbc8f9c2")
+	)
+	(global_label "RGB_DATA_MCU"
+		(shape bidirectional)
+		(at 191.77 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8994c6b0-17f7-4799-b887-b04efe2e88b3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 63.5 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "RGB_DATA"
+		(shape bidirectional)
+		(at 222.25 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "1459b1f6-d6b2-4c8b-9c41-07e6e97d4329")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 222.25 63.5 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
 )

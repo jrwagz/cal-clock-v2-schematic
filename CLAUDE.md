@@ -15,9 +15,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
   Note fields on every part). Schematic v1 was script-generated;
   those scripts are gone.
-- After any schematic edit: run ERC (baseline: 0 errors, 20 known
+- After any schematic edit: run ERC (baseline: 0 errors, 21 known
   warnings), export the netlist, and compare it pin-by-pin against
-  `netlist-check.txt` (52 nets, 198 component pins, 14 intentional NC
+  `netlist-check.txt` (51 nets, 196 component pins, 14 intentional NC
   pins; its 52 components include 3 PWR_FLAGs that KiCad's netlist
   omits). Report mismatches — ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
@@ -46,7 +46,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   **C=17 (locked)**, D=42, E unused, LAT=40, OE=2, CLK=41.
   VEML7700 I2C SDA=GPIO13 / SCL=14 (addr 0x10, one 4.7 kΩ pull-up
   pair, STEMMA QT shares the bus). User button GPIO21.
-  RGB LED R=GPIO1, G=10, B=11. Spares GPIO12/38/39 labelled.
+  RGB LED data=GPIO1. Spares GPIO10/11/12/38/39 labelled.
 - Native USB on GPIO19/20; UART pogo pads; test points
   +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
 
@@ -55,7 +55,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - 2× **SN74AHCT245DWR** (wide SOIC-20 DW body — narrow SOP-20 NS is
   not interchangeable), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
-  Unused inputs on the second 245 tied to GND; spare outputs NC.
+  The second 245 also carries the RGB LED data (pin 7 to pin 13). Its two
+  unused inputs are tied to GND; their outputs are NC.
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
 - Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
@@ -85,11 +86,16 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case, between the light
   sensor and J2 (decided Dec 22, 2026).
-- RGB LED: 5050 common-anode, XL-5050RGBC class (C2843868), series
-  330/100/100 Ω, anodes to +3V3, GPIO sinks. **Placement still open**
+- RGB LED: addressable **Worldsemi WS2812B-V6** 5050 (C52917433,
+  Extended; JLC stock 253,817 on Dec 22, 2026), powered from +5V with
+  100 nF (C12). Data path: GPIO1, second 245, 330 Ω (R12), DIN. A 10 kΩ
+  pull-down (R13) on the 245 input keeps the LED dark until firmware
+  drives GPIO1. Replaced the discrete common-anode LED on Dec 22, 2026
+  (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs,
+  cap the brightness. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
-  decision; do not force it closed. Never substitute the
-  XL-5050RGBC-2812B / -WS2812B addressable variants.
+  decision; do not force it closed. Do not substitute an SK6812 or
+  another WS2812B-type part without checking its pin order.
 - J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
   keep the case shallow (decided Dec 22, 2026).
 - VEML7700-TT top-view (C1850416, Extended). **Rear-facing is accepted**
@@ -131,7 +137,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   upward revision. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
-  330 Ω (C17630) Basic class unconfirmed.
+  330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - WROOM-1 JLC Economic eligibility is unconfirmed until a real quote
   (one source claimed Standard-only for module size). Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
@@ -150,8 +156,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
    verify against the actual panel pigtail gender and pin order.
-2. **XL-5050RGBC pin order** checked against the Xinglight datasheet
-   (p. 9): 1=BK 2=RK 3=GK 4=GA 5=RA 6=BA. Schematic corrected.
+2. **WS2812B-V6 pin order** checked against the Worldsemi datasheet
+   (p. 2): 1=VDD 2=DOUT 3=VSS 4=DIN.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
    Vertical 2×8 female socket on B.Cu, plugging onto the panel's male
    shrouded IDC. Mating height resolves against the actual panel.
