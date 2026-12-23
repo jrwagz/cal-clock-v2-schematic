@@ -52,6 +52,10 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
 - D2, R12 and C12 in the bottom-left corner below J1. D2 is about 90 mm from
   U6 to keep LED light off the sensor.
+- D3 (+5V) and D4 (+3V3) diagnostic LEDs, with R14 and R15, in a column
+  between U2 and J2. Silkscreen "5V" and "3V3" to the right of each LED. They
+  are at least 65 mm from U6 and outside the logo reserve. The test-point row has
+  no room for them beside it.
 - R13 (LED data pull-down) between U4 and U5, beside C9.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
   pads are not counted. Keep this when moving parts.
@@ -119,7 +123,7 @@ edge-copper violations; 0 parity issues.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- 146 unconnected items: expected, nothing is routed.
+- 152 unconnected items: expected, nothing is routed.
 
 Before the D2 change, a rough scratch autoroute completed all 45 signal nets on
 the two outer layers (0.2 mm track and spacing, no F.Cu under the logo). It did
