@@ -2,9 +2,7 @@
 
 This file is the BOM source of truth for this repository. It is generated
 from the schematic symbol fields (`Value`, `MPN`, `LCSC`, `Footprint`) and
-must be updated in the same PR as any schematic part change. Stock and
-prices are snapshots from Dec 22, 2026, not quotes — re-verify every line
-at order time.
+must be updated in the same PR as any schematic part change.
 
 Standards: JLCPCB primary / PCBWay same-files fallback; LCSC-first, Basic
 preferred, Extended count tracked; one-sided factory assembly (J4 is
