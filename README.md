@@ -90,3 +90,12 @@ names.
 This design is licensed under the CERN Open Hardware Licence Version 2 - Permissive (CERN-OHL-P). See [LICENSE.txt](LICENSE.txt).
 
 SPDX-License-Identifier: CERN-OHL-P-2.0
+
+**Exception:** `CalClock.pretty/SW_XKB_TS-1187A_4Pad.kicad_mod` is
+adapted from `SW_Push_1P1T_XKB_TS-1187A` in the
+[KiCad footprint library](https://gitlab.com/kicad/libraries/kicad-footprints),
+by the KiCad library contributors. Changes: renamed, pads renumbered
+1–4, description updated. It is licensed under
+[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
+with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
+not CERN-OHL-P, and is provided without warranty.
