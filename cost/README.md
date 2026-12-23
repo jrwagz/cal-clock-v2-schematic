@@ -9,6 +9,7 @@ designs, not a quote.
 |---|---|---|
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
+| `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
 
 ## The two options
 
@@ -27,7 +28,8 @@ are not priced, so compare that saving per board with the work on one board.
 - Both sides use the price files of the current branch. A price refresh alone shows no change.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
-  and Standard assembly. The report then says which one it used.
+  and Standard assembly. The report then says which one it used. A part with `standard_only` keeps the
+  order in Standard whatever the board is: today U3 and D2.
 - Fixed fees make small orders dearer per unit. Use 20 and 50 for decisions; 5 is the price of
   a first prototype order.
 

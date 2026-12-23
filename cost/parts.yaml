@@ -1,6 +1,7 @@
 # Written by `uv run scripts/cost_report.py --refresh-parts` or `--add-parts`.
 # prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.
 # loss: extra pieces it charges for placement losses.
+# standard_only: JLCPCB does not place this part in Economic assembly.
 # lcsc: the same part bought at lcsc.com. step: sold in multiples of this.
 read: 2026-12-23
 source: https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2
@@ -297,6 +298,7 @@ parts:
     stock: 8913
     min: 0
     loss: 0
+    standard_only: true
     prices: {1: 5.0802, 10: 4.4258, 30: 4.0921, 100: 3.6445, 650: 3.4834, 1300: 3.415}
     lcsc:
       min: 1
@@ -323,6 +325,7 @@ parts:
     stock: 248646
     min: 5
     loss: 2
+    standard_only: true
     prices: {1: 0.0855, 50: 0.0678, 150: 0.0585, 1000: 0.051, 2000: 0.0484, 5000: 0.0466}
     lcsc:
       min: 5

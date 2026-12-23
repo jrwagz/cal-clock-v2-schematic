@@ -55,7 +55,7 @@ not apply in practice; confirm at quote.
 
 ## Notes / open items
 
-- WROOM-1 JLC Economic eligibility unconfirmed until a real quote.
+- JLC assembles U3 (every WROOM-1 variant in stock) and D2 in Standard assembly only.
 - 74AHCT245 must be the wide SOIC DW body; narrow SOP-20 is not a substitute.
 - VEML7700-TR (side-view, C504893) has a different pad layout; do not substitute.
 - WS2812B-V6 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812.

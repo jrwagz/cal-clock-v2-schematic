@@ -57,10 +57,10 @@ the order): ____________
 
 ## Fab quote
 
-- [ ] JLC Economic accepts the ESP32-S3-WROOM-1-N8R8 module.
-- [ ] JLC Economic accepts parts past the board edge: U3 and J1.
+- [x] Assembly type: JLC Standard. JLC lists U3 and D2 as "Standard Only" parts (Dec 23, 2026).
+- [ ] JLC Standard accepts parts past the board edge: U3 and J1.
 - [ ] J4 is excluded from assembly and the order stays one-sided.
-- [ ] If any answer is no: compare JLC Standard and PCBWay before changing the
+- [ ] If any answer is no: compare PCBWay before changing the
       layout.
 
 ## Prototype tests

@@ -105,6 +105,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
     them (when the report says they are over 30 days old, and before an order) and how
     to read a delta. Never change a price without its source and date.
+- `uv run scripts/cost_scenarios.py` prices the "what if" designs of
+  `docs/cost-review.md`. Add a scenario there before you argue for a cost change.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.
@@ -255,16 +257,17 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 20 cost model assumed 5 Extended and needs
-  upward revision. No passive forces Extended (0805 Basic
+  connector). The Dec 23, 2026 model gives $24.81 per board at 20
+  and $17.75 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  be cut; nothing in it is adopted without owner approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
   Dec 23, 2026: Economic was greyed out). Its Economic table lists only green
   mask for 4 layers, and ours is black. JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
-  If the mask ever turns green, ask again whether Economic takes the WROOM-1 module
-  and parts past the board edge. Verify exact
+  Green mask would not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
+  "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
   get a PCBWay quote from the same Gerber/BOM/CPL.
 

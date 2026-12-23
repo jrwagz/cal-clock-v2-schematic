@@ -177,7 +177,7 @@ case-fit tables must pass before routing sign-off or a fab order.
 6. **USB reach.** The connector face is about 4 mm inside the assumed case
    outside. The wall needs a recess for the plug.
 7. **Assembly.** U3 overhangs one edge and J1 another. Confirm that JLC
-   Economic assembly accepts both, along with the module itself.
+   Standard assembly accepts both. Economic does not take the module.
 8. **VEML7700 footprint.** Pads are Vishay's top-view pattern. The body offset
    is estimated from the lead drawing. Check a sample.
 

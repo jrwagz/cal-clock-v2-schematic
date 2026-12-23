@@ -125,8 +125,7 @@ HUB75 socket mating height; VH pin order;
 VEML7700 placement (not behind diffuser without window) and RGB
 placement; board outline/mounting/antenna overhang; logo/test
 field (gold ENIG / black mask / white silk, ≥25×18 mm rear);
-bulk cap final value 470–1000 µF from droop measurement;
-WROOM-1 JLC Economic eligibility at quote time.
+bulk cap final value 470–1000 µF from droop measurement.
 
 ## Review SVGs
 
