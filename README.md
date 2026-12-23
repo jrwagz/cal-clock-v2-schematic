@@ -82,6 +82,10 @@ The board is placed and provisionally routed, pending measurement of a real
 panel: see `layout-notes.md` and `calclock-placement.pdf`. To re-route it or
 re-measure power and signal integrity, see `scripts/routing/README.md`.
 
+Second opinions on those numbers, and which tools were tried:
+`scripts/crosscheck/README.md`. For hand assembly, open `renders/ibom.html` in a
+browser; click a part to find it on the board.
+
 Panel clock limits, expected firmware settings and display troubleshooting:
 `hub75-timing.md`.
 

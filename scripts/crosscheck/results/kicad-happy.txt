@@ -1,0 +1,36 @@
+kicad-happy v3.0.3, Dec 23, 2026. Every finding above "info", and the count of the rest.
+Audit: ../README.md
+
+sch: 31 findings, 29 info
+  warning DS-002  No datasheets directory found (41/41 parts have MPNs). Sync datasheets before making pin-level claims.
+  warning UC-004  VBUS decoupling may be undersized at J1 (0.1uF total)
+pcb: 28 findings, 20 info
+  error   FD-001  No fiducials on F.Cu (51 SMD components) (finest pad dim 0.28mm — BGA/fine-pitch QFN present)
+  warning PM-002  C4 is 0.85mm from board edge
+  warning PM-002  D2 is 0.85mm from board edge
+  error   PM-002  SW1 courtyard overhangs board edge by 0.3mm
+  warning PM-002  SW2 is 0.8mm from board edge
+  warning PM-002  SW3 is 0.8mm from board edge
+  warning PM-002  U6 is 0.7mm from board edge
+  warning TE-001  Test point coverage: 6/64 nets (9%)
+cross: 1 findings, 1 info
+thermal: 1 findings, 1 info
+emc: 34 findings, 16 info
+  warning GP-004  Low ground plane fill ratio
+  warning DC-001  Decoupling cap moderately far from U4
+  warning DC-001  Decoupling cap moderately far from U6
+  warning DC-001  Decoupling cap moderately far from U1
+  warning CK-003  Clock HUB_CLK routed near connector J2
+  warning RP-001  Missing stitching via at layer transition: UART_RX
+  warning RP-001  Missing stitching via at layer transition: B1_MCU
+  warning RP-001  Missing stitching via at layer transition: B2_MCU
+  warning RP-001  Missing stitching via at layer transition: BOOT_IO0
+  warning RP-001  Missing stitching via at layer transition: BTN_USER
+  warning RP-001  Missing stitching via at layer transition: CC1
+  warning RP-001  Missing stitching via at layer transition: G2_MCU
+  warning RP-001  Missing stitching via at layer transition: HUB_B
+  warning RP-001  Missing stitching via at layer transition: HUB_B1
+  warning RP-001  Missing stitching via at layer transition: HUB_B_MCU
+  warning RP-001  Missing stitching via at layer transition: HUB_C_MCU
+  warning RP-001  21+ nets missing stitching vias (truncated)
+  warning ES-001  ESD device D1 far from connector J1

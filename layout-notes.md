@@ -88,7 +88,7 @@ are one unbroken GND area, so every outer trace has solid ground under it.
 0.5 mm, hole to hole 0.25 mm. No non-GND copper within 3 mm of a screw centre.
 
 **USB.** 0.30 mm wide, 0.20 mm gap on L1: 89 ohm differential by a 2D field
-solve (86 to 92 over the expected dielectric spread). D+ 72.0 mm, D-
+solve (86 to 92 over the expected dielectric spread; a second solver gives 92). D+ 72.0 mm, D-
 71.2 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. The 0.20 mm gap runs up to
 the U3 pads. A V-shaped bump in D- beside U1 matches the lengths. Fine for the
