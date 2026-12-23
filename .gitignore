@@ -1,0 +1,9 @@
+*.lck
+.history/
+*-backups/
+fp-info-cache
+
+# Local-only
+.mcp.json
+.claude/
+CLAUDE.local.md

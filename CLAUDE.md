@@ -1,0 +1,174 @@
+# HUB75 CalClock V2 — project context for Claude Code
+
+Desk/nightstand calendar clock: P2.5 64×32 HUB75 panel
+(160×80 mm, 1/16 scan, dual HUB75 IDC, 5 V up to ~2.5 A) driven by a
+custom plug-on PCB, behind a purchased Chemcast Black LED diffuser
+front (self-cut; printed diffuser is experiment only).
+Follow-on to github.com/jrwagz/marquee-scroller. Small production run.
+Workstreams still open: case/ID, firmware, packaging/shipping.
+
+## How to work in this folder
+
+- This folder is git-tracked. Commit before and after each change so
+  every AI edit is diffable and revertible. Work read-only first;
+  enable write tools only for this folder.
+- The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
+  Note fields on every part). Schematic v1 was script-generated;
+  those scripts are gone.
+- After any schematic edit: run ERC (baseline: 0 errors, 23 known
+  warnings), export the netlist, and compare it pin-by-pin against
+  `netlist-check.txt` (52 nets, 198 component pins, 14 intentional NC
+  pins; its 52 components include 3 PWR_FLAGs that KiCad's netlist
+  omits). Report mismatches — ERC alone can miss a net-label short.
+  Update `netlist-check.txt` by hand, and only for a deliberate net
+  change.
+- Regenerate the review SVGs with
+  `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`, then copy
+  the four sheet files over the lowercase `calclock-*.svg` names.
+- Keep net names stable — firmware and BOM notes refer to them.
+- When a decision below conflicts with something you find, stop and
+  flag it rather than silently changing the design. Locked decisions
+  change only with the project owner's explicit say-so.
+
+## Locked decisions (Dec 20–22, 2026)
+
+### Module and pins
+
+- **ESP32-S3-WROOM-1-N8R8** primary. Dual-antenna footprint: lay out
+  for WROOM-1 (edge placement, antenna overhang/keepout, both outlines
+  silkscreened) so WROOM-1U drops in with no respin. 1U is never
+  powered without an antenna (≤2.33 dBi; antenna is a separate BOM
+  line only on 1U builds).
+- GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping GPIO3/45/46 NC,
+  BOOT on GPIO0 with pull-up. With those NC, every ≥8 MB-flash
+  WROOM-1/1U variant is drop-in. 4 MB-flash variants excluded.
+- Pin map: HUB75 R1=GPIO4, G1=5, B1=6, R2=7, G2=15, B2=16, A=18, B=8,
+  **C=17 (locked)**, D=42, E unused, LAT=40, OE=2, CLK=41.
+  VEML7700 I2C SDA=GPIO13 / SCL=14 (addr 0x10, one 4.7 kΩ pull-up
+  pair, STEMMA QT shares the bus). User button GPIO21.
+  RGB LED R=GPIO1, G=10, B=11. Spares GPIO12/38/39 labelled.
+- Native USB on GPIO19/20; UART pogo pads; test points
+  +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
+
+### Circuit
+
+- 2× **SN74AHCT245DWR** (wide SOIC-20 DW body — narrow SOP-20 NS is
+  not interchangeable), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
+  OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
+  Unused inputs on the second 245 tied to GND; spare outputs NC.
+- Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
+  FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
+- Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
+  bulk cap starting value (final 470–1000 µF from measured droop).
+  PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
+  check on prototype.
+- **680 µF bulk cap stays for rev A** (decided Dec 22, 2026) even though
+  it exceeds the USB 10 µF attach limit: units use a dedicated 5 V/3 A
+  brick, and the PTC is in series. Test attach/inrush on the prototype
+  with both the bundled supply and a laptop port. If the supply hiccups or
+  the port trips, the rev B fix is an eFuse with soft-start.
+- LDO: **AP7361C-33E** class, ≥1 A, SOT-223, pinout 1=IN / 2=GND(tab)
+  / 3=OUT — **not** an AMS1117 drop-in. 10 µF in / 22 µF out.
+- **No series diode after the 3.3 V LDO** (decided Dec 22, 2026): the
+  drop would put the rail near the ESP32-S3 3.0 V minimum at Wi-Fi peaks
+  and defeat regulation. Bench/programmer power goes in at the +5V test
+  point (TP1) so the LDO runs normally. The +3V3 test point (TP2) and
+  UART pogo 3V3 pad (TP11) are **sense/reference only, do not drive**:
+  LDO reverse-current behavior is unspecified in the datasheet.
+- USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
+  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−. USB 22 Ω series
+  resistors omitted; SBU NC; shield to GND.
+- Buttons: user + populated BOOT + RESET, all **XKB TS-1187A-B-A-B**
+  (C318884, Basic, 5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent
+  pairs, press connects the pairs). BOOT/RESET live on the rear inside
+  the case with the logo/test field. Flat 1.5 mm button needs a case
+  plunger/flexure to reach it.
+- RGB LED: 5050 common-anode, XL-5050RGBC class (C2843868), series
+  330/100/100 Ω, anodes to +3V3, GPIO sinks. **Placement still open**
+  pending prototype (fallback rear debug-only) — a deliberately split
+  decision; do not force it closed. Never substitute the
+  XL-5050RGBC-2812B / -WS2812B addressable variants.
+- VEML7700-TT top-view (C1850416, Extended). The -TR side-view
+  (C504893) has a different pad layout — do not substitute. Sensor
+  must not sit behind the diffuser without a window/cutout.
+- STEMMA QT connector **DNP** on production units.
+- Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
+  680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
+  stack height.
+
+### Board, fab, and parts standards
+
+- **JLCPCB primary, PCBWay same-files fallback** (stockouts,
+  double-sided, testing). Designing to the JLC/LCSC library does not
+  lock out PCBWay.
+- **One-sided assembly if possible** — all SMT+THT on the same side
+  for JLC Economic; an opposite-side part forces Standard PCBA.
+  Everything is JLC-assembled for the production run (hand-soldering
+  the through-hole connectors saves too little — decided against Dec
+  22). A hand-assembly batch from bare boards plus an LCSC parts order
+  stays a pure ordering decision; the size standards below keep that
+  possible.
+- **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
+  SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
+  footprints, pitch floor ~0.65 mm except USB-C, VEML7700, and module
+  castellations. The board must stay assemblable by hand.
+- **4-layer, 1.6 mm, ENIG, black solder mask, white silkscreen.**
+- Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
+  point (TP2) and the UART pogo 3V3 pad (TP11).
+- Parts LCSC-first, Basic preferred, Extended count tracked. BOM v1
+  (exact C-numbers, class, stock snapshots): `../calclock-bom/lcsc-bom-v1.md`
+  in the original workspace — copy it into this folder if missing.
+  Headline: **12 budgeted Extended lines** (module, 245, VEML7700,
+  LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
+  connector). The Dec 20 cost model assumed 5 Extended and needs
+  upward revision. No passive forces Extended (0805 Basic
+  verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
+  C15850/C45783 are 0805 and do not meet the size standard).
+  330 Ω (C17630) Basic class unconfirmed.
+- WROOM-1 JLC Economic eligibility is unconfirmed until a real quote
+  (one source claimed Standard-only for module size). Verify exact
+  parts/stock/class in the JLC library before schematic freeze, and
+  get JLC + PCBWay quotes from the same Gerber/BOM/CPL.
+
+### Logo
+
+- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points
+  and the BOOT/RESET buttons.
+- Palette is exactly three tones: **exposed ENIG gold copper**
+  (mask opening), **black mask field**, **white silkscreen**.
+  Single-color layers separated for copper/mask/silkscreen if
+  possible (suggestion, not a hard requirement). Artwork needed
+  before PCB layout freeze; no fixed date.
+
+## Assumptions baked into schematic v1 — verify before layout
+
+1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4P-VH, C160317) —
+   verify against the actual panel pigtail gender and pin order.
+2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6 —
+   verify against the Xinglight datasheet for the exact part.
+3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
+   Footprint is a placeholder. The board needs a **2×8 female
+   socket** for direct plug-on to the panel's male shrouded IDC (a
+   male box header is only right with a ribbon cable); right-angle
+   vs vertical depends on board-to-panel geometry. Gender,
+   orientation, and mating height resolve against the actual panel.
+4. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
+   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
+   Replace with verified footprints at layout; nets do not change.
+
+## Open items (layout/mechanical — none block the electrical schematic)
+
+- HUB75 socket gender/orientation/mating height; VH pin order.
+- VEML7700 and RGB placement; board outline/mounting/antenna overhang.
+- Case/ID (MakerWorld 1593477 is a starting reference only — its
+  license bars distributing derivatives/printed versions, so the
+  case needs permission or an own design), firmware,
+  packaging/shipping, unit count, PSU included or not.
+- Diffuser front size (~170×90 mm assumed ±10 mm), cutting/attachment/
+  spacing; Adafruit PID 4594 12×12 sheet restock (no ETA).
+- Validation gates before PCB spin/layout freeze: driver config,
+  current vs brightness (including through the diffuser), VEML
+  placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
+  IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
+  attach/inrush (bundled supply and laptop port),
+  OE quiescent, case fit/RSSI/heat, PTC nuisance-trip check.

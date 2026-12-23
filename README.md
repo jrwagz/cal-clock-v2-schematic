@@ -1,0 +1,86 @@
+# HUB75 CalClock — KiCad schematic
+
+Rev A electrical schematic, in KiCad 10 format with embedded symbols.
+ERC: 0 errors, 23 known warnings (missing `CalClock` symbol library,
+spare-GPIO labels, placeholder footprints, unused U5 inputs tied to
+GND). The exported netlist matches `netlist-check.txt`: 52 nets, 198
+component pins, 14 NC pins.
+
+## Open / review
+
+- Open `calclock.kicad_pro` in KiCad 10+; root sheet links the 4 sheets.
+- No KiCad handy: `calclock-{power,mcu,hub75,peripherals}.svg` are
+  KiCad exports of the four sheets.
+- Parts are wired within each block; global labels connect blocks and
+  sheets. Keep net names stable — firmware/BOM notes refer to them.
+
+## Sheets
+
+1. **Power** (`power.kicad_sch`) — USB-C TYPE-C-31-M-12, CC 5.1k Rd
+   (5 V sink only), USBLC6-2SC6 ESD flow-through on D+/D−, PTC F1
+   (VBUS_RAW → +5V), TVS D1 + 680 µF polymer bulk C2 across +5V,
+   AP7361C-33E LDO → +3V3, VH-4P panel power out (always-on).
+2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R8, EN RC +
+   RESET/BOOT populated switches, decoupling, UART pogo TP8–TP11,
+   test points TP1–TP7 (+5V/+3V3/GND/OE/CLK/SDA/SCL).
+3. **HUB75** (`hub75.kicad_sch`) — 2× SN74AHCT245DWR (wide SOIC-20),
+   DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
+   blanked at boot, 2×8 IDC J4.
+4. **Peripherals** (`peripherals.kicad_sch`) — VEML7700-TT (0x10),
+   single 4.7k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
+   SW1 (GPIO21), 5050 common-anode RGB D2 + 330/100/100.
+
+## Locked decisions embodied
+
+- Pins: R1=GPIO4 G1=5 B1=6 R2=7 G2=15 B2=16 A=18 B=8 C=17 D=42
+  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB R=1 G=10 B=11.
+- GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
+  BOOT on IO0 with pull-up; spares IO12/38/39 labelled.
+- Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
+  drops in (layout task, noted on MCU sheet).
+- Standards: 0805 min passives, 1206 power/big caps, SOIC over
+  TSSOP, hand-solder footprints, one-sided assembly intent,
+  4-layer 1.6 mm ENIG black mask at layout.
+- Every symbol carries `LCSC` and `MPN` fields (BOM:
+  `~/workspace/calclock-bom/lcsc-bom-v1.md`); `Note` field carries
+  per-part flags. Test points/pogo have LCSC `-`.
+
+## Assumptions made (review these first)
+
+1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
+   pigtail before layout. Footprint is a placeholder.
+2. **XL-5050RGBC pin order** assumed RA/GA/BA/RK/GK/BK = pins 1–6,
+   anodes tied to +3V3, GPIO sinks via series resistors. Verify
+   against the Xinglight datasheet; do not substitute the
+   -2812B addressable variant.
+3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16
+   scan). Footprint placeholder — female socket gender/orientation/
+   mating height still open vs the actual panel.
+4. **OE pull-up** R5 is on the MCU side of the 245 (to +3V3), so
+   panel OE is held high through the always-enabled buffer.
+   DIR tied to +5V.
+5. **AP7361C** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not an
+   AMS1117 drop-in. LDO caps 10 µF in / 22 µF out (1206 Basic).
+6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
+   draw — nuisance-trip check on prototype.
+7. Placeholder footprints (flagged `_PLACEHOLDER` in the Footprint
+   field): bulk cap can, buttons, VEML7700, RGB, HUB75 socket.
+   Replace with verified footprints at layout; schematic nets do
+   not change.
+8. USB series 22 Ω resistors omitted (native USB, ESD inline);
+   SBU pins NC; shield tied to GND.
+
+## Open layout items (do not block schematic)
+
+HUB75 socket gender/orientation/mating height; VH pin order;
+VEML7700 placement (not behind diffuser without window) and RGB
+placement; board outline/mounting/antenna overhang; logo/test
+field (gold ENIG / black mask / white silk, ≥25×18 mm rear);
+bulk cap final value 470–1000 µF from droop measurement;
+WROOM-1 JLC Economic eligibility at quote time.
+
+## Review SVGs
+
+Export with `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`,
+then copy the four sheet files over the lowercase `calclock-*.svg`
+names.
