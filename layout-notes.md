@@ -34,19 +34,22 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - U3 at the top edge, antenna pointing up and fully past the board edge. The
   WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
   F.Fab only.
-- U4 and U5 between U3 and J4, outputs facing J4 in connector order.
+- U4 and U5 below U3, to the right of J4, with their outputs facing J4.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points right,
   toward the panel's 5 V connector.
-- Logo reserve 25 x 34.7 mm (portrait), x -3.4 to 21.6, y 10.5 to 45.2, with
-  TP1-TP11 directly below it. No F.Cu tracks or vias allowed inside.
+- Logo reserve 38.3 x 45.1 mm (portrait), x -3.4 to 34.9, y 10.5 to 55.6, with
+  TP1-TP11 in one row directly below it. No F.Cu tracks or vias allowed inside.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- Right column: U6 (VEML7700), BOOT, RESET, J2. J5 (DNP) at the bottom.
-- D2 and R9-R11 in the bottom-left corner below J1, about 87 mm from U6 to
+- Right column: U6 (VEML7700), BOOT, RESET, J2. J5 (DNP) at the bottom. U6 is
+  right beside U3, whose metal can may shade or warm it; place the case window
+  with that in mind.
+- R8 (USER button pull-up) is between SW1 and H1, above the logo.
+- D2 and R9-R11 in the bottom-left corner below J1, about 90 mm from U6 to
   keep LED light off the sensor.
 
 ## Consequence of the orientation
@@ -111,6 +114,11 @@ edge-copper violations; 0 parity issues.
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
 - 147 unconnected items: expected, nothing is routed.
+
+A rough scratch autoroute completed all 45 signal nets on the two outer layers
+(0.2 mm track and spacing, no F.Cu under the logo). It did not pair USB D+/D-
+or size the 5 V copper. USB and HUB_CLK_MCU came out near 60 mm; route USB as a
+pair over solid ground.
 
 DRC does not check the panel connector and frame zones on Dwgs.User. Those
 were checked with a one-off script.
