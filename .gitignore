@@ -3,6 +3,7 @@
 *-backups/
 fp-info-cache
 build/
+kigit-log/
 __pycache__/
 
 # Local-only
