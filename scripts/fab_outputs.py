@@ -98,10 +98,11 @@ def split(refs):
     return {r.strip() for r in refs.split(",") if r.strip()}
 
 
-def bom_md():
-    """{ref: LCSC number} for fitted parts."""
+def bom_md(text=None):
+    """{ref: LCSC number} for fitted parts, from BOM.md or from another version of its text."""
+    text = text or (ROOT / "BOM.md").read_text()
     want = {}
-    for row in re.findall(r"^\| (\d+) \| ([^|]+) \| [^|]+ \| [^|]+ \| (C\d+) \|", (ROOT / "BOM.md").read_text(), re.M):
+    for row in re.findall(r"^\| (\d+) \| ([^|]+) \| [^|]+ \| [^|]+ \| (C\d+) \|", text, re.M):
         qty, refs, lcsc = int(row[0]), split(row[1]), row[2]
         assert qty == len(refs), f"BOM.md: quantity {qty} for {refs}"
         want |= dict.fromkeys(refs, lcsc)

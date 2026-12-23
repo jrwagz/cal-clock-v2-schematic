@@ -1,0 +1,144 @@
+# JLCPCB fees for scripts/cost_report.py, in US dollars per order unless a name says otherwise.
+# Edited by hand: cost/README.md says where to read each value again. Part prices
+# are not here; `uv run scripts/cost_report.py --refresh-parts` writes cost/parts.yaml.
+stale_days: 30  # the report warns when a source or a part price is older than this
+
+# When you read a source again, change its date even if no price moved.
+sources:
+  quote:
+    url: https://cart.jlcpcb.com/quote?stencilLayer=4&stencilWidth=75.5&stencilLength=75.5&stencilCounts=20
+    read: 2026-12-23
+    what: Live JLCPCB quote page, ship to US, not logged in, no Gerber file
+  pcba:
+    url: https://jlcpcb.com/help/article/pcb-assembly-price
+    read: 2026-12-23
+    what: JLCPCB assembly fee table (page dated Oct 22, 2026)
+  own_quote:
+    url: https://github.com/jrwagz/cal-clock-v2-schematic/pull/25#issuecomment-8012773409
+    read: 2026-12-23
+    what: JLCPCB quote for our own v0.1.0-alpha.1 files, 20 and 50 boards, logged in, not ordered
+  economic:
+    url: https://jlcpcb.com/capabilities/pcb-assembly-capabilities
+    read: 2026-12-23
+    what: Table "PCB Specs for Economic PCB Assembly"
+  published_quote:
+    url: https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype
+    read: 2026-12-23
+    what: JLCPCB's own example quotes (Oct 9 and 13, 2026)
+  stencil:
+    url: https://cart.jlcpcb.com/quote
+    read: 2026-12-23
+    what: Smallest stencil in the quote page's "SMT Stencil" size list, price and weight
+  mark:
+    url: https://jlcpcb.com/help/article/How-to-mark-on-PCB
+    read: 2026-12-23
+    what: Serial number and QR code service
+  duty:
+    url: https://jlcpcb.com/help/article/us-tariff-policy-faq
+    read: 2026-12-23
+    what: JLCPCB's pre-collected US import rate (page dated Dec 22, 2026)
+
+# Quantities these prices cover. 5 is JLCPCB's smallest board order; it can assemble as few
+# as 2 of them. From 6 to 19 it uses other special prices, and above 50 the price per
+# square metre falls, so the script refuses those numbers.
+quantity: {smallest: 5, assembled_at_least: 2, min: 20, max: 50}
+
+pcb:
+  source: quote
+  thickness_mm: 1.6  # the only thickness these prices are for
+  # Area is width x length x quantity, so the notch in the outline saves nothing.
+  # batch replaces the values above it from 50 boards.
+  layers:
+    2: {engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film: 0.4, film_per_m2: 4.8}}
+    4: {engineering: 25.0, board_per_m2: 123.5}
+    6: {engineering: 33.0, board_per_m2: 129.3}
+  # 5 boards up to this size: one flat price in place of the engineering fee and the boards.
+  special: {qty: 5, max_mm: 100, layers: {2: 2.0, 4: 8.0, 6: 32.0}}
+  finish:  # base + per_m2 x area
+    ENIG: {base: 16.54, per_m2: 23.3}
+    HASL: {base: 0, per_m2: 0}  # with lead
+    LeadFree HASL: {base: 5.07, per_m2: 4.7}
+  mask:  # extra for the colour, by layer count
+    Black: {2: 0, 4: 8.0, 6: 33.1}
+    Green: {2: 0, 4: 0, 6: 0}
+  silkscreen: {White: 0}
+  impedance_stackup: 0  # JLC04161H-7628
+  confirm_production_file: {price: 1.05, source: published_quote}
+  serial_qr: {price: 0, source: mark}
+  # Quotes read from the page: tented vias. The script fails if its formulas miss any by over 1%.
+  quotes:
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 33.30}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: HASL, mask: Black, total: 16.00}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: LeadFree HASL, mask: Black, total: 21.20}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Green, total: 25.30}
+    - {layers: 4, w: 100, h: 100, qty: 5, finish: ENIG, mask: Black, total: 33.70}
+    - {layers: 4, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 57.70}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 19.30}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 5, finish: HASL, mask: Green, total: 2.00}
+    - {layers: 2, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 27.20}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Black, total: 82.40}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 5, finish: ENIG, mask: Green, total: 49.30}
+    - {layers: 6, w: 110, h: 100, qty: 5, finish: ENIG, mask: Black, total: 91.10}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 66.30}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 30, finish: ENIG, mask: Black, total: 74.70}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 91.40}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 20, finish: HASL, mask: Black, total: 47.10}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 50, finish: HASL, mask: Black, total: 68.20}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 20, finish: LeadFree HASL, mask: Black, total: 52.70}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 50, finish: LeadFree HASL, mask: Black, total: 74.60}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Green, total: 58.30}
+    - {layers: 4, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Green, total: 83.40}
+    - {layers: 4, w: 100, h: 100, qty: 20, finish: ENIG, mask: Black, total: 78.90}
+    - {layers: 4, w: 100, h: 100, qty: 50, finish: ENIG, mask: Black, total: 122.90}
+    - {layers: 4, w: 110, h: 100, qty: 20, finish: ENIG, mask: Black, total: 81.90}
+    - {layers: 4, w: 110, h: 100, qty: 50, finish: ENIG, mask: Black, total: 130.20}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 34.20}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 73.00}
+    - {layers: 2, w: 75.5, h: 75.5, qty: 50, finish: HASL, mask: Black, total: 49.80}
+    - {layers: 2, w: 100, h: 100, qty: 20, finish: ENIG, mask: Black, total: 44.50}
+    - {layers: 2, w: 100, h: 100, qty: 50, finish: ENIG, mask: Black, total: 97.00}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 100.10}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 126.10}
+    - {layers: 6, w: 75.5, h: 75.5, qty: 20, finish: ENIG, mask: Green, total: 67.00}
+    - {layers: 6, w: 100, h: 100, qty: 50, finish: ENIG, mask: Black, total: 158.90}
+    # own_quote: the same board with the edge rails that JLCPCB adds
+    - {layers: 4, w: 85.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 68.60}
+    - {layers: 4, w: 85.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 97.00}
+
+pcba:
+  source: pcba
+  confirm_placement: 0.45
+  # Corrected on Dec 23, 2026 from own_quote. The fee table's older figures are in brackets.
+  joints: {source: own_quote, hand_solder_order: 3.61, hand_joint: 0.0165, smt_joint: 0.0017}  # (3.58, 0.0164, 0.0016)
+  # feeder: per SMT part number. Economic charges Extended parts only, and not "Preferred"
+  # ones; Standard charges every one. The quote charged 22 feeders for our 22 SMT part
+  # numbers, so the through-hole J2 paid none.
+  economic: {setup: 8.18, stencil: 1.53, feeder: 3.07}
+  # Standard, corrected on Dec 23, 2026 from own_quote (setup 25.56, stencil 8.21, feeder 1.53).
+  # Its lines add up to its total with this packing fee, and without the fixture fee and the
+  # 0.48 minimum per board that the fee table lists. It did not have confirm_placement either,
+  # which is an option that we want. rails_mm: JLCPCB adds edge rails with
+  # fiducials, which make the board this much longer.
+  standard: {source: own_quote, setup: 25.75, stencil: 8.27, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
+
+# Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
+self_assembly:
+  source: stencil
+  stencil: {price: 7.22, grams: 800}
+
+# Boards that Economic assembly takes. Anything else is priced as Standard.
+economic_boards:
+  - {layers: 2, thickness: 1.6, masks: [Green], finishes: [HASL, LeadFree HASL, ENIG], max_qty: 50}
+  - {layers: 2, thickness: 1.6, masks: [Black], finishes: [HASL, LeadFree HASL], max_qty: 50}
+  - {layers: 4, thickness: 1.6, masks: [Green], finishes: [HASL, LeadFree HASL, ENIG], max_qty: 50}
+  - {layers: 6, thickness: 1.6, masks: [Green], finishes: [ENIG], max_qty: 30}
+
+landed:
+  # Shipping weight in grams = bare_fixed + bare_per_m2 x area + assembled_each x boards that
+  # JLCPCB assembles. The bare part fits the quote page. assembled_each fits own_quote of
+  # Dec 23, 2026 at both sizes: 2.21 kg for 20 and 5.31 kg for 50. (Before: 3 x the bare weight.)
+  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 82}
+  shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
+    source: quote
+    up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 4500: 59.99, 5000: 65.30, 5500: 69.56, 6000: 74.85, 7000: 85.31}
+  duty: {rate: 0.35, stencil_rate: 0.90, source: duty}  # on boards, assembly and parts, not on shipping

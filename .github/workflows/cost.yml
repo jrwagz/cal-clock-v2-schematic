@@ -1,0 +1,65 @@
+name: cost (report only)
+# What a PR does to the cost per board (issue #23). Never a gate: a failure is a
+# warning and shows in the comment. Everything runs locally with scripts/cost_report.py.
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:  # a new push replaces the old run, so old numbers cannot overwrite the comment
+  group: cost-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # HEAD is the PR merged into its base, HEAD^1 is the base
+      - uses: astral-sh/setup-uv@v6
+      - name: Estimate
+        run: |
+          mkdir -p build/cost
+          if ! uv run scripts/cost_report.py --qty 5 20 50 --base HEAD^1 2> build/cost/log.txt; then
+            echo "::warning title=Cost report failed::$(tail -n 1 build/cost/log.txt)"
+            { echo "### Fabrication cost, JLCPCB estimate"; echo; echo "**The cost report failed.** This does not block the merge."
+              echo; echo '```text'; tail -n 15 build/cost/log.txt; echo '```'; } > build/cost/comment.md
+          fi
+          cat build/cost/log.txt
+          cat build/cost/comment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: cost
+          path: build/cost
+          if-no-files-found: error
+  comment:
+    # Apart from the estimate, so that no code from the PR runs with a write token.
+    needs: estimate
+    # A PR from a fork gets no write token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: cost
+      - name: Post the estimate, or update the earlier comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          COMMENTS: repos/${{ github.repository }}/issues/comments
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ needs.estimate.outputs.url }}
+        run: |
+          printf '\n[All lines with sources and dates, JSON and CSV](%s). Commit %s.\n' "$URL" "$SHA" >> comment.md
+          id=$(gh api --paginate "$PR" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Fabrication cost"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "$COMMENTS/$id" -F body=@comment.md --jq .html_url
+          else
+            gh api "$PR" -F body=@comment.md --jq .html_url
+          fi

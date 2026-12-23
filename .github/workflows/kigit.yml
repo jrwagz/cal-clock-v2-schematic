@@ -93,5 +93,10 @@ jobs:
             echo
             echo "Report only. The text does not show tracks, vias or silkscreen: look at the picture. [Run]($RUN)"
           } > body.md
-          # ponytail: edits the last github-actions comment; find it by a marker if another workflow starts to comment.
-          gh pr comment "$PR" --edit-last --create-if-none --body-file body.md
+          # Found by its heading, because cost.yml comments as the same user.
+          id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Design diff"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@body.md --jq .html_url
+          else
+            gh api "repos/$GH_REPO/issues/$PR/comments" -F body=@body.md --jq .html_url
+          fi

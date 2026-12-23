@@ -93,6 +93,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
   "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
   type the version anywhere else. Merging a changed `VERSION` publishes a release.
+- **Cost per board** (issue #23): `uv run scripts/cost_report.py` estimates the JLCPCB
+  cost at 5 boards (the smallest order), 20 and 50, and the change against `main`, split
+  into PCB, PCBA, and shipping and duty. It compares two options: JLCPCB assembles, or we buy
+  PCB + parts and assemble them. `.github/workflows/cost.yml` posts it on each PR. Report only:
+  the owner decides the tradeoffs.
+  - Run it before you push a change to parts, outline, layers, finish or mask colour. Explain
+    in the PR any change per unit, and every line under "Check these".
+  - A new part needs a price first: `uv run scripts/cost_report.py --add-parts`, and
+    commit `cost/parts.yaml`.
+  - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
+    them (when the report says they are over 30 days old, and before an order) and how
+    to read a delta. Never change a price without its source and date.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.
@@ -224,7 +236,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **All parts, test pads and the logo go on F.Cu, facing away from the
   panel; only J4 is on B.Cu** (decided Dec 22, 2026). J4 is a vertical
   female socket so the board sits parallel to the panel. Hand-soldering
-  J4 is accepted, which keeps factory assembly one-sided (JLC Economic).
+  J4 is accepted, which keeps factory assembly one-sided (JLC
+  Standard: see below).
   Everything except J4 is JLC-assembled for the production run
   (hand-soldering the other through-hole connectors saves too little —
   decided against Dec 22). A hand-assembly batch from bare boards plus an LCSC parts order
@@ -247,10 +260,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
-- WROOM-1 JLC Economic eligibility is unconfirmed until a real quote
-  (one source claimed Standard-only for module size). Verify exact
+- **JLC forces Standard assembly for this board** (confirmed by a real quote on
+  Dec 23, 2026: Economic was greyed out). Its Economic table lists only green
+  mask for 4 layers, and ours is black. JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
+  If the mask ever turns green, ask again whether Economic takes the WROOM-1 module
+  and parts past the board edge. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
-  get JLC + PCBWay quotes from the same Gerber/BOM/CPL.
+  get a PCBWay quote from the same Gerber/BOM/CPL.
 
 ### Logo
 
