@@ -368,7 +368,7 @@
 		(fill (thermal_gap 0.5) (thermal_bridge_width 0.5))
 		(polygon (pts (xy -1 0.3) (xy 1 0.3) (xy 1 1.5) (xy -1 1.5)))
 	)
-	(model "${KICAD10_3DMODEL_DIR}/Button_Switch_SMD.3dshapes/SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010.step"
+	(model "${KIPRJMOD}/3dmodels/SW_Alps_SKRTLAE010.step"
 		(offset
 			(xyz 0 0 0)
 		)

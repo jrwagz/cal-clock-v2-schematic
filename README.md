@@ -87,6 +87,18 @@ Export with `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`,
 then copy the four sheet files over the lowercase `calclock-*.svg`
 names.
 
+## 3D renders
+
+`renders/` holds a STEP model for case design and fixed-angle PNGs: front,
+back, isometric, edge-on, and isometric with the panel. Regenerate them and
+`calclock-placement.pdf` with `uv run scripts/render-3d.py` (needs KiCad 10
+with its 3D models, and [uv](https://docs.astral.sh/uv/)). The STEP origin is
+the panel's top-left corner seen from behind, at the board's underside. J5
+(DNP) is left out. See `3dmodels/README.md` for simplified parts.
+The STEP board body is 1.51 mm thick because KiCad leaves out the outer copper
+and mask; the real board is 1.6 mm. Output files differ slightly on every run
+even if the board has not changed, so commit them only with a board change.
+
 ## License
 
 This design is licensed under the CERN Open Hardware Licence Version 2 - Permissive (CERN-OHL-P). See [LICENSE.txt](LICENSE.txt).
@@ -97,7 +109,7 @@ SPDX-License-Identifier: CERN-OHL-P-2.0
 adapted from `SW_Push_1P1T_XKB_TS-1187A` in the
 [KiCad footprint library](https://gitlab.com/kicad/libraries/kicad-footprints),
 by the KiCad library contributors. Changes: renamed, pads renumbered
-1–4, description updated.
+1–4, 3D model path changed, description updated.
 `CalClock.pretty/ESP32-S3-WROOM-1_Via0.3mm.kicad_mod` is adapted from
 `ESP32-S3-WROOM-1` in the same library. Changes: renamed, thermal via
 drills enlarged from 0.2 to 0.3 mm, off-board silkscreen removed,
@@ -105,10 +117,10 @@ description updated.
 `CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
 is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
 library. Changes: renamed, silkscreen trimmed at the board edge,
-description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
+3D model path changed, description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
 `SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010` in the same library.
 Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
-clearance, no-track area added, description updated. All four are licensed under
+clearance, no-track area added, 3D model path changed, description updated. All four are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
 not CERN-OHL-P, and are provided without warranty.

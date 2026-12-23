@@ -25,6 +25,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - Regenerate the review SVGs with
   `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`, then copy
   the four sheet files over the lowercase `calclock-*.svg` names.
+- Any PR that changes schematic parts, footprints, or placement must
+  regenerate `renders/` and `calclock-placement.pdf` in the same PR (same
+  rule as `BOM.md`): `uv run scripts/render-3d.py`. The script fails if a
+  part has no 3D model; add one as described in `3dmodels/README.md`.
 - Keep net names stable — firmware and BOM notes refer to them.
 - When a decision below conflicts with something you find, stop and
   flag it rather than silently changing the design. Locked decisions

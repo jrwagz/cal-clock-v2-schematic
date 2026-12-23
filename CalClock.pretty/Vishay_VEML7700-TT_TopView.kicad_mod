@@ -19,4 +19,15 @@
 	(pad "2" smd rect (at -0.635 0) (size 0.7 1.6) (layers "F.Cu" "F.Mask" "F.Paste"))
 	(pad "3" smd rect (at 0.635 0) (size 0.7 1.6) (layers "F.Cu" "F.Mask" "F.Paste"))
 	(pad "4" smd rect (at 1.905 0) (size 0.7 1.6) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(model "${KIPRJMOD}/3dmodels/Vishay_VEML7700-TT.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )
