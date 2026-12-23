@@ -36,8 +36,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   `front.png`, before and after, in its description.** GitHub's "Files changed"
   page can draw image diffs a few pixels wide. This is a GitHub bug (issue #15);
   changing the PNGs does not help. Use full commit SHAs, because branch URLs
-  break when the branch is deleted. Stack the images; a table shrinks them:
-  `![iso after](https://raw.githubusercontent.com/jrwagz/cal-clock-v2-schematic/<sha>/renders/iso.png)`
+  break when the branch is deleted. Put before (left) and after (right) on one
+  line, not in a table, which makes them smaller:
+  `<img alt="iso before" width="49%" src="https://raw.githubusercontent.com/jrwagz/cal-clock-v2-schematic/<sha>/renders/iso.png"> <img alt="iso after" width="49%" src="...">`
   Before = the merge base with `main`; after = the pushed commit with the final
   renders. Update the "after" SHA if the renders change again.
 - Routing and PI/SI scripts are in `scripts/routing/`; read its `README.md`
