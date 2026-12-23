@@ -1,0 +1,75 @@
+# HUB75 CalClock — Bill of Materials
+
+This file is the BOM source of truth for this repository. It is generated
+from the schematic symbol fields (`Value`, `MPN`, `LCSC`, `Footprint`) and
+must be updated in the same PR as any schematic part change. Stock and
+prices are snapshots from Dec 22, 2026, not quotes — re-verify every line
+at order time.
+
+Standards: JLCPCB primary / PCBWay same-files fallback; LCSC-first, Basic
+preferred, Extended count tracked; one-sided factory assembly (J4 is
+hand-soldered on the panel side); 0805 minimum passives, 1206+ power/big
+caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, ENIG,
+black solder mask, white silkscreen.
+
+## Parts (grouped by LCSC part)
+
+| Qty | Refs | Value / part | MPN | LCSC | Footprint | JLC class |
+|---|---|---|---|---|---|---|
+| 1 | U3 | ESP32-S3 module 8 MB flash / 8 MB octal PSRAM | ESP32-S3-WROOM-1-N8R8 | C2913201 | CalClock:ESP32-S3-WROOM-1_Via0.3mm | Extended (budgeted) |
+| 2 | U4, U5 | 74AHCT245 level shifter, wide SOIC-20 | SN74AHCT245DWR | C94773 | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm | Extended (budgeted) |
+| 1 | U6 | Ambient light sensor, top-view | VEML7700-TT | C1850416 | CalClock:Vishay_VEML7700-TT_TopView | Extended |
+| 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP7361C-33E-13 | C500795 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
+| 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
+| 1 | U1 | USB ESD array D+/D- | USBLC6-2SC6 | C7519 | Package_TO_SOT_SMD:SOT-23-6 | Extended |
+| 1 | F1 | PTC resettable fuse, hold 3 A / trip 5 A, 16 V, 1812 | SMD1812P300TF/16 | C702820 | Fuse:Fuse_1812_4532Metric | Extended |
+| 1 | D1 | TVS 5.0 V standoff / 9.2 V clamp | SMF5.0A | C193402 | Diode_SMD:D_SMF | Extended |
+| 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
+| 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, excluded from placement file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
+| 1 | J2 | Panel power VH 4P 3.96 mm, side-entry | B4PS-VH(LF)(SN) | C157996 | Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal | Extended (budgeted) |
+| 0 (DNP) | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended, excluded while DNP |
+| 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
+| 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
+| 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | WS2812B-V6 | C52917433 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
+| 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric | Basic |
+| 2 | R1, R2 | 5.1 kohm USB-C CC Rd, 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 2 | R6, R7 | 4.7 kohm I2C pull-ups, 0805 | 0805W8F4701T5E | C17673 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 5 | R3, R4, R5, R8, R13 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER, LED data hold-low), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic likely, confirm at quote |
+| 1 | R14 | 1.5 kohm D3 series (2.0 mA typ), 0805 | (UNI-ROYAL 0805) | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R15 | 680 ohm D4 series (1.9 mA typ), 0805 | (UNI-ROYAL 0805) | C17798 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 7 | C1, C5, C7, C9, C10, C11, C12 | 100 nF decoupling, 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
+| 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
+| 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
+| 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
+
+Test points TP1-TP7 and UART pogo pads TP8-TP11 are bare pads, no parts.
+TP2/TP11 (+3V3) are sense/reference only; bench power enters via TP1 (+5V).
+
+## Extended-line count
+
+13 budgeted Extended assembled lines: U3 module, U4/U5 245 (one line),
+U6 VEML7700, U2 LDO, J1 USB-C, U1 ESD, F1 PTC, D1 TVS, C2 bulk cap,
+J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. J5 excluded while
+DNP. D3/D4/R14/R15 are Basic and do not change the count. J4 is
+hand-soldered and excluded from the placement file, so its feeder fee may
+not apply in practice; confirm at quote.
+
+## Notes / open items
+
+- WROOM-1 JLC Economic eligibility unconfirmed until a real quote.
+- 74AHCT245 must be the wide SOIC DW body; narrow SOP-20 is not a substitute.
+- VEML7700-TR (side-view, C504893) has a different pad layout; do not substitute.
+- WS2812B-V6 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812.
+- PTC 3 A hold derates to ~2.55 A at 40 C vs ~2.5 A panel draw; the PTC
+  feeds total load (panel + ESP32 peaks). Firmware current cap must budget
+  total draw; nuisance-trip check on prototype.
+- Bulk cap 680 uF exceeds the USB 10 uF attach spec; accepted for rev A
+  (dedicated 5 V/3 A supply, PTC in series). Attach/inrush test on
+  prototype; eFuse soft-start is the rev B fix if needed. Final value
+  470-1000 uF from measured droop.
+- J4 socket height/mating depth, VH pigtail pin order, and all panel
+  mechanical positions: see `panel-verification.md`. No tapeout until
+  measured on a real panel.
+- Diagnostic LEDs D3/D4: total always-on draw 3.9 mA typ, 5.0 mA at
+  minimum Vf. Brightness/night glow to verify on prototype.
