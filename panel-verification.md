@@ -10,6 +10,8 @@ Waveshare rear photo, about +/-1 mm. Acceptable ranges are derived from the
 current layout, not from a panel drawing. Use calipers, and measure positions
 from one screw insert as well as from the panel edge.
 
+If a part or the outline moves, re-route with `scripts/routing/README.md`.
+
 Panel brand / model / revision: ____________  Measured on: ____________
 
 ## Panel fit

@@ -66,7 +66,7 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 ## Routing and PI/SI
 
 Provisional. Moving J4, J2, a mounting hole or the outline after the panel is
-measured means re-routing that area. Method: USB, power and ground by explicit
+measured means re-routing that area: see `scripts/routing/README.md`. Method: USB, power and ground by explicit
 geometry; other nets by a grid router; DC drop from a resistive solve of the
 filled copper (45 C copper, 0.2 mm grid).
 

@@ -70,7 +70,8 @@ component pins, 14 NC pins.
    SBU pins NC; shield tied to GND.
 
 The board is placed and provisionally routed, pending measurement of a real
-panel: see `layout-notes.md` and `calclock-placement.pdf`.
+panel: see `layout-notes.md` and `calclock-placement.pdf`. To re-route it or
+re-measure power and signal integrity, see `scripts/routing/README.md`.
 
 ## Open layout items (do not block schematic)
 

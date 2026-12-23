@@ -2,6 +2,7 @@
 .history/
 *-backups/
 fp-info-cache
+build/
 
 # Local-only
 .mcp.json

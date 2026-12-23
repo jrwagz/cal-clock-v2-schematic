@@ -29,6 +29,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   regenerate `renders/` and `calclock-placement.pdf` in the same PR (same
   rule as `BOM.md`): `uv run scripts/render-3d.py`. The script fails if a
   part has no 3D model; add one as described in `3dmodels/README.md`.
+- Routing and PI/SI scripts are in `scripts/routing/`; read its `README.md`
+  before moving parts or re-routing. `uv run scripts/routing/run.py --check`
+  measures the board without changing it. Re-routing discards all copper on
+  the board, so put hand-drawn changes in `critical.py`.
 - Keep net names stable — firmware and BOM notes refer to them.
 - When a decision below conflicts with something you find, stop and
   flag it rather than silently changing the design. Locked decisions
