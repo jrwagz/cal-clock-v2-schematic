@@ -13,6 +13,36 @@ ERC, DRC and panel checks: 0 findings, and none waived in
 `known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
+## Versions and releases
+
+The board version is in [`VERSION`](VERSION), the only place to edit it. The
+silkscreen shows it, and `scripts/check.py` fails if the two differ. Order files
+are in the [releases](https://github.com/jrwagz/cal-clock-v2-schematic/releases).
+
+| Part | Goes up when | Examples from this repo |
+|---|---|---|
+| MAJOR | A board no longer fits the case, panel or firmware of the last one: outline, holes, connectors, pin map | Moving USB-C to another edge |
+| MINOR | The circuit, placement or routing changes, and the case and firmware still fit | Diagnostic LEDs; hand-solder placement pass; first routing |
+| PATCH | Electrically identical: silkscreen, part number with the same footprint and value, fab files | Silkscreen text size fix |
+
+The NeoPixel swap would be MAJOR, because firmware drives it differently. Until a
+prototype passes bring-up, MAJOR stays 0 and such changes raise MINOR instead.
+Versions also carry `-alpha.N` until then (`-beta.N` and `-rc.N` are for later
+boards that work but are not signed off). Before the final `0.1.0`, any board
+change raises only N. Docs and scripts alone need no new version.
+
+To release:
+
+1. In the PR that changes the board, edit `VERSION`, run
+   `uv run scripts/release.py --stamp`, then regenerate the renders.
+2. Merge. A push to `main` that changes `VERSION` runs
+   `.github/workflows/release.yml`. It repeats every check, rebuilds every file
+   and publishes a release. Other merges publish nothing.
+3. Open `RELEASE-NOTES.md` in the release. It has the JLCPCB settings, the open
+   gates and the ordering checklist.
+
+`uv run scripts/release.py` builds the same package in `build/release/`.
+
 ## Open / review
 
 - Open `calclock.kicad_pro` in KiCad 10+; root sheet links the 4 sheets.

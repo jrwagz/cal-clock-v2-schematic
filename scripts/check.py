@@ -11,6 +11,7 @@ Usage:
 
   ERC, DRC   KiCad's own checks, errors and warnings, with schematic parity
   PANEL      panel_check.py: panel zones and board-edge gaps
+  VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   RULES      breaks a copy of the design on purpose; each rule must fire
 
@@ -39,6 +40,8 @@ CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or str(APP / "Mac
 KPY = os.environ.get("KICAD_PYTHON") or str(APP / "Frameworks/Python.framework/Versions/Current/bin/python3")
 NOISE = ("Fontconfig", "wxApp")
 KNOWN = ROOT / "known-violations.txt"
+# Version line on the board: an F.SilkS text that is only "v" and a semantic version.
+SILK_VERSION = re.compile(r'(\(gr_text ")(v\d+\.\d+\.\d+[^"]*)("\s*\(at [^)]*\)\s*\(layer "F\.SilkS"\))')
 MIN_VERSION = (10, 0, 9)  # 10.0.9 made kicad-cli and the GUI agree on DRC
 
 
@@ -103,6 +106,29 @@ def compare(kind, found, show=False):
     return bool(new or gone), "\n".join(text)
 
 
+def read_version():
+    """The tag name, for example v0.1.0-alpha.1. VERSION holds it without the v."""
+    text = (ROOT / "VERSION").read_text().strip()
+    n = r"(0|[1-9]\d*)"
+    if not re.fullmatch(rf"{n}\.{n}\.{n}(-(alpha|beta|rc)\.{n})?", text):
+        raise SystemExit(f"VERSION is {text!r}; need MAJOR.MINOR.PATCH, or that with -alpha.N, -beta.N or -rc.N")
+    return "v" + text
+
+
+def silk_matches(board_text, tag):
+    return [m[1] for m in SILK_VERSION.findall(board_text)] == [tag]
+
+
+def version():
+    tag, board = read_version(), (ROOT / "calclock.kicad_pcb").read_text()
+    # Self-test: a stale or missing silkscreen version must fail.
+    assert not silk_matches(board, tag + "x") and not silk_matches("", tag)
+    if silk_matches(board, tag):
+        return False, f"VERSION: {tag}, same on the silkscreen"
+    found = [m[1] for m in SILK_VERSION.findall(board)]
+    return True, f"VERSION: file says {tag}, silkscreen says {found}. Run: uv run scripts/release.py --stamp"
+
+
 def netlist():
     with tempfile.TemporaryDirectory() as tmp:
         net = Path(tmp) / "calclock.net"
@@ -145,6 +171,7 @@ def rules():
     dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
     others = [
         "keepout area 'LOGO_RESERVE'",
+        "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
         "error missing_courtyard",
         "error skew_out_of_range",
@@ -171,6 +198,7 @@ def main():
         lambda: compare("ERC", erc(ROOT / "calclock.kicad_sch"), show),
         lambda: compare("DRC", drc(board), show),
         lambda: compare("PANEL", panel(board), show),
+        version,
         netlist,
         rules,
     )
