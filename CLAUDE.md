@@ -73,6 +73,22 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - Cutover needs owner approval, matching results on two releases or PRs in a
     row, and every difference in its table explained. The PI/SI scripts,
     `calclock.kicad_dru`, `check.py` and `render-3d.py` stay in any case.
+- **Design diffs: two unrelated tools are both called `kigit`** (issue #20). Say
+  which one you mean, and never run a bare `pip install kigit` or `uvx kigit`. Both
+  are report-only: making either a gate needs owner approval. On a PR that changes
+  the design, `.github/workflows/kigit.yml` runs both and keeps one PR comment up to
+  date with the text diff and a link to the picture. Do not paste them in by hand.
+  - **kigit-semantic** (PyPI `kigit` 1.0.0, github.com/ilyd1628/kigit; tested with
+    KiCad 10.0.9) lists changed parts, fields, nets and placement as text. On any
+    PR that changes a `.kicad_*` file, run this before you push and check that it
+    lists only what you meant to change:
+    `PATH="$PATH:/Applications/KiCad/KiCad.app/Contents/MacOS" uvx --from kigit==1.0.0 kigit diff -c1 "$(git merge-base origin/main HEAD)" -v`
+    It does not see tracks, vias or silkscreen; those show at most as a copper area
+    change. Its "drill holes" counts kinds of hole, not holes.
+  - **kigit-visual** (v0.3.1, github.com/KhalidOwlWalid/kigit) draws the board and
+    schematic with changes coloured, in one HTML file. It has no macOS release, so
+    it runs only in CI. Do not commit the HTML. Its text summary leaves out
+    silkscreen changes; look at the picture.
 - **Versions:** a PR that changes the schematic, placement, routing or silkscreen
   must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
   "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
