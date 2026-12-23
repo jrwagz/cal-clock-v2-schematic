@@ -3937,6 +3937,17 @@
 			(uuid "ed785be1-41c2-4603-86a4-ccf52f3be454")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/3dmodels/Vishay_VEML7700-TT.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 		(layer "F.Cu")
@@ -4817,7 +4828,7 @@
 			)
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Button_Switch_SMD.3dshapes/SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010.step"
+		(model "${KIPRJMOD}/3dmodels/SW_Alps_SKRTLAE010.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -7393,7 +7404,7 @@
 			(uuid "50038b9c-e1af-4c0c-9a1c-d8b9cba458ff")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Fuse.3dshapes/Fuse_1812_4532Metric.step"
+		(model "${KIPRJMOD}/3dmodels/Fuse_1812_SMD1812P300TF.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -8116,7 +8127,7 @@
 			(uuid "de1249e4-9b02-41b2-943b-cb32df1f06c5")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_JST.3dshapes/JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal.step"
+		(model "${KIPRJMOD}/3dmodels/JST_VH_B4PS-VH.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -8627,7 +8638,7 @@
 			(uuid "0b096ca7-a2c9-4472-bb3a-ef1bc3a5d193")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Button_Switch_SMD.3dshapes/SW_Push_1P1T_XKB_TS-1187A.step"
+		(model "${KIPRJMOD}/3dmodels/SW_XKB_TS-1187A-B-A-B.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -12839,7 +12850,7 @@
 			(uuid "9b807d03-0394-44c3-b065-d2b0b79edbd0")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
+		(model "${KIPRJMOD}/3dmodels/USB_C_HRO_TYPE-C-31-M-12.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -13485,7 +13496,7 @@
 			(uuid "701be754-9d1b-40fb-b961-cee457ad6e01")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Button_Switch_SMD.3dshapes/SW_Push_1P1T_XKB_TS-1187A.step"
+		(model "${KIPRJMOD}/3dmodels/SW_XKB_TS-1187A-B-A-B.step"
 			(offset
 				(xyz 0 0 0)
 			)
