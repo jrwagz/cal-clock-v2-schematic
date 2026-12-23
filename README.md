@@ -44,7 +44,7 @@ component pins, 14 NC pins.
   TSSOP, hand-solder footprints, one-sided assembly intent,
   4-layer 1.6 mm ENIG black mask at layout.
 - Every symbol carries `LCSC` and `MPN` fields (BOM:
-  `~/workspace/calclock-bom/lcsc-bom-v1.md`); `Note` field carries
+  `BOM.md`, updated in the same PR as any part change); `Note` field carries
   per-part flags. Test points/pogo have LCSC `-`.
 
 ## Assumptions made (review these first)

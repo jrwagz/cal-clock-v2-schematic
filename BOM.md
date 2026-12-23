@@ -31,13 +31,13 @@ black solder mask, white silkscreen.
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | WS2812B-V6 | C52917433 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
-| 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric | Basic |
+| 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 2 | R1, R2 | 5.1 kohm USB-C CC Rd, 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 2 | R6, R7 | 4.7 kohm I2C pull-ups, 0805 | 0805W8F4701T5E | C17673 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 5 | R3, R4, R5, R8, R13 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER, LED data hold-low), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic likely, confirm at quote |
-| 1 | R14 | 1.5 kohm D3 series (2.0 mA typ), 0805 | (UNI-ROYAL 0805) | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 1 | R15 | 680 ohm D4 series (1.9 mA typ), 0805 | (UNI-ROYAL 0805) | C17798 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R14 | 1.5 kohm D3 series (2.0 mA typ), 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R15 | 680 ohm D4 series (1.9 mA typ), 0805 | 0805W8F6800T5E | C17798 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 7 | C1, C5, C7, C9, C10, C11, C12 | 100 nF decoupling, 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |

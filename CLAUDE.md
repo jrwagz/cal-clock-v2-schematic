@@ -136,9 +136,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **4-layer, 1.6 mm, ENIG, black solder mask, white silkscreen.**
 - Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
   point (TP2) and the UART pogo 3V3 pad (TP11).
-- Parts LCSC-first, Basic preferred, Extended count tracked. BOM v1
-  (exact C-numbers, class, stock snapshots): `../calclock-bom/lcsc-bom-v1.md`
-  in the original workspace — copy it into this folder if missing.
+- Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
+  source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
+  the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
   connector). The Dec 20 cost model assumed 5 Extended and needs
