@@ -62,9 +62,15 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   between U2 and J2. Silkscreen "5V" and "3V3" to the right of each LED. They
   are at least 65 mm from U6 and outside the logo reserve. The test-point row has
   no room for them beside it.
-- R13 (LED data pull-down) between U4 and U5, beside C9.
+- R13 (LED data pull-down) between BOOT and RESET, near U5's input side.
+- C9 (U4 decoupling) above J4. There is no room for it beside U4's VCC pin with a
+  2 mm body gap, so a 1 mm wide B.Cu track about 10 mm long joins them, with two
+  vias at each end. Check U4's supply ripple on the prototype.
+- Bodies are at least 2 mm from U3, U4, U5, J2 and C2, for hot-air rework. The
+  column U3, U4, U5, J2 and the screw H3 has no spare room: moving one of them
+  breaks this rule. DRC checks it.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
-  pads are not counted. Keep this when moving parts.
+  pads are not counted. DRC checks this.
 
 ## Routing and PI/SI
 
@@ -82,15 +88,17 @@ are one unbroken GND area, so every outer trace has solid ground under it.
 0.5 mm, hole to hole 0.25 mm. No non-GND copper within 3 mm of a screw centre.
 
 **USB.** 0.30 mm wide, 0.20 mm gap on L1: 89 ohm differential by a 2D field
-solve (86 to 92 over the expected dielectric spread). D+ 72.2 mm, D-
-71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
-U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
+solve (86 to 92 over the expected dielectric spread). D+ 72.0 mm, D-
+71.2 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
+U3 uncrossed. The 0.20 mm gap runs up to
+the U3 pads. A V-shaped bump in D- beside U1 matches the lengths. Fine for the
+ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** At 2.5 A: 4.5 mV J1 to F1, 6.0 mV F1 to J2, 2.4 mV ground return.
+**+5V.** At 2.5 A: 4.5 mV J1 to F1, 6.1 mV F1 to J2, 2.3 mV ground return.
 About 13 mV of copper in total, before the PTC.
 
-**HUB75.** U3 to J4 totals 38 to 56 mm, OE 87 mm. HUB_CLK stays on L1 with no
-vias: 38 mm to U5 and 14 mm to J4.
+**HUB75.** U3 to J4 totals 43 to 56 mm, OE 80 mm. HUB_CLK stays on L1 with no
+vias: 37 mm to U5 and 14 mm to J4.
 
 **Antenna.** No copper above y 3.0; the antenna is fully off the board.
 
@@ -100,7 +108,7 @@ vias: 38 mm to U5 and 14 mm to J4.
   down. The USB pair passes between C6 and R3.
 - C12 moved from beside R12 to D2's VDD pin.
 - TP5 (CLK) moved out of the test-point row to beside U5, so the clock stub is
-  3.5 mm.
+  4.9 mm.
 - F1 moved 1 mm right to make a lane for the USB pair.
 
 ## Consequence of the orientation
@@ -117,8 +125,9 @@ case-fit tables must pass before routing sign-off or a fab order.
 1. **J4 mating height.** The panel frame looks about 11.5 mm deep behind the
    panel PCB. The candidate socket (C30734, 8.5 mm) gives roughly 11 mm
    (estimate), so the board may touch the frame just before the socket seats.
-   A small gap is also wanted for the USB shell tabs, which sit over the
-   frame. Measure shroud height and frame depth, then pick the socket. A
+   The USB shell tabs sit over the frame but do not reach it: HRO's drawing gives
+   1.01 +/-0.10 mm below the board surface, so they end about 0.5 mm inside the
+   1.6 mm board. Only their solder needs a small gap. Measure shroud height and frame depth, then pick the socket. A
    taller or long-tail socket covers the gap.
 2. **Panel brand.** Header, power connector, frame and insert positions are
    scaled from Waveshare's rear photo, about +/-1 mm. Another brand can move
@@ -128,7 +137,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    in all directions, and the case top wall is about 1.5 mm away. Closer to
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
 4. **VH pigtail.** The cable leaves J2 downward and loops back up to the panel
-   connector. The mated plug ends at y 76.5, about 8.5 mm from the assumed
+   connector. The mated plug ends at y 76.2, about 8.8 mm from the assumed
    case bottom wall, so check the cable bend and length. Confirm the
    cable's far end is a VH housing, not fork terminals, and check its pin
    order.
@@ -158,20 +167,22 @@ R12; route it over solid ground.
 
 ## DRC
 
-KiCad 10.0.9, with schematic parity: no clearance, courtyard, keepout or
-edge-copper violations; 0 parity issues.
+KiCad 10.0.9, with schematic parity: 0 unconnected items and 0 parity issues.
+No findings are waived; any would be in `known-violations.txt`. Run
+`uv run scripts/check.py` for all checks.
 
 - U3 and J1 overhang the board edge. Their project footprints have the
   off-board silkscreen removed; the full outlines are still on F.Fab.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- `calclock.kicad_dru` holds the project rules: solid copper on the
-  high-current pads, and one thermal spoke accepted on GND pads because each
-  has its own via.
+- `calclock.kicad_dru` holds the project rules: pour connections, fab limits,
+  hand-solder gaps, and USB, HUB_CLK and 5V spacing. Its comments give the source
+  of each value.
 
-DRC does not check the panel connector and frame zones on Dwgs.User. Those
-were checked with a one-off script.
+DRC does not check the panel connector and frame zones on Dwgs.User.
+`scripts/panel_check.py` does, and also the gap from each part to the board edge.
+J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 
 ## Sources
 

@@ -1,5 +1,25 @@
 (version 1)
 
+# Project DRC rules. Policy and sources: CLAUDE.md, "Design rule checks".
+#
+# KiCad uses the LAST matching rule of each constraint type, and a rule here
+# overrides Board Setup even when it is looser. So this file holds only limits
+# that are TIGHTER than Board Setup in calclock.kicad_pro. Already covered there,
+# do not repeat: track and space 0.2, hole size 0.3, copper to edge 0.5,
+# hole to copper 0.25. The logo reserve and the antenna area are keepouts on the
+# board and in the U3 footprint. The fab limits from a plated hole to a track
+# (0.35) and to inner copper (0.3) always hold with 0.15 ring + 0.2 clearance.
+#
+# One syntax error disables this whole file without a message. scripts/check.py
+# breaks each rule on purpose to prove that it still fires.
+#
+# Rule layout follows kicad-druid (MIT, https://github.com/Cimos/kicad-druid).
+# Fab values were read on Dec 23, 2026, for 4 layers and 1 oz, from
+#   https://jlcpcb.com/capabilities/pcb-capabilities
+#   https://www.pcbway.com/capabilities.html
+
+# ---- Pours and thermals ----
+
 # High-current pads: solid copper, no thermal spokes.
 (rule "power path solid"
 	(condition "(A.Name == '5V*' || A.Name == 'VBUS*') && (B.memberOfFootprint('J1') || B.memberOfFootprint('F1') || B.memberOfFootprint('D1') || B.memberOfFootprint('C2') || B.memberOfFootprint('U2') || B.memberOfFootprint('C1'))")
@@ -16,3 +36,90 @@
 # Every GND pad also has its own via, so one spoke to the pour is enough.
 (rule "one thermal spoke"
 	(constraint min_resolved_spokes 1))
+
+# ---- Fab floors ----
+
+# PCBWay minimum 0.15. JLCPCB accepts less.
+(rule "via ring"
+	(severity error)
+	(condition "A.Type == 'Via'")
+	(constraint annular_width (min 0.15mm)))
+
+# PCBWay: 11 mil between via holes. JLCPCB: 0.2.
+(rule "via hole spacing"
+	(severity error)
+	(condition "A.Type == 'Via' && B.Type == 'Via'")
+	(constraint hole_to_hole (min 0.28mm)))
+
+# JLCPCB: 0.45 between pad holes. PCBWay: 16 mil.
+(rule "component hole spacing"
+	(severity error)
+	(condition "A.Type == 'Pad' && B.Type == 'Pad'")
+	(constraint hole_to_hole (min 0.45mm)))
+
+# JLCPCB: 1.0 high, 0.15 stroke. PCBWay: 0.8 and 0.15.
+(rule "silkscreen text"
+	(severity error)
+	(layer "?.SilkS")
+	(constraint text_height (min 1mm))
+	(constraint text_thickness (min 0.15mm)))
+
+# Both fabs: 0.15. They clip silkscreen that is closer, so this is a warning.
+(rule "silkscreen to pad"
+	(severity warning)
+	(condition "A.Type == 'Pad' || B.Type == 'Pad'")
+	(constraint silk_clearance (min 0.15mm)))
+
+# ---- Design targets ----
+
+# Hand-soldered plated holes must survive rework. KiCad skips U3's thermal vias
+# (ring 0.15), because they are inside its ground pad.
+(rule "component hole ring"
+	(severity warning)
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'")
+	(constraint annular_width (min 0.25mm)))
+
+# Black mask between pads of one part. PCBWay needs about 0.22 pad to pad. JLCPCB
+# needs 0.13, which the 0.2 Board Setup clearance already guarantees.
+(rule "solder mask dam"
+	(severity warning)
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Parent == B.Parent && A.Net != B.Net && A.existsOnLayer('F.Mask') && B.existsOnLayer('F.Mask')")
+	(constraint physical_clearance (min 0.22mm)))
+
+# ---- Hand soldering ----
+
+# Pads of different parts. Test pads are not soldered.
+(rule "hand-solder pad gap"
+	(severity warning)
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Parent != B.Parent && !A.memberOfFootprint('TP*') && !B.memberOfFootprint('TP*')")
+	(constraint physical_clearance (min 1.5mm)))
+
+# KiCad measures courtyards, not bodies. A courtyard is at least 0.25 bigger than
+# the part on each side, so body gap = courtyard gap + 0.5. Body gap 1.0 here.
+(rule "body gap"
+	(severity warning)
+	(condition "A.Reference != 'TP*' && B.Reference != 'TP*'")
+	(constraint courtyard_clearance (min 0.5mm)))
+
+# Body gap 2.0 beside tall parts (J2 10.5 high, C2 7.7) and parts that need hot
+# air (U3, U4, U5). This also covers 0.13 x height difference + 0.3 (1.7 for J2).
+(rule "body gap, tall or hot-air parts"
+	(severity warning)
+	(condition "(A.Reference == 'J2' || A.Reference == 'C2' || A.Reference == 'U3' || A.Reference == 'U4' || A.Reference == 'U5') && B.Reference != 'TP*'")
+	(constraint courtyard_clearance (min 1.5mm)))
+
+# ---- Signals ----
+
+# 0.30 wide, 0.20 gap is 89 ohm. The pair fans out at the U1 and U3 pads.
+(rule "USB pair"
+	(severity error)
+	(condition "A.inDiffPair('USB_D')")
+	(constraint diff_pair_gap (min 0.19mm) (max 0.21mm))
+	(constraint diff_pair_uncoupled (max 12mm))
+	(constraint skew (max 1mm)))
+
+# Crosstalk and solder-bridge margin. Pads and GND pours follow the net class.
+(rule "HUB_CLK and 5V track spacing"
+	(severity error)
+	(condition "(A.hasNetclass('HUB_CLK') || A.hasNetclass('5V')) && A.Type == 'Track' && B.Type == 'Track' && A.Net != B.Net")
+	(constraint clearance (min 0.4mm)))

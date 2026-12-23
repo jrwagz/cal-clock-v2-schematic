@@ -15,32 +15,17 @@ board, including any drawn by hand in KiCad.
 """
 
 import argparse
-import json
-import os
 import shutil
-import subprocess
 import sys
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUT = ROOT / "build" / "routing"
-APP = Path("/Applications/KiCad/KiCad.app/Contents")
-CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or str(APP / "MacOS/kicad-cli")
-# The Python that can import pcbnew. On Linux it is usually the system python3.
-KPY = os.environ.get("KICAD_PYTHON") or str(APP / "Frameworks/Python.framework/Versions/Current/bin/python3")
-NOISE = ("Fontconfig", "wxApp")
-
-
-def run(*cmd, check=True):
-    p = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    text = "\n".join(l for l in p.stdout.splitlines() if not any(n in l for n in NOISE))
-    if check and p.returncode:
-        raise SystemExit(f"{text}\nFAILED: {' '.join(map(str, cmd))}")
-    return p.returncode, text
-
+sys.path.insert(0, str(HERE.parent))
+import check as gate  # noqa: E402  scripts/check.py: DRC against known-violations.txt
+from check import CLI, KPY, run  # noqa: E402
 
 def kipy(script, *args, check=True):
     return run(KPY, HERE / script, *args, check=check)
@@ -70,19 +55,9 @@ def route():
 
 def check(board):
     def drc():
-        out = OUT / "drc.json"
-        args = ["pcb", "drc", "--severity-all", "--format", "json", "-o", out]
         # Parity needs the schematic, which is only next to the real board.
-        run(CLI, *args, *(["--schematic-parity"] if board.parent == ROOT else []), board)
-        d = json.loads(out.read_text())
-        found = d["violations"] + d["unconnected_items"] + d.get("schematic_parity", [])
-        lines = [f"DRC: {len(found)} problems {dict(Counter(v['type'] for v in found)) or ''}"]
-        for v in found[:20]:
-            where = ", ".join(
-                f"{i['description']} at {i['pos']['x']:.2f},{i['pos']['y']:.2f}" for i in v["items"] if "pos" in i
-            )
-            lines.append(f"  {v['type']}: {where}")
-        return len(found), "\n".join(lines)
+        bad, text = gate.compare("DRC", gate.drc(board, parity=board.parent == ROOT))
+        return bad, text
 
     def nets():
         run(CLI, "sch", "export", "netlist", "-o", OUT / "calclock.net", ROOT / "calclock.kicad_sch")

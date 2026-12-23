@@ -1,0 +1,8 @@
+# Accepted ERC, DRC and panel findings, read by scripts/check.py.
+#
+# Each group needs a reason. Adding a line waives a finding, so only the project
+# owner may approve it. The findings stay visible in KiCad: this is not a KiCad
+# exclusion list. If a finding changes or goes away, the check fails until its
+# line is updated. Copy lines from the output of scripts/check.py.
+
+# None at present.

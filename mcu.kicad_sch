@@ -3348,6 +3348,10 @@
 			)
 		)
 	)
+	(no_connect
+		(at 114.3 73.66)
+		(uuid "103c9396-b762-41d6-8af9-6942994662cc")
+	)
 	(global_label "SPARE_IO10"
 		(shape bidirectional)
 		(at 114.3 73.66 180)
@@ -3367,6 +3371,10 @@
 				)
 			)
 		)
+	)
+	(no_connect
+		(at 114.3 76.2)
+		(uuid "fcceef44-4053-4c89-9575-939c44b90b82")
 	)
 	(global_label "SPARE_IO11"
 		(shape bidirectional)
@@ -3428,6 +3436,10 @@
 			)
 		)
 	)
+	(no_connect
+		(at 114.3 88.9)
+		(uuid "8d945b28-30b6-4e45-9ba9-68b9c3e3d28e")
+	)
 	(global_label "SPARE_IO12"
 		(shape bidirectional)
 		(at 114.3 88.9 180)
@@ -3448,6 +3460,10 @@
 			)
 		)
 	)
+	(no_connect
+		(at 114.3 91.44)
+		(uuid "8cf8cd28-9dfe-4daa-af57-31f3ea730340")
+	)
 	(global_label "SPARE_IO38"
 		(shape bidirectional)
 		(at 114.3 91.44 180)
@@ -3467,6 +3483,10 @@
 				)
 			)
 		)
+	)
+	(no_connect
+		(at 114.3 93.98)
+		(uuid "ada279b5-47e4-481a-af66-476ddc6ef30d")
 	)
 	(global_label "SPARE_IO39"
 		(shape bidirectional)
@@ -3917,7 +3937,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 226.06 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4048,7 +4068,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 226.06 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -4179,7 +4199,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 261.62 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -4355,7 +4375,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 261.62 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -4577,7 +4597,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 213.36 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -4753,7 +4773,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 213.36 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -4929,7 +4949,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 213.36 109.22 0)
 			(hide yes)
 			(show_name no)
@@ -5105,7 +5125,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 264.16 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -5236,7 +5256,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 264.16 91.44 0)
 			(hide yes)
 			(show_name no)
@@ -5367,7 +5387,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 264.16 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -5498,7 +5518,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
 			(at 264.16 111.76 0)
 			(hide yes)
 			(show_name no)

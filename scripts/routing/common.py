@@ -146,21 +146,25 @@ class Board:
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         self.b.Add(z)
 
+    def clearance(self, net, least):
+        """The net class clearance, or `least` if that is more."""
+        return max(least, T(self.net(net).GetNetClassSlow().GetClearance())) if net else least
+
     def gnd_via_fits(self, x, y, clear=0.2, track_extra=0.0, own_pad=0.1, avoid_pours=True):
         """True if a GND via at (x, y) clears everything, including rule areas."""
         r, ol = VIA_D / 2, self.ol
         if not inside(ol, x, y) or min(seg_dist(x, y, *p, *q) for p, q in zip(ol, ol[1:] + ol[:1])) < 0.5 + r:
             return False
         for a, d, n in self.vias:
-            if math.hypot(a - x, d - y) < (0.56 if n == "GND" else 2 * r + clear):
+            if math.hypot(a - x, d - y) < (0.59 if n == "GND" else 2 * r + self.clearance(n, clear)):
                 return False
         for a, d, e, g, w, n, _ in self.tracks:
-            if n != "GND" and seg_dist(x, y, a, d, e, g) < w + r + clear + track_extra:
+            if n != "GND" and seg_dist(x, y, a, d, e, g) < w + r + self.clearance(n, clear) + track_extra:
                 return False
         circle = pcbnew.SHAPE_CIRCLE(V(x, y), F(r))
         for a, d, e, g, n, ls, q, h, px, py in self.pads:
             if a - 1 < x < e + 1 and d - 1 < y < g + 1:
-                c = F(own_pad if n == "GND" else clear)
+                c = F(own_pad if n == "GND" else self.clearance(n, clear))
                 if any(q.GetEffectiveShape(l).Collide(circle, c) for l in ls):
                     return False
                 if h and math.hypot(px - x, py - y) < h + r + 0.26:
@@ -173,14 +177,14 @@ class Board:
     def gnd_track_fits(self, x0, y0, x1, y1, width, clear=0.2):
         s = pcbnew.SHAPE_SEGMENT(V(x0, y0), V(x1, y1), F(width))
         if any(
-            n != "GND" and F_Cu in ls and q.GetEffectiveShape(F_Cu).Collide(s, F(clear))
+            n != "GND" and F_Cu in ls and q.GetEffectiveShape(F_Cu).Collide(s, F(self.clearance(n, clear)))
             for *_, n, ls, q, _h, _x, _y in self.pads
         ):
             return False
         if any(z.Outline().Collide(pcbnew.SEG(V(x0, y0), V(x1, y1)), F(width / 2)) for z in self.rules):
             return False
         return not any(
-            t.GetNetname() != "GND" and t.IsOnLayer(F_Cu) and t.GetEffectiveShape().Collide(s, F(clear))
+            t.GetNetname() != "GND" and t.IsOnLayer(F_Cu) and t.GetEffectiveShape().Collide(s, F(self.clearance(t.GetNetname(), clear)))
             for t in self.b.GetTracks()
         )
 

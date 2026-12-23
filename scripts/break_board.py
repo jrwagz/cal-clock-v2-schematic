@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""Break a COPY of the board in one place for each rule. Used only by check.py.
+
+Usage: break_board.py copy-of-calclock.kicad_pcb   (overwrites it)
+
+Coordinates are KiCad sheet mm. Each block names the rule that it breaks. When
+you add a rule to calclock.kicad_dru, add a break here if check.py reports it dead.
+"""
+
+import sys
+
+import pcbnew
+from pcbnew import FromMM as F
+from pcbnew import ToMM as T
+
+b = pcbnew.LoadBoard(sys.argv[1])
+fp = {f.GetReference(): f for f in b.GetFootprints()}
+net = lambda n: next(v for k, v in b.GetNetsByName().items() if str(k).lstrip("/") == n)
+V = lambda x, y: pcbnew.VECTOR2I(F(x), F(y))
+
+
+def track(name, layer, x0, y0, x1, y1, w=0.25):
+    t = pcbnew.PCB_TRACK(b)
+    t.SetNet(net(name))
+    t.SetLayer(layer)
+    t.SetStart(V(x0, y0))
+    t.SetEnd(V(x1, y1))
+    t.SetWidth(F(w))
+    b.Add(t)
+
+
+def via(x, y, d=0.6):
+    v = pcbnew.PCB_VIA(b)
+    v.SetNet(net("GND"))
+    v.SetPosition(V(x, y))
+    v.SetDrill(F(0.3))
+    v.SetWidth(F(d))
+    b.Add(v)
+
+
+def pad(ref, num):
+    p = fp[ref].FindPadByNumber(num).GetPosition()
+    return T(p.x), T(p.y)
+
+
+# via ring, via hole spacing; also the logo keepout
+via(50, 70, d=0.5)
+via(50, 70.5)
+# antenna keepout in U3
+track("GND", pcbnew.F_Cu, 85, 38, 92, 38)
+# component hole ring
+fp["J2"].FindPadByNumber("1").SetSize(pcbnew.F_Cu, V(1.8, 1.8))
+# component hole spacing, and J4 position on the panel
+x, y = pad("J4", "3")
+fp["J4"].FindPadByNumber("1").SetPosition(V(x, y - 1.3))
+# silkscreen text
+fp["R1"].Reference().SetTextSize(pcbnew.VECTOR2I(F(0.8), F(0.8)))
+# body gap, hand-solder pad gap
+x, y = T(fp["R3"].GetPosition().x), T(fp["R3"].GetPosition().y)
+fp["R5"].SetPosition(V(x, y + 4))
+# body gap, tall or hot-air parts
+fp["C9"].Move(V(0.4, 0))
+# USB pair skew and uncoupled length: a long detour on one side
+for t in list(b.GetTracks()):
+    if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 30:
+        (x0, y0), (x1, y1) = [(T(p.x), T(p.y)) for p in (t.GetStart(), t.GetEnd())]
+        b.Delete(t)
+        for a, c in (((x0, y0), (x0 - 3, y0)), ((x0 - 3, y0), (x1 - 3, y1)), ((x1 - 3, y1), (x1, y1))):
+            track("USB_DN", pcbnew.F_Cu, *a, *c, 0.3)
+        break
+# HUB_CLK and 5V track spacing: short tracks 0.3 from the longest clock track.
+# Several, because KiCad may report only a short for one that also hits a pad.
+clk = max((t for t in b.GetTracks() if t.GetNetname().lstrip("/") == "HUB_CLK_MCU"), key=lambda t: t.GetLength())
+(x0, y0), (x1, y1) = [(T(p.x), T(p.y)) for p in (clk.GetStart(), clk.GetEnd())]
+assert abs(x0 - x1) < 0.01, "the longest clock track is no longer vertical"
+for i in range(int(abs(y1 - y0) / 2)):
+    y = min(y0, y1) + 2 * i + 0.5
+    for dx in (-0.55, 0.55):
+        track("SPARE_IO11", pcbnew.F_Cu, x0 + dx, y, x0 + dx, y + 0.5)
+# missing courtyard
+for g in list(fp["R2"].GraphicalItems()):
+    if g.GetLayer() == pcbnew.F_CrtYd:
+        fp["R2"].Delete(g)
+# panel_check.py: insert position, panel side, edge gap, edge position, pin tail
+fp["SW1"].Move(V(0.3, 0))
+fp["J2"].FindPadByNumber("4").SetPosition(V(100.3, 105.5))
+fp["H1"].Move(V(0.5, 0))
+fp["R8"].Flip(fp["R8"].GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+fp["R12"].SetPosition(V(47.6, 117))
+
+b.Save(sys.argv[1])

@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""Check the board against the panel and its edges, which DRC cannot see.
+
+Prints one line for each finding. Runs inside KiCad's Python (via check.py):
+  panel_check.py calclock.kicad_pcb
+
+The panel zones are the assumed values in panel-verification.md, scaled from a
+photo (+/-1 mm). When a real panel is measured, update them in both places.
+Coordinates are panel rear-view millimetres, as in layout-notes.md.
+"""
+
+import math
+import sys
+
+import pcbnew
+from pcbnew import ToMM as T
+
+J4_PIN1, J4_TOL = (38.1, 32.7), 0.2
+INSERTS, INSERT_TOL = {"H1": (16.6, 6.7), "H2": (16.6, 73.3), "H3": (67.1, 73.3)}, 0.1
+OPENING = (9.4, 14, 150.6, 66)  # frame opening: left, top, right, bottom
+OPENING_GAP = 1.4  # pin tails to frame
+SHROUD = (32.9, 25.4, 45.9, 57.8)  # panel HUB75 header
+SHROUD_GAP = 1.1  # J2 tails to shroud: its right edge may reach x 47.0
+PLUG_5V, PLUG_GAP = (67.4, 30, 89, 52), 0.5  # panel 5 V connector to board edge
+EDGE_GAP = 1.0  # part body (Fab outline) to board edge
+# Plated holes with nothing below the board. U3: thermal vias. J1: HRO's drawing (LCSC
+# C165948) gives the shell tabs as 1.01 +/-0.10, so they end inside the 1.6 board.
+NO_TAILS = ("U3", "J1")
+# These must cross one edge: the USB plug and the USER button are used from outside, and
+# the antenna needs open space. Side, and how far the Fab outline passes the edge.
+AT_EDGE, AT_EDGE_TOL = {"J1": ("left", 0.3), "SW1": ("left", 0.09), "U3": ("top", 6.0)}, 0.1
+
+
+def rect(bb):
+    return tuple(round(T(v) - 40, 3) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+
+
+def gap(a, b):
+    """Distance between two rectangles; 0 if they touch or overlap."""
+    return math.hypot(max(0, a[0] - b[2], b[0] - a[2]), max(0, a[1] - b[3], b[1] - a[3]))
+
+
+def check(b):
+    out = []
+    fps = {f.GetReference(): f for f in b.GetFootprints()}
+    pos = lambda v: (T(v.x) - 40, T(v.y) - 40)
+    # Edges as thin rectangles. The outline has only straight, axis-aligned sides.
+    poly = pcbnew.SHAPE_POLY_SET()
+    b.GetBoardPolygonOutlines(poly, False)
+    pts = [pos(v) for v in poly.Outline(0).CPoints()]
+    edges = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        assert min(abs(x0 - x1), abs(y0 - y1)) < 0.001, "outline is not axis-aligned; extend panel_check.py"
+        edges.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+
+    d = math.dist(pos(fps["J4"].FindPadByNumber("1").GetPosition()), J4_PIN1)
+    if d > J4_TOL:
+        out.append(f"J4 pin 1 is {d:.2f} mm from the panel header")
+    for ref, want in INSERTS.items():
+        d = math.dist(pos(fps[ref].GetPosition()), want)
+        if d > INSERT_TOL:
+            out.append(f"{ref} is {d:.2f} mm from the panel insert")
+    for ref, f in sorted(fps.items()):
+        if f.IsFlipped() and ref != "J4":
+            out.append(f"{ref} is on the panel side; only J4 may be")
+        for q in f.Pads():
+            if q.GetAttribute() != pcbnew.PAD_ATTRIB_PTH or ref in NO_TAILS:
+                continue
+            r = rect(q.GetBoundingBox())
+            at = f"{ref}.{q.GetNumber()} at ({r[0]:.1f}, {r[1]:.1f})"
+            m = min(r[0] - OPENING[0], r[1] - OPENING[1], OPENING[2] - r[2], OPENING[3] - r[3])
+            if m < OPENING_GAP:
+                out.append(f"{at}: pin tail is over the panel frame or less than {OPENING_GAP} mm inside its opening ({m:.2f})")
+            if ref != "J4" and gap(r, SHROUD) < SHROUD_GAP:
+                out.append(f"{at}: pin tail {gap(r, SHROUD):.2f} mm from the panel header, need {SHROUD_GAP}")
+        fab = [
+            g.GetBoundingBox()
+            for g in f.GraphicalItems()
+            if g.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab) and g.GetClass() == "PCB_SHAPE"
+        ]
+        if not fab:
+            if not ref.startswith(("TP", "H")):
+                out.append(f"{ref} has no Fab outline, so its edge gap is unchecked")
+            continue
+        body = fab[0]
+        for bb in fab[1:]:
+            body.Merge(bb)
+        body = rect(body)
+        near = edges
+        if ref in AT_EDGE:
+            side, want = AT_EDGE[ref]
+            i = ("left", "top").index(side)
+            edge = min(e[i] for e in edges)
+            if abs(edge - body[i] - want) > AT_EDGE_TOL:
+                out.append(f"{ref} is {edge - body[i]:.2f} mm past the {side} board edge, need {want}")
+            near = [e for e in edges if not e[i] == e[i + 2] == edge]  # the other edges still need the gap
+        m = min(gap(body, e) for e in near)
+        if m < EDGE_GAP:
+            out.append(f"{ref} body is {m:.2f} mm from the board edge, need {EDGE_GAP}")
+    m = min(gap(PLUG_5V, e) for e in edges)
+    if m < PLUG_GAP - 0.001:
+        out.append(f"board edge is {m:.2f} mm from the panel 5 V connector, need {PLUG_GAP}")
+    return out
+
+
+if __name__ == "__main__":
+    print("\n".join(check(pcbnew.LoadBoard(sys.argv[1]))))

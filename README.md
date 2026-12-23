@@ -8,9 +8,9 @@ Click the render for full size. More: [front](renders/front.png),
 [placement PDF](calclock-placement.pdf).
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
-ERC: 0 errors, 21 known warnings (missing `CalClock` symbol library,
-spare-GPIO labels, unused U5 inputs tied to
-GND). The exported netlist matches `netlist-check.txt`: 53 nets, 204
+`uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
+ERC, DRC and panel checks: 0 findings, and none waived in
+`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
 ## Open / review
@@ -44,7 +44,8 @@ component pins, 14 NC pins.
 - Pins: R1=GPIO4 G1=5 B1=6 R2=7 G2=15 B2=16 A=18 B=8 C=17 D=42
   LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB LED data=1.
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; spares IO10/11/12/38/39 labelled.
+  BOOT on IO0 with pull-up; spares IO10/11/12/38/39 labelled, each
+  with a no-connect flag. Remove the flag when you use the pin.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
 - Standards: 0805 min passives, 1206 power/big caps, SOIC over
@@ -128,11 +129,13 @@ drills enlarged from 0.2 to 0.3 mm, off-board silkscreen removed,
 description updated.
 `CalClock.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk.kicad_mod`
 is adapted from `USB_C_Receptacle_HRO_TYPE-C-31-M-12` in the same
-library. Changes: renamed, silkscreen trimmed at the board edge,
-3D model path changed, description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
+library. Changes: renamed, silkscreen trimmed at the board edge, signal
+pads 0.02 mm narrower for the solder mask, shell pads 0.1 mm larger, 3D model path changed, description updated. `CalClock.pretty/SW_Alps_SKRTLAE010_4Pad.kicad_mod` is adapted from
 `SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010` in the same library.
 Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
-clearance, no-track area added, 3D model path changed, description updated. All four are licensed under
+clearance, silkscreen trimmed near pads, no-track area added, 3D model path changed, description updated. `CalClock.pretty/TestPoint_Pad_D1.0mm_WideRing.kicad_mod` is adapted from
+`TestPoint_Pad_D1.0mm` in the same library. Changes: renamed, silkscreen ring
+enlarged, description updated. All five are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
 not CERN-OHL-P, and are provided without warranty.

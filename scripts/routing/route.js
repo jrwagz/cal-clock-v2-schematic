@@ -87,6 +87,10 @@ const hs = (it, r, fn) => {
 const cls = (n) =>
   n.startsWith("HUB_CLK") ? { w: 0.25, c: 0.3 } : n == "+3V3" ? { w: 0.4, c: 0.2 } : { w: 0.25, c: 0.2 };
 const icl = (n) => (/^HUB_CLK/.test(n) ? 0.3 : 0.2);
+// Track-to-track clearance of HUB_CLK and 5V nets, from calclock.kicad_dru.
+const WIDE = 0.4;
+const isWide = (n) => /^(HUB_CLK.*|\+5V|VBUS_RAW)$/.test(n);
+const wideGap = (n, it) => (!it.pad && !it.hole && !it.zone && it.net && (isWide(n) || isWide(it.net)) ? WIDE : 0);
 const edgeB = new Uint8Array(N),
   edgeV = new Uint8Array(N);
 for (let j = 0; j < NY; j++)
@@ -116,7 +120,8 @@ function masks(n) {
       if (it.pad && !it.hole) cst(it, 0.45, (k) => (V[k] = 1));
       continue;
     }
-    const cc = it.keep ? 0.02 : Math.max(c, it.zone ? 0.27 : it.npth ? 0.25 : icl(it.net)) + 0.006;
+    const own = it.zone ? 0.27 : it.npth ? 0.25 : icl(it.net);
+    const cc = it.keep ? 0.02 : Math.max(c, own, wideGap(n, it)) + 0.006;
     for (const l of it.layers) cst(it, w / 2 + cc, (k) => (T[l][k] = 1));
     cst(it, 0.3 + cc, (k) => (V[k] = 1));
     if (it.hole) hs(it, it.hole[3] + 0.15 + 0.27, (k) => (V[k] = 1));
@@ -333,7 +338,8 @@ function route(n, m, pf) {
 }
 // Add (sgn 1) or remove (-1) the area this net's copper denies to other nets.
 function occ(n, path, sgn) {
-  const { w, c } = cls(n);
+  const w = cls(n).w,
+    c = isWide(n) ? WIDE : cls(n).c;
   const seen = [new Set(), new Set()],
     sv = new Set();
   const dT = disc(w / 2 + c + 0.125),

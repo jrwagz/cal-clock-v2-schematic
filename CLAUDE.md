@@ -15,11 +15,14 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
   Note fields on every part). Schematic v1 was script-generated;
   those scripts are gone.
-- After any schematic edit: run ERC (baseline: 0 errors, 21 known
-  warnings), export the netlist, and compare it pin-by-pin against
-  `netlist-check.txt` (53 nets, 204 component pins, 14 intentional NC
-  pins; its 56 components include 3 PWR_FLAGs that KiCad's netlist
-  omits). Report mismatches — ERC alone can miss a net-label short.
+- After any schematic or board edit run `uv run scripts/check.py` (about
+  10 seconds; CI runs it on every PR). It runs ERC, DRC with schematic
+  parity, the panel zone check, the pin-by-pin netlist compare, and a
+  self-test that breaks a copy of the design to prove each rule fires.
+  Quote its finding counts by type in the PR. See "Design rule checks".
+- The netlist compare is against `netlist-check.txt` (53 nets, 204
+  component pins, 14 intentional NC pins; its 56 components include 3
+  PWR_FLAGs that KiCad's netlist omits). ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
   change.
 - Regenerate the review SVGs with
@@ -39,6 +42,29 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - When a decision below conflicts with something you find, stop and
   flag it rather than silently changing the design. Locked decisions
   change only with the project owner's explicit say-so.
+
+## Design rule checks
+
+- `scripts/check.py` runs these, then compares the findings with
+  `known-violations.txt`. New findings fail, and so do listed ones that
+  no longer occur. To see KiCad's own report:
+  `kicad-cli sch erc --format json --severity-error --severity-warning --exit-code-violations calclock.kicad_sch`
+  `kicad-cli pcb drc --format json --severity-error --severity-warning --schematic-parity --refill-zones --exit-code-violations calclock.kicad_pcb`
+- **Owner approval is needed** to add a line to `known-violations.txt`, add
+  a KiCad exclusion, lower a severity, or loosen a rule. List every change
+  to `calclock.kicad_dru`, severities and `known-violations.txt` in the PR.
+  Fix a finding before you ask for a waiver.
+- `calclock.kicad_dru` overrides Board Setup, even with looser values. Put
+  only tighter limits in it, and read its header first. For a new rule, add
+  a break in `scripts/break_board.py`.
+- Before you commit a board edit, refill the zones and save. Fill only a file
+  named `calclock.kicad_pcb` beside its rules: under another name, KiCad
+  ignores the solid-pad rules without a message, and the checks refill first.
+- Check fab values against the live JLCPCB and PCBWay pages, not from memory.
+- `scripts/panel_check.py` holds the panel zones and edge gaps. Keep its
+  values the same as `panel-verification.md`.
+- Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
+  treats that as an error. Give imported symbols real pin types.
 
 ## Locked decisions (Dec 20–22, 2026)
 
