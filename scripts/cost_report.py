@@ -440,7 +440,7 @@ def markdown(d, base, runs, notes, pricing, parts):
         "- No JLCPCB quote with our Gerber, BOM and CPL files has checked this model yet.",
         "- Extended is JLCPCB's class today. Economic charges a feeder fee for Extended parts only, Standard for every part number.",
         "- JLCPCB has not confirmed that Economic takes the ESP32-S3-WROOM-1 module (U3), or parts past the board edge.",
-        "- One-sided assembly. J5 is not fitted. J4 is bought but soldered by hand; that labour is not priced.",
+        "- One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand; that labour is not priced.",
         "- One shipment. The weight of assembled boards is a guess. The quote page asks for a country only, so shipping is the US price for every state.",
         "- No sales tax, coupons, card fees or PCBWay price.",
         "",
