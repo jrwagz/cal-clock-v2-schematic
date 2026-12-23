@@ -154,10 +154,10 @@ for s, u, i, o, j in [
 clk = [r for r in row if r[0] == "CLK"][0][5]
 print("skew vs CLK: min %.1f max %.1f" % (min(r[5] for r in row) - clk, max(r[5] for r in row) - clk))
 for n, a, z in [
-    ("USB_DP", "U1.6", "U3.14"),
-    ("USB_DN", "U1.4", "U3.13"),
-    ("USB_DP_CONN", "J1.A6", "U1.1"),
-    ("USB_DN_CONN", "J1.A7", "U1.3"),
+    ("USB_DP", "U1.4", "U3.14"),
+    ("USB_DN", "U1.6", "U3.13"),
+    ("USB_DP_CONN", "J1.A6", "U1.3"),
+    ("USB_DN_CONN", "J1.B7", "U1.1"),
     ("HUB_CLK_MCU", "U5.4", "TP5.1"),
     ("HUB_OE_MCU", "U3.38", "TP4.1"),
     ("RGB_DATA_MCU", "U3.39", "U5.7"),

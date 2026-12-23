@@ -90,7 +90,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   UART pogo 3V3 pad (TP11) are **sense/reference only, do not drive**:
   LDO reverse-current behavior is unspecified in the datasheet.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
-  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−. USB 22 Ω series
+  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−:
+  D− on pins 1/6, D+ on pins 3/4 (swapped Dec 23, 2026 so the pair routes
+  without crossing; the two channels are identical). USB 22 Ω series
   resistors omitted; SBU NC; shield to GND.
 - USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
   Extended) at the top-left board edge, pressed from the side of the case
