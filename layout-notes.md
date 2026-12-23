@@ -52,6 +52,8 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
 - D2 and R9-R11 in the bottom-left corner below J1, about 90 mm from U6 to
   keep LED light off the sensor.
+- Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
+  pads are not counted. Keep this when moving parts.
 
 ## Consequence of the orientation
 
