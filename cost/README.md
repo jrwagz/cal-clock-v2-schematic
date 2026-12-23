@@ -13,7 +13,8 @@ designs, not a quote.
 ## Read a delta
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
-  and solder joints. **Shipping and duty** follow both, because duty is 35% of everything.
+  and solder joints, and is split into assembly labor and fees (setup, stencil, feeders, soldering,
+  packing) and parts (including J4, which is bought but soldered by hand). **Shipping and duty** follow both, because duty is 35% of everything.
 - Both sides use the price files of the current branch. A price refresh alone shows no change.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic

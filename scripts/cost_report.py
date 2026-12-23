@@ -42,6 +42,8 @@ OUT = ROOT / "build" / "cost"
 PARTS_API = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2"
 CLASSES = {"base": "Basic", "expand": "Extended"}
 BUCKETS = {"pcb": "PCB (bare boards)", "pcba": "PCBA (assembly and parts)", "landed": "Shipping and duty"}
+# The two halves of the PCBA bucket: summary rows and JSON totals.
+PCBA_SPLIT = {"pcba_assembly": "Assembly labor and fees", "pcba_parts": "Parts"}
 
 
 @dataclass(frozen=True)
@@ -326,7 +328,9 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None):
 
 
 def subtotal(items, bucket=None):
-    return sum(i.cost for i in items if bucket in (None, i.bucket))
+    """Total of a bucket, of half of the PCBA bucket, or of everything."""
+    half = lambda i: i.bucket == "pcba" and ("pcba_parts" if i.key.startswith("part ") else "pcba_assembly")
+    return sum(i.cost for i in items if bucket in (None, i.bucket, half(i)))
 
 
 def references(d, qty, pricing, parts):
@@ -413,7 +417,8 @@ def markdown(d, base, runs, notes, pricing, parts):
     for q, r in runs.items():
         smallest = " (JLCPCB's smallest board order, all assembled)" if q == pricing["quantity"]["smallest"] else ""
         lines += [f"**{q} units{smallest}**", "", "| | Order | Change | Per unit | Change |", "|---|--:|--:|--:|--:|"]
-        for bucket, name in [*BUCKETS.items(), (None, "**TOTAL**")]:
+        split = [(b, f"&nbsp;&nbsp;&nbsp;of which: {n.lower()}") for b, n in PCBA_SPLIT.items()]
+        for bucket, name in [("pcb", BUCKETS["pcb"]), ("pcba", BUCKETS["pcba"]), *split, ("landed", BUCKETS["landed"]), (None, "**TOTAL**")]:
             now, diff = subtotal(r["items"], bucket), subtotal(r["items"], bucket) - subtotal(r["old"], bucket)
             cells = [money(now), money(diff, True), money(now / q), money(diff / q, True)]
             lines.append(f"| {name} | " + " | ".join(cells if bucket else [f"**{c}**" for c in cells]) + " |")
@@ -472,6 +477,7 @@ def self_check(pricing):
     assert buy(part("Basic"), 45) == (50, 1.0) and buy(part("Basic"), 44) == (49, 2.0)
     six, more = replace(a, layers=6), replace(a, bom={"R1": "C1", "U1": "C2"})
     assert move(six, "pcb") > 0 and abs(move(six, "pcba")) < 0.001, "a layer change must move only the PCB"
+    assert abs(move(more, "pcba_parts") - 25 * 2.0) < 0.001 and move(more, "pcba_assembly") > 0, "parts and labor must split"
     assert move(more, "pcba") > 25 * 2.0 and abs(move(more, "pcb")) < 0.001, "a new part must move only the PCBA"
     assert tier(a, 20, pricing) == "standard" and tier(replace(a, mask="Green"), 20, pricing) == "economic"
 
@@ -517,7 +523,7 @@ def main():
     sums = lambda q, r: {
         b or "total": {"cost": round(c := subtotal(r["items"], b), 2), "per_unit": round(c / q, 2),
                        "delta": round(x := c - subtotal(r["old"], b), 2), "delta_per_unit": round(x / q, 2)}
-        for b in [*BUCKETS, None]
+        for b in [*BUCKETS, *PCBA_SPLIT, None]
     }  # fmt: skip
     data = {
         "currency": "USD", "price_mode": "config", "base": ref, "findings": notes,
