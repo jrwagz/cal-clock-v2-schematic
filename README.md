@@ -84,3 +84,9 @@ WROOM-1 JLC Economic eligibility at quote time.
 Export with `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`,
 then copy the four sheet files over the lowercase `calclock-*.svg`
 names.
+
+## License
+
+This design is licensed under the CERN Open Hardware Licence Version 2 - Permissive (CERN-OHL-P). See [LICENSE.txt](LICENSE.txt).
+
+SPDX-License-Identifier: CERN-OHL-P-2.0
