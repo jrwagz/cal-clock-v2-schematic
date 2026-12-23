@@ -69,8 +69,8 @@ component pins, 14 NC pins.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
 
-Placement pass 2 is done (unrouted): see `layout-notes.md` and
-`calclock-placement.pdf`.
+The board is placed and provisionally routed, pending measurement of a real
+panel: see `layout-notes.md` and `calclock-placement.pdf`.
 
 ## Open layout items (do not block schematic)
 

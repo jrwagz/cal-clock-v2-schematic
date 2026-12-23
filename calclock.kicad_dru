@@ -1,0 +1,18 @@
+(version 1)
+
+# High-current pads: solid copper, no thermal spokes.
+(rule "power path solid"
+	(condition "(A.Name == '5V*' || A.Name == 'VBUS*') && (B.memberOfFootprint('J1') || B.memberOfFootprint('F1') || B.memberOfFootprint('D1') || B.memberOfFootprint('C2') || B.memberOfFootprint('U2') || B.memberOfFootprint('C1'))")
+	(constraint zone_connection solid))
+
+(rule "USB-C ground pads solid"
+	(condition "A.NetName == 'GND' && B.memberOfFootprint('J1') && B.Pad_Type == 'SMD'")
+	(constraint zone_connection solid))
+
+(rule "LDO heat spreading"
+	(condition "A.NetName == 'GND' && B.memberOfFootprint('U2')")
+	(constraint zone_connection solid))
+
+# Every GND pad also has its own via, so one spoke to the pour is enough.
+(rule "one thermal spoke"
+	(constraint min_resolved_spokes 1))
