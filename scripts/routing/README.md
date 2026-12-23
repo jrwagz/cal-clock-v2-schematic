@@ -33,6 +33,8 @@ routes. Its USB, power and ground copper at the pads is identical.
    KiCad, then run with `--install`.
 5. Regenerate the renders (`uv run scripts/render-3d.py`) and update the numbers
    in `layout-notes.md`.
+6. Make the before/after pictures for the PR (`uv run scripts/routing/snapshot.py`);
+   `CLAUDE.md` says how to embed them.
 
 Moving only parts that are not in `DRAWN_FOR` (J4, U6, the switches, most
 resistors) normally needs no edits. The board outline is read from the board.
