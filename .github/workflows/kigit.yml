@@ -9,10 +9,15 @@ on:
       - .github/workflows/kigit.yml
 permissions:
   contents: read
+concurrency:  # a new push replaces the old run, so an old diff cannot overwrite the comment
+  group: kigit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   semantic:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      diff: ${{ steps.diff.outputs.diff }}
     container:
       image: kicad/kicad:10.0.9  # the same as in checks.yml
       options: --user root
@@ -23,14 +28,22 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Parts, nets and placement
+        id: diff
         shell: bash
         run: |
           set -o pipefail
           uvx --from kigit==1.0.0 kigit diff -c1 HEAD^1 -c2 HEAD -v | tee /tmp/diff.txt
           { echo '```text'; cat /tmp/diff.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # A comment holds 65,536 characters; the run summary has the full text.
+          end=$(cat /proc/sys/kernel/random/uuid)
+          { echo "diff<<$end"; head -c 60000 /tmp/diff.txt | iconv -c -f utf-8 -t utf-8 || true
+            [ "$(wc -c < /tmp/diff.txt)" -le 60000 ] || printf '\n[cut here: the full text is in the run summary]'
+            echo; echo "$end"; } >> "$GITHUB_OUTPUT"
   visual:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +55,49 @@ jobs:
           tar xzf "$RUNNER_TEMP/kigit.tgz" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP"/kigit-0.3.1-linux-x86_64/bin/kigit HEAD^1 HEAD --no-open --silkscreen --stats --no-log -o "$RUNNER_TEMP/kigit-visual.html"
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           path: ${{ runner.temp }}/kigit-visual.html
           archive: false  # one HTML file that opens in the browser
+  comment:
+    # Apart from the other jobs, so that no third-party tool runs with a write token.
+    needs: [semantic, visual]
+    # Still comments if a tool failed. A PR from a fork gets no write token.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post the diffs, or update the earlier comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DIFF: ${{ needs.semantic.outputs.diff }}
+          URL: ${{ needs.visual.outputs.url }}
+        run: |
+          {
+            echo "### Design diff for $SHA"
+            echo
+            if [ -n "$URL" ]; then
+              echo "**[Open the board and schematic picture]($URL)** (kigit-visual; needs a GitHub login)"
+            else
+              echo "**kigit-visual made no picture.** See the [run]($RUN)."
+            fi
+            echo
+            if [ -n "$DIFF" ]; then
+              # Short diffs start open.
+              [ "$(wc -l <<< "$DIFF")" -gt 40 ] && open= || open=' open'
+              echo "<details$open><summary>Parts, nets and placement (kigit-semantic)</summary>"
+              printf '\n``````````text\n%s\n``````````\n\n</details>\n' "$DIFF"
+            else
+              echo "**kigit-semantic made no diff.** See the [run]($RUN)."
+            fi
+            echo
+            echo "Report only. The text does not show tracks, vias or silkscreen: look at the picture. [Run]($RUN)"
+          } > body.md
+          # ponytail: edits the last github-actions comment; find it by a marker if another workflow starts to comment.
+          gh pr comment "$PR" --edit-last --create-if-none --body-file body.md
