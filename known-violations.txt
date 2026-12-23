@@ -1,0 +1,98 @@
+# Accepted ERC, DRC and panel findings, read by scripts/check.py.
+#
+# Each group needs a reason. Adding a line waives a finding, so only the project
+# owner may approve it. The findings stay visible in KiCad: this is not a KiCad
+# exclusion list. If a finding changes or goes away, the check fails until its
+# line is updated. Copy lines from the output of scripts/check.py.
+
+# Spare GPIOs, labelled on purpose for later use (CLAUDE.md, pin map).
+ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO10'
+ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO11'
+ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO12'
+ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO38'
+ERC warning isolated_pin_label: Label connected to only one pin | Global Label 'SPARE_IO39'
+
+# J1 shell slots: HRO's land pattern, ring 0.20. JLCPCB recommends 0.20 or more.
+DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
+DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
+DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
+DRC warning annular_width: Annular width (rule 'component hole ring' min annular width 0.2500 mm; actual 0.2000 mm) | PTH pad SH [GND] of J1
+
+# J1 has 0.5 mm pitch and 0.20 gaps. JLCPCB can print the black dam (needs 0.13).
+# PCBWay may open the mask across these pads instead: check J1 for bridges.
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A1 [GND] of J1 on F.Cu / Pad A4 [VBUS_RAW] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A1 [GND] of J1 on F.Cu / Pad B9 [VBUS_RAW] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A12 [GND] of J1 on F.Cu / Pad A9 [VBUS_RAW] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A12 [GND] of J1 on F.Cu / Pad B4 [VBUS_RAW] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A4 [VBUS_RAW] of J1 on F.Cu / Pad B12 [GND] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A5 [CC1] of J1 on F.Cu / Pad B7 [USB_DN_CONN] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A5 [CC1] of J1 on F.Cu / Pad B8 [unconnected-(J1-SBU2-PadB8)] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A6 [USB_DP_CONN] of J1 on F.Cu / Pad A7 [USB_DN_CONN] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A6 [USB_DP_CONN] of J1 on F.Cu / Pad B7 [USB_DN_CONN] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A7 [USB_DN_CONN] of J1 on F.Cu / Pad B6 [USB_DP_CONN] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A8 [unconnected-(J1-SBU1-PadA8)] of J1 on F.Cu / Pad B5 [CC2] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A8 [unconnected-(J1-SBU1-PadA8)] of J1 on F.Cu / Pad B6 [USB_DP_CONN] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad A9 [VBUS_RAW] of J1 on F.Cu / Pad B1 [GND] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad B1 [GND] of J1 on F.Cu / Pad B4 [VBUS_RAW] of J1 on F.Cu
+DRC warning clearance: Clearance violation (rule 'solder mask dam' clearance 0.2200 mm; actual 0.2000 mm) | Pad B12 [GND] of J1 on F.Cu / Pad B9 [VBUS_RAW] of J1 on F.Cu
+
+# Close to a tall or hot-air part. All these pairs still have 1.0 body gap and 1.5
+# pad gap. The capacitors are decoupling or EN parts that must be near the chip; the
+# others are limited by board space. Use a small nozzle or shield neighbours for rework.
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.6800 mm) | Footprint C9 / Footprint U4
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.6800 mm) | Footprint C9 / Footprint U5
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint R13 / Footprint U4
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint R13 / Footprint U5
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7100 mm) | Footprint U3 / Footprint U4
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint C7 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint SW2 / Footprint U4
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.7800 mm) | Footprint SW3 / Footprint U5
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.8100 mm) | Footprint J2 / Footprint U5
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 0.8920 mm) | Footprint C10 / Footprint U5
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.0600 mm) | Footprint U3 / Footprint U6
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1300 mm) | Footprint C11 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R4 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R6 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1600 mm) | Footprint R7 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.2736 mm) | Footprint H3 / Footprint J2
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.4100 mm) | Footprint C8 / Footprint U3
+DRC warning courtyards_overlap: Courtyards overlap (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.4800 mm) | Footprint C6 / Footprint U3
+
+# The pair fans out to 0.95 at the U3 pads. Full-speed USB tolerates it.
+DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9516 mm) | Track [USB_DN] on F.Cu, length 0.7071 mm / Track [USB_DP] on F.Cu, length 0.7071 mm
+DRC error diff_pair_gap_out_of_range: Differential pair gap out of range (USB pair maximum gap 0.2100 mm; actual 0.9700 mm) | Track [USB_DN] on F.Cu, length 5.7000 mm / Track [USB_DP] on F.Cu, length 5.2000 mm
+
+# Printed outlines 0.01 too close to test pads (stock KiCad footprint), and up to 0.09
+# too close at SW1. Both fabs clip the ink; no text is affected.
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.0606 mm) | NPTH pad of SW1 / Segment of SW1 on F.Silkscreen
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.0606 mm) | NPTH pad of SW1 / Segment of SW1 on F.Silkscreen
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP1 on F.Silkscreen / Pad 1 [+5V] of TP1 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP10 on F.Silkscreen / Pad 1 [GND] of TP10 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP11 on F.Silkscreen / Pad 1 [+3V3] of TP11 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP2 on F.Silkscreen / Pad 1 [+3V3] of TP2 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP3 on F.Silkscreen / Pad 1 [GND] of TP3 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP4 on F.Silkscreen / Pad 1 [HUB_OE_MCU] of TP4 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP5 on F.Silkscreen / Pad 1 [HUB_CLK_MCU] of TP5 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP6 on F.Silkscreen / Pad 1 [I2C_SDA] of TP6 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP7 on F.Silkscreen / Pad 1 [I2C_SCL] of TP7 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP8 on F.Silkscreen / Pad 1 [UART_TX] of TP8 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Circle of TP9 on F.Silkscreen / Pad 1 [UART_RX] of TP9 on F.Cu
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Pad 1 [BTN_USER] of SW1 on F.Cu / Segment of SW1 on F.Silkscreen
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Pad 2 [BTN_USER] of SW1 on F.Cu / Segment of SW1 on F.Silkscreen
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Pad 4 [GND] of SW1 on F.Cu / Segment of SW1 on F.Silkscreen
+DRC warning silk_over_copper: Silkscreen clipped by solder mask (rule 'silkscreen to pad' clearance 0.1500 mm; actual 0.1400 mm) | Pad 4 [GND] of SW1 on F.Cu / Segment of SW1 on F.Silkscreen
+
+# J1 shell tabs are over the panel frame, at the board's left edge. Clearance depends
+# on the J4 socket height: open item in panel-verification.md.
+PANEL panel: J1.SH at (-2.5, 57.8): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.85)
+PANEL panel: J1.SH at (-2.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-11.85)
+PANEL panel: J1.SH at (1.5, 57.8): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.92)
+PANEL panel: J1.SH at (1.5, 66.4): pin tail is over the panel frame or less than 1.4 mm inside its opening (-7.92)
+
+# J1, SW1 and U3 reach the edge on purpose. J5 (not fitted) faces the edge. D2 is
+# 0.05 short of the target; moving it means re-routing.
+PANEL panel: D2 body is 0.95 mm from the board edge, need 1.0
+PANEL panel: J1 body is 0.00 mm from the board edge, need 1.0
+PANEL panel: J5 body is 0.88 mm from the board edge, need 1.0
+PANEL panel: SW1 body is 0.00 mm from the board edge, need 1.0
+PANEL panel: U3 body is 0.00 mm from the board edge, need 1.0

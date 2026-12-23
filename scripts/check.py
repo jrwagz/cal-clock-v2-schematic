@@ -1,0 +1,186 @@
+#!/usr/bin/env -S uv run --script
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# /// script
+# requires-python = ">=3.10"
+# ///
+"""Run every design check. Exits 1 if anything is new, missing or broken.
+
+Usage:
+  uv run scripts/check.py          all checks, as in CI
+  uv run scripts/check.py --list   the same, and print every finding
+
+  ERC, DRC   KiCad's own checks, errors and warnings, with schematic parity
+  PANEL      panel_check.py: panel zones and board-edge gaps
+  NETLIST    schematic and board against netlist-check.txt
+  RULES      breaks a copy of the design on purpose; each rule must fire
+
+Accepted findings are in known-violations.txt. A finding that is not there
+fails, and so does a line there that no longer occurs. Needs KiCad 10.0.9 or
+later; set KICAD_CLI and KICAD_PYTHON if they are not in the macOS default place.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+APP = Path("/Applications/KiCad/KiCad.app/Contents")
+CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or str(APP / "MacOS/kicad-cli")
+# The Python that can import pcbnew. On Linux it is usually the system python3.
+KPY = os.environ.get("KICAD_PYTHON") or str(APP / "Frameworks/Python.framework/Versions/Current/bin/python3")
+NOISE = ("Fontconfig", "wxApp")
+KNOWN = ROOT / "known-violations.txt"
+MIN_VERSION = (10, 0, 9)  # 10.0.9 made kicad-cli and the GUI agree on DRC
+
+
+def run(*cmd, check=True):
+    p = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    text = "\n".join(l for l in p.stdout.splitlines() if not any(n in l for n in NOISE))
+    if check and p.returncode:
+        raise SystemExit(f"{text}\nFAILED: {' '.join(map(str, cmd))}")
+    return p.returncode, text
+
+
+def report(source, *args):
+    """Run a kicad-cli check and return its findings, one line each."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "report.json"
+        code, text = run(
+            CLI, *args, "--format", "json", "--severity-error", "--severity-warning",
+            "--exit-code-violations", "-o", out, source, check=False,
+        )  # fmt: skip
+        if not out.exists():
+            raise SystemExit(f"{text}\nFAILED: kicad-cli wrote no report for {source}")
+        d = json.loads(out.read_text())
+    version = tuple(map(int, re.findall(r"\d+", d["kicad_version"])[:3]))
+    if version < MIN_VERSION or d["source"] != Path(source).name:
+        raise SystemExit(f"Report is for {d['source']} from KiCad {d['kicad_version']}; need 10.0.9 or later")
+    found = [v for s in d.get("sheets", []) for v in s["violations"]]
+    for key in ("violations", "unconnected_items", "schematic_parity"):
+        found += d.get(key, [])
+    if bool(found) != bool(code):
+        raise SystemExit(f"{text}\nFAILED: kicad-cli exit code {code} with {len(found)} findings")
+    # Sorted, because KiCad lists the two items of a pair in either order.
+    return [
+        f"{v['severity']} {v['type']}: {v['description']} | " + " / ".join(sorted(i["description"] for i in v["items"]))
+        for v in found
+    ]
+
+
+def erc(sch):
+    return report(sch, "sch", "erc")
+
+
+def drc(board, parity=True):
+    return report(board, "pcb", "drc", "--refill-zones", *(["--schematic-parity"] if parity else []))
+
+
+def panel(board):
+    return [f"panel: {l}" for l in run(KPY, HERE / "panel_check.py", board)[1].splitlines() if l]
+
+
+def compare(kind, found, show=False):
+    """Compare findings with known-violations.txt. Returns (failed, text)."""
+    lines = [l.strip() for l in KNOWN.read_text().splitlines()]
+    known = Counter(l[len(kind) + 1 :] for l in lines if l.startswith(kind + " "))
+    found = Counter(found)
+    new, gone = found - known, known - found
+    kinds = Counter(l.split(":")[0] for l in found.elements())
+    text = [f"{kind}: {found.total()} findings, {new.total()} not accepted {dict(sorted(kinds.items())) or ''}"]
+    text += [f"  NEW    {kind} {l}" for l in sorted(new.elements())]
+    text += [f"  GONE   {kind} {l}  (delete it from {KNOWN.name})" for l in sorted(gone.elements())]
+    if show:
+        text += [f"  known  {l}" for l in sorted((found & known).elements())]
+    return bool(new or gone), "\n".join(text)
+
+
+def netlist():
+    with tempfile.TemporaryDirectory() as tmp:
+        net = Path(tmp) / "calclock.net"
+        run(CLI, "sch", "export", "netlist", "-o", net, ROOT / "calclock.kicad_sch")
+        args = (ROOT / "netlist-check.txt", net, ROOT / "calclock.kicad_pcb")
+        code, text = run(KPY, HERE / "routing" / "netcheck.py", *args, check=False)
+    return bool(code), "NETLIST:\n  " + text.replace("\n", "\n  ")
+
+
+def rules():
+    """Break a copy of the design and check that every rule reports it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for f in ROOT.iterdir():
+            if f.name.startswith("calclock.kicad_") or f.name.endswith(("-lib-table", ".kicad_sch", ".kicad_sym")):
+                shutil.copy(f, tmp)
+        shutil.copytree(ROOT / "CalClock.pretty", tmp / "CalClock.pretty")
+
+        board = tmp / "calclock.kicad_pcb"
+        run(KPY, HERE / "break_board.py", board)
+        # pcbnew rewrites the project file when it saves the board.
+        shutil.copy(ROOT / "calclock.kicad_pro", tmp)
+        text = "\n".join(drc(board, parity=False) + panel(board))
+
+        # An untyped pin, as in many imported symbols.
+        sheet = tmp / "hub75.kicad_sch"
+        s = sheet.read_text()
+        assert "(pin input line" in s
+        sheet.write_text(s.replace("(pin input line", "(pin unspecified line", 1))
+        text += "\n" + "\n".join(erc(tmp / "calclock.kicad_sch"))
+
+    # Every rule in the file, except pour settings, which report nothing themselves.
+    dru = re.sub(r"(?m)^\s*#.*$", "", (ROOT / "calclock.kicad_dru").read_text())
+    names = [
+        n
+        for n, body in re.findall(r'\(rule "([^"]+)"(.*?)(?=\(rule "|\Z)', dru, re.S)
+        if not re.search(r"constraint (zone_connection|min_resolved_spokes)", body)
+    ]
+    # KiCad writes (rule 'name' ... or, for pair gaps, (name maximum ...
+    dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
+    others = [
+        "keepout area 'LOGO_RESERVE'",
+        "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
+        "error missing_courtyard",
+        "error skew_out_of_range",
+        "error diff_pair_uncoupled_length_too_long",
+        "error pin_to_pin: Pins of type Unspecified",
+        "panel: J4 pin 1",
+        "panel: H1 is",
+        "panel: R8 is on the panel side",
+        "panel: R12 body",
+    ]
+    dead += [w for w in others if w not in text]
+    summary = f"RULES: {len(names) + len(others)} tested, {len(dead)} dead"
+    return bool(dead), "\n".join([summary] + [f"  DEAD   {w}" for w in dead])
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--list", action="store_true", help="also print the accepted findings")
+    show = a.parse_args().list
+    board = ROOT / "calclock.kicad_pcb"
+    jobs = (
+        lambda: compare("ERC", erc(ROOT / "calclock.kicad_sch"), show),
+        lambda: compare("DRC", drc(board), show),
+        lambda: compare("PANEL", panel(board), show),
+        netlist,
+        rules,
+    )
+    failed = False
+    with ThreadPoolExecutor(3) as pool:
+        for bad, text in pool.map(lambda job: job(), jobs):
+            print(text, flush=True)
+            failed |= bad
+    if failed:
+        sys.exit("\nCHECKS FAILED")
+    print("\nAll checks pass.")
+
+
+if __name__ == "__main__":
+    main()

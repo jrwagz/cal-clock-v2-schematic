@@ -64,7 +64,7 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   no room for them beside it.
 - R13 (LED data pull-down) between U4 and U5, beside C9.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
-  pads are not counted. Keep this when moving parts.
+  pads are not counted. DRC checks this.
 
 ## Routing and PI/SI
 
@@ -158,20 +158,21 @@ R12; route it over solid ground.
 
 ## DRC
 
-KiCad 10.0.9, with schematic parity: no clearance, courtyard, keepout or
-edge-copper violations; 0 parity issues.
+KiCad 10.0.9, with schematic parity: 0 unconnected items and 0 parity issues.
+Accepted findings and their reasons are in `known-violations.txt`. Run
+`uv run scripts/check.py` for all checks.
 
 - U3 and J1 overhang the board edge. Their project footprints have the
   off-board silkscreen removed; the full outlines are still on F.Fab.
 - U3 uses a project copy of the stock footprint with its 12 thermal via
   drills enlarged from 0.2 to 0.3 mm, the project minimum. Pads are still
   0.6 mm.
-- `calclock.kicad_dru` holds the project rules: solid copper on the
-  high-current pads, and one thermal spoke accepted on GND pads because each
-  has its own via.
+- `calclock.kicad_dru` holds the project rules: pour connections, fab limits,
+  hand-solder gaps, and USB, HUB_CLK and 5V spacing. Its comments give the source
+  of each value.
 
-DRC does not check the panel connector and frame zones on Dwgs.User. Those
-were checked with a one-off script.
+DRC does not check the panel connector and frame zones on Dwgs.User.
+`scripts/panel_check.py` does, and also the gap from each part to the board edge.
 
 ## Sources
 

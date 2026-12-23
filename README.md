@@ -8,9 +8,9 @@ Click the render for full size. More: [front](renders/front.png),
 [placement PDF](calclock-placement.pdf).
 
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
-ERC: 0 errors, 21 known warnings (missing `CalClock` symbol library,
-spare-GPIO labels, unused U5 inputs tied to
-GND). The exported netlist matches `netlist-check.txt`: 53 nets, 204
+`uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
+ERC: 0 errors, 5 known warnings (spare-GPIO labels). Accepted ERC and DRC
+findings are in `known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
 ## Open / review

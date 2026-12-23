@@ -14,7 +14,8 @@ uv run scripts/routing/impedance.py 0.30 0.20   # pair impedance: width, gap
 by hand in KiCad. After hand edits, use only `--check`, or move the edit into
 `critical.py`.
 
-`--install` refuses if DRC or the netlist comparison fails. The PI/SI report has
+`--install` refuses if the netlist comparison fails, or if DRC finds anything that
+is not in `known-violations.txt`. The PI/SI report has
 no pass limits, so read it.
 
 The same input always gives the same output. The first routed board was made
@@ -51,7 +52,7 @@ resistors) normally needs no edits. The board outline is read from the board.
 | Currents and paths in the voltage-drop report | `CASES` in `pi_report.py` |
 | Copper weight and layer spacing | `TH` and `LZ` in `pi_report.py` |
 | Nets in the length report | the lists in `si_report.py` |
-| Solid pads, thermal spokes | `calclock.kicad_dru` |
+| Solid pads, thermal spokes, DRC limits | `calclock.kicad_dru` |
 
 ## Order of the steps
 

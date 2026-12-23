@@ -152,7 +152,7 @@ class Board:
         if not inside(ol, x, y) or min(seg_dist(x, y, *p, *q) for p, q in zip(ol, ol[1:] + ol[:1])) < 0.5 + r:
             return False
         for a, d, n in self.vias:
-            if math.hypot(a - x, d - y) < (0.56 if n == "GND" else 2 * r + clear):
+            if math.hypot(a - x, d - y) < (0.59 if n == "GND" else 2 * r + clear):
                 return False
         for a, d, e, g, w, n, _ in self.tracks:
             if n != "GND" and seg_dist(x, y, a, d, e, g) < w + r + clear + track_extra:

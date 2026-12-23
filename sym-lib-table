@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "CalClock") (type "KiCad") (uri "${KIPRJMOD}/CalClock.kicad_sym") (options "") (descr "CalClock project symbols"))
+)
