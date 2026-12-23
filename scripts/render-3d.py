@@ -95,11 +95,11 @@ def main():
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(lambda job: kicad(*job), jobs))
 
-        for name in ("front", "back"):
+        for name in VIEWS:
             Image.open(tmp / f"{name}.png").convert("RGB").save(
                 tmp / f"{name}.pdf", resolution=150, quality=90)
         pdf = PdfWriter()
-        for page in ("p1", "p2", "front", "back"):
+        for page in ("p1", "p2", *VIEWS):
             pdf.append(tmp / f"{page}.pdf", import_outline=False)
         pdf.write(ROOT / "calclock-placement.pdf")
 

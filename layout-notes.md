@@ -1,6 +1,7 @@
 # Placement pass 2: outline, assumptions, open questions
 
-Review file: `calclock-placement.pdf` (front, back, 3D front, 3D back).
+Review file: `calclock-placement.pdf` (front and back plots, then
+every 3D view in `renders/`).
 Nothing is routed. Replaces pass 1, which had the parts facing the panel.
 
 Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
