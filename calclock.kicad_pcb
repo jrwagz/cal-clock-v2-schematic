@@ -4047,7 +4047,7 @@
 		(path "/9caf8b75-138e-497c-a427-188b07c48d8a/b37f37d8-d99c-499c-984e-7de02cb92d78")
 		(sheetname "/Peripherals/")
 		(sheetfile "peripherals.kicad_sch")
-		(attr smd dnp)
+		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start 3.11 -1.785)

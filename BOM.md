@@ -25,7 +25,7 @@ black solder mask, white silkscreen.
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
 | 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, excluded from placement file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
 | 1 | J2 | Panel power VH 4P 3.96 mm, side-entry | B4PS-VH(LF)(SN) | C157996 | Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal | Extended (budgeted) |
-| 0 (DNP) | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended, excluded while DNP |
+| 1 | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended |
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | WS2812B-V6 | C52917433 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
