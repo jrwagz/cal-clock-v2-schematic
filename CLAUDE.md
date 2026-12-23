@@ -93,6 +93,17 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
   "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
   type the version anywhere else. Merging a changed `VERSION` publishes a release.
+- **Cost per board** (issue #23): `uv run scripts/cost_report.py` estimates the JLCPCB
+  cost at 20 and 50 boards and the change against `main`, split into PCB, PCBA, and
+  shipping and duty. `.github/workflows/cost.yml` posts it on each PR. Report only:
+  the owner decides the tradeoffs.
+  - Run it before you push a change to parts, outline, layers, finish or mask colour. Explain
+    in the PR any change per unit, and every line under "Check these".
+  - A new part needs a price first: `uv run scripts/cost_report.py --refresh-parts`, and
+    commit `cost/parts.yaml`.
+  - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
+    them (when the report says they are over 30 days old, and before an order) and how
+    to read a delta. Never change a price without its source and date.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.

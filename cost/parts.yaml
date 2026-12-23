@@ -1,0 +1,181 @@
+# Written by `uv run scripts/cost_report.py --refresh-parts`. Do not edit.
+# prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.
+# loss: extra pieces it charges for placement losses.
+read: 2026-12-23
+source: https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2
+parts:
+  C4310:
+    mpn: 0805W8F1501T5E
+    class: Basic
+    stock: 815489
+    min: 20
+    loss: 10
+    prices: {1: 0.0027, 1000: 0.0021, 5000: 0.0016, 10000: 0.0015, 50000: 0.0013, 50200: 0.0013}
+  C7519:
+    mpn: USBLC6-2SC6
+    class: Extended
+    stock: 37860
+    min: 5
+    loss: 2
+    prices: {1: 0.1614, 50: 0.1268, 150: 0.1101, 500: 0.0951, 3000: 0.0909, 6000: 0.0884}
+  C12891:
+    mpn: CL31A226KAHNNNE
+    class: Basic
+    stock: 1801604
+    min: 5
+    loss: 4
+    prices: {1: 0.0626, 200: 0.0534, 600: 0.0486, 2000: 0.0446, 10000: 0.0433, 20000: 0.0424}
+  C13585:
+    mpn: CL31A106KBHNNNE
+    class: Basic
+    stock: 2877375
+    min: 5
+    loss: 4
+    prices: {1: 0.0715, 100: 0.0583, 300: 0.0516, 2000: 0.0461, 4000: 0.0442, 10000: 0.0429}
+  C17414:
+    mpn: 0805W8F1002T5E
+    class: Basic
+    stock: 35724409
+    min: 20
+    loss: 10
+    prices: {1: 0.0031, 1000: 0.0024, 5000: 0.0016, 10000: 0.0014, 50000: 0.0012, 50200: 0.0012}
+  C17630:
+    mpn: 0805W8F3300T5E
+    class: Basic
+    stock: 1254445
+    min: 20
+    loss: 10
+    prices: {1: 0.0031, 1000: 0.0023, 5000: 0.0019, 10000: 0.0017, 50000: 0.0015, 50200: 0.0015}
+  C17673:
+    mpn: 0805W8F4701T5E
+    class: Basic
+    stock: 4890700
+    min: 20
+    loss: 6
+    prices: {1: 0.0023, 1000: 0.0017, 5000: 0.0014, 10000: 0.0012, 50000: 0.0011, 50200: 0.0011}
+  C17798:
+    mpn: 0805W8F6800T5E
+    class: Basic
+    stock: 795568
+    min: 20
+    loss: 10
+    prices: {1: 0.0049, 1000: 0.0038, 5000: 0.003, 10000: 0.0027, 50000: 0.0023, 100000: 0.0022}
+  C27834:
+    mpn: 0805W8F5101T5E
+    class: Basic
+    stock: 3491907
+    min: 20
+    loss: 10
+    prices: {1: 0.0027, 1000: 0.002, 5000: 0.0016, 10000: 0.0014, 50000: 0.0013, 50200: 0.0013}
+  C28323:
+    mpn: CL21B105KBFNNNE
+    class: Basic
+    stock: 4749859
+    min: 20
+    loss: 10
+    prices: {1: 0.0181, 100: 0.0141, 300: 0.0123, 2000: 0.011, 4000: 0.0104, 10000: 0.0101}
+  C30734:
+    mpn: 2.54-2*8PFemale
+    class: Extended
+    stock: 70159
+    min: 2
+    loss: 0
+    prices: {1: 0.1545, 50: 0.1272, 200: 0.1034, 400: 0.0919, 2000: 0.0878, 5000: 0.085}
+  C49678:
+    mpn: CC0805KRX7R9BB104
+    class: Basic
+    stock: 12537730
+    min: 20
+    loss: 10
+    prices: {1: 0.0133, 200: 0.0086, 600: 0.0065, 4000: 0.0049, 8000: 0.0043, 20000: 0.0039}
+  C84256:
+    mpn: NCD0805R1
+    class: Basic
+    stock: 1242137
+    min: 20
+    loss: 10
+    prices: {1: 0.0133, 500: 0.0104, 3000: 0.0087, 6000: 0.0078, 24000: 0.0074, 51000: 0.0071}
+  C94773:
+    mpn: SN74AHCT245DWR
+    class: Extended
+    stock: 37
+    min: 0
+    loss: 0
+    prices: {1: 0.6739, 10: 0.5681, 30: 0.516, 100: 0.4639, 500: 0.4314, 1000: 0.4151}
+  C110293:
+    mpn: SKRTLAE010
+    class: Extended
+    stock: 46261
+    min: 5
+    loss: 3
+    prices: {1: 0.1431, 50: 0.1158, 150: 0.1021, 500: 0.0919, 3000: 0.0777, 6000: 0.0736}
+  C157996:
+    mpn: B4PS-VH(LF)(SN)
+    class: Extended
+    stock: 6769
+    min: 2
+    loss: 0
+    prices: {1: 0.225, 50: 0.1793, 150: 0.1597, 500: 0.1353, 2500: 0.1244, 5000: 0.1179}
+  C165948:
+    mpn: TYPE-C-31-M-12
+    class: Extended
+    stock: 190084
+    min: 2
+    loss: 0
+    prices: {1: 0.1859, 50: 0.1469, 150: 0.1277, 1000: 0.1036, 2000: 0.0989, 5000: 0.0961}
+  C193402:
+    mpn: SMF5.0A
+    class: Extended
+    stock: 347372
+    min: 20
+    loss: 8
+    prices: {1: 0.028, 200: 0.0217, 600: 0.0188, 3000: 0.0158, 9000: 0.0149, 21000: 0.0143}
+  C318884:
+    mpn: TS-1187A-B-A-B
+    class: Basic
+    stock: 618440
+    min: 5
+    loss: 8
+    prices: {1: 0.0196, 200: 0.0149, 600: 0.0128, 4000: 0.011, 8000: 0.0104, 20000: 0.01}
+  C500795:
+    mpn: AP7361C-33E-13
+    class: Extended
+    stock: 1091
+    min: 5
+    loss: 0
+    prices: {1: 1.2013, 10: 0.993, 30: 0.879, 100: 0.7504, 500: 0.6935, 1000: 0.6658}
+  C702820:
+    mpn: SMD1812P300TF/16
+    class: Extended
+    stock: 5581
+    min: 5
+    loss: 2
+    prices: {1: 0.1965, 50: 0.1522, 150: 0.1334, 1500: 0.1055, 3000: 0.0949, 4500: 0.0886}
+  C1850416:
+    mpn: VEML7700-TT
+    class: Extended
+    stock: 3085
+    min: 0
+    loss: 0
+    prices: {1: 1.1964, 10: 0.9946, 30: 0.8839, 100: 0.7455, 500: 0.6886, 1000: 0.6642}
+  C2913201:
+    mpn: ESP32-S3-WROOM-1-N8R8
+    class: Extended
+    stock: 8923
+    min: 0
+    loss: 0
+    prices: {1: 5.0802, 10: 4.4258, 30: 4.0921, 100: 3.6445, 650: 3.4834, 1300: 3.415}
+  C5246507:
+    mpn: HV0J687M0607PZ
+    class: Extended
+    stock: 792
+    min: 5
+    loss: 0
+    prices: {1: 0.1898, 50: 0.1529, 150: 0.1371, 1000: 0.1085, 2000: 0.0997, 5000: 0.0943}
+  C52917433:
+    mpn: WS2812B-V6
+    class: Extended
+    stock: 248658
+    min: 5
+    loss: 2
+    prices: {1: 0.0855, 50: 0.0678, 150: 0.0585, 1000: 0.051, 2000: 0.0484, 5000: 0.0466}
