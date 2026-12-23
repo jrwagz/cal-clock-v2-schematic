@@ -40,7 +40,7 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - J1 on the left edge, then U1, F1, D1, C2 and J2 in a row; U2 just below.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down, about
   5 mm clear of the panel's 5 V connector.
-- Logo reserve 36.3 x 40.1 mm (portrait), x -3.4 to 32.9, y 10.5 to 50.6, with
+- Logo reserve 36.3 x 33.1 mm, x -3.4 to 32.9, y 17.5 to 50.6, with
   TP1-TP11 in one row directly below it. No F.Cu tracks or vias allowed inside.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
@@ -74,16 +74,18 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 
 ## Version text and serial number area
 
-- **Version:** two silkscreen lines, "CalClock V2" and the version, between H1 and
-  U3 at the top edge. The version is plain text, not a KiCad text variable: a
+- **Version:** two silkscreen lines, "CalClock V2" and the version, above the
+  logo and left of the serial number area. The version is plain text, not a KiCad text variable: a
   variable prints wrongly in any tool that does not get its value. There is no copy
   in copper, because the board is inside a case and the silkscreen does not wear. The
   git commit is in the release notes; a file cannot contain its own commit hash.
-- **Serial number area:** x 25.5 to 31.5, y 57 to 65, between D1 and C2, on F.Cu so
+- **Serial number area:** x 20.5 to 32.5, y 4 to 17, between H1 and C7, on F.Cu so
   it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
-  parts there. The +5V pour stays, because JLCPCB prefers large copper under the
-  code. The 5 x 5 mm white square is JLCPCB's position marker for its QR code, and
+  parts there. The GND pour stays, because JLCPCB prefers large copper under the
+  code. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
   the serial number goes below it. Without that service it is a blank to write on.
+  The owner chose the 10 mm code on Dec 23, 2026, and a smaller logo reserve to fit
+  it: the top edge moved down 7 mm. BTN_USER runs on B.Cu below this area.
 
 Fab services, read on Dec 23, 2026:
 
@@ -97,8 +99,7 @@ Fab services, read on Dec 23, 2026:
 | Limits | Numbers can have gaps. No claims if a code does not scan | Gap-free numbers need partly manual printing |
 | Fab's own order number | Not added since May 2026. Do not add "JLCJLCJLCJLC" | Added by default. Free to position with "WayWayWay"; $1.50 to remove (2023 page) |
 
-An 8 or 10 mm code fits only inside the logo reserve, so it needs the owner's
-approval. Sources: [JLCPCB](https://jlcpcb.com/help/article/How-to-mark-on-PCB),
+Sources: [JLCPCB](https://jlcpcb.com/help/article/How-to-mark-on-PCB),
 [PCBWay serial numbers](https://www.pcbway.com/helpcenter/ordering_parameter_instruction/Add_Serial_Numbers_on_PCBs.html),
 [PCBWay product number](https://pcbway.com/blog/help_center/Notes_of_Product_No_on_Your_PCB_78d5a03c.html).
 

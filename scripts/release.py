@@ -84,7 +84,7 @@ def manifest(tag, commit, date):
         "| Copper | 1 oz outer, 0.5 oz inner |",
         "| Stackup | 7628, 0.2104 mm prepreg (JLC04161H-7628) |",
         "| Via covering | Tented |",
-        "| Mark on PCB | 2D barcode (Serial Number): 2D barcode & Number, QR code, 5*5mm, Specify Position |",
+        "| Mark on PCB | 2D barcode (Serial Number): 2D barcode & Number, QR code, 10*10mm, Specify Position |",
         "| Confirm production file | Yes |",
         "",
         "## JLCPCB assembly settings",
@@ -105,7 +105,7 @@ def manifest(tag, commit, date):
         "- [ ] Every part number is in stock.",
         "- [ ] J4 shows as not placed; continue past that message.",
         f"- [ ] Rotation is correct in the preview for {POLARISED}. The CPL rotations are not verified against JLCPCB's library.",
-        "- [ ] The production file shows the QR code on the white square beside C2, with the number below it.",
+        "- [ ] The production file shows the QR code on the white square beside C7, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",
         "",
     ]
