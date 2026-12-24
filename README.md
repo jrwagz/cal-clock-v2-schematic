@@ -13,6 +13,13 @@ ERC, DRC and panel checks: 0 findings, and none waived in
 `known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
 component pins, 14 NC pins.
 
+## Claude Code setup
+
+Start `claude` in the repo root, trust the folder, and accept the prompts. This gives you the
+read-only KiCad MCP server (`.mcp.json`) and the kicad-happy plugin
+(`.claude/settings.json`). You need KiCad 10 and [uv](https://docs.astral.sh/uv/).
+Personal settings go in `.claude/settings.local.json` and `CLAUDE.local.md`, which git ignores.
+
 ## Versions and releases
 
 The board version is in [`VERSION`](VERSION), the only place to edit it. The

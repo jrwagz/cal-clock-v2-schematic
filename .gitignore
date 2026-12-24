@@ -7,6 +7,6 @@ kigit-log/
 __pycache__/
 
 # Local-only
-.mcp.json
-.claude/
+.claude/*
+!.claude/settings.json
 CLAUDE.local.md
