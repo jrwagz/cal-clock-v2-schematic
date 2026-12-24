@@ -269,8 +269,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 23, 2026 model gives $20.48 per board at 20
-  and $14.41 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  connector). The Dec 24, 2026 model gives $20.44 per board at 20
+  and $14.40 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
