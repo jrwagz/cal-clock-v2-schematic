@@ -16,7 +16,7 @@ rest of the project.
 | `Fuse_1812_SMD1812P300TF.step` | F1 | 4.55 x 3.24 x 1.50 | SMD1812 datasheet (C702820); height is the maximum |
 | `SW_Alps_SKRTLAE010.step` | SW1 | 4.5 x 3.4 x 3.3 | Alps SKRT drawing (C110293) |
 | `SW_XKB_TS-1187A-B-A-B.step` | SW2, SW3 | 5.1 x 5.1 x 1.5 | XKB drawing (C318884) |
-| `Vishay_VEML7700-TT.step` | U6 | 6.8 x 3.0 x 2.35 | Vishay 84286 rev 1.8 p. 10; position on the pads is estimated, as in the footprint |
+| `Everlight_ALS-PT19-315C.step` | U6 | 1.7 x 0.8 x 0.6 | Everlight DLS-0000039 rev 5 p. 2 (C146233) |
 | `panel-160x80.step` | none | 160 x 80 x 14.5 | Panel size from `layout-notes.md`; used only in `renders/iso-panel.png` |
 
 Limits:

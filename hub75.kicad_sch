@@ -12,7 +12,7 @@
 		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
-		(symbol "CalClock:74AHCT245"
+		(symbol "CalClock:74HCT245"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -28,7 +28,7 @@
 					)
 				)
 			)
-			(property "Value" "74AHCT245"
+			(property "Value" "74HCT245"
 				(at 15.24 -33.02 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -71,7 +71,7 @@
 					)
 				)
 			)
-			(symbol "74AHCT245_0_1"
+			(symbol "74HCT245_0_1"
 				(rectangle
 					(start 0 0)
 					(end 20.32 -45.72)
@@ -84,7 +84,7 @@
 					)
 				)
 			)
-			(symbol "74AHCT245_1_1"
+			(symbol "74HCT245_1_1"
 				(pin input line
 					(at -2.54 -35.56 0)
 					(length 2.54)
@@ -1531,7 +1531,7 @@
 		(uuid "32e70c15-16ac-43a0-9d24-4805737cd1f4")
 	)
 	(symbol
-		(lib_id "CalClock:74AHCT245")
+		(lib_id "CalClock:74HCT245")
 		(at 58.42 40.64 0)
 		(unit 1)
 		(body_style 1)
@@ -1552,7 +1552,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SN74AHCT245DWR"
+		(property "Value" "74HCT245D"
 			(at 71.628 88.392 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1596,7 +1596,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C94773"
+		(property "LCSC" "C5979"
 			(at 58.42 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -1607,7 +1607,7 @@
 				)
 			)
 		)
-		(property "MPN" "SN74AHCT245DWR"
+		(property "MPN" "74HCT245D"
 			(at 58.42 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -2558,7 +2558,7 @@
 		(uuid "f02245cd-7719-40bb-ba80-5190f783c6c4")
 	)
 	(symbol
-		(lib_id "CalClock:74AHCT245")
+		(lib_id "CalClock:74HCT245")
 		(at 196.85 40.64 0)
 		(unit 1)
 		(body_style 1)
@@ -2579,7 +2579,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SN74AHCT245DWR"
+		(property "Value" "74HCT245D"
 			(at 210.058 88.392 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2623,7 +2623,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C94773"
+		(property "LCSC" "C5979"
 			(at 196.85 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -2634,7 +2634,7 @@
 				)
 			)
 		)
-		(property "MPN" "SN74AHCT245DWR"
+		(property "MPN" "74HCT245D"
 			(at 196.85 40.64 0)
 			(hide yes)
 			(show_name no)

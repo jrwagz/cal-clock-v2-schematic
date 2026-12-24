@@ -9,6 +9,7 @@ designs, not a quote.
 |---|---|---|
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
+| `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
 
 ## The two options
 
@@ -27,7 +28,8 @@ are not priced, so compare that saving per board with the work on one board.
 - Both sides use the price files of the current branch. A price refresh alone shows no change.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
-  and Standard assembly. The report then says which one it used.
+  and Standard assembly. The report then says which one it used. A part with `standard_only` keeps the
+  order in Standard whatever the board is: today U3 and D2.
 - Fixed fees make small orders dearer per unit. Use 20 and 50 for decisions; 5 is the price of
   a first prototype order.
 
@@ -54,7 +56,7 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 
 1. Open the `quote` URL in `pricing.yaml`. No login or Gerber file is needed. Check that the
    flag at the top is the US and the currency is USD.
-2. Set 1.6 mm, black mask, ENIG, tented vias and 1 oz copper. Leave the rest alone. Leave PCB
+2. Set 1.6 mm, black mask, the board's finish (HASL with lead), tented vias and 1 oz copper. Leave the rest alone. Leave PCB
    Assembly off, and choose the build time that costs $0.
 3. Read "Charge Details" for 75.5 x 75.5 mm and for 100 x 100 mm, at 5, 20 and 50 boards. The
    lines are Engineering fee, Surface Finish, Board, and a colour fee.

@@ -3348,12 +3348,8 @@
 			)
 		)
 	)
-	(no_connect
-		(at 114.3 73.66)
-		(uuid "103c9396-b762-41d6-8af9-6942994662cc")
-	)
-	(global_label "SPARE_IO10"
-		(shape bidirectional)
+	(global_label "ALS_OUT"
+		(shape input)
 		(at 114.3 73.66 180)
 		(effects
 			(font
@@ -6120,7 +6116,7 @@
 		)
 		(uuid "56363c1d-1cf5-490c-aae3-75cff49f1c2d")
 	)
-	(text "I2C: SDA=13 SCL=14. User button=21. RGB LED data=1. Spares: 10, 11, 12, 38, 39."
+	(text "I2C: SDA=13 SCL=14. User button=21. RGB LED data=1. Light sensor (ADC)=10. Spares: 11, 12, 38, 39."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects

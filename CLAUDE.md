@@ -21,7 +21,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   self-test that breaks a copy of the design to prove each rule fires.
   Quote its finding counts by type in the PR. See "Design rule checks".
 - The netlist compare is against `netlist-check.txt` (53 nets, 204
-  component pins, 14 intentional NC pins; its 56 components include 3
+  component pins, 14 intentional NC pins; its 57 components include 3
   PWR_FLAGs that KiCad's netlist omits). ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
   change.
@@ -105,6 +105,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
     them (when the report says they are over 30 days old, and before an order) and how
     to read a delta. Never change a price without its source and date.
+- `uv run scripts/cost_scenarios.py` prices the "what if" designs of
+  `docs/cost-review.md`. Add a scenario there before you argue for a cost change.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 - HUB75 clock limits, starting firmware settings and display troubleshooting
   are in `hub75-timing.md`.
@@ -150,16 +152,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   WROOM-1/1U variant is drop-in. 4 MB-flash variants excluded.
 - Pin map: HUB75 R1=GPIO4, G1=5, B1=6, R2=7, G2=15, B2=16, A=18, B=8,
   **C=17 (locked)**, D=42, E unused, LAT=40, OE=2, CLK=41.
-  VEML7700 I2C SDA=GPIO13 / SCL=14 (addr 0x10, one 4.7 kΩ pull-up
-  pair, STEMMA QT shares the bus). User button GPIO21.
-  RGB LED data=GPIO1. Spares GPIO10/11/12/38/39 labelled.
+  I2C SDA=GPIO13 / SCL=14 (one 5.1 kΩ pull-up pair, for STEMMA QT
+  only). User button GPIO21. Light sensor ALS_OUT=GPIO10 (ADC1, works
+  with Wi-Fi on). RGB LED data=GPIO1. Spares GPIO11/12/38/39 labelled.
 - Native USB on GPIO19/20; UART pogo pads; test points
   +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
 
 ### Circuit
 
-- 2× **SN74AHCT245DWR** (wide SOIC-20 DW body — narrow SOP-20 NS is
-  not interchangeable), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
+- 2× **74HCT245D** (C5979; wide 7.5 mm SOIC-20 body — narrow SOP-20 is
+  not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
+  Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
+  SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
   The second 245 also carries the RGB LED data (pin 7 to pin 13). Its two
   unused inputs are tied to GND; their outputs are NC.
@@ -179,8 +183,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   brick, and the PTC is in series. Test attach/inrush on the prototype
   with both the bundled supply and a laptop port. If the supply hiccups or
   the port trips, the rev B fix is an eFuse with soft-start.
-- LDO: **AP7361C-33E** class, ≥1 A, SOT-223, pinout 1=IN / 2=GND(tab)
-  / 3=OUT — **not** an AMS1117 drop-in. 10 µF in / 22 µF out.
+- LDO: **AP2114HA-3.3TRG1** (C460314, chosen Dec 23, 2026), 1 A, SOT-223, pinout
+  1=IN / 2=GND(tab) / 3=OUT — **not** an AMS1117 drop-in, and **not** the plain
+  AP2114H, whose pin order would put 5 V on ground. 10 µF in / 22 µF out.
 - **No series diode after the 3.3 V LDO** (decided Dec 22, 2026): the
   drop would put the rail near the ESP32-S3 3.0 V minimum at Wi-Fi peaks
   and defeat regulation. Bench/programmer power goes in at the +5V test
@@ -214,15 +219,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   or firmware; separate from the status LED D2. Both are red **NationStar
   NCD0805R1** (C84256, Basic; JLC stock 1,299,956 on Dec 22, 2026).
   Datasheet Vf at 20 mA is 1.5/2.0/2.6 V (min/typ/max). R14 = 1.5 kΩ
-  (C4310, Basic, stock 852,589) gives 2.0 mA; R15 = 680 Ω (C17798,
-  Basic, stock 803,102) gives 1.9 mA. Power budget: 3.9 mA total typical,
-  5.0 mA at minimum Vf. Do not use green or blue on +3V3: Vf is too high.
+  (C4310, Basic, stock 852,589) gives 2.0 mA; R15 is the same part
+  since Dec 23, 2026 and gives 0.9 mA, so D4 is dimmer. Power budget: 2.9 mA total
+  typical, 3.5 mA at minimum Vf. Do not use green or blue on +3V3: Vf is too high.
 - J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
   keep the case shallow (decided Dec 22, 2026).
-- VEML7700-TT top-view (C1850416, Extended). **Rear-facing is accepted**
-  (decided Dec 22, 2026); the case needs a rear window. The -TR side-view
-  (C504893) has a different pad layout — do not substitute. Sensor
-  must not sit behind the diffuser without a window/cutout.
+- Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
+  chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
+  R16 = 10 kΩ to GND, filtered by C11 = 100 nF. **R16 sets the range** and is open until
+  the prototype: typical reading 0.15 V at 100 lx, limit about 1,900 lx (white LED light).
+  Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
+  (decided Dec 22, 2026); the case needs a rear window. Not behind the diffuser
+  without a window/cutout.
 - STEMMA QT connector **DNP** on production units.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
@@ -245,34 +253,36 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   possible.
 - **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
   SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
-  footprints, pitch floor ~0.65 mm except USB-C, VEML7700, and module
+  footprints, pitch floor ~0.65 mm except USB-C, the light sensor, and module
   castellations. The board must stay assemblable by hand.
-- **4-layer, 1.6 mm, ENIG, black solder mask, white silkscreen.**
+- **4-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** HASL
+  replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
 - Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
   point (TP2) and the UART pogo 3V3 pad (TP11).
 - Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
   source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
   the same PR as any schematic part change.
-  Headline: **13 budgeted Extended lines** (USER button, module, 245, VEML7700,
+  Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 20 cost model assumed 5 Extended and needs
-  upward revision. No passive forces Extended (0805 Basic
+  connector). The Dec 23, 2026 model gives $20.48 per board at 20
+  and $14.41 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
   Dec 23, 2026: Economic was greyed out). Its Economic table lists only green
   mask for 4 layers, and ours is black. JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
-  If the mask ever turns green, ask again whether Economic takes the WROOM-1 module
-  and parts past the board edge. Verify exact
+  Green mask would not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
+  "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
   get a PCBWay quote from the same Gerber/BOM/CPL.
 
 ### Logo
 
 - Rear-facing reserve ≥~25×18 mm, sharing the zone with test points.
-- Palette is exactly three tones: **exposed ENIG gold copper**
-  (mask opening), **black mask field**, **white silkscreen**.
+- Palette is exactly three tones: **exposed HASL copper, silver**
+  (mask opening; gold until ENIG was dropped), **black mask field**, **white silkscreen**.
   Single-color layers separated for copper/mask/silkscreen if
   possible (suggestion, not a hard requirement). Artwork needed
   before PCB layout freeze; no fixed date.
@@ -291,7 +301,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 ## Open items (layout/mechanical — none block the electrical schematic)
 
 - HUB75 socket mating height; VH pin order.
-- VEML7700 and RGB placement; board outline/mounting/antenna overhang.
+- Light sensor and RGB placement; board outline/mounting/antenna overhang.
 - Case/ID (MakerWorld 1593477 is a starting reference only — its
   license bars distributing derivatives/printed versions, so the
   case needs permission or an own design), firmware,
@@ -301,7 +311,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **No routing sign-off or fab order until the panel-fit and
   case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
-  current vs brightness (including through the diffuser), VEML
+  current vs brightness (including through the diffuser), panel clock
+  10 or 20 MHz (`hub75-timing.md`), light sensor range (R16),
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
   IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
   attach/inrush (bundled supply and laptop port),

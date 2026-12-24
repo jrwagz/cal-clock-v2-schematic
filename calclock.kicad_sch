@@ -11,7 +11,7 @@
 		(company "Wagner")
 	)
 	(lib_symbols)
-	(text "order, VEML/RGB placement, outline/mounting, logo zone. See README.md."
+	(text "order, light sensor/RGB placement, outline/mounting, logo zone. See README.md."
 		(exclude_from_sim no)
 		(at 15.24 40.64 0)
 		(effects
@@ -45,7 +45,7 @@
 		)
 		(uuid "b0ca17d0-ecc4-4400-a3dc-0430bdb48e26")
 	)
-	(text "ESP32-S3-WROOM-1-N8R8 + 2x 74AHCT245 + VEML7700, P2.5 64x32 panel, USB-C 5V."
+	(text "ESP32-S3-WROOM-1-N8R8 + 2x 74HCT245 + ALS-PT19, P2.5 64x32 panel, USB-C 5V."
 		(exclude_from_sim no)
 		(at 15.24 24.384 0)
 		(effects
@@ -56,7 +56,7 @@
 		)
 		(uuid "c3368fd5-d0a5-4290-a93a-e303933cfcef")
 	)
-	(text "4-layer 1.6mm ENIG black mask (layout later). LCSC field on every symbol."
+	(text "4-layer 1.6mm HASL black mask (layout later). LCSC field on every symbol."
 		(exclude_from_sim no)
 		(at 15.24 32.512 0)
 		(effects

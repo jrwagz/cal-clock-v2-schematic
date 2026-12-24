@@ -2,7 +2,7 @@
 	(version 20251024)
 	(generator "kicad_symbol_editor")
 	(generator_version "10.0")
-	(symbol "74AHCT245"
+	(symbol "74HCT245"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -18,7 +18,7 @@
 				)
 			)
 		)
-		(property "Value" "74AHCT245"
+		(property "Value" "74HCT245"
 			(at 15.24 -33.02 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -61,7 +61,7 @@
 				)
 			)
 		)
-		(symbol "74AHCT245_0_1"
+		(symbol "74HCT245_0_1"
 			(rectangle
 				(start 0 0)
 				(end 20.32 -45.72)
@@ -74,7 +74,7 @@
 				)
 			)
 		)
-		(symbol "74AHCT245_1_1"
+		(symbol "74HCT245_1_1"
 			(pin input line
 				(at -2.54 -35.56 0)
 				(length 2.54)
@@ -438,7 +438,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "AP7361C-33E"
+	(symbol "AP2114HA-3.3"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -454,7 +454,7 @@
 				)
 			)
 		)
-		(property "Value" "AP7361C-33E"
+		(property "Value" "AP2114HA-3.3"
 			(at 12.7 -10.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -497,7 +497,7 @@
 				)
 			)
 		)
-		(symbol "AP7361C-33E_0_1"
+		(symbol "AP2114HA-3.3_0_1"
 			(rectangle
 				(start 0 0)
 				(end 20.32 -12.7)
@@ -510,7 +510,7 @@
 				)
 			)
 		)
-		(symbol "AP7361C-33E_1_1"
+		(symbol "AP2114HA-3.3_1_1"
 			(pin power_in line
 				(at -2.54 -5.08 0)
 				(length 2.54)
@@ -2683,14 +2683,14 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "VEML7700-TT"
+	(symbol "ALS-PT19"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "U"
-			(at 12.7 2.54 0)
+			(at 15.24 2.54 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2699,8 +2699,8 @@
 				)
 			)
 		)
-		(property "Value" "VEML7700-TT"
-			(at 12.7 -12.7 0)
+		(property "Value" "ALS-PT19"
+			(at 15.24 -15.24 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2731,7 +2731,7 @@
 				)
 			)
 		)
-		(property "Description" "Ambient light sensor, top-view, I2C addr 0x10"
+		(property "Description" "Ambient light sensor, phototransistor, 1=collector 2=emitter"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2742,10 +2742,10 @@
 				)
 			)
 		)
-		(symbol "VEML7700-TT_0_1"
+		(symbol "ALS-PT19_0_1"
 			(rectangle
 				(start 0 0)
-				(end 25.4 -22.86)
+				(end 25.4 -12.7)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -2755,11 +2755,11 @@
 				)
 			)
 		)
-		(symbol "VEML7700-TT_1_1"
-			(pin input line
-				(at -2.54 -15.24 0)
+		(symbol "ALS-PT19_1_1"
+			(pin passive line
+				(at 12.7 2.54 270)
 				(length 2.54)
-				(name "SCL"
+				(name "C"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -2774,10 +2774,10 @@
 					)
 				)
 			)
-			(pin power_in line
-				(at 12.7 2.54 270)
+			(pin passive line
+				(at 12.7 -15.24 90)
 				(length 2.54)
-				(name "VDD"
+				(name "E"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -2785,42 +2785,6 @@
 					)
 				)
 				(number "2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin power_in line
-				(at 12.7 -25.4 90)
-				(length 2.54)
-				(name "GND"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "3"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin bidirectional line
-				(at -2.54 -7.62 0)
-				(length 2.54)
-				(name "SDA"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "4"
 					(effects
 						(font
 							(size 1.27 1.27)

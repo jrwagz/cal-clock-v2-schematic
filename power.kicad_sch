@@ -12,7 +12,7 @@
 		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
-		(symbol "CalClock:AP7361C-33E"
+		(symbol "CalClock:AP2114HA-3.3"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -28,7 +28,7 @@
 					)
 				)
 			)
-			(property "Value" "AP7361C-33E"
+			(property "Value" "AP2114HA-3.3"
 				(at 12.7 -10.16 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -71,7 +71,7 @@
 					)
 				)
 			)
-			(symbol "AP7361C-33E_0_1"
+			(symbol "AP2114HA-3.3_0_1"
 				(rectangle
 					(start 0 0)
 					(end 20.32 -12.7)
@@ -84,7 +84,7 @@
 					)
 				)
 			)
-			(symbol "AP7361C-33E_1_1"
+			(symbol "AP2114HA-3.3_1_1"
 				(pin power_in line
 					(at -2.54 -5.08 0)
 					(length 2.54)
@@ -4424,7 +4424,7 @@
 		)
 		(uuid "31027005-b17b-45cc-a740-41f8890900c7")
 	)
-	(text "AP7361C: 1=IN, 2=GND/tab, 3=OUT. Not an AMS1117 drop-in."
+	(text "AP2114HA: 1=IN, 2=GND/tab, 3=OUT. Not the plain H suffix or an AMS1117."
 		(exclude_from_sim no)
 		(at 175.26 113.538 0)
 		(effects
@@ -4436,7 +4436,7 @@
 		(uuid "a2fe1a78-08f6-4c8b-87aa-4a60b180703a")
 	)
 	(symbol
-		(lib_id "CalClock:AP7361C-33E")
+		(lib_id "CalClock:AP2114HA-3.3")
 		(at 215.9 121.92 0)
 		(unit 1)
 		(body_style 1)
@@ -4457,7 +4457,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "AP7361C-33E"
+		(property "Value" "AP2114HA-3.3"
 			(at 229.108 136.652 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4501,7 +4501,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C500795"
+		(property "LCSC" "C460314"
 			(at 215.9 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -4512,7 +4512,7 @@
 				)
 			)
 		)
-		(property "MPN" "AP7361C-33E-13"
+		(property "MPN" "AP2114HA-3.3TRG1"
 			(at 215.9 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -4523,7 +4523,7 @@
 				)
 			)
 		)
-		(property "Note" ""
+		(property "Note" "HA suffix only: plain H has the 1117 pin order"
 			(at 215.9 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -6475,7 +6475,7 @@
 		)
 		(uuid "30efe992-3e3a-4c64-a21a-0874390b5514")
 	)
-	(text "D3: 3.0V/1.5k = 2.0mA. D4: 1.3V/680 = 1.9mA."
+	(text "D3: 3.0V/1.5k = 2.0mA. D4: 1.3V/1.5k = 0.9mA."
 		(exclude_from_sim no)
 		(at 115.57 191.77 0)
 		(effects
@@ -6486,7 +6486,7 @@
 		)
 		(uuid "aacb919b-8ffd-4a01-91d2-e4a34c69ee5b")
 	)
-	(text "Vf 2.0V typ (datasheet). 3.9mA total, always on."
+	(text "Vf 2.0V typ (datasheet). 2.9mA total, always on."
 		(exclude_from_sim no)
 		(at 115.57 194.056 0)
 		(effects
@@ -7027,7 +7027,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "680"
+		(property "Value" "1.5k"
 			(at 150.368 175.133 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7071,7 +7071,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17798"
+		(property "LCSC" "C4310"
 			(at 147.32 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -7082,7 +7082,7 @@
 				)
 			)
 		)
-		(property "MPN" "0805W8F6800T5E"
+		(property "MPN" "0805W8F1501T5E"
 			(at 147.32 173.99 0)
 			(hide yes)
 			(show_name no)

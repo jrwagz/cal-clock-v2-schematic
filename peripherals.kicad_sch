@@ -531,14 +531,14 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "CalClock:VEML7700-TT"
+		(symbol "CalClock:ALS-PT19"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "U"
-				(at 12.7 2.54 0)
+				(at 15.24 2.54 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -547,8 +547,8 @@
 					)
 				)
 			)
-			(property "Value" "VEML7700-TT"
-				(at 12.7 -12.7 0)
+			(property "Value" "ALS-PT19"
+				(at 15.24 -15.24 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -579,7 +579,7 @@
 					)
 				)
 			)
-			(property "Description" "Ambient light sensor, top-view, I2C addr 0x10"
+			(property "Description" "Ambient light sensor, phototransistor, 1=collector 2=emitter"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -590,10 +590,10 @@
 					)
 				)
 			)
-			(symbol "VEML7700-TT_0_1"
+			(symbol "ALS-PT19_0_1"
 				(rectangle
 					(start 0 0)
-					(end 25.4 -22.86)
+					(end 25.4 -12.7)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -603,11 +603,11 @@
 					)
 				)
 			)
-			(symbol "VEML7700-TT_1_1"
-				(pin input line
-					(at -2.54 -15.24 0)
+			(symbol "ALS-PT19_1_1"
+				(pin passive line
+					(at 12.7 2.54 270)
 					(length 2.54)
-					(name "SCL"
+					(name "C"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -622,10 +622,10 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at 12.7 2.54 270)
+				(pin passive line
+					(at 12.7 -15.24 90)
 					(length 2.54)
-					(name "VDD"
+					(name "E"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -640,45 +640,10 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at 12.7 -25.4 90)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin bidirectional line
-					(at -2.54 -7.62 0)
-					(length 2.54)
-					(name "SDA"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
 			)
 			(embedded_fonts no)
 		)
+
 		(symbol "Device:C"
 			(pin_numbers
 				(hide yes)
@@ -1374,7 +1339,7 @@
 		)
 		(uuid "48f2a10e-9522-4668-af14-4275954d0391")
 	)
-	(text "VEML7700 ambient light sensor"
+	(text "Ambient light sensor and I2C pull-ups"
 		(exclude_from_sim no)
 		(at 15.24 25.908 0)
 		(effects
@@ -1386,7 +1351,7 @@
 		)
 		(uuid "da9b9c31-f4cb-4b78-b8fd-fdb176432176")
 	)
-	(text "I2C address 0x10. One 4.7k pull-up pair for the whole bus."
+	(text "U6 current through R16 makes the ALS_OUT voltage, read on GPIO10 (ADC1). C11 filters it. More ohms: more sensitive, saturates sooner."
 		(exclude_from_sim no)
 		(at 15.24 29.718 0)
 		(effects
@@ -1397,7 +1362,7 @@
 		)
 		(uuid "db91465e-215a-4959-bea1-c31c9ddd3909")
 	)
-	(text "Must not sit behind the diffuser without a window."
+	(text "Not behind the diffuser without a window. R6 and R7 are the only pull-ups on the I2C bus, which serves J5 alone."
 		(exclude_from_sim no)
 		(at 15.24 32.512 0)
 		(effects
@@ -1409,7 +1374,183 @@
 		(uuid "fc113950-f350-40ee-9ee6-58f1626403a8")
 	)
 	(symbol
-		(lib_id "CalClock:VEML7700-TT")
+		(lib_id "Device:R")
+		(at 114.3 74.93 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "904c6508-ba6a-475c-9c71-84be4388d6fb")
+		(property "Reference" "R16"
+			(at 117.348 73.787 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 117.348 76.073 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17414"
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0805W8F1002T5E"
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "U6 load: sets the light range"
+			(at 114.3 74.93 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8382c060-c08c-416f-ad47-8892dec551a5")
+		)
+		(pin "2"
+			(uuid "ae0e454c-1991-45d0-b141-513503e4df2f")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
+					(reference "R16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "ALS_OUT"
+		(shape output)
+		(at 152.4 71.12 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a6792bdf-1206-416a-8050-9ebdeb07ad73")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 152.4 71.12 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 114.3 66.04) (xy 114.3 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7f36f686-4084-4abe-a1b0-af2c44bcfd75")
+	)
+	(wire
+		(pts
+			(xy 114.3 71.12) (xy 142.24 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "708bc4ec-5b27-4b5b-9186-566f5223f4d6")
+	)
+	(wire
+		(pts
+			(xy 142.24 71.12) (xy 152.4 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "61e02144-cb3b-4335-a57a-53ca11d965a4")
+	)
+	(junction
+		(at 114.3 71.12)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "677a75b5-f457-4191-aa6e-fd4c7c381ff4")
+	)
+	(junction
+		(at 142.24 71.12)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6ca5b3b9-6a37-4e03-8b9c-b9e987c57bce")
+	)
+	(symbol
+		(lib_id "CalClock:ALS-PT19")
 		(at 101.6 50.8 0)
 		(unit 1)
 		(body_style 1)
@@ -1430,8 +1571,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "VEML7700-TT"
-			(at 117.348 75.692 0)
+		(property "Value" "ALS-PT19"
+			(at 116.84 65.024 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1441,7 +1582,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "CalClock:Vishay_VEML7700-TT_TopView"
+		(property "Footprint" "CalClock:Everlight_ALS-PT19-315C"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -1474,7 +1615,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1850416"
+		(property "LCSC" "C146233"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -1485,7 +1626,7 @@
 				)
 			)
 		)
-		(property "MPN" "VEML7700-TT"
+		(property "MPN" "ALS-PT19-315C/L177/TR8"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -1496,7 +1637,7 @@
 				)
 			)
 		)
-		(property "Note" "Addr 0x10; not behind diffuser without window; PLACEHOLDER footprint"
+		(property "Note" "1=collector 2=emitter; needs a window in the case back"
 			(at 101.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -1510,14 +1651,8 @@
 		(pin "1"
 			(uuid "3aba4a3d-681e-46a0-9c32-42862d1e5223")
 		)
-		(pin "4"
-			(uuid "fb85e9a1-d8f1-4b87-a1b6-4c867312ec68")
-		)
 		(pin "2"
 			(uuid "deb69d8e-3e70-4dfd-938b-1a57e921e3d9")
-		)
-		(pin "3"
-			(uuid "609802cc-1adb-4169-b773-7705a718b468")
 		)
 		(instances
 			(project "calclock"
@@ -1655,7 +1790,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 58.928 48.133 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1699,7 +1834,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17673"
+		(property "LCSC" "C27834"
 			(at 55.88 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -1710,7 +1845,7 @@
 				)
 			)
 		)
-		(property "MPN" "0805W8F4701T5E"
+		(property "MPN" "0805W8F5101T5E"
 			(at 55.88 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -1769,7 +1904,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.1k"
 			(at 76.708 48.133 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1813,7 +1948,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17673"
+		(property "LCSC" "C27834"
 			(at 73.66 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -1824,7 +1959,7 @@
 				)
 			)
 		)
-		(property "MPN" "0805W8F4701T5E"
+		(property "MPN" "0805W8F5101T5E"
 			(at 73.66 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -1863,7 +1998,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 142.24 46.99 0)
+		(at 142.24 74.93 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1873,7 +2008,7 @@
 		(dnp no)
 		(uuid "2910de0b-30bd-4fbc-8fc7-c98080e2995a")
 		(property "Reference" "C11"
-			(at 145.288 45.847 0)
+			(at 145.288 73.787 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1884,7 +2019,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 145.288 48.133 0)
+			(at 145.288 76.073 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1895,7 +2030,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
-			(at 142.24 46.99 0)
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1906,7 +2041,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 142.24 46.99 0)
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1917,7 +2052,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 142.24 46.99 0)
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1928,7 +2063,7 @@
 			)
 		)
 		(property "LCSC" "C49678"
-			(at 142.24 46.99 0)
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1939,7 +2074,7 @@
 			)
 		)
 		(property "MPN" "CC0805KRX7R9BB104"
-			(at 142.24 46.99 0)
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1949,8 +2084,8 @@
 				)
 			)
 		)
-		(property "Note" ""
-			(at 142.24 46.99 0)
+		(property "Note" "ALS_OUT filter for the ADC"
+			(at 142.24 74.93 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1977,7 +2112,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 142.24 50.8 0)
+		(at 142.24 78.74 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1985,7 +2120,7 @@
 		(dnp no)
 		(uuid "ba5cbee1-f1df-4cd8-ab24-6aa15d2c281e")
 		(property "Reference" "#PWR50"
-			(at 142.24 50.8 0)
+			(at 142.24 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -1994,7 +2129,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 142.24 54.61 0)
+			(at 142.24 82.55 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2002,7 +2137,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 142.24 50.8 0)
+			(at 142.24 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2011,7 +2146,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 142.24 50.8 0)
+			(at 142.24 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2020,7 +2155,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 142.24 50.8 0)
+			(at 142.24 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2042,7 +2177,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 114.3 76.2 0)
+		(at 114.3 78.74 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2050,7 +2185,7 @@
 		(dnp no)
 		(uuid "717c1b48-a4d3-4f25-9cfd-08c50ddcf249")
 		(property "Reference" "#PWR51"
-			(at 114.3 76.2 0)
+			(at 114.3 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2059,7 +2194,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 114.3 80.01 0)
+			(at 114.3 82.55 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2067,7 +2202,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 114.3 76.2 0)
+			(at 114.3 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2076,7 +2211,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 114.3 76.2 0)
+			(at 114.3 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2085,7 +2220,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 114.3 76.2 0)
+			(at 114.3 78.74 0)
 			(hide yes)
 			(effects
 				(font
@@ -2958,14 +3093,6 @@
 		(uuid "b53596c5-1be3-413f-8bca-2e3dbe4787a6")
 	)
 	(wire
-		(pts (xy 55.88 58.42) (xy 99.06 58.42))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9a4a67ea-7dc0-42be-aba1-7eedb85b1808")
-	)
-	(wire
 		(pts (xy 60.96 132.08) (xy 60.96 134.62))
 		(stroke
 			(width 0)
@@ -3014,14 +3141,6 @@
 		(uuid "3c861efe-7473-4332-ac27-1fe2a1571447")
 	)
 	(wire
-		(pts (xy 73.66 66.04) (xy 99.06 66.04))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "27c748ac-2005-4427-a4e9-495a465b720e")
-	)
-	(wire
 		(pts (xy 78.74 132.08) (xy 81.28 132.08))
 		(stroke
 			(width 0)
@@ -3060,22 +3179,6 @@
 			(type default)
 		)
 		(uuid "2ba97119-052c-4cf3-9b2a-1ce697f376f1")
-	)
-	(wire
-		(pts (xy 114.3 40.64) (xy 142.24 40.64))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8465e44f-700d-4052-ae27-79e7a151b4f3")
-	)
-	(wire
-		(pts (xy 142.24 40.64) (xy 142.24 43.18))
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f7c78be7-206a-49be-ba47-8b320457a769")
 	)
 	(wire
 		(pts (xy 228.6 48.26) (xy 236.22 48.26))
@@ -3122,12 +3225,6 @@
 		(uuid "64ad7002-ab28-41e7-8828-c51990ba1c0b")
 	)
 	(junction
-		(at 55.88 58.42)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "791a9a91-4feb-4e8a-9002-038273a6d785")
-	)
-	(junction
 		(at 60.96 132.08)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3140,22 +3237,10 @@
 		(uuid "27807dac-079c-4e44-be68-0ad569a2b25a")
 	)
 	(junction
-		(at 73.66 66.04)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "b16320ba-6db6-4666-929d-ae98e51587bc")
-	)
-	(junction
 		(at 81.28 134.62)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e806a47d-55a6-408d-91a9-11ef5b8190a1")
-	)
-	(junction
-		(at 114.3 40.64)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ef10c9f6-4af8-4dfc-8fc1-23191a59fe54")
 	)
 	(symbol
 		(lib_id "CalClock:WS2812B")

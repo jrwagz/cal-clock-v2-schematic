@@ -50,17 +50,17 @@ the order): ____________
 | [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case |
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
-| [ ] | Light sensor window, centred on U6 | (60.5, 7.9) (layout) | Clear view through the case back, not shaded by the module can | Move or widen the window |
+| [ ] | Light sensor window, centred on U6 | (61.1, 7.2) (layout) | Clear view through the case back, not shaded by the module can | Move or widen the window |
 | [ ] | J2 plug end to the case bottom wall | 8.8 (assumed case) | Cable bends without straining the crimps | Move J2 up, or deepen the case at the bottom |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
 
 ## Fab quote
 
-- [ ] JLC Economic accepts the ESP32-S3-WROOM-1-N8R8 module.
-- [ ] JLC Economic accepts parts past the board edge: U3 and J1.
+- [x] Assembly type: JLC Standard. JLC lists U3 and D2 as "Standard Only" parts (Dec 23, 2026).
+- [ ] JLC Standard accepts parts past the board edge: U3 and J1.
 - [ ] J4 is excluded from assembly and the order stays one-sided.
-- [ ] If any answer is no: compare JLC Standard and PCBWay before changing the
+- [ ] If any answer is no: compare PCBWay before changing the
       layout.
 
 ## Prototype tests

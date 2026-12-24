@@ -40,6 +40,8 @@ PRICING = ROOT / "cost" / "pricing.yaml"
 PARTS = ROOT / "cost" / "parts.yaml"
 OUT = ROOT / "build" / "cost"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode="
+# KiCad's name for a finish: the name in cost/pricing.yaml
+FINISH = {"HAL SnPb": "HASL", "HAL lead-free": "LeadFree HASL"}
 PARTS_API = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2"
 CLASSES = {"base": "Basic", "expand": "Extended"}
 BUCKETS = {"pcb": "PCB (bare boards)", "pcba": "PCBA (assembly and parts)", "landed": "Shipping and duty"}
@@ -142,6 +144,7 @@ def load(ref=None):
     stack = kids(kids(board, "setup")[0], "stackup")[0]
     colour = lambda name: next(kids(l, "color")[0][1] for l in kids(stack, "layer") if l[1] == name)
     finish = kids(stack, "copper_finish")[0][1]
+    finish = FINISH.get(finish, finish)
     bom = bom_md(read("BOM.md"))
     pads = {props(f)["Reference"]: joints(f) for f in kids(board, "footprint")}
     if missing := sorted(set(bom) - set(pads)):
@@ -202,6 +205,8 @@ def fetch_part(lcsc):
         "stock": part["stockCount"],
         "min": part["leastPatchNumber"] or 0,
         "loss": part["lossNumber"] or 0,
+        # 2 is "PCBA Type: Standard Only" on the part's page, 0 is "Economic and Standard" (read Dec 23, 2026).
+        **({"standard_only": True} if part["componentProductType"] == 2 else {}),
         "prices": {p["startNumber"]: p["productPrice"] for p in sorted(part["componentPrices"], key=lambda p: p["startNumber"])},
         "lcsc": retail,
     }
@@ -219,6 +224,7 @@ def refresh_parts(only_new):
         "# Written by `uv run scripts/cost_report.py --refresh-parts` or `--add-parts`.\n"
         "# prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.\n"
         "# loss: extra pieces it charges for placement losses.\n"
+        "# standard_only: JLCPCB does not place this part in Economic assembly.\n"
         "# lcsc: the same part bought at lcsc.com. step: sold in multiples of this.\n"
     )
     data = {"read": old["read"], "source": PARTS_API, "parts": parts}
@@ -254,7 +260,14 @@ def bare(fees, layers, width, height, qty, finish, mask):
     ]  # fmt: skip
 
 
-def tier(d, qty, pricing):
+def standard_only(d, parts):
+    """Fitted parts that keep the order out of Economic assembly, whatever the board is."""
+    return sorted(r for r, c in d.assembled().items() if parts["parts"][c].get("standard_only"))
+
+
+def tier(d, qty, pricing, parts):
+    if standard_only(d, parts):
+        return "standard"
     for row in pricing["economic_boards"]:
         if (d.layers, d.thickness) == (row["layers"], row["thickness"]) and d.mask in row["masks"] and d.finish in row["finishes"]:
             return "economic" if qty <= row["max_qty"] else "standard"
@@ -299,7 +312,7 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         where = pricing["sources"][source] if source else {"url": PARTS_API, "read": parts["read"]}
         items.append(Item(bucket, key, name, round(cost, 2), note, where["url"], str(where["read"])))
 
-    level = force_tier or tier(d, qty, pricing)
+    level = force_tier or tier(d, qty, pricing, parts)
     # JLCPCB adds the rails for its own assembly line. Boards for self-assembly have none.
     rails = pricing["pcba"][level].get("rails_mm", 0) if option == "pcba" else 0
     width = d.width + rails
@@ -384,15 +397,16 @@ def subtotal(items, bucket=None):
 
 def references(d, qty, pricing, parts):
     """[(what, change to the order total before shipping and duty)]"""
-    now = tier(d, qty, pricing)
+    now = tier(d, qty, pricing, parts)
     goods = lambda design, level=now, n=qty: subtotal([i for i in estimate(design, qty, pricing, parts, level, n) if i.bucket != "landed"])
     here, out, least = goods(d), [], pricing["quantity"]
     if qty == least["smallest"]:
         out.append((f"Assemble only {least['assembled_at_least']} of the {qty} boards, the smallest order", goods(d, n=least["assembled_at_least"]) - here))
     if d.finish != "HASL":
         out.append((f"HASL (with lead) in place of {d.finish}", goods(replace(d, finish="HASL")) - here))
-    if d.mask != "Green" and tier(green := replace(d, mask="Green"), qty, pricing) != now:
-        out.append((f"Green mask in place of {d.mask}, if JLCPCB then accepts Economic assembly", goods(green, "economic") - here))
+    if d.mask != "Green":
+        level = tier(green := replace(d, mask="Green"), qty, pricing, parts)
+        out.append((f"Green mask in place of {d.mask}" + (f", with {level.title()} assembly" if level != now else ""), goods(green, level) - here))
     fees = pricing["pcba"]
     for ref in sorted(BY_HAND & set(d.bom)):
         out.append((f"JLCPCB solders {ref} (on the back)", (d.smt[ref] + d.tht[ref]) * qty * fees["joints"]["hand_joint"]))
@@ -409,8 +423,10 @@ def findings(d, qtys, pricing, parts, classes):
         old.append(f"part prices ({parts['read']})")
     if old:
         out.append(f"Prices older than {pricing['stale_days']} days: {', '.join(old)}. Refresh them: see `cost/README.md`.")
-    standard = [str(q) for q in qtys if tier(d, q, pricing) == "standard"]
-    if standard:
+    standard = [str(q) for q in qtys if tier(d, q, pricing, parts) == "standard"]
+    if only := standard_only(d, parts):
+        out.append(f"Option 1 is priced as **Standard** assembly: JLCPCB places {', '.join(only)} in Standard assembly only, with any mask, finish or layer count.")
+    elif standard:
         out.append(
             f"Option 1 is priced as **Standard** assembly at {', '.join(standard)} boards: JLCPCB's Economic table does not list "
             f"{d.layers}-layer, {d.mask.lower()} mask, {d.finish}. The price includes the edge rails and fiducials that JLCPCB adds."
@@ -546,7 +562,10 @@ def self_check(pricing):
     assert move(six, "pcb") > 0 and abs(move(six, "pcba")) < 0.001, "a layer change must move only the PCB"
     assert abs(move(more, "pcba_parts") - 25 * 2.0) < 0.001 and move(more, "pcba_assembly") > 0, "parts and labor must split"
     assert move(more, "pcba") > 25 * 2.0 and abs(move(more, "pcb")) < 0.001, "a new part must move only the PCBA"
-    assert tier(a, 20, pricing) == "standard" and tier(replace(a, mask="Green"), 20, pricing) == "economic"
+    green = replace(a, mask="Green")
+    assert tier(a, 20, pricing, parts) == "standard" and tier(green, 20, pricing, parts) == "economic"
+    parts["parts"]["C1"]["standard_only"] = True
+    assert tier(green, 20, pricing, parts) == "standard", "one Standard-only part must keep the order in Standard"
 
 
 def main():
@@ -596,7 +615,7 @@ def main():
     data = {
         "currency": "USD", "price_mode": "config", "base": ref, "findings": notes,
         "facts": {"base": facts(old, parts), "now": facts(new, parts)},
-        "quantities": {q: {"assembly": tier(new, q, pricing), "totals": {o: sums(q, r[o]) for o in OPTIONS}, "reference": dict(r["refs"])} for q, r in runs.items()},
+        "quantities": {q: {"assembly": tier(new, q, pricing, parts), "totals": {o: sums(q, r[o]) for o in OPTIONS}, "reference": dict(r["refs"])} for q, r in runs.items()},
         "lines": rows,
     }  # fmt: skip
     (OUT / "cost.json").write_text(json.dumps(data, indent=1) + "\n")

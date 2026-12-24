@@ -1,8 +1,8 @@
 # HUB75 speed, firmware settings and troubleshooting
 
-**Run the panel at 20 MHz or less, and start bring-up at 10 MHz.** The board is
-good for about 30 MHz by a worst-case estimate, and typical panel chips are
-rated 25 to 30 MHz. Nothing here has been measured yet; there is no prototype.
+**Start bring-up at 10 MHz. 20 MHz is a prototype test, not a promise.** With the
+74HCT245D buffers the board is good for about 14 MHz by a worst-case estimate and
+about 31 MHz in the likely case. Typical panel chips are rated 25 to 30 MHz. Nothing here has been measured yet; there is no prototype.
 
 ## Board limit
 
@@ -11,18 +11,36 @@ clock period has to cover every timing error.
 
 | Error source | Worst case | Likely |
 |---|---|---|
-| Traces: R/G/B are 2 to 8 mm shorter than CLK | 0.1 ns | 0.1 ns |
-| U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 10 ns | 3 ns |
+| Traces: R/G/B are 13 mm shorter to 2 mm longer than CLK | 0.1 ns | 0.1 ns |
+| U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 28 ns | 9 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
-| **Half period needed** | **about 17 ns** | **about 10 ns** |
-| **Maximum clock** | **about 29 MHz** | **about 50 MHz** |
+| **Half period needed** | **about 35 ns** | **about 16 ns** |
+| **Maximum clock** | **about 14 MHz** | **about 31 MHz** |
 
 - The traces are not the limit. The two buffer chips are.
-- 10 ns is the 1 to 11 ns delay range over full temperature in TI's datasheet
-  for the automotive SN74AHCT245-Q1, a close relative of our part. Two chips from
-  one batch at the same temperature should match far better.
-- At 20 MHz the half period is 25 ns, leaving about 8 ns in the worst case.
+- 28 ns is the 74HCT245D's maximum delay at 4.5 V up to 85 C (12 ns typical). Its
+  datasheet gives no minimum, so the worst case assumes 0. Two chips from one batch
+  at the same temperature should match far better; 9 ns is an estimate.
+- At 10 MHz the half period is 50 ns, leaving about 15 ns in the worst case. At
+  20 MHz it is 25 ns: about 9 ns to spare in the likely case, 10 ns short in the worst.
+
+### Prototype test: 10 or 20 MHz
+
+The owner chose the slower, cheaper and well-stocked 74HCT245D on Dec 23, 2026, and
+left this question to the first prototypes.
+
+1. Run the test images below at 10, 16 and 20 MHz, on every prototype, cold and after
+   an hour in the closed case.
+2. At 20 MHz, measure data against clock at J4 (step 2 under "Where to measure").
+   Pass: data steady for at least 5 ns on both sides of the clock edge.
+3. Check whether 10 MHz is enough: refresh rate, flicker and colour depth.
+
+| Result | Do |
+|---|---|
+| 20 MHz passes with margin | Keep the 74HCT245D |
+| 20 MHz fails, 10 MHz looks good | Keep the 74HCT245D and limit firmware to 10 MHz |
+| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz. Check its stock: 37 on Dec 23, 2026 (issue #28) |
 - Trace lengths: `uv run scripts/routing/run.py --check`.
 
 ## Panel limit
@@ -45,7 +63,7 @@ the values apply to any driver.
 
 | Setting | Start with | Then |
 |---|---|---|
-| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` if clean. Do not go above 20 MHz. |
+| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. |
 | `driver` | `SHIFTREG` | Match the chip on the panel. FM6126A stays dark or wrong without its own setting. |
 | `clkphase` | Library default | The library forces it for some chips. Otherwise try both. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
@@ -115,8 +133,8 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 2. **Data against clock:** trigger on CLK (pin 13) and view R1 (pin 1). Data
    should be steady for at least 5 ns on both sides of the edge the panel uses.
    Repeat with G2 (pin 6) and B1 (pin 3).
-3. **Buffer or ESP32?** Compare TP5 with J4 pin 13. The delay should be about 5
-   to 10 ns.
+3. **Buffer or ESP32?** Compare TP5 with J4 pin 13. The delay should be about 12
+   ns, 28 ns at most.
 4. **5 V rail:** watch TP1 while switching between black and white. Compare with
    the voltage at the panel end of the pigtail.
 
@@ -126,14 +144,14 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
   resistor (`scripts/crosscheck/README.md`). If it does ring, add about 22 to 47 ohm in series close to U5 pin 16. The
   trace is on the top layer for its whole 14 mm, so it can be cut on a
   prototype. Make it a footprint in rev B.
-- **Buffer skew:** lower the clock. For rev B, choose a faster, better-matched
-  buffer or a part with all R/G/B and CLK lines in one package.
+- **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
+  pads. For rev B, consider a part with all R/G/B and CLK lines in one package.
 - **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk
   capacitance (C2 range is in `CLAUDE.md`).
 
 ## Sources
 
-- Buffer: [TI SN74AHCT245-Q1](https://ti.com/document-viewer/SN74AHCT245-Q1/datasheet/GUID-40F8C4FD-4368-48D2-88DC-A9B9CEA604E2)
+- Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); the faster option: [TI SN74AHCT245-Q1](https://ti.com/document-viewer/SN74AHCT245-Q1/datasheet/GUID-40F8C4FD-4368-48D2-88DC-A9B9CEA604E2)
 - MBI5124: [datasheet copy](https://static.chipdip.ru/lib/133/DOC013133408.pdf)
 - FM6124: [datasheet copy](https://www.docdroid.net/Oy5GKYW/fm6124-pdf), [JLCPCB listing](https://jlcpcb.com/partdetail/Shenzhen_FumanElec-FM6124/C2887410)
 - Settings: [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), [ESPHome HUB75](https://esphome.io/components/display/hub75/) (offers 8, 10, 16 and 20 MHz)
