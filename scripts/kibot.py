@@ -15,13 +15,14 @@ KiBot runs in Docker (or directly, if it is installed) on a copy of the project,
 its preflights change the design files. Output: build/kibot/out/ and the table in
 build/kibot/parity.md. Nothing here is used to order boards (issue #19).
 
-Exits 1 if KiBot fails (ERC, DRC or a missing field) or if its parts differ from
-BOM.md. Other differences are only reported.
+Exits 1 if KiBot fails (ERC, DRC or a missing field), if it downloads a tool that
+the image should have, or if its parts differ from BOM.md. Other differences are only reported.
 """
 
 import csv
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -63,11 +64,15 @@ def run_kibot():
     cmd = ["kibot", "-c", "calclock.kibot.yaml", "-d", "../out"]
     if not shutil.which("kibot"):  # CI already runs inside the image
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{WORK}:/w", "-w", "/w/src", IMAGE, *cmd]
-    p = subprocess.run(cmd, cwd=src, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # Not uv's python3: KiBot's tools need the image's system packages (issue #29).
+    env = os.environ | {"PATH": "/usr/bin:" + os.environ["PATH"]}
+    p = subprocess.run(cmd, cwd=src, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (WORK / "kibot.log").write_text(p.stdout)
     if p.returncode:
         print(p.stdout)
         raise SystemExit(f"KiBot failed with exit code {p.returncode}")
+    if unpinned := [line for line in p.stdout.splitlines() if "Using downloaded" in line]:
+        raise SystemExit("KiBot used a tool that is not in the pinned image:\n" + "\n".join(unpinned))
 
 
 def members(path):

@@ -39,7 +39,8 @@ jobs:
         run: uv run scripts/kibot.py
       - name: Show the table
         if: always()
-        run: cat build/kibot/parity.md >> "$GITHUB_STEP_SUMMARY"
+        # No table if an earlier step failed: that step shows the error.
+        run: if [ -f build/kibot/parity.md ]; then cat build/kibot/parity.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
