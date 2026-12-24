@@ -51,8 +51,9 @@ With F1 included, at 5.000 V on J1:
   It is modelled at 0.060 ohm: the datasheet's 0.040 maximum (one hour after
   reflow, 25 C) plus 50% for heat, which is an assumption. The minimum is 0.010.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
-- **All +3V3 current to U3 passes through one via**, 0.35 A at panel (35.4, 8.3).
-  That is acceptable for a 0.3 mm via, but a second one would be cheap in rev B.
+- When this was run, all +3V3 current to U3 passed through one via, 0.35 A at panel
+  (35.4, 8.3). A second via beside it was added on Dec 24, 2026 as a backup. These
+  results are from before that and were not rerun.
 - The busiest 5 V via carries 0.46 A.
 - Peak current density is 81 A/mm2, at a pad corner on VBUS. Corner values
   depend on the mesh; use them only to find the spot.
