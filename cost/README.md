@@ -56,7 +56,7 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 
 1. Open the `quote` URL in `pricing.yaml`. No login or Gerber file is needed. Check that the
    flag at the top is the US and the currency is USD.
-2. Set 1.6 mm, black mask, ENIG, tented vias and 1 oz copper. Leave the rest alone. Leave PCB
+2. Set 1.6 mm, black mask, the board's finish (HASL with lead), tented vias and 1 oz copper. Leave the rest alone. Leave PCB
    Assembly off, and choose the build time that costs $0.
 3. Read "Charge Details" for 75.5 x 75.5 mm and for 100 x 100 mm, at 5, 20 and 50 boards. The
    lines are Engineering fee, Surface Finish, Board, and a colour fee.

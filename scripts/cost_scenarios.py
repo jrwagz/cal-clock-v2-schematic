@@ -25,8 +25,8 @@ import cost_report as cr
 
 ALT = cr.ROOT / "cost" / "alternatives.yaml"
 QTYS = (20, 50)
-N8R2, N8, LDO, HCT, TSSOP, ALS, LDL, AMS = "C2913204", "C2913198", "C460314", "C5979", "C10910", "C146233", "C435835", "C6186"
-R_5K1, R_1K5, R_10K, C_10U = "C27834", "C4310", "C17414", "C13585"
+N8R2, N8, AHCT, TSSOP, LDL, AMS = "C2913204", "C2913198", "C94773", "C10910", "C435835", "C6186"
+C_10U = "C13585"
 
 
 def fit(d, **parts):
@@ -39,46 +39,30 @@ def without(d, *refs):
     return fit(d, **dict.fromkeys(refs))
 
 
-def als(d):
-    """Phototransistor in place of U6, C11 and the I2C pull-ups. Its 10k load resistor takes the place of R6."""
-    new = without(fit(d, U6=ALS, R6=R_10K), "C11", "R7")
-    return replace(new, smt=new.smt | {"U6": 2})
-
-
-swaps = lambda d: fit(d, U2=LDO, U3=N8R2, U4=HCT, U5=HCT)
-values = lambda d: fit(d, R6=R_5K1, R7=R_5K1, R15=R_1K5)
+n8r2 = lambda d: fit(d, U3=N8R2)
 board = lambda **kw: lambda d: replace(d, **kw)
 
 # name: (change, refs that the owner solders instead of JLCPCB)
 SCENARIOS = {
-    "U2: AP2114HA-3.3 in place of AP7361C-33E": (lambda d: fit(d, U2=LDO), ()),
-    "U3: N8R2 module in place of N8R8": (lambda d: fit(d, U3=N8R2), ()),
+    "U3: N8R2 module in place of N8R8": (n8r2, ()),
     "U3: N8 module (no PSRAM)": (lambda d: fit(d, U3=N8), ()),
-    "U4, U5: 74HCT245D in place of 74AHCT245": (lambda d: fit(d, U4=HCT, U5=HCT), ()),
+    "U4, U5: back to SN74AHCT245DWR, if 20 MHz needs it": (lambda d: fit(d, U4=AHCT, U5=AHCT), ()),
     "U4, U5: 74AHCT245 in TSSOP-20": (lambda d: fit(d, U4=TSSOP, U5=TSSOP), ()),
-    "Share resistor values: R6, R7 5.1k, R15 1.5k": (values, ()),
     "C4: 10 uF like C3 and C8": (lambda d: fit(d, C4=C_10U), ()),
-    "**The three part swaps together (U2, U3, U4/U5)**": (swaps, ()),
-    "**The three swaps and shared resistor values**": (lambda d: values(swaps(d)), ()),
     "U2: LDL1117-3.3 (other pinout)": (lambda d: fit(d, U2=LDL), ()),
     "U2: AMS1117-3.3, Basic (other pinout)": (lambda d: fit(d, U2=AMS), ()),
-    "U6: ALS-PT19 phototransistor on an ADC pin": (als, ()),
-    "Remove U6 and C11 (keep the I2C connector)": (lambda d: without(d, "U6", "C11"), ()),
+    "Remove U6, R16 and C11 (light sensor)": (lambda d: without(d, "U6", "R16", "C11"), ()),
+    "Remove R6, R7 (pull-ups of the unfitted I2C connector)": (lambda d: without(d, "R6", "R7"), ()),
     "Remove D2, R12, R13, C12 (RGB LED)": (lambda d: without(d, "D2", "R12", "R13", "C12"), ()),
     "Remove D3, D4, R14, R15 (power LEDs)": (lambda d: without(d, "D3", "D4", "R14", "R15"), ()),
     "Remove SW2, SW3 (BOOT, RESET)": (lambda d: without(d, "SW2", "SW3"), ()),
-    "4 layers, green, ENIG": (board(mask="Green"), ()),
-    "4 layers, black, HASL": (board(finish="HASL"), ()),
+    "4 layers, black, ENIG": (board(finish="ENIG"), ()),
     "4 layers, black, lead-free HASL": (board(finish="LeadFree HASL"), ()),
-    "4 layers, green, HASL": (board(mask="Green", finish="HASL"), ()),
-    "2 layers, black, ENIG": (board(layers=2), ()),
-    "2 layers, green, ENIG": (board(layers=2, mask="Green"), ()),
-    "2 layers, black, HASL": (board(layers=2, finish="HASL"), ()),
-    "2 layers, green, HASL": (board(layers=2, mask="Green", finish="HASL"), ()),
-    "4 layers, green, ENIG; owner solders U3, D2": (board(mask="Green"), ("U3", "D2")),
-    "4 layers, green, HASL; owner solders U3, D2": (board(mask="Green", finish="HASL"), ("U3", "D2")),
-    "2 layers, black, HASL; owner solders U3, D2": (board(layers=2, finish="HASL"), ("U3", "D2")),
-    "2 layers, green, ENIG; owner solders U3, D2": (board(layers=2, mask="Green"), ("U3", "D2")),
+    "4 layers, green, HASL": (board(mask="Green"), ()),
+    "2 layers, black, HASL": (board(layers=2), ()),
+    "2 layers, green, HASL": (board(layers=2, mask="Green"), ()),
+    "4 layers, green, HASL; owner solders U3, D2": (board(mask="Green"), ("U3", "D2")),
+    "2 layers, black, HASL; owner solders U3, D2": (board(layers=2), ("U3", "D2")),
     "JLCPCB solders J4 too (hand joints only)": (lambda d: d, ("-J4",)),
     "10 mm less board width": (lambda d: replace(d, width=d.width - 10), ()),
 }
@@ -91,7 +75,7 @@ def per_unit(d, qty, pricing, parts, option="pcba"):
 def main():
     pricing, parts = yaml.safe_load(cr.PRICING.read_text()), yaml.safe_load(cr.PARTS.read_text())
     if "--refresh-parts" in sys.argv:
-        codes = [N8R2, N8, LDO, HCT, TSSOP, ALS, LDL, AMS]
+        codes = [N8R2, N8, AHCT, TSSOP, LDL, AMS]
         with ThreadPoolExecutor(2) as pool:  # few at a time: the site answers 429 to too many
             got = dict(zip(codes, pool.map(cr.fetch_part, codes)))
         head = "# Written by `uv run scripts/cost_scenarios.py --refresh-parts`. Keys as in parts.yaml. Not fitted: see docs/cost-review.md.\n"
@@ -137,7 +121,7 @@ def main():
 
     sweep = (20, 25, 30, 40, 50)
     print("\n| Per board | " + " | ".join(f"{q}" for q in sweep) + " |\n|---|" + "--:|" * len(sweep))
-    for name, d in (("Today", now), ("With the three swaps", swaps(now))):
+    for name, d in (("Today", now), ("With the N8R2 module", n8r2(now))):
         print(f"| {name}, JLCPCB assembles | " + " | ".join(cr.money(per_unit(d, q, pricing, parts)) for q in sweep) + " |")
         print(f"| {name}, self-assembled | " + " | ".join(cr.money(per_unit(d, q, pricing, parts, "self")) for q in sweep) + " |")
     print("\n| Self-assembly breaks even at this many minutes per board | 20 boards | 50 boards |\n|---|--:|--:|")

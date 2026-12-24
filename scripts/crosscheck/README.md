@@ -102,6 +102,8 @@ or crossed a threshold again. That includes the clock.
   `hub75-timing.md` describes, and add a footprint in rev B.
 - Only the buffer-to-J4 part (4.5 to 24 mm) is a trace on this board that the
   buffer drives. The 38 to 87 mm rows stand for more trace inside the panel.
+- **Not rerun since U4 and U5 became 74HCT245D.** That part is slower, so softer edges and less ringing are
+  expected, but this is not simulated.
 - The driver is TI's own IBIS model of the 74AHCT245, and the ngspice version
   matches TI's 50 ohm waveforms within 13 mV. "Strongest" is TI's fast corner,
   -40 C and 5.5 V.
@@ -120,7 +122,7 @@ Everything above "info" is in `results/kicad-happy.txt`.
 | D1 (TVS) 18 mm from J1 | **True, new.** D1 is behind the PTC on purpose, and U1 also clamps VBUS at the connector. No change |
 | Signal vias with no GND via within 1 mm | **True, new, low risk.** Median 1.3 mm, worst 5.0 mm (HUB_B_MCU). HUB_CLK and USB have no vias |
 | U4 to C9 far apart | True, known: see `layout-notes.md` |
-| U6 to C11, U1 to C1 far apart | True, harmless: a slow I2C sensor, and a clamp rather than a load |
+| U6 to C11, U1 to C1 far apart | True, harmless: C11 now filters the light sensor voltage, and U1 is a clamp rather than a load |
 | C4, D2, SW2, SW3, U6 near the board edge | True, harmless: `panel_check.py` already holds these gaps |
 | SW1 over the board edge | Intended: side-push switch |
 | VBUS capacitance only 0.1 uF | False: C2 and C3 are behind the PTC |

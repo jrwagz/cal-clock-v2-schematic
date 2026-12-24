@@ -72,10 +72,10 @@ save("SW_XKB_TS-1187A-B-A-B",
      *[(box(x0, x0 + 1, y - .25, y + .25, 0, .3), METAL)
        for x0 in (-3.25, 2.25) for y in (-1.85, 1.85)])
 
-# U6. Top-view mounting: 6.8 x 3.0 x 2.35. Dark spot marks the sensitive area.
-save("Vishay_VEML7700-TT",
-     (box(-3.4, 3.4, -2.5, .5, 0, 2.35).cut(cyl(0, -1.45, .8, 2.25, 2.35)), WHITE),
-     (cyl(0, -1.45, .8, 2.25, 2.3), BLACK))
+# U6. 1.7 x 0.8 x 0.6: base 0.18 thick, clear dome 1.2 long (Everlight DLS-0000039 p. 2).
+save("Everlight_ALS-PT19-315C",
+     (box(-.85, .85, -.4, .4, 0, .18), GREEN),
+     (box(-.6, .6, -.4, .4, .18, .6), WHITE))
 
 # Review aid only, not on the board: 160 x 80 x 14.5 HUB75 panel. Origin is the
 # panel's top-left corner seen from behind, at its rear face.

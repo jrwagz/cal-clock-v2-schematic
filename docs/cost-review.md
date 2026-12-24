@@ -1,6 +1,24 @@
 # Cost review: what could be cut, and what it costs us
 
-From issue #24. **Nothing here is adopted.** No design file changed; the owner decides each item.
+From issue #24. **On Dec 23, 2026 the owner adopted items 1, 2, 4, 5 and 6. They are in v0.1.0-alpha.2.**
+
+## Result
+
+| Per board | v0.1.0-alpha.1 | v0.1.0-alpha.2 | Saved |
+|---|--:|--:|--:|
+| JLCPCB assembles, @20 | $24.81 | $20.48 | $4.32 |
+| JLCPCB assembles, @50 | $17.75 | $14.41 | $3.34 |
+| Self-assembled, @20 | $20.02 | $15.79 | $4.24 |
+| Self-assembled, @50 | $14.84 | $11.53 | $3.31 |
+
+- The saving is about $0.15 @20 and $0.08 @50 less than the five items added up. Items 4 and 5 both count the feeder of the
+  old I2C pull-ups, and the board keeps R6 and R7 (as 5.1k) so that J5 still works.
+- **Open for the prototype:** 10 or 20 MHz panel clock (`hub75-timing.md`), the light sensor's range (R16), and 3.3 V
+  ripple with the new LDO.
+- **Still open for the owner:** item 3, the N8R2 module. It would save another $0.51 @20 and $0.64 @50.
+
+**The rest of this file is the analysis as it was made, against v0.1.0-alpha.1.** "Now" and "today" below mean that
+version. To reproduce its numbers, run the script at commit `c24d4da`. The script on this branch prices what is left.
 
 All figures are US dollars per board at JLCPCB, landed (feeders, solder joints, shipping and 35% duty
 included), from `uv run scripts/cost_scenarios.py`, with prices read on Dec 23, 2026. "@20" and "@50" are
@@ -31,12 +49,12 @@ This replaces the older estimate of about $14.30 at 10 boards, which assumed 5 E
 
 | # | Change | Saves @20 | Saves @50 | Effort | Risk or tradeoff | Recommendation |
 |--:|---|--:|--:|---|---|---|
-| 1 | U2: AP2114HA-3.3TRG1 (C460314) in place of AP7361C-33E | $0.94 | $0.89 | Part number | Low. Same pads and pin order | **Adopt** |
-| 2 | U4, U5: Nexperia 74HCT245D (C5979) in place of 74AHCT245 | $0.69 | $0.66 | Part number | Slower: worst-case panel clock falls from 29 to about 14 MHz | **Adopt** if 10 MHz is enough, else TSSOP (below) |
-| 3 | U3: N8R2 module (C2913204) in place of N8R8 | $0.51 | $0.64 | Part number | 2 MB PSRAM, not 8 MB | **Adopt** if firmware agrees |
-| 4 | Share resistor values: R6, R7 to 5.1k; R15 to 1.5k | $0.22 | $0.09 | Values only | D4 about half as bright | Adopt with the next board change |
-| 5 | U6: ALS-PT19 phototransistor (C146233) on a spare ADC pin | $1.30 | $1.13 | Schematic, layout, firmware | Uncalibrated; range and reading in the case unknown | Experiment |
-| 6 | HASL in place of ENIG, 4 layers, black | $1.32 | $0.65 | None | Logo loses its gold; less flat USB-C pads | Owner's choice of look |
+| 1 | U2: AP2114HA-3.3TRG1 (C460314) in place of AP7361C-33E | $0.94 | $0.89 | Part number | Low. Same pads and pin order | **Adopted** |
+| 2 | U4, U5: Nexperia 74HCT245D (C5979) in place of 74AHCT245 | $0.69 | $0.66 | Part number | Slower: worst-case panel clock falls from 29 to about 14 MHz | **Adopted**; speed to be tested on the prototype |
+| 3 | U3: N8R2 module (C2913204) in place of N8R8 | $0.51 | $0.64 | Part number | 2 MB PSRAM, not 8 MB | Open: adopt if firmware agrees |
+| 4 | Share resistor values: R6, R7 to 5.1k; R15 to 1.5k | $0.22 | $0.09 | Values only | D4 about half as bright | **Adopted** |
+| 5 | U6: ALS-PT19 phototransistor (C146233) on a spare ADC pin | $1.30 | $1.13 | Schematic, layout, firmware | Uncalibrated; range and reading in the case unknown | **Adopted**; to be tested on the prototype |
+| 6 | HASL in place of ENIG, 4 layers, black | $1.32 | $0.65 | None | Logo loses its gold; less flat USB-C pads | **Adopted** |
 | 7 | Green mask, 4 layers, ENIG | $0.54 | $0.22 | None | Logo loses its black field | Reject: small, and no Economic |
 | 8 | 2 layers, black, ENIG | $2.19 | $0.53 | Re-place and re-route | Ground, EMC and Wi-Fi risk before any prototype | Reject for rev A |
 | 9 | Green, Economic, owner solders U3 and D2 | $3.01 | $1.36 | Hand work on every board | 41 pads per module, one hidden under it; edge parts not confirmed | Reject; full self-assembly saves more |
@@ -44,8 +62,6 @@ This replaces the older estimate of about $14.30 at 10 boards, which assumed 5 E
 
 Items 1 to 3 add up to $2.14 @20 and $2.19 @50; with item 4, $2.36 and $2.27. That is 9% to 13% of the board
 cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
-
-**All of 1 to 5 change a locked decision or a part named in one, so they need the owner's approval.**
 
 ## The three swaps
 
@@ -79,9 +95,10 @@ cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
 | | 74AHCT245 | 74HCT245 |
 |---|--:|--:|
 | Worst case (no minimum delay is published, so 0 is assumed) | 29 MHz | 14 MHz |
-| Likely (same spread, scaled to the slower part) | 50 MHz | 32 MHz |
+| Likely (same spread, scaled to the slower part) | 50 MHz | 31 MHz |
 
-- Bring-up starts at 10 MHz, which is still safe. The planned step to 20 MHz would then depend on the real parts.
+- Bring-up starts at 10 MHz, which is still safe. The planned step to 20 MHz depends on the real parts, so the prototype decides.
+- **The way back is easy:** SN74AHCT245DWR fits the same pads. Today it adds $0.69 @20 and $0.66 @50.
 - If 20 MHz must be guaranteed: TI 74AHCT245 in TSSOP-20 (C10910, stock 2,507) saves $0.33 @20 and $0.34 @50, but
   needs new footprints, re-routing, and an exception to "SOIC over TSSOP".
 
@@ -220,13 +237,9 @@ It also cannot be bought complete today, because LCSC lacks U6, D3, D4, C3 and C
 - Economic assembly with parts past the board edge (U3, J1).
 - Panels, power supply, diffuser and case are not board cost and are not covered.
 
-## If the owner agrees
+## Next
 
-1. U2 to AP2114HA-3.3.
-2. U4, U5 to 74HCT245D, with new clock limits in `hub75-timing.md` and new ringing results. Closes the stock part of issue #28.
-3. U3 to N8R2, after firmware confirms that 2 MB of PSRAM is enough.
-
-Each is its own PR with `BOM.md`, the schematic fields, renders and a cost report.
+U3 to N8R2, after firmware confirms that 2 MB of PSRAM is enough. It needs only a part number, in its own PR.
 
 ## Sources
 
@@ -239,4 +252,5 @@ Read on Dec 23, 2026.
 - [AP2114](https://www.diodes.com/assets/Datasheets/AP2114.pdf), pages 2 and 3 for pins; [AP7361C](https://www.diodes.com/assets/Datasheets/AP7361C.pdf);
   [LDL1117](https://www.st.com/resource/en/datasheet/ldl1117.pdf)
 - [74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); [SN74AHCT245](https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf)
+- [ALS-PT19-315C](https://cdn-shop.adafruit.com/product-files/2748/2748+datasheet.pdf)
 - [ESP32-S3-WROOM-1](https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf), table 1-1

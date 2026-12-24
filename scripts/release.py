@@ -79,7 +79,7 @@ def manifest(tag, commit, date):
         f"| Gerber file | `{f}-gerbers.zip` |",
         f"| Layers | {layers} |",
         f"| Thickness | {get(r'[(]thickness ([0-9.]+)[)]')} mm |",
-        f"| Surface finish | {get(r'copper_finish .([^)]+).[)]')} |",
+        f"| Surface finish | {get(r'copper_finish .([^)]+).[)]').replace('HAL SnPb', 'HASL (with lead)')} |",
         f"| Solder mask / silkscreen | {mask} / {silk} |",
         "| Copper | 1 oz outer, 0.5 oz inner |",
         "| Stackup | 7628, 0.2104 mm prepreg (JLC04161H-7628) |",

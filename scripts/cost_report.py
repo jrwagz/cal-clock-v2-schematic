@@ -40,6 +40,8 @@ PRICING = ROOT / "cost" / "pricing.yaml"
 PARTS = ROOT / "cost" / "parts.yaml"
 OUT = ROOT / "build" / "cost"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode="
+# KiCad's name for a finish: the name in cost/pricing.yaml
+FINISH = {"HAL SnPb": "HASL", "HAL lead-free": "LeadFree HASL"}
 PARTS_API = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2"
 CLASSES = {"base": "Basic", "expand": "Extended"}
 BUCKETS = {"pcb": "PCB (bare boards)", "pcba": "PCBA (assembly and parts)", "landed": "Shipping and duty"}
@@ -142,6 +144,7 @@ def load(ref=None):
     stack = kids(kids(board, "setup")[0], "stackup")[0]
     colour = lambda name: next(kids(l, "color")[0][1] for l in kids(stack, "layer") if l[1] == name)
     finish = kids(stack, "copper_finish")[0][1]
+    finish = FINISH.get(finish, finish)
     bom = bom_md(read("BOM.md"))
     pads = {props(f)["Reference"]: joints(f) for f in kids(board, "footprint")}
     if missing := sorted(set(bom) - set(pads)):

@@ -56,31 +56,32 @@ To release:
 1. **Power** (`power.kicad_sch`) — USB-C TYPE-C-31-M-12, CC 5.1k Rd
    (5 V sink only), USBLC6-2SC6 ESD flow-through on D+/D−, PTC F1
    (VBUS_RAW → +5V), TVS D1 + 680 µF polymer bulk C2 across +5V,
-   AP7361C-33E LDO → +3V3, VH-4P panel power out (always-on),
-   red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 mA each.
+   AP2114HA-3.3 LDO → +3V3, VH-4P panel power out (always-on),
+   red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R8, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP11,
    test points TP1–TP7 (+5V/+3V3/GND/OE/CLK/SDA/SCL).
-3. **HUB75** (`hub75.kicad_sch`) — 2× SN74AHCT245DWR (wide SOIC-20),
+3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 2×8 IDC J4.
-4. **Peripherals** (`peripherals.kicad_sch`) — VEML7700-TT (0x10),
-   single 4.7k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
+4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
+   (analog, ALS_OUT), 5.1k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
    SW1 (GPIO21), addressable RGB LED D2 (WS2812B-V6, +5V) fed from
    GPIO1 through U5.
 
 ## Locked decisions embodied
 
 - Pins: R1=GPIO4 G1=5 B1=6 R2=7 G2=15 B2=16 A=18 B=8 C=17 D=42
-  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB LED data=1.
+  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB LED data=1;
+  light sensor ALS_OUT=10 (ADC1).
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; spares IO10/11/12/38/39 labelled, each
+  BOOT on IO0 with pull-up; spares IO11/12/38/39 labelled, each
   with a no-connect flag. Remove the flag when you use the pin.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
 - Standards: 0805 min passives, 1206 power/big caps, SOIC over
   TSSOP, hand-solder footprints, one-sided assembly intent,
-  4-layer 1.6 mm ENIG black mask at layout.
+  4-layer 1.6 mm HASL black mask at layout.
 - Every symbol carries `LCSC` and `MPN` fields (BOM:
   `BOM.md`, updated in the same PR as any part change); `Note` field carries
   per-part flags. Test points/pogo have LCSC `-`.
@@ -98,8 +99,8 @@ To release:
 4. **OE pull-up** R5 is on the MCU side of the 245 (to +3V3), so
    panel OE is held high through the always-enabled buffer.
    DIR tied to +5V.
-5. **AP7361C** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not an
-   AMS1117 drop-in. LDO caps 10 µF in / 22 µF out (1206 Basic).
+5. **AP2114HA** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not the
+   plain AP2114H or an AMS1117. LDO caps 10 µF in / 22 µF out (1206 Basic).
 6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
    draw, so firmware caps the panel at 2.1 A. Nuisance-trip check on
    prototype.
@@ -122,9 +123,9 @@ Panel clock limits, expected firmware settings and display troubleshooting:
 ## Open layout items (do not block schematic)
 
 HUB75 socket mating height; VH pin order;
-VEML7700 placement (not behind diffuser without window) and RGB
+Light sensor placement (not behind diffuser without window) and RGB
 placement; board outline/mounting/antenna overhang; logo/test
-field (gold ENIG / black mask / white silk, ≥25×18 mm rear);
+field (silver HASL / black mask / white silk, ≥25×18 mm rear);
 bulk cap final value 470–1000 µF from droop measurement.
 
 ## Review SVGs

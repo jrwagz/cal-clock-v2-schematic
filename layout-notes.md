@@ -47,9 +47,9 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- Right column: U6 (VEML7700), BOOT, RESET. J5 (DNP) is on the right edge below
+- Right column: U6 (ALS-PT19 light sensor) with R16 and C11, BOOT, RESET. J5 (DNP) is on the right edge below
   the notch, facing right. U6 is
-  right beside U3, whose metal can may shade or warm it; place the case window
+  about 4 mm from U3, whose 3.1 mm high metal can may shade the 0.6 mm high sensor; place the case window
   with that in mind.
 - R8 (USER button pull-up) is between SW1 and H1, above the logo.
 - J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
@@ -125,13 +125,13 @@ U3 uncrossed. The 0.20 mm gap runs up to
 the U3 pads. A V-shaped bump in D- beside U1 matches the lengths. Fine for the
 ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** At 2.5 A: 4.5 mV J1 to F1, 6.1 mV F1 to J2, 2.3 mV ground return.
+**+5V.** At 2.5 A: 4.5 mV J1 to F1, 6.1 mV F1 to J2, 2.4 mV ground return.
 About 13 mV of copper in total, before the PTC.
 
-**HUB75.** U3 to J4 totals 43 to 56 mm, OE 80 mm. HUB_CLK stays on L1 with no
+**HUB75.** U3 to J4 totals 38 to 56 mm, OE 89 mm. HUB_CLK stays on L1 with no
 vias: 37 mm to U5 and 14 mm to J4.
 
-**Antenna.** No copper above y 3.0; the antenna is fully off the board.
+**Antenna.** No track or via above y 3.0; the antenna is fully off the board.
 
 **Placement changes made for PI/SI:**
 
@@ -178,8 +178,8 @@ case-fit tables must pass before routing sign-off or a fab order.
    outside. The wall needs a recess for the plug.
 7. **Assembly.** U3 overhangs one edge and J1 another. Confirm that JLC
    Standard assembly accepts both. Economic does not take the module.
-8. **VEML7700 footprint.** Pads are Vishay's top-view pattern. The body offset
-   is estimated from the lead drawing. Check a sample.
+8. **U6 footprint.** Everlight's pads, each 0.3 mm longer on the outside for hand
+   soldering. Check one joint and the collector mark on a sample.
 
 9. **SW1 pads.** Four pads are slightly shorter than Alps' land pattern, which
    is too close to the peg holes for the 0.25 mm rule. Check solder joints on
@@ -221,6 +221,6 @@ J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 - Panel depth and colour swap: <https://www.adafruit.com/product/5036>
 - Antenna: <https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html>
 - VH height: <https://www.farnell.com/datasheets/2322788.pdf>
-- VEML7700: <https://www.vishay.com/docs/84286/veml7700.pdf>
+- Light sensor: <https://cdn-shop.adafruit.com/product-files/2748/2748+datasheet.pdf>
 - LED: <https://www.lcsc.com/datasheet/C52917433.pdf>
 - J4 candidate: <https://www.lcsc.com/product-detail/C30734.html>
