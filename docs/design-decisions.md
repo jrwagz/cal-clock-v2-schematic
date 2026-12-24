@@ -74,7 +74,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   resistors omitted; SBU NC; shield to GND.
 - USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
   Extended) at the top-left board edge, pressed from the side of the case
-  (decided Dec 22, 2026). Alps specifies reflow, not hand soldering.
+  (decided Dec 22, 2026). Alps specifies reflow: in a
+  hand-built batch, use solder paste with hot air or a hot plate.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case, between the light
@@ -130,7 +131,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
   SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
   footprints, pitch floor ~0.65 mm except USB-C, the light sensor, and module
-  castellations. The board must stay assemblable by hand.
+  castellations. The board must stay assemblable by hand. Hot air and a hot
+  plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
+  needs one of those two, not a soldering iron, because Alps specifies reflow.
 - **4-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** HASL
   replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
 - Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
