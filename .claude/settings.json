@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "kicad-happy": {
+      "source": {
+        "source": "github",
+        "repo": "aklofas/kicad-happy",
+        "ref": "v3.0.3"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "kicad-happy@kicad-happy": true
+  },
+  "enabledMcpjsonServers": ["kicad"]
+}
