@@ -26,6 +26,8 @@ script. Paths and commands are from the repo root.
 
 ## What the checks do not see
 
-`scripts/check.py` does not check part values. On Dec 24, 2026, seven wrong values, each set in both
-the schematic and the board, all passed: R1 10k, C4 100nF, C2 6.8uF, R6 510k, R12 33, R3 1M and C6 1nF.
-Compare every changed value with [design-decisions.md](design-decisions.md) and the datasheet by hand.
+`scripts/check.py` now compares the value of every resistor and capacitor with its part number, and
+each part number with JLCPCB's name for its LCSC number. It still does not see a wrong part that is
+wrong consistently, for example `Value`, `MPN` and `LCSC` all changed to another resistor, nor the
+values of other parts. Compare every changed value with [design-decisions.md](design-decisions.md)
+and the datasheet by hand.

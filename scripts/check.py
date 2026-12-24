@@ -13,6 +13,7 @@ Usage:
   PANEL      panel_check.py: panel zones and board-edge gaps
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
+  VALUES     resistor and capacitor values against their part numbers
   RULES      breaks a copy of the design on purpose; each rule must fire
 
 Accepted findings are in known-violations.txt. A finding that is not there
@@ -31,6 +32,8 @@ import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import value_check
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -138,6 +141,10 @@ def netlist():
     return bool(code), "NETLIST:\n  " + text.replace("\n", "\n  ")
 
 
+def values():
+    return value_check.report(ROOT)
+
+
 def rules():
     """Break a copy of the design and check that every rule reports it."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -200,6 +207,7 @@ def main():
         lambda: compare("PANEL", panel(board), show),
         version,
         netlist,
+        values,
         rules,
     )
     failed = False
