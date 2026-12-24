@@ -12,10 +12,10 @@ Usage:
   uv run scripts/cost_report.py --add-parts        read prices for new parts only, into cost/parts.yaml
   uv run scripts/cost_report.py --refresh-parts    read every part price again
 
-Writes build/cost/comment.md (the PR comment), cost.json and cost.csv. Reads the
-board, the schematics, BOM.md, cost/pricing.yaml and cost/parts.yaml. Both sides of
-a delta use today's price files, so it shows the design change and never a price
-change. Report only: findings do not change the exit code. Exits 1 if it cannot
+Writes build/cost/comment.md (the short PR comment), cost.html (the breakdown page, from
+cost/page.html), cost.json and cost.csv. Reads the board, the schematics, BOM.md,
+cost/pricing.yaml and cost/parts.yaml. Both sides of a delta use today's price files, so
+it shows the design change; a change of the price files is a separate line. Report only: findings do not change the exit code. Exits 1 if it cannot
 make a number, for example for a part without a price. Needs no KiCad.
 See cost/README.md for how to refresh prices and read the result.
 """
@@ -38,16 +38,18 @@ from fab_outputs import BY_HAND, bom_md
 
 PRICING = ROOT / "cost" / "pricing.yaml"
 PARTS = ROOT / "cost" / "parts.yaml"
+PAGE = ROOT / "cost" / "page.html"
 OUT = ROOT / "build" / "cost"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode="
 # KiCad's name for a finish: the name in cost/pricing.yaml
 FINISH = {"HAL SnPb": "HASL", "HAL lead-free": "LeadFree HASL"}
 PARTS_API = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2"
 CLASSES = {"base": "Basic", "expand": "Extended"}
-BUCKETS = {"pcb": "PCB (bare boards)", "pcba": "PCBA (assembly and parts)", "landed": "Shipping and duty"}
-# The two halves of the PCBA bucket: summary rows and JSON totals.
-PCBA_SPLIT = {"pcba_assembly": "Assembly labor and fees", "pcba_parts": "Parts"}
-OPTIONS = {"pcba": "1. JLCPCB assembles", "self": "2. PCB + parts, self-assembled"}
+BUCKETS = ("pcb", "pcba", "landed")
+# What the page shows: the PCBA bucket is split in two.
+GROUPS = {"pcb": "Bare boards", "pcba_assembly": "Assembly labor and fees", "pcba_parts": "Parts", "landed": "Shipping and duty"}
+OPTIONS = {"pcba": "JLCPCB assembles", "self": "Self-assembled"}
+HEADLINE_QTY = 20
 
 
 @dataclass(frozen=True)
@@ -291,11 +293,15 @@ def step_price(prices, n):
     return prices[max(steps) if steps else min(prices)]
 
 
+def in_order(refs):
+    return sorted(refs, key=lambda x: (re.sub(r"\d", "", x), int(re.sub(r"\D", "", x))))
+
+
 def by_part(bom):
     out = {}
     for ref, lcsc in bom.items():
         out.setdefault(lcsc, []).append(ref)
-    return {c: sorted(r, key=lambda x: (re.sub(r"\d", "", x), int(re.sub(r"\D", "", x)))) for c, r in out.items()}
+    return {c: in_order(r) for c, r in out.items()}
 
 
 def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba"):
@@ -389,10 +395,13 @@ def landed(items, grams, what, pricing):
     ]
 
 
+def group(i):
+    return i.bucket if i.bucket != "pcba" else "pcba_parts" if i.key.startswith("part ") else "pcba_assembly"
+
+
 def subtotal(items, bucket=None):
-    """Total of a bucket, of half of the PCBA bucket, or of everything."""
-    half = lambda i: i.bucket == "pcba" and ("pcba_parts" if i.key.startswith("part ") else "pcba_assembly")
-    return sum(i.cost for i in items if bucket in (None, i.bucket, half(i)))
+    """Total of a bucket, of a group, or of everything."""
+    return sum(i.cost for i in items if bucket in (None, i.bucket, group(i)))
 
 
 def references(d, qty, pricing, parts):
@@ -425,10 +434,10 @@ def findings(d, qtys, pricing, parts, classes):
         out.append(f"Prices older than {pricing['stale_days']} days: {', '.join(old)}. Refresh them: see `cost/README.md`.")
     standard = [str(q) for q in qtys if tier(d, q, pricing, parts) == "standard"]
     if only := standard_only(d, parts):
-        out.append(f"Option 1 is priced as **Standard** assembly: JLCPCB places {', '.join(only)} in Standard assembly only, with any mask, finish or layer count.")
+        out.append(f"JLCPCB assembly is priced as Standard: JLCPCB places {', '.join(only)} in Standard assembly only, with any mask, finish or layer count.")
     elif standard:
         out.append(
-            f"Option 1 is priced as **Standard** assembly at {', '.join(standard)} boards: JLCPCB's Economic table does not list "
+            f"JLCPCB assembly is priced as Standard at {', '.join(standard)} boards: JLCPCB's Economic table does not list "
             f"{d.layers}-layer, {d.mask.lower()} mask, {d.finish}. The price includes the edge rails and fiducials that JLCPCB adds."
         )
     for lcsc, refs in by_part(d.bom).items():
@@ -437,11 +446,11 @@ def findings(d, qtys, pricing, parts, classes):
             out.append(f"{', '.join(refs)} ({lcsc}): BOM.md says {classes[lcsc]}, JLCPCB says {part['class']}.")
         short = [f"{q} boards need {n}" for q in qtys if (n := buy(part, len(refs) * q)[0]) > part["stock"]]
         if short:
-            out.append(f"Option 1: {', '.join(refs)} ({lcsc}): JLCPCB had {part['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
+            out.append(f"JLCPCB assembles: {', '.join(refs)} ({lcsc}): JLCPCB had {part['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
         shop = part["lcsc"]
         short = [f"{q} boards need {n}" for q in qtys if (n := buy_retail(shop, len(refs) * q)[0]) > shop["stock"]]
         if short:
-            out.append(f"Option 2: {', '.join(refs)} ({lcsc}): LCSC had {shop['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
+            out.append(f"Self-assembled: {', '.join(refs)} ({lcsc}): LCSC had {shop['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
     return out
 
 
@@ -472,74 +481,97 @@ def money(x, sign=False):
     return f"{'-' if x < 0 else '+' if sign and x else ''}${abs(x):,.2f}"
 
 
-def markdown(d, base, runs, notes, pricing, parts):
-    total = lambda r, o, side="items", bucket=None: subtotal(r[o][side], bucket)
-    row = lambda name, cells, strong=False: f"| {name} | " + " | ".join(f"**{c}**" if strong else c for c in cells) + " |"
-    smallest = pricing["quantity"]["smallest"]
-    lines = ["### Fabrication cost, JLCPCB estimate", "", "| Per unit | " + " | ".join(f"{q} boards" for q in runs) + " |", "|---|" + "--:|" * len(runs)]
+def drivers(d, base, rows, levels, duty):
+    """[(cause, change to the whole order)], largest first. A part swap is one cause: both parts, their
+    feeders and the duty on them. rows is from delta(); levels is the assembly type of (d, base)."""
+    changed = {r for r in d.bom | base.bom if d.bom.get(r) != base.bom.get(r)}
+    swaps = []  # sets of changed refs that share a part number, before or after
+    for code in {*d.bom.values(), *base.bom.values()}:
+        if refs := {r for r in changed if code in (d.bom.get(r), base.bom.get(r))}:
+            swaps = [g for g in swaps if not g & refs] + [refs.union(*(g for g in swaps if g & refs))]
+
+    def cause(i):
+        if i.key.startswith(("part ", "feeder ")):
+            code = i.key.split()[1]
+            for g in swaps:
+                if any(code in (d.bom.get(r), base.bom.get(r)) for r in g):
+                    names = ", ".join(in_order(g))
+                    return f"new {names}" if not g & base.bom.keys() else f"{names} removed" if not g & d.bom.keys() else f"{names} swap"
+        if i.key == "shipping":
+            return "shipping"
+        if i.bucket == "pcba":
+            return "assembly fees" if levels[0] == levels[1] else f"{levels[1].title()} to {levels[0].title()} assembly"
+        if i.key in ("finish", "mask") and getattr(d, i.key) != getattr(base, i.key):
+            return f"{i.key} {getattr(base, i.key)} to {getattr(d, i.key)}"
+        if d.layers != base.layers:
+            return f"{base.layers} to {d.layers} layers"
+        return "board size" if (d.width, d.height) != (base.width, base.height) else "board fees"
+
+    out = {}
+    for i, x in rows:
+        if x and i.key != "duty":
+            out[cause(i)] = out.get(cause(i), 0) + x * (1 if i.key == "shipping" else 1 + duty)
+    return sorted(((k, round(x, 2)) for k, x in out.items() if abs(x) >= 0.005), key=lambda c: -abs(c[1]))
+
+
+def compare(new, old, qtys, pricing, parts, then=None):
+    """Both designs at today's prices, for each quantity and option. then: the base branch's (pricing, parts);
+    with it, "prices" is what today's price files add to the unchanged old design."""
+    runs = {}
+    for q in qtys:
+        runs[q] = {}
+        levels = [tier(d, q, pricing, parts) for d in (new, old)]
+        for o in OPTIONS:
+            items, was = (estimate(d, q, pricing, parts, option=o) for d in (new, old))
+            runs[q][o] = {
+                "items": items, "old": was,
+                "why": drivers(new, old, delta(items, was), levels, pricing["landed"]["duty"]["rate"]),
+                "prices": round(subtotal(was) - subtotal(estimate(old, q, *then, option=o)), 2) if then else 0,
+            }  # fmt: skip
+    return runs
+
+
+def markdown(same, runs, notes):
+    """The PR comment: what a board costs, what this change does to it, and why. The rest is on the page."""
+    q = HEADLINE_QTY if HEADLINE_QTY in runs else max(runs)
+    each = lambda n, o, side="items": subtotal(runs[n][o][side]) / n
+    change = lambda n, o: money(each(n, o) - each(n, o, "old"), True)
+    title = "no design change" if same else f"{change(q, 'pcba')} per board at {q}"
+    lines = [f"### Fabrication cost: {title}", "", "| Per board | " + " | ".join(f"{n} boards" for n in runs) + " |", "|---|" + "--:|" * len(runs)]
     for o, name in OPTIONS.items():
-        lines.append(row(name, [money(total(r, o) / q) for q, r in runs.items()], True))
-    saved = {q: total(r, "self") - total(r, "pcba") for q, r in runs.items()}
-    lines.append(row("Option 2 against option 1, per unit", [money(x / q, True) for q, x in saved.items()], True))
-    lines.append(row("Option 2 against option 1, whole order", [money(x, True) for x in saved.values()]))
-    for o in OPTIONS:
-        lines.append(row(f"Option {OPTIONS[o][0]}: change from the base branch, per unit", [money((total(r, o) - total(r, o, "old")) / q, True) for q, r in runs.items()]))
-    lines += ["", "Option 2 leaves out your time, solder paste and spoiled boards: the difference is what they may cost. J4 is soldered by hand in both.", ""]
-    for q, r in runs.items():
-        lines += [f"**{q} boards" + (" (JLCPCB's smallest order)" if q == smallest else "") + "**", ""]
-        lines += ["| Whole order | 1. JLCPCB assembles | Change | 2. Self-assembled | Change | 2 against 1 |", "|---|--:|--:|--:|--:|--:|"]
-        split = [("pcba_assembly", "&nbsp;&nbsp;&nbsp;of which: assembly labor and fees (option 2: stencil)"), ("pcba_parts", "&nbsp;&nbsp;&nbsp;of which: parts")]
-        for bucket, name in [("pcb", BUCKETS["pcb"]), ("pcba", BUCKETS["pcba"]), *split, ("landed", BUCKETS["landed"]), (None, "**TOTAL**"), ("each", "**Per unit**")]:
-            per, key = (q, None) if bucket == "each" else (1, bucket)
-            one, two = ((total(r, o, "items", key) / per, total(r, o, "old", key) / per) for o in OPTIONS)
-            cells = [money(one[0]), money(one[0] - one[1], True), money(two[0]), money(two[0] - two[1], True), money((total(r, "self", "items", key) - total(r, "pcba", "items", key)) / per, True)]
-            lines.append(row(name, cells, key is None))
-        lines.append("")
-    before, after = facts(base, parts), facts(d, parts)
-    moved = [f"- {k}: {before[k]} to {after[k]}" for k in after if before[k] != after[k]]
-    old, new = by_part(base.bom), by_part(d.bom)
-    for word, a, b in (("New", new, old), ("Removed", old, new)):
-        moved += [f"- {word} {parts['parts'][c]['class']} part: {', '.join(a[c])} ({c} {parts['parts'][c]['mpn']})" for c in a if c not in b]
-    for q, r in runs.items():
-        for i, x in delta(r["pcba"]["items"], r["pcba"]["old"]):
-            if x and i.bucket != "landed":
-                moved.append(f"- {q} boards, option 1, {i.bucket.upper()}: {i.name} {money(x, True)}")
-    lines += ["**What moved**", "", *(moved or ["Nothing: this change does not affect the cost."]), ""]
+        cells = [money(each(n, o)) + ("" if same else f" ({change(n, o)})") for n in runs]
+        lines.append(f"| {name} | " + " | ".join(f"**{c}**" if (n, o) == (q, "pcba") else c for n, c in zip(runs, cells)) + " |")
+    lines.append("")
+    why = [(k, x / q) for k, x in runs[q]["pcba"]["why"] if abs(x / q) >= 0.005]
+    if why:
+        rest = why[3:]
+        text = [f"{k} {money(x, True)}" for k, x in why[:3]]
+        if rest:
+            text.append(f"{len(rest)} smaller change{'s' * (len(rest) > 1)} {money(sum(x for _, x in rest), True)}")
+        lines += [f"**Why:** {', '.join(text)}", ""]
+    if any(abs(r[o]["prices"] / n) >= 0.005 for n, r in runs.items() for o in OPTIONS):
+        one, two = (money(runs[q][o]["prices"] / q, True) for o in OPTIONS)
+        lines += [f"**Price updates:** {one} per board at {q} (self-assembled {two}), not counted as a change above.", ""]
     if notes:
         lines += ["**Check these**", "", *(f"- {n}" for n in notes), ""]
-    for q, r in runs.items():
-        lines += [f"<details><summary>All lines, {q} boards</summary>", ""]
-        for o, option in OPTIONS.items():
-            items, old = r[o]["items"], r[o]["old"]
-            lines += [f"**{option}**", "", "| Line | Cost | Change | Note |", "|---|--:|--:|---|"]
-            rows = delta(items, old)
-            for bucket, name in BUCKETS.items():
-                sum_ = subtotal(items, bucket)
-                lines.append(f"| **{name}** | **{money(sum_)}** | **{money(sum_ - subtotal(old, bucket), True)}** | {money(sum_ / q)} per unit |")
-                lines += [f"| {i.name} | {money(i.cost)} | {money(x, True)} | {i.note} |" for i, x in rows if i.bucket == bucket]
-            top = sorted((i for i in items if i.key.startswith("part ")), key=lambda i: -i.cost)[:5]
-            lines += ["", "Five largest parts: " + ", ".join(f"{i.name.split(': ')[1]} {money(i.cost)}" for i in top) + ".", ""]
-        lines += ["For reference, option 1, not in the total, before duty:", "", *(f"- {n}: {money(x, True)}" for n, x in r["refs"]), "", "</details>", ""]
+    return "\n".join(lines)
+
+
+def assumptions(pricing, parts):
     fees = min(s["read"] for s in pricing["sources"].values())
-    lines += [
-        "<details><summary>Assumptions</summary>",
-        "",
-        f"- Prices come from the files in `cost/`, not from a live quote: fees read on {fees}, parts on {parts['read']}. Both sides use the same prices.",
-        "- Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see `cost/README.md`. "
+    return [
+        f"Prices come from the files in cost/, not from a live quote: fees read on {fees}, parts on {parts['read']}. Both sides of a change use the same prices.",
+        "One version of the script prices both sides, so a change to its formulas does not show as a change.",
+        "Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see cost/README.md. "
         "That quote did not cover shipping and duty of assembled boards, or assembly of 5 boards.",
-        "- 5 boards keep JLCPCB's special board price with the edge rails. If JLCPCB does not allow that, option 1 costs about $21 more before duty.",
-        "- Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
-        "- One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand; that labour is not priced.",
-        "- One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
-        "- Option 2 buys the parts at LCSC in its minimum quantities, without other spares, and ships them in one box with the boards. "
-        "LCSC does not collect duty itself, so its parts carry JLCPCB's rate here.",
-        "- No sales tax, coupons, card fees or PCBWay price.",
-        "",
-        "</details>",
-        "",
-        "Report only: this never blocks a merge.",
+        "5 boards keep JLCPCB's special board price with the edge rails. If JLCPCB does not allow that, its assembly option costs about $21 more before duty.",
+        "Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
+        "One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand in both options; that labor is not priced.",
+        "One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
+        "Self-assembled leaves out your time, solder paste and spoiled boards. It buys the parts at LCSC in its minimum quantities, without other spares, "
+        "and ships them in one box with the boards. LCSC does not collect duty itself, so its parts carry JLCPCB's rate here.",
+        "No sales tax, coupons, card fees or PCBWay price.",
     ]
-    return "\n".join(lines) + "\n"
 
 
 def self_check(pricing):
@@ -564,6 +596,19 @@ def self_check(pricing):
     assert move(more, "pcba") > 25 * 2.0 and abs(move(more, "pcb")) < 0.001, "a new part must move only the PCBA"
     green = replace(a, mask="Green")
     assert tier(a, 20, pricing, parts) == "standard" and tier(green, 20, pricing, parts) == "economic"
+    swap = replace(a, bom={"R1": "C2"})
+    run = compare(swap, a, [20], pricing, parts, (pricing, parts))
+    total = subtotal(run[20]["pcba"]["items"]) - subtotal(run[20]["pcba"]["old"])
+    assert total == 0 and not run[20]["pcba"]["prices"], "C1 and C2 cost the same in Standard assembly"
+    dear = {**parts, "parts": {**parts["parts"], "C2": {**part("Extended"), "prices": {1: 9.0}}}}
+    run = compare(swap, a, [20], pricing, dear, (pricing, parts))[20]["pcba"]
+    total = subtotal(run["items"]) - subtotal(run["old"])
+    assert [k for k, _ in run["why"]] == ["R1 swap"] and abs(run["why"][0][1] - total) < 0.02 < total, "a swap is one cause, with its duty"
+    assert run["prices"] == 0, "a price of a part that the base does not use is no price update"
+    run = compare(swap, swap, [20], pricing, dear, (pricing, parts))
+    text = markdown(True, run, [])
+    assert run[20]["pcba"]["prices"] > 0 and not run[20]["pcba"]["why"], "a price update must not count as a design change"
+    assert "no design change" in text and "Price updates:** +$" in text and " ($" not in text and " (+" not in text
     parts["parts"]["C1"]["standard_only"] = True
     assert tier(green, 20, pricing, parts) == "standard", "one Standard-only part must keep the order in Standard"
 
@@ -582,23 +627,35 @@ def main():
     ref = args.base or subprocess.run(
         ["git", "-C", ROOT, "merge-base", "origin/main", "HEAD"], check=True, capture_output=True, text=True
     ).stdout.strip()
-    (new, notes), (old, _) = load(), load(ref)
-    known = subprocess.run(["git", "-C", ROOT, "show", f"{ref}:cost/parts.yaml"], capture_output=True, text=True)
-    if known.returncode == 0:  # the price of a part that this change removes
-        parts["parts"] = yaml.safe_load(known.stdout)["parts"] | parts["parts"]
+    (new, notes), (old, known) = load(), load(ref)
+    read = reader(ref)[0]
+    then = None
+    try:
+        then = yaml.safe_load(read("cost/pricing.yaml")), yaml.safe_load(read("cost/parts.yaml"))
+        # today's prices win; the base has the price of a part that this change removes
+        parts["parts"] = then[1]["parts"] | parts["parts"]
+    except (subprocess.CalledProcessError, yaml.YAMLError, KeyError, TypeError):
+        then = None
     if missing := sorted((set(new.bom.values()) | set(old.bom.values())) - set(parts["parts"])):
         raise SystemExit(f"No price for {', '.join(missing)}. Run: uv run scripts/cost_report.py --add-parts")
     notes += findings(new, args.qty, pricing, parts, bom_classes((ROOT / "BOM.md").read_text()))
-    runs = {}
-    for q in args.qty:
-        runs[q] = {o: {"items": estimate(new, q, pricing, parts, option=o), "old": estimate(old, q, pricing, parts, option=o)} for o in OPTIONS}
-        runs[q]["refs"] = references(new, q, pricing, parts)
+    try:
+        known += findings(old, args.qty, *(then or (pricing, parts)), bom_classes(read("BOM.md")))
+        runs = compare(new, old, args.qty, pricing, parts, then)
+    except (KeyError, TypeError, AttributeError, SystemExit):  # the base's price files do not fit this script
+        then = None
+        runs = compare(new, old, args.qty, pricing, parts)
+    if not then:
+        notes.append("The base branch's price files cannot be read, so a price update does not show here.")
+    # The comment has only what this change adds. Old prices make every number doubtful, so they always show.
+    about = lambda n: re.sub(r" had \d+ in stock.*", "", n)
+    fresh = [n for n in notes if n.startswith("Prices older") or about(n) not in map(about, known)]
 
     OUT.mkdir(parents=True, exist_ok=True)
-    text = markdown(new, old, runs, notes, pricing, parts)
+    text = markdown(new == old, runs, fresh)
     (OUT / "comment.md").write_text(text)
     rows = [
-        {"qty": q, "option": o, "bucket": i.bucket, "key": i.key, "line": i.name, "cost": i.cost, "delta": x, "note": i.note, "source": i.source, "date": i.date}
+        {"qty": q, "option": o, "group": group(i), "key": i.key, "line": i.name, "cost": i.cost, "delta": x, "note": i.note, "source": i.source, "date": i.date}
         for q, r in runs.items()
         for o in OPTIONS
         for i, x in delta(r[o]["items"], r[o]["old"])
@@ -610,17 +667,22 @@ def main():
     sums = lambda q, r: {
         b or "total": {"cost": round(c := subtotal(r["items"], b), 2), "per_unit": round(c / q, 2),
                        "delta": round(x := c - subtotal(r["old"], b), 2), "delta_per_unit": round(x / q, 2)}
-        for b in [*BUCKETS, *PCBA_SPLIT, None]
+        for b in [*BUCKETS, "pcba_assembly", "pcba_parts", None]
     }  # fmt: skip
     data = {
-        "currency": "USD", "price_mode": "config", "base": ref, "findings": notes,
+        "currency": "USD", "price_mode": "config", "base": ref, "same": new == old, "findings": notes,
+        "options": OPTIONS, "groups": GROUPS, "assumptions": assumptions(pricing, parts),
         "facts": {"base": facts(old, parts), "now": facts(new, parts)},
-        "quantities": {q: {"assembly": tier(new, q, pricing, parts), "totals": {o: sums(q, r[o]) for o in OPTIONS}, "reference": dict(r["refs"])} for q, r in runs.items()},
+        "quantities": {q: {"assembly": tier(new, q, pricing, parts), "totals": {o: sums(q, r[o]) for o in OPTIONS},
+                           "why": {o: r[o]["why"] for o in OPTIONS}, "price_update": {o: r[o]["prices"] for o in OPTIONS},
+                           "reference": references(new, q, pricing, parts)} for q, r in runs.items()},
         "lines": rows,
     }  # fmt: skip
     (OUT / "cost.json").write_text(json.dumps(data, indent=1) + "\n")
+    # No "<" in the data, so no text from the design can end the script element.
+    (OUT / "cost.html").write_text(PAGE.read_text().replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c")))
     print(text)
-    print(f"Wrote {OUT.relative_to(ROOT)}/comment.md, cost.json and cost.csv", file=sys.stderr)
+    print(f"Wrote comment.md, cost.html, cost.json and cost.csv in {OUT.relative_to(ROOT)}/", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      url: ${{ steps.upload.outputs.artifact-url }}
+      url: ${{ steps.page.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +30,12 @@ jobs:
           cat build/cost/log.txt
           cat build/cost/comment.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        id: upload
+        id: page
+        if: hashFiles('build/cost/cost.html') != ''  # a failed report has no page
+        with:
+          path: build/cost/cost.html
+          archive: false  # one HTML file that opens in the browser
+      - uses: actions/upload-artifact@v7
         with:
           name: cost
           path: build/cost
@@ -55,8 +60,10 @@ jobs:
           COMMENTS: repos/${{ github.repository }}/issues/comments
           SHA: ${{ github.event.pull_request.head.sha }}
           URL: ${{ needs.estimate.outputs.url }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          printf '\n[All lines with sources and dates, JSON and CSV](%s). Commit %s.\n' "$URL" "$SHA" >> comment.md
+          if [ -n "$URL" ]; then link="**[Open the cost breakdown]($URL)** (needs a GitHub login)"; else link="[Run]($RUN)"; fi
+          printf '\n%s · commit %s\n' "$link" "$SHA" >> comment.md
           id=$(gh api --paginate "$PR" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Fabrication cost"))) | .id' | head -n 1)
           if [ -n "$id" ]; then
             gh api -X PATCH "$COMMENTS/$id" -F body=@comment.md --jq .html_url
