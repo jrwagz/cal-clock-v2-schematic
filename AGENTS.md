@@ -90,7 +90,8 @@ Get the yes before the change is built or merged. If your task does not state it
 | `netlist-check.txt`, `BOM.md`, `renders/`, `VERSION` | `cost/` |
 | `.github/`, `.claude/`, `.mcp.json`, `calclock.kibot.yaml`, `scripts/release.py` | `docs/`, except a locked decision |
 | Any line added to `known-violations.txt` | Other Markdown |
-| Any loosened check in `scripts/check.py` or `scripts/panel_check.py` | |
+| Any loosened check in `scripts/check.py`, `scripts/panel_check.py`, `scripts/break_board.py`, `scripts/routing/netcheck.py` or `scripts/tests/` | |
+| `calclock-*.svg`, `calclock-placement.pdf`, `LICENSE.txt` | |
 | Any locked decision in `docs/design-decisions.md` | |
 
 A KiCad exclusion, a lower severity, a looser rule, a KiBot ERC or DRC filter, a switch from our scripts to KiBot,
