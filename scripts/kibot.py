@@ -197,6 +197,8 @@ def report():
     problems, _ = compare_bom(want, bom, set(b))
     bad += problems
     add("BOM against BOM.md", f"{len(want)} parts", f"{len(bom)} rows", not problems, "; ".join(problems))
+    ours = rows_of(FAB / "bom.csv")
+    add("Order BOM: rows", f"{len(ours)}", f"{len(bom)}", len(ours) == len(bom), "KiBot splits a part number by value and lists J4 (issue #28)")
     add("CPL: parts", f"{len(a)}", f"{len(b)}", a.keys() == b.keys(), f"not placed: {', '.join(sorted(BY_HAND))}")
     moved, turned = cpl_diff(a, b)
     add("CPL: positions", "pad centre", "footprint anchor", not moved, "; ".join(moved))

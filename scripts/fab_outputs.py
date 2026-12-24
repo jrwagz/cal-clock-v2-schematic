@@ -12,7 +12,8 @@ Usage: uv run scripts/fab_outputs.py
   build/fab/production/   Fabrication Toolkit: Gerber zip, bom.csv, positions.csv
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
-number, quantity or placed part differs from it. The tools are downloaded to
+number, quantity or placed part differs from it, or if cost/parts.yaml lacks a
+part. The tools are downloaded to
 build/tools/ on the first run.
 """
 
@@ -84,7 +85,7 @@ def ordered(footprints, config):
 ibom.generate_bom = ordered
 runpy.run_path(script, run_name="__main__")
 """
-BY_HAND = {"J4"}  # in the BOM, not in the placement file
+BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 
 
 def tool(name):
@@ -122,10 +123,30 @@ def compare(want, bom, placed):
     return bad, pads
 
 
+def jlc_names(text):
+    """{LCSC number: (model, package)} as JLCPCB writes them, from cost/parts.yaml."""
+    rows = re.findall(r"^  (C\d+):\n    mpn: (.+)\n    package: (.+)$", text, re.M)  # no YAML library here
+    return {c: (mpn.strip("'"), package.strip("'")) for c, mpn, package in rows}
+
+
+def order_rows(want, names):
+    """Rows of the order BOM. JLCPCB unticks a row, and then leaves the part off the board, if its part number is
+    also in another row, or if the model or package is not exactly its own (issue #28)."""
+    groups = {}
+    for ref in sorted(want.keys() - BY_HAND, key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r)))):
+        groups.setdefault(want[ref], []).append(ref)
+    if missing := sorted(groups.keys() - names.keys()):
+        sys.exit(f"No JLCPCB model and package in cost/parts.yaml for {missing}. Run scripts/cost_report.py --add-parts.")
+    return [[names[c][0], ", ".join(refs), names[c][1], c, len(refs)] for c, refs in groups.items()]
+
+
 def self_check():
     rows = [{"Designator": "R1, R2", "LCSC Part #": "C1"}, {"Designator": "TP1", "LCSC Part #": "-"}]
     assert compare({"R1": "C1", "R2": "C1"}, rows, {"R1", "R2"}) == ([], {"TP1"})
     assert len(compare({"R1": "C1", "R2": "C2"}, rows, {"R1"})[0]) == 2
+    names = jlc_names("  C1:\n    mpn: X,653\n    package: '0805'\n    class: Basic\n")
+    # One row per part number whatever the values are, and no J4.
+    assert order_rows({"SW10": "C1", "SW2": "C1", "J4": "C9"}, names) == [["X,653", "SW2, SW10", "0805", "C1", 2]]
 
 
 def main():
@@ -154,14 +175,12 @@ def main():
     want = bom_md()
     bad, pads = compare(want, bom, {r["Designator"] for r in pos})
     print(f"BOM.md: {len(want)} fitted parts, {len(set(want.values()))} part numbers. Placement file: {len(pos)} parts.")
-    # JLCPCB wants a Comment column, and only rows that have a part.
+    order = order_rows(want, jlc_names((ROOT / "cost" / "parts.yaml").read_text()))
     with (out / "bom.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "Quantity"])
-        for r in bom:
-            if not split(r["Designator"]) <= pads:
-                w.writerow([r["Value"], r["Designator"], r["Footprint"], r["LCSC Part #"], r["Quantity"]])
-    print(f"Left {len(pads)} bare test pads out of bom.csv.")
+        w.writerows(order)
+    print(f"bom.csv: {len(order)} rows. Left out {len(pads)} bare test pads and {', '.join(sorted(BY_HAND))} (soldered by hand).")
     print("\n".join(bad) or "No differences from BOM.md.")
     print(f"Wrote renders/ibom.html and {out.relative_to(ROOT)}/")
     sys.exit(int(bool(bad)))

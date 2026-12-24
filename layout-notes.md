@@ -190,10 +190,11 @@ plugged in. That sets its position and height from the real parts.
 
 Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.
 
-## D2 (WS2812B-V6)
+## D2 (XL-5050RGBC-2812B)
 
-Datasheet p. 2: 1=VDD, 2=DOUT, 3=VSS, 4=DIN. The stock KiCad WS2812B footprint
-is within 0.1 mm of the recommended pads. RGB_DATA crosses the board from U5 to
+Datasheet p. 11: 1=VDD, 2=DOUT, 3=VSS, 4=DIN, in the same corners as the stock KiCad
+WS2812B footprint. Its 1.5 x 0.9 mm pads hold 0.9 mm of each 1.0 mm terminal and reach
+0.5 mm past its end. The datasheet suggests 1.3 x 1.3 mm pads, 0.25 mm closer to the middle. RGB_DATA crosses the board from U5 to
 R12; route it over solid ground.
 
 ## DRC
@@ -222,5 +223,5 @@ J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 - Antenna: <https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html>
 - VH height: <https://www.farnell.com/datasheets/2322788.pdf>
 - Light sensor: <https://cdn-shop.adafruit.com/product-files/2748/2748+datasheet.pdf>
-- LED: <https://www.lcsc.com/datasheet/C52917433.pdf>
+- LED: <https://www.lcsc.com/datasheet/C2843785.pdf>
 - J4 candidate: <https://www.lcsc.com/product-detail/C30734.html>

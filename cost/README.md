@@ -32,7 +32,7 @@ are not priced, so compare the saving per board with the work on one board.
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
   and solder joints, and is split into assembly labor and fees (setup, stencil, feeders, soldering,
-  packing) and parts (including J4, which is bought but soldered by hand). **Shipping and duty** follow both, because duty is 35% of everything.
+  packing) and parts (including J4, which is soldered by hand; order it from LCSC, because it is not in the JLCPCB files). **Shipping and duty** follow both, because duty is 35% of everything.
 - Both sides use the price files of the current branch, so the change in brackets is the design change only.
 - **Price updates** is a separate line. It is the base branch's design at the new prices, less the same design at
   the base branch's own prices. It shows only when the price files moved a cost.
@@ -148,6 +148,11 @@ JLCPCB left out U4 and U5 (out of stock) and J4 (soldered by hand). Lines marked
 | Shipping weight | 5.31 kg | 5.3 kg | |
 
 5 bare boards: quote $33.30, model $33.20.
+
+A [second quote](https://github.com/jrwagz/cal-clock-v2-schematic/pull/35) of Dec 24, 2026, for 20 boards with HASL and without
+D2 and J4, agrees too: PCB $49.00 (model $48.94), parts $141.20 ($141.15), assembly $77.31 ($77.20). It was reported with
+setup at $29.51 and stencil at $29.80, but those leave only $18.00 for 20 feeders ($31.00) and all soldering, so they
+probably include other lines. The prices stay as they are.
 
 - The PCB lines leave out the "Confirm production file" option ($1.05), which the quote did not have.
   The report includes it.

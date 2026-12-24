@@ -108,7 +108,7 @@ cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
 - It is rated to 85 C; the N8R8 is rated to 65 C. That helps in a closed case behind a warm panel.
 - The display buffer belongs in internal RAM anyway (`hub75-timing.md`). PSRAM is for web pages, images and TLS.
 - The N8, without PSRAM, saves $0.72 @20 but the same as N8R2 @50 ($0.65 against $0.64), so it is not worth losing PSRAM.
-- Issue #28 says JLCPCB matched C2913201 to an N16R8. JLCPCB's part page and parts search both say N8R8, so `BOM.md` is right.
+- Issue #28 says JLCPCB matched C2913201 to an N16R8. JLCPCB's part page and parts search both say N8R8, so `BOM.md` is right. The N16R8 is C2913202.
 
 ## Layers, mask and finish
 

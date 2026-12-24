@@ -62,6 +62,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
   (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
   that changes parts or placement.
+  - JLCPCB leaves off parts whose BOM row it unticks: a part number in two rows, a model or package
+    name that is not its own, or a part it marks as difficult processing (the WS2812B-V6). So `bom.csv` has one row per part number, with the names from `cost/parts.yaml`,
+    and no J4 (issue #28). Do not go back to KiCad values there.
 - **KiBot is in shadow mode** (issue #19). `calclock.kibot.yaml` makes the same
   kinds of file as the scripts, and `.github/workflows/kibot.yml` compares the two
   on each PR that changes the design. Order only from `scripts/release.py`. Locally, run
@@ -205,12 +208,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case, between the light
   sensor and J2 (decided Dec 22, 2026).
-- RGB LED: addressable **Worldsemi WS2812B-V6** 5050 (C52917433,
-  Extended; JLC stock 253,817 on Dec 22, 2026), powered from +5V with
+- RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B** 5050 (C2843785,
+  Extended; JLC stock 128,805 on Dec 24, 2026), chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
+  leaves unticked in every order (issue #28). Powered from +5V with
   100 nF (C12). Data path: GPIO1, second 245, 330 Ω (R12), DIN. A 10 kΩ
   pull-down (R13) on the 245 input keeps the LED dark until firmware
   drives GPIO1. Replaced the discrete common-anode LED on Dec 22, 2026
-  (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs,
+  (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs, 0 bit 0.3 µs high / 0.9 µs low, 1 bit 0.9 / 0.3 µs,
   cap the brightness. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
   decision; do not force it closed. Do not substitute an SK6812 or
@@ -265,8 +269,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 23, 2026 model gives $20.48 per board at 20
-  and $14.41 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  connector). The Dec 24, 2026 model gives $20.44 per board at 20
+  and $14.40 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
@@ -292,8 +296,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
    verify against the actual panel pigtail gender and pin order.
-2. **WS2812B-V6 pin order** checked against the Worldsemi datasheet
-   (p. 2): 1=VDD 2=DOUT 3=VSS 4=DIN.
+2. **XL-5050RGBC-2812B pin order** (D2) checked against the XINGLIGHT datasheet
+   (p. 11): 1=VDD 2=DOUT 3=VSS 4=DIN.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
    Vertical 2×8 female socket on B.Cu, plugging onto the panel's male
    shrouded IDC. Mating height resolves against the actual panel.

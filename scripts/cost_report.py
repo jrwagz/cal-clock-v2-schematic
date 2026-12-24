@@ -203,6 +203,7 @@ def fetch_part(lcsc):
     kind = "Preferred Extended" if part["preferredComponentFlag"] else CLASSES[part["componentLibraryType"]]
     return {
         "mpn": part["componentModelEn"],
+        "package": part["componentSpecificationEn"],
         "class": kind,
         "stock": part["stockCount"],
         "min": part["leastPatchNumber"] or 0,
@@ -227,6 +228,7 @@ def refresh_parts(only_new):
         "# prices: {from this quantity: US dollars each}. min: fewest that JLCPCB charges for.\n"
         "# loss: extra pieces it charges for placement losses.\n"
         "# standard_only: JLCPCB does not place this part in Economic assembly.\n"
+        "# mpn, package: JLCPCB's own names. fab_outputs.py puts them in bom.csv.\n"
         "# lcsc: the same part bought at lcsc.com. step: sold in multiples of this.\n"
     )
     data = {"read": old["read"], "source": PARTS_API, "parts": parts}
