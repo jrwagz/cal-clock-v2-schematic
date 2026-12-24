@@ -32,7 +32,7 @@ are not priced, so compare the saving per board with the work on one board.
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
   and solder joints, and is split into assembly labor and fees (setup, stencil, feeders, soldering,
-  packing) and parts (including J4, which is bought but soldered by hand). **Shipping and duty** follow both, because duty is 35% of everything.
+  packing) and parts (including J4, which is soldered by hand; order it from LCSC, because it is not in the JLCPCB files). **Shipping and duty** follow both, because duty is 35% of everything.
 - Both sides use the price files of the current branch, so the change in brackets is the design change only.
 - **Price updates** is a separate line. It is the base branch's design at the new prices, less the same design at
   the base branch's own prices. It shows only when the price files moved a cost.

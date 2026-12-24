@@ -21,6 +21,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from check import CLI, KNOWN, ROOT, SILK_VERSION, read_version, run
+from fab_outputs import BY_HAND, bom_md
 
 PCB = ROOT / "calclock.kicad_pcb"
 SCH = ROOT / "calclock.kicad_sch"
@@ -57,6 +58,7 @@ def manifest(tag, commit, date):
     status = gates()
     blocked = any(todo for name, todo, _ in status if name in ("Panel fit", "Case fit"))
     waived = [l for l in KNOWN.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    rows = len({c for r, c in bom_md().items() if r not in BY_HAND})
     f = f"calclock-{tag}"
     lines = [
         f"# CalClock V2 {tag}",
@@ -93,7 +95,7 @@ def manifest(tag, commit, date):
         "|---|---|",
         "| Type | Standard, top side only (JLCPCB takes U3 and D2 in Standard only) |",
         f"| BOM / CPL | `{f}-bom.csv` / `{f}-cpl.csv` |",
-        "| Not placed | J4 (hand-soldered on the bottom: in the BOM, not in the CPL). J5 is DNP and in neither file |",
+        "| Not placed | J4 (hand-soldered on the bottom) and J5 (DNP): in neither file. There is no J3 |",
         "| Confirm parts placement | Yes |",
         "",
         "## Ordering checklist",
@@ -102,8 +104,9 @@ def manifest(tag, commit, date):
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
         "- [ ] Assembly accepts parts past the board edge (U3, J1).",
         "- [ ] Ask whether fiducials are needed. The board has none.",
-        "- [ ] Every part number is in stock.",
-        "- [ ] J4 shows as not placed; continue past that message.",
+        "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
+        f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.** Look at D2, SW2, SW3, U4 and U5 first.",
+        "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] Rotation is correct in the preview for {POLARISED}. The CPL rotations are not verified against JLCPCB's library.",
         "- [ ] The production file shows the QR code on the white square beside C7, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",

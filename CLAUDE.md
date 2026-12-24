@@ -62,6 +62,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
   (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
   that changes parts or placement.
+  - JLCPCB leaves off parts whose BOM row it unticks: a part number in two rows, or a model or package
+    name that is not its own. So `bom.csv` has one row per part number, with the names from `cost/parts.yaml`,
+    and no J4 (issue #28). Do not go back to KiCad values there.
 - **KiBot is in shadow mode** (issue #19). `calclock.kibot.yaml` makes the same
   kinds of file as the scripts, and `.github/workflows/kibot.yml` compares the two
   on each PR that changes the design. Order only from `scripts/release.py`. Locally, run

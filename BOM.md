@@ -23,7 +23,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, HASL
 | 1 | F1 | PTC resettable fuse, hold 3 A / trip 5 A, 16 V, 1812 | SMD1812P300TF/16 | C702820 | Fuse:Fuse_1812_4532Metric | Extended |
 | 1 | D1 | TVS 5.0 V standoff / 9.2 V clamp | SMF5.0A | C193402 | Diode_SMD:D_SMF | Extended |
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
-| 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, excluded from placement file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
+| 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, in neither JLCPCB file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
 | 1 | J2 | Panel power VH 4P 3.96 mm, side-entry | B4PS-VH(LF)(SN) | C157996 | Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal | Extended (budgeted) |
 | 0 (DNP) | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended, excluded while DNP |
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
@@ -48,10 +48,37 @@ TP2/TP11 (+3V3) are sense/reference only; bench power enters via TP1 (+5V).
 U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 PTC, D1 TVS, C2 bulk cap,
 J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. J5 excluded while
 DNP. D3/D4/R14/R15 are Basic and do not change the count. J4 is
-hand-soldered and excluded from the placement file, so its feeder fee may
-not apply in practice; confirm at quote.
+hand-soldered, so it is in neither JLCPCB file and pays no feeder fee: order it
+separately from LCSC.
+
+## Substitutes for the Extended parts
+
+For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. JLCPCB stock on Dec 23, 2026;
+50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
+"Listing" means that only JLCPCB's catalogue data was: read the datasheet first.
+
+| Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
+|---|---|---|--:|---|---|
+| U3 | C2913201, 8,913 | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash; drop-in by the module rule in `CLAUDE.md` |
+| U3 | | ESP32-S3-WROOM-1-N8R2, C2913204 | 18,013 | Listing | 2 MB PSRAM (`docs/cost-review.md`) |
+| U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
+| U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
+| U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |
+| U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |
+| J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
+| U1 | C7519, 34,859 | UMW USBLC6-2SC6, C2687116 | 139,956 | Datasheet | Same pins, other maker |
+| F1 | C702820, 5,562 | BHFUSE BSMD1812-300-16V, C883162 | 54,450 | Datasheet | Same 2.55 A hold at 40 C; trips at 6 A, not 5 A |
+| D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
+| C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
+| J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
+| J2 | C157996, 6,769 | None found | | | |
+| SW1 | C110293, 46,079 | Alps SKRTLAE030, C19818839 | 25,697 | Datasheet | Same land pattern |
+| D2 | C52917433, 248,147 | XINGLIGHT XL-5050RGBC-2812B, C2843785 | 128,805 | Datasheet, not the pad drawing | Same pin order; check firmware timing |
 
 ## Notes / open items
+
+- JLCPCB rates D2 "Assembly Difficulty: High", moisture level 5. Its quote showed a difficult-processing warning for D2, and
+  for R14, D3 and D4 at 50 boards. JLCPCB does not publish what clears it, so the footprints stay as they are.
 
 - JLC assembles U3 (every WROOM-1 variant in stock) and D2 in Standard assembly only.
 - U4, U5: the wide 7.5 mm SOIC body only; narrow SOP-20 is not a substitute. If the prototype needs more
