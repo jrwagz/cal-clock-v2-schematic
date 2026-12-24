@@ -23,3 +23,34 @@ jobs:
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - name: ERC, DRC, panel, netlist and rule self-test
         run: python3 scripts/check.py --list
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # HEAD is the PR merged into its base, HEAD^1 is the base
+      - uses: astral-sh/setup-uv@v6
+      - name: Script tests
+        run: uv run --with pyyaml==6.0.3 python -m unittest discover -s scripts/tests -v
+      - name: What needs the owner's yes
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          # Take the judge from the base, so that a pull request cannot change its own judge.
+          mkdir -p .base
+          git show HEAD^1:scripts/owner_check.py > .base/owner_check.py
+          # Exit status 1 means there is something to list, not that this step failed.
+          output=$(uv run .base/owner_check.py HEAD^1 HEAD 2>&1) || true
+          printf '%s\n' "$output"
+          if ! printf '%s\n' "$output" | tail -n 1 | grep -Eq "^(Routine change\.|[0-9]+ need the owner's yes, [0-9]+ to check\.)$"; then
+            echo "owner_check.py did not print a result line." >&2
+            exit 1
+          fi
+          {
+            echo "### What needs the owner's yes"
+            echo
+            echo '```text'
+            printf '%s\n' "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
