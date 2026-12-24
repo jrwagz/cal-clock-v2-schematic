@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Template for build/cost/cost.html. scripts/cost_report.py puts the data in. No outside files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CalClock cost breakdown</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1716);--ink:light-dark(#14201e,#e6eeec);--dim:light-dark(#566461,#9aaba7);
+  --rule:light-dark(#d9e0de,#2b3836);--soft:light-dark(#f1f5f4,#182322);--bar:light-dark(#0b6b60,#3fb5a5);--up:light-dark(#b3341c,#ff9077);--down:light-dark(#0b6b3a,#6fd49a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:28px 16px 64px}
+h1{font-size:28px;line-height:1.1;margin:0 0 20px}
+h2{font-size:19px;margin:40px 0 8px}
+a{color:var(--bar)}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--rule);z-index:1}
+fieldset{display:flex;border:1px solid var(--rule);border-radius:8px;padding:0;margin:0;overflow:hidden}
+fieldset label{cursor:pointer;position:relative}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;padding:8px 12px;font-size:15px}
+fieldset input:checked+span{background:var(--bar);color:var(--bg);font-weight:600}
+fieldset input:focus-visible+span{outline:3px solid var(--ink);outline-offset:-3px}
+legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.total{font-size:44px;font-weight:700;line-height:1.1;margin:24px 0 4px;font-variant-numeric:tabular-nums}
+.total small{font-size:20px;font-weight:600}
+.dim{color:var(--dim);margin:0;font-size:15px}
+.up{color:var(--up)}.down{color:var(--down)}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 88px 88px;gap:12px;align-items:center}
+.row>.n{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:10px;background:var(--soft);border-radius:3px}
+.track i{display:block;height:100%;background:var(--bar);border-radius:3px}
+details{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;padding:12px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .name::before{content:"";display:inline-block;border:5px solid transparent;border-left-color:currentColor;margin-right:6px}
+details[open]>summary .name::before{transform:rotate(90deg) translate(2px,2px)}
+#tree>details>summary{font-weight:600}
+.line{padding:8px 0 8px 18px;border-top:1px solid var(--rule);font-size:15px}
+.line .note{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.none{color:var(--dim);padding:0 0 12px 18px;margin:0}
+#why .row{padding:7px 0;border-bottom:1px solid var(--rule);grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 88px}
+li{margin:4px 0}ul{padding-left:20px;margin:0}
+table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 16px 5px 0;border-bottom:1px solid var(--rule);font-weight:400}th{color:var(--dim)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 72px 72px;gap:8px}.row .track{display:none}#why .row{grid-template-columns:minmax(0,1fr) 72px}}
+</style>
+</head>
+<body>
+<main>
+<h1>CalClock cost breakdown</h1>
+<form class="controls" id="controls">
+  <fieldset id="qty"><legend>Quantity</legend></fieldset>
+  <fieldset id="option"><legend>Who assembles</legend></fieldset>
+  <fieldset id="unit"><legend>Unit</legend></fieldset>
+  <label id="only"><input type="checkbox" name="changed"> Only what changed</label>
+</form>
+<div aria-live="polite">
+  <p class="total" id="total"></p>
+  <p class="dim" id="context"></p>
+</div>
+<section id="whybox"><h2>What changed the cost</h2><p class="dim">Each cause includes its feeder fee and duty.</p><div id="why"></div></section>
+<h2>Where the money goes</h2>
+<div id="tree"></div>
+<h2>Notes to check</h2><ul id="notes"></ul>
+<h2>What if</h2><p class="dim">JLCPCB assembles. Not in the total, and before duty.</p><ul id="refs"></ul>
+<h2>Design</h2><table id="facts"></table>
+<h2>Assumptions</h2><ul id="assume"></ul>
+</main>
+<script>
+{
+const D = /*DATA*/null
+const $ = id => document.getElementById(id)
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`)
+const money = (x, sign) => { if (Math.abs(x) < .005) x = 0
+  return (x < 0 ? '-' : sign && x ? '+' : '') + '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) }
+// Unchanged is blank, so that the changes stand out.
+const diff = x => Math.abs(x) < .005 ? '' : `<span class="${x > 0 ? 'up' : 'down'}">${money(x, true)}</span>`
+const bar = share => `<div class="track"><i style="width:${Math.max(0, share * 100)}%"></i></div>`
+const list = a => a.map(t => `<li>${esc(t)}</li>`).join('') || '<li>None</li>'
+const radios = (name, values, on) => $(name).insertAdjacentHTML('beforeend', values.map(([v, t]) =>
+  `<label><input type="radio" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}</span></label>`).join(''))
+
+const qtys = Object.keys(D.quantities)
+radios('qty', qtys.map(q => [q, q + ' boards']), qtys.includes('20') ? '20' : qtys.at(-1))
+radios('option', Object.entries(D.options), 'pcba')
+radios('unit', [['each', 'Per board'], ['order', 'Whole order']], 'each')
+$('only').hidden = $('whybox').hidden = D.same
+
+const open = new Set()
+$('tree').addEventListener('toggle', e => {
+  if (!$('controls').elements.changed.checked) open[e.target.open ? 'add' : 'delete'](e.target.dataset.g) }, true)
+
+function draw() {
+  const f = $('controls').elements, q = f.qty.value, o = f.option.value, only = f.changed.checked
+  const per = f.unit.value === 'each' ? +q : 1, run = D.quantities[q], sum = run.totals[o]
+  $('total').innerHTML = money(sum.total.cost / per) + (D.same ? '' : ` <small>${diff(sum.total.delta / per) || 'no change'}</small>`)
+  const update = run.price_update[o] / per
+  $('context').textContent = (per > 1 ? `per board, ${money(sum.total.cost)} for the order` : `for ${q} boards, ${money(sum.total.cost / q)} each`)
+    + (o === 'pcba' ? `, ${run.assembly} assembly` : '') + (D.same ? '. No design change against the base branch' : '')
+    + (Math.abs(update) < .005 ? '.' : `. Price updates: ${money(update, true)}, not counted as a change.`)
+
+  const why = run.why[o], most = Math.max(...why.map(w => Math.abs(w[1])))
+  $('why').innerHTML = why.map(([name, x]) =>
+    `<div class="row"><span>${esc(name)}</span>${bar(Math.abs(x) / most)}<span class="n">${diff(x / per) || money(0)}</span></div>`).join('') || '<p>Nothing.</p>'
+
+  $('tree').innerHTML = Object.entries(D.groups).map(([g, name]) => {
+    const lines = D.lines.filter(l => l.qty == q && l.option === o && l.group === g && (!only || Math.abs(l.delta) >= .005))
+      .sort((a, b) => only ? Math.abs(b.delta) - Math.abs(a.delta) : b.cost - a.cost)
+    const row = (label, cost, delta) => `<div class="row"><span class="name">${label}</span>${bar(cost / sum.total.cost)}<span class="n">${money(cost / per)}</span><span class="n">${diff(delta / per)}</span></div>`
+    return `<details data-g="${g}"${only ? lines.length ? ' open' : '' : open.has(g) ? ' open' : ''}><summary>${row(esc(name), sum[g].cost, sum[g].delta)}</summary>` +
+      (lines.map(l => `<div class="line">${row(esc(l.line), l.cost, l.delta)}<div class="note">${l.note ? esc(l.note) + ' · ' : ''}<a href="${esc(l.source)}">source</a>, read ${esc(l.date)}</div></div>`).join('')
+        || '<p class="none">No change here.</p>') + '</details>'
+  }).join('')
+  $('refs').innerHTML = list(run.reference.map(([t, x]) => `${t}: ${money(x / per, true)}`))
+}
+$('controls').addEventListener('change', draw)
+$('controls').addEventListener('submit', e => e.preventDefault())
+$('notes').innerHTML = list(D.findings)
+$('assume').innerHTML = list(D.assumptions)
+$('facts').innerHTML = Object.entries(D.facts.now).map(([k, v]) => {
+  const was = D.facts.base[k]
+  return `<tr><th scope="row">${esc(k)}</th><td>${was === v ? esc(v) : `${esc(was)} to <b>${esc(v)}</b>`}</td></tr>` }).join('')
+draw()
+}
+</script>
+</body>
+</html>

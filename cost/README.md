@@ -2,8 +2,16 @@
 
 `uv run scripts/cost_report.py` estimates what 5, 20 and 50 boards cost at JLCPCB, and how
 a change moves that. JLCPCB makes at least 5 boards per order, but can assemble as few as 2
-of them; the details of the 5-board table show that saving. CI posts the same report on every PR. It is an estimate for comparing
+of them; "What if" on the breakdown page shows that saving. It is an estimate for comparing
 designs, not a quote.
+
+The script writes to `build/cost/`, and CI does the same on every PR:
+
+- `comment.md`: the PR comment. Cost per board, the change, its three largest causes, and only the notes that
+  the PR adds. Keep it this short: details go on the page.
+- `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
+  assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
+- `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
 
 | File | Holds | Updated by |
 |---|---|---|
@@ -17,15 +25,19 @@ designs, not a quote.
 2. **PCB + parts, self-assembled:** the same boards, a stencil, and the parts from LCSC in one box
    (choose "combine with JLCPCB order" at the LCSC checkout).
 
-"2 against 1" is negative when self-assembly is cheaper. Your time, solder paste and spoiled boards
-are not priced, so compare that saving per board with the work on one board.
+Your time, solder paste and spoiled boards
+are not priced, so compare the saving per board with the work on one board.
 
 ## Read a delta
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
   and solder joints, and is split into assembly labor and fees (setup, stencil, feeders, soldering,
   packing) and parts (including J4, which is bought but soldered by hand). **Shipping and duty** follow both, because duty is 35% of everything.
-- Both sides use the price files of the current branch. A price refresh alone shows no change.
+- Both sides use the price files of the current branch, so the change in brackets is the design change only.
+- **Price updates** is a separate line. It is the base branch's design at the new prices, less the same design at
+  the base branch's own prices. It shows only when the price files moved a cost.
+- **Why** counts a part swap once: both parts, their feeder fees, and the duty on them.
+- A change to the formulas in the script does not show, because one script prices both sides.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
   and Standard assembly. The report then says which one it used. A part with `standard_only` keeps the
