@@ -1,0 +1,195 @@
+# Design decisions
+
+The owner's locked decisions, the assumptions behind them and the open items. A locked
+decision changes only with the owner's explicit yes: if one conflicts with something you
+find, stop and flag it. File paths are from the repo root.
+
+## Product
+
+Desk/nightstand calendar clock: P2.5 64×32 HUB75 panel
+(160×80 mm, 1/16 scan, dual HUB75 IDC, 5 V up to ~2.5 A) driven by a
+custom plug-on PCB, behind a purchased Chemcast Black LED diffuser
+front (self-cut; printed diffuser is experiment only).
+Follow-on to github.com/jrwagz/marquee-scroller. Small production run.
+Workstreams still open: case/ID, firmware, packaging/shipping.
+
+## Locked decisions (Dec 20–22, 2026)
+
+### Module and pins
+
+- **ESP32-S3-WROOM-1-N8R8** primary. Dual-antenna footprint: lay out
+  for WROOM-1 (edge placement, antenna overhang/keepout, both outlines
+  silkscreened) so WROOM-1U drops in with no respin. 1U is never
+  powered without an antenna (≤2.33 dBi; antenna is a separate BOM
+  line only on 1U builds).
+- GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping GPIO3/45/46 NC,
+  BOOT on GPIO0 with pull-up. With those NC, every ≥8 MB-flash
+  WROOM-1/1U variant is drop-in. 4 MB-flash variants excluded.
+- Pin map: HUB75 R1=GPIO4, G1=5, B1=6, R2=7, G2=15, B2=16, A=18, B=8,
+  **C=17 (locked)**, D=42, E unused, LAT=40, OE=2, CLK=41.
+  I2C SDA=GPIO13 / SCL=14 (one 5.1 kΩ pull-up pair, for STEMMA QT
+  only). User button GPIO21. Light sensor ALS_OUT=GPIO10 (ADC1, works
+  with Wi-Fi on). RGB LED data=GPIO1. Spares GPIO11/12/38/39 labelled.
+- Native USB on GPIO19/20; UART pogo pads; test points
+  +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
+
+### Circuit
+
+- 2× **74HCT245D** (C5979; wide 7.5 mm SOIC-20 body — narrow SOP-20 is
+  not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
+  Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
+  SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
+  OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
+  The second 245 also carries the RGB LED data (pin 7 to pin 13). Its two
+  unused inputs are tied to GND; their outputs are NC.
+- Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
+  FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
+- **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
+  about 2.55 A at 40 °C and also feeds the ESP32 (0.35 A Wi-Fi peak, assumed)
+  and LEDs (about 0.04 A), so the total stays near 2.5 A. The board cannot
+  measure panel current: firmware must estimate it from pixel data and
+  brightness, calibrated on the prototype.
+- Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
+  bulk cap starting value (final 470–1000 µF from measured droop).
+  PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
+  check on prototype.
+- **680 µF bulk cap stays for rev A** (decided Dec 22, 2026) even though
+  it exceeds the USB 10 µF attach limit: units use a dedicated 5 V/3 A
+  brick, and the PTC is in series. Test attach/inrush on the prototype
+  with both the bundled supply and a laptop port. If the supply hiccups or
+  the port trips, the rev B fix is an eFuse with soft-start.
+- LDO: **AP2114HA-3.3TRG1** (C460314, chosen Dec 23, 2026), 1 A, SOT-223, pinout
+  1=IN / 2=GND(tab) / 3=OUT — **not** an AMS1117 drop-in, and **not** the plain
+  AP2114H, whose pin order would put 5 V on ground. 10 µF in / 22 µF out.
+- **No series diode after the 3.3 V LDO** (decided Dec 22, 2026): the
+  drop would put the rail near the ESP32-S3 3.0 V minimum at Wi-Fi peaks
+  and defeat regulation. Bench/programmer power goes in at the +5V test
+  point (TP1) so the LDO runs normally. The +3V3 test point (TP2) and
+  UART pogo 3V3 pad (TP11) are **sense/reference only, do not drive**:
+  LDO reverse-current behavior is unspecified in the datasheet.
+- USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
+  **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−:
+  D− on pins 1/6, D+ on pins 3/4 (swapped Dec 23, 2026 so the pair routes
+  without crossing; the two channels are identical). USB 22 Ω series
+  resistors omitted; SBU NC; shield to GND.
+- USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
+  Extended) at the top-left board edge, pressed from the side of the case
+  (decided Dec 22, 2026). Alps specifies reflow, not hand soldering.
+- BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
+  5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
+  the pairs). They live on the rear inside the case, between the light
+  sensor and J2 (decided Dec 22, 2026).
+- RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B** 5050 (C2843785,
+  Extended; JLC stock 128,805 on Dec 24, 2026), chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
+  leaves unticked in every order (issue #28). Powered from +5V with
+  100 nF (C12). Data path: GPIO1, second 245, 330 Ω (R12), DIN. A 10 kΩ
+  pull-down (R13) on the 245 input keeps the LED dark until firmware
+  drives GPIO1. Replaced the discrete common-anode LED on Dec 22, 2026
+  (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs, 0 bit 0.3 µs high / 0.9 µs low, 1 bit 0.9 / 0.3 µs,
+  cap the brightness. **Placement still open**
+  pending prototype (fallback rear debug-only) — a deliberately split
+  decision; do not force it closed. Do not substitute an SK6812 or
+  another WS2812B-type part without checking its pin order.
+- Diagnostic power LEDs (issue #3): **D3 on +5V** (after the PTC) and
+  **D4 on +3V3**, each with a series resistor to GND. Always on, no GPIO
+  or firmware; separate from the status LED D2. Both are red **NationStar
+  NCD0805R1** (C84256, Basic; JLC stock 1,299,956 on Dec 22, 2026).
+  Datasheet Vf at 20 mA is 1.5/2.0/2.6 V (min/typ/max). R14 = 1.5 kΩ
+  (C4310, Basic, stock 852,589) gives 2.0 mA; R15 is the same part
+  since Dec 23, 2026 and gives 0.9 mA, so D4 is dimmer. Power budget: 2.9 mA total
+  typical, 3.5 mA at minimum Vf. Do not use green or blue on +3V3: Vf is too high.
+- J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
+  keep the case shallow (decided Dec 22, 2026).
+- Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
+  chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
+  R16 = 10 kΩ to GND, filtered by C11 = 100 nF. **R16 sets the range** and is open until
+  the prototype: typical reading 0.15 V at 100 lx, limit about 1,900 lx (white LED light).
+  Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
+  (decided Dec 22, 2026); the case needs a rear window. Not behind the diffuser
+  without a window/cutout.
+- STEMMA QT connector **DNP** on production units.
+- Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
+  680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
+  stack height.
+
+### Board, fab, and parts standards
+
+- **JLCPCB primary, PCBWay same-files fallback** (stockouts,
+  double-sided, testing). Designing to the JLC/LCSC library does not
+  lock out PCBWay.
+- **All parts, test pads and the logo go on F.Cu, facing away from the
+  panel; only J4 is on B.Cu** (decided Dec 22, 2026). J4 is a vertical
+  female socket so the board sits parallel to the panel. Hand-soldering
+  J4 is accepted, which keeps factory assembly one-sided (JLC
+  Standard: see below).
+  Everything except J4 is JLC-assembled for the production run
+  (hand-soldering the other through-hole connectors saves too little —
+  decided against Dec 22). A hand-assembly batch from bare boards plus an LCSC parts order
+  stays a pure ordering decision; the size standards below keep that
+  possible.
+- **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
+  SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
+  footprints, pitch floor ~0.65 mm except USB-C, the light sensor, and module
+  castellations. The board must stay assemblable by hand.
+- **4-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** HASL
+  replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
+- Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
+  point (TP2) and the UART pogo 3V3 pad (TP11).
+- Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
+  source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
+  the same PR as any schematic part change.
+  Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
+  LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
+  connector). The Dec 24, 2026 model gives $20.44 per board at 20
+  and $14.40 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
+  verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
+  C15850/C45783 are 0805 and do not meet the size standard).
+  330 Ω (C17630) is Basic (checked Dec 22, 2026).
+- **JLC forces Standard assembly for this board** (confirmed by a real quote on
+  Dec 23, 2026: Economic was greyed out). Its Economic table lists only green
+  mask for 4 layers, and ours is black. JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
+  Green mask would not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
+  "Standard Only" parts. Verify exact
+  parts/stock/class in the JLC library before schematic freeze, and
+  get a PCBWay quote from the same Gerber/BOM/CPL.
+
+### Logo
+
+- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points.
+- Palette is exactly three tones: **exposed HASL copper, silver**
+  (mask opening; gold until ENIG was dropped), **black mask field**, **white silkscreen**.
+  Single-color layers separated for copper/mask/silkscreen if
+  possible (suggestion, not a hard requirement). Artwork needed
+  before PCB layout freeze; no fixed date.
+
+## Assumptions baked into schematic v1 — verify before layout
+
+1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
+   verify against the actual panel pigtail gender and pin order.
+2. **XL-5050RGBC-2812B pin order** (D2) checked against the XINGLIGHT datasheet
+   (p. 11): 1=VDD 2=DOUT 3=VSS 4=DIN.
+3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
+   Vertical 2×8 female socket on B.Cu, plugging onto the panel's male
+   shrouded IDC. Mating height resolves against the actual panel.
+4. No placeholder footprints remain.
+
+## Open items (layout/mechanical — none block the electrical schematic)
+
+- HUB75 socket mating height; VH pin order.
+- Light sensor and RGB placement; board outline/mounting/antenna overhang.
+- Case/ID (MakerWorld 1593477 is a starting reference only — its
+  license bars distributing derivatives/printed versions, so the
+  case needs permission or an own design), firmware,
+  packaging/shipping, unit count, PSU included or not.
+- Diffuser front size (~170×90 mm assumed ±10 mm), cutting/attachment/
+  spacing; Adafruit PID 4594 12×12 sheet restock (no ETA).
+- **No routing sign-off or fab order until the panel-fit and
+  case-fit tables in `panel-verification.md` pass** on a real panel.
+- Validation gates before PCB spin/layout freeze: driver config,
+  current vs brightness (including through the diffuser), panel clock
+  10 or 20 MHz (`hub75-timing.md`), light sensor range (R16),
+  placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
+  IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
+  attach/inrush (bundled supply and laptop port),
+  OE quiescent, case fit/RSSI/heat, PTC nuisance-trip check.

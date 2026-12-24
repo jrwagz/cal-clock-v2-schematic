@@ -104,7 +104,7 @@ cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
 
 ### U3: ESP32-S3-WROOM-1-N8R2
 
-- `CLAUDE.md` already calls every WROOM-1 with 8 MB of flash or more drop-in. Stock is 18,098.
+- [`design-decisions.md`](design-decisions.md#module-and-pins) already calls every WROOM-1 with 8 MB of flash or more drop-in. Stock is 18,098.
 - It is rated to 85 C; the N8R8 is rated to 65 C. That helps in a closed case behind a warm panel.
 - The display buffer belongs in internal RAM anyway (`hub75-timing.md`). PSRAM is for web pages, images and TLS.
 - The N8, without PSRAM, saves $0.72 @20 but the same as N8R2 @50 ($0.65 against $0.64), so it is not worth losing PSRAM.

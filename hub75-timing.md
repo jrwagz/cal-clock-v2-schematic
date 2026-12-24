@@ -71,7 +71,7 @@ the values apply to any driver.
 | `min_refresh_rate` | 60 | Raise it if flicker is visible or shows on camera |
 | Display buffer | Internal RAM | Keep it there and do not define `SPIRAM_DMA_BUFFER`. PSRAM is slower; about 13 MHz is a reported limit, not found in the library's current documentation. |
 | Panel size | 64 x 32, 1/16 scan, one panel | |
-| Pins | The pin map in `CLAUDE.md`, E unused (-1) | |
+| Pins | The pin map in [`docs/design-decisions.md`](docs/design-decisions.md#module-and-pins), E unused (-1) | |
 | Green/blue order | Normal | Swap if colours are wrong; Adafruit notes its panel needs it |
 | Brightness | Low, about 10% | Raise only up to the current cap |
 
@@ -147,7 +147,8 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 - **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
   pads. For rev B, consider a part with all R/G/B and CLK lines in one package.
 - **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk
-  capacitance (C2 range is in `CLAUDE.md`).
+  capacitance (C2 range is in
+  [`docs/design-decisions.md`](docs/design-decisions.md#circuit)).
 
 ## Sources
 

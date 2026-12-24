@@ -1,0 +1,100 @@
+# Changing the design
+
+What a pull request that changes the schematic, parts, placement, routing or cost must
+include. The owner must say yes to the change first: see [AGENTS.md](../AGENTS.md).
+Paths and commands are from the repo root.
+
+## Source files and checks
+
+- The KiCad files are the source of truth (KiCad 10 format; LCSC/MPN/
+  Note fields on every part). Schematic v1 was script-generated;
+  those scripts are gone.
+- After any schematic or board edit run `uv run scripts/check.py` (about
+  10 seconds; CI runs it on every PR). It runs ERC, DRC with schematic
+  parity, the panel zone check, the pin-by-pin netlist compare, and a
+  self-test that breaks a copy of the design to prove each rule fires.
+  Quote its finding counts by type in the PR. See
+  [Design rule checks](design-rule-checks.md).
+- The netlist compare is against `netlist-check.txt` (53 nets, 204
+  component pins, 14 intentional NC pins; its 57 components include 3
+  PWR_FLAGs that KiCad's netlist omits). ERC alone can miss a net-label short.
+  Update `netlist-check.txt` by hand, and only for a deliberate net
+  change.
+
+## Review SVGs and renders
+
+- Regenerate the review SVGs with
+  `kicad-cli sch export svg -o <tmpdir> calclock.kicad_sch`, then copy
+  the four sheet files over the lowercase `calclock-*.svg` names.
+- Any PR that changes schematic parts, footprints, or placement must
+  regenerate `renders/` and `calclock-placement.pdf` in the same PR (same
+  rule as `BOM.md`): `uv run scripts/render-3d.py`. The script fails if a
+  part has no 3D model; add one as described in `3dmodels/README.md`.
+
+## Pictures in the pull request
+
+- **A PR that changes `renders/*.png` must embed at least `iso.png` and
+  `front.png`, before and after, in its description.** GitHub's "Files changed"
+  page can draw image diffs a few pixels wide. This is a GitHub bug (issue #15);
+  changing the PNGs does not help. Use full commit SHAs, because branch URLs
+  break when the branch is deleted. Put before (left) and after (right) on one
+  line, not in a table, which makes them smaller:
+  `<img alt="iso before" width="49%" src="https://raw.githubusercontent.com/jrwagz/cal-clock-v2-schematic/<sha>/renders/iso.png"> <img alt="iso after" width="49%" src="...">`
+  Before = the merge base with `main`; after = the pushed commit with the final
+  renders. Update the "after" SHA if the renders change again.
+- **A PR that mainly changes routing must also embed before/after snapshots of
+  the most important copper layer (F.Cu or B.Cu), zoomed in, plus the whole-board
+  context picture.** Run `uv run scripts/routing/snapshot.py` and look at the
+  pictures in `renders/routing/`. It picks the layer and area that changed most;
+  use `--layer` or `--box` if the important change is elsewhere or the zoom is too
+  wide to read. Name the layer in the PR. Embed `before.png` and `after.png` side
+  by side as above, then `context.png` (`width="49%"`) below.
+  **These pictures must not reach `main`:** commit and push them, embed them by
+  that commit's SHA, then `git rm -r renders/routing` in the next commit. The
+  URLs keep working because GitHub keeps a PR's commits, and squash merging
+  leaves the files out. Do not force-push the branch after that.
+
+## Routing, power and signal integrity
+
+- Routing and PI/SI scripts are in `scripts/routing/`; read its `README.md`
+  before moving parts or re-routing. `uv run scripts/routing/run.py --check`
+  measures the board without changing it. Re-routing discards all copper on
+  the board, so put hand-drawn changes in `critical.py`.
+- Second opinions on PI/SI (FYPA, atlc, ngspice) are in `scripts/crosscheck/`;
+  its `README.md` has the results and the prototype measurements that decide.
+  They are not gates. Run them after a stackup, USB or 5 V copper change.
+
+## Fabrication files
+
+- `uv run scripts/fab_outputs.py` makes `renders/ibom.html` and the JLC files
+  (in `build/fab/`), and compares the parts with `BOM.md`. Run it in any PR
+  that changes parts or placement.
+  - JLCPCB leaves off parts whose BOM row it unticks: a part number in two rows, a model or package
+    name that is not its own, or a part it marks as difficult processing (the WS2812B-V6). So `bom.csv` has one row per part number, with the names from `cost/parts.yaml`,
+    and no J4 (issue #28). Do not go back to KiCad values there.
+- `uv run scripts/release.py` builds the order package in `build/release/`.
+
+## Versions
+
+- **Versions:** a PR that changes the schematic, placement, routing or silkscreen
+  must raise `VERSION`, or say in the PR why not. The rules are in `README.md`,
+  "Versions and releases". Then run `uv run scripts/release.py --stamp`; never
+  type the version anywhere else. Merging a changed `VERSION` publishes a release.
+
+## Cost per board
+
+- **Cost per board** (issue #23): `uv run scripts/cost_report.py` estimates the JLCPCB
+  cost at 5 boards (the smallest order), 20 and 50, and the change against `main`,
+  for two options: JLCPCB assembles, or we buy PCB + parts and assemble them.
+  `.github/workflows/cost.yml` posts a short summary on each PR, with a link to a breakdown page
+  (`build/cost/cost.html`). Keep details on the page, not in the comment. Report only: the owner
+  decides the tradeoffs.
+  - Run it before you push a change to parts, outline, layers, finish or mask colour. Explain
+    in the PR any change per unit, and every line under "Check these".
+  - A new part needs a price first: `uv run scripts/cost_report.py --add-parts`, and
+    commit `cost/parts.yaml`.
+  - Fees are in `cost/pricing.yaml`, copied by hand. `cost/README.md` says how to refresh
+    them (when the report says they are over 30 days old, and before an order) and how
+    to read a delta. Never change a price without its source and date.
+- `uv run scripts/cost_scenarios.py` prices the "what if" designs of
+  `docs/cost-review.md`. Add a scenario there before you argue for a cost change.
