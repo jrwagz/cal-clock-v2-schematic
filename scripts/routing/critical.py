@@ -211,12 +211,13 @@ tr("+3V3", 0.8, [(62.438, 114.4), (62.962, 111.7)])
 tr("+3V3", 1.0, [(71.7, 116.9), (71.7, 109.5), (75.4, 105.8), (75.4, 48.33)], B_Cu)
 tr("+3V3", 0.5, [(72.1, 116.9), (77.8, 116.9), (78.9, 115.8), (80.1, 115.3)])
 # C7, C8 and R3 each have a via just below their +3V3 pad.
-via("+3V3", 75.4, 48.33)
+via("+3V3", 75.4, 48.33, inner_pads=False)
 via("+3V3", 75.4, 54.33)
-# Second via for U3 and C7, a backup for the one at (75.4, 48.33). The B.Cu track
-# stops at 75.08 to clear the UART_RX track; at 1.0 mm wide it still covers the hole.
-via("+3V3", 74.85, 48.6)
-tr("+3V3", 1.0, [(75.4, 48.6), (75.08, 48.6)], B_Cu)
+# Second via for U3 and C7, a backup for the one at (75.4, 48.33). Their inner pads
+# would be 0.013 mm apart, so both go without. The B.Cu track is 0.6 mm wide because
+# 1.0 mm would come too close to UART_RX.
+via("+3V3", 74.85, 48.6, inner_pads=False)
+tr("+3V3", 0.6, [(75.4, 48.6), (74.85, 48.6)], B_Cu)
 tr("+3V3", 0.6, [(74.85, 48.6), (75.4, 48.33)])
 tr("+3V3", 0.6, [(75.4, 48.33), (75.65, 48.08), (75.65, 46.9875), (77.33, 45.31), (79.15, 45.31)])
 tr("+3V3", 0.6, [(75.4, 54.33), (75.5, 54.23), (75.5, 52.9125)])

@@ -118,12 +118,15 @@ class Board:
             self.b.Add(t)
             self._note(t)
 
-    def via(self, net, x, y):
+    def via(self, net, x, y, inner_pads=True):
         v = pcbnew.PCB_VIA(self.b)
         v.SetPosition(V(x, y))
         v.SetWidth(F(VIA_D))
         v.SetDrill(F(VIA_H))
         v.SetNet(self.net(net))
+        if not inner_pads:  # drop the pads on layers where nothing connects, keep F.Cu and B.Cu
+            v.SetRemoveUnconnected(True)
+            v.SetKeepStartEnd(True)
         self.b.Add(v)
         self._note(v)
 
