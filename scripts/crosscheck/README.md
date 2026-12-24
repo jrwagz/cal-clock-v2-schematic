@@ -88,25 +88,35 @@ flags. Its 4.6.1 archive is damaged on SourceForge, so 4.6.0 is used.
 
 ## HUB75 ringing: ngspice
 
-**Does rev A need series termination? No.** In all 160 cases, no edge turned back
-or crossed a threshold again. That includes the clock.
+**Does rev A need series termination? No, with the 74HCT245 too.** In all 240 cases for each buffer, no edge
+turned back or crossed a threshold again. That includes the clock. The 74AHCT245 is the faster part for the
+same pads, so both are run.
 
-| At the panel, no resistor | Below ground | Margin left to 1.5 V | to 3.5 V |
-|---|---|---|---|
-| HUB_CLK, 14 mm, typical | 0.41 V | 1.32 V | 1.50 V |
-| HUB_CLK, 14 mm, strongest driver | 1.10 V | 0.98 V | 1.94 V |
-| 87 mm, strongest driver | 1.72 V | 0.90 V | 1.69 V |
+| At the panel, no resistor | Buffer | Below ground | Margin left to 1.5 V | to 3.5 V |
+|---|---|---|---|---|
+| HUB_CLK, 14 mm, typical | 74HCT245 | 0.01 V | 1.49 V | 1.45 V |
+| | 74AHCT245 | 0.41 V | 1.32 V | 1.50 V |
+| HUB_CLK, 14 mm, strongest driver | 74HCT245 | 0.06 V | 1.42 V | 1.85 V |
+| | 74AHCT245 | 1.10 V | 0.97 V | 1.94 V |
+| 87 mm, strongest driver | 74HCT245 | 0.72 V | 1.15 V | 1.58 V |
+| | 74AHCT245 | 1.72 V | 0.90 V | 1.69 V |
 
-- 33 ohm would cut the strongest-driver CLK undershoot from 1.1 to 0.3 V. That
+- **The 74HCT245 model is TI's, not Nexperia's.** We fit Nexperia's 74HCT245D. Search results list a SPICE model of
+  the family on Nexperia's site, but the site refuses scripted downloads. TI's SN74HCT245 comes close to Nexperia's typical
+  datasheet values: 4.8 against 5 ns rise into 50 pF, and 0.12 and 0.14 V drop at 6 mA against 0.15 and 0.18 V.
+- **The driver fit has some judgement in it.** TI measured this part into 1000 ohm, which says little about
+  strength near the rails, so the script adds two physical limits (see its comments). Without them, 44 cases
+  failed, because the fit switched the pull-up off in the middle of an edge. As a check, a driver twice as fast
+  and 30% stronger still leaves 0.73 V in every case and 0.92 V on HUB_CLK.
+- **This does not answer 10 or 20 MHz.** That depends on delay differences between the chips, which these
+  models do not give. See the prototype test in `hub75-timing.md`.
+- If the 74AHCT245 is fitted, 33 ohm would cut its strongest-driver CLK undershoot from 1.1 to 0.3 V. That
   is tidier, not needed. If the prototype clock rings, cut the trace as
   `hub75-timing.md` describes, and add a footprint in rev B.
-- Only the buffer-to-J4 part (4.5 to 24 mm) is a trace on this board that the
+- Only the buffer-to-J4 part (4 to 25 mm) is a trace on this board that the
   buffer drives. The 38 to 87 mm rows stand for more trace inside the panel.
-- **Not rerun since U4 and U5 became 74HCT245D.** That part is slower, so softer edges and less ringing are
-  expected, but this is not simulated.
-- The driver is TI's own IBIS model of the 74AHCT245, and the ngspice version
-  matches TI's 50 ohm waveforms within 13 mV. "Strongest" is TI's fast corner,
-  -40 C and 5.5 V.
+- The ngspice drivers match their own rising waveforms within 0.12 ns. "Strongest" is TI's fast corner,
+  -40 C and 5.5 V. The weak corner, 4.5 V and hot, is in the saved results.
 - **The panel side is assumed**: 5 to 40 pF, clamp diodes and 74HC245 thresholds.
   Not modelled: noise from many outputs switching at once, coupling between
   traces, connector pins, and the ESP32-to-buffer side (no ESP32 model exists).
