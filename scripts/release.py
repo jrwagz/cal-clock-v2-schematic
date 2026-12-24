@@ -105,7 +105,7 @@ def manifest(tag, commit, date):
         "- [ ] Assembly accepts parts past the board edge (U3, J1).",
         "- [ ] Ask whether fiducials are needed. The board has none.",
         "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
-        f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.** Look at D2, SW2, SW3, U4 and U5 first.",
+        f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] Rotation is correct in the preview for {POLARISED}. The CPL rotations are not verified against JLCPCB's library.",
         "- [ ] The production file shows the QR code on the white square beside C7, with the number below it.",

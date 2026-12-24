@@ -149,6 +149,11 @@ JLCPCB left out U4 and U5 (out of stock) and J4 (soldered by hand). Lines marked
 
 5 bare boards: quote $33.30, model $33.20.
 
+A [second quote](https://github.com/jrwagz/cal-clock-v2-schematic/pull/35) of Dec 24, 2026, for 20 boards with HASL and without
+D2 and J4, agrees too: PCB $49.00 (model $48.94), parts $141.20 ($141.15), assembly $77.31 ($77.20). It was reported with
+setup at $29.51 and stencil at $29.80, but those leave only $18.00 for 20 feeders ($31.00) and all soldering, so they
+probably include other lines. The prices stay as they are.
+
 - The PCB lines leave out the "Confirm production file" option ($1.05), which the quote did not have.
   The report includes it.
 - SMT placement: the rate is the quote's, but JLCPCB counted about 166 joints per board and the script

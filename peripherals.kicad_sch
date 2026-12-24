@@ -3264,7 +3264,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "WS2812B-V6"
+		(property "Value" "XL-5050RGBC-2812B"
 			(at 210.82 139.192 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3308,7 +3308,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C52917433"
+		(property "LCSC" "C2843785"
 			(at 198.12 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -3319,7 +3319,7 @@
 				)
 			)
 		)
-		(property "MPN" "WS2812B-V6"
+		(property "MPN" "XL-5050RGBC-2812B"
 			(at 198.12 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -3330,7 +3330,7 @@
 				)
 			)
 		)
-		(property "Note" "Extended. Pin order checked against datasheet p.2. SK6812 is not a drop-in: check pin order. Rear-facing, placement OPEN"
+		(property "Note" "Extended. Pin order and pads checked against datasheet p.11. Before another substitute: check pin order. Rear-facing, placement OPEN"
 			(at 198.12 121.92 0)
 			(hide yes)
 			(show_name no)

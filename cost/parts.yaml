@@ -9,7 +9,7 @@ source: https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/select
 parts:
   C4310:
     mpn: 0805W8F1501T5E
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 815489
     min: 20
@@ -79,7 +79,7 @@ parts:
       prices: {10: 0.0721, 100: 0.0589, 300: 0.0521, 2000: 0.0465, 4000: 0.0445, 10000: 0.0432}
   C17414:
     mpn: 0805W8F1002T5E
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 35724259
     min: 20
@@ -93,7 +93,7 @@ parts:
       prices: {100: 0.0032, 1000: 0.0024, 5000: 0.0016, 10000: 0.0014, 50000: 0.0012}
   C17630:
     mpn: 0805W8F3300T5E
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 1254445
     min: 20
@@ -107,7 +107,7 @@ parts:
       prices: {100: 0.0031, 1000: 0.0024, 5000: 0.0019, 10000: 0.0017, 50000: 0.0015}
   C27834:
     mpn: 0805W8F5101T5E
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 3491907
     min: 20
@@ -121,7 +121,7 @@ parts:
       prices: {100: 0.0027, 1000: 0.002, 5000: 0.0016, 10000: 0.0014, 50000: 0.0013}
   C28323:
     mpn: CL21B105KBFNNNE
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 4749726
     min: 20
@@ -149,7 +149,7 @@ parts:
       prices: {5: 0.1565, 50: 0.1288, 200: 0.1047, 400: 0.093, 2000: 0.0889, 5000: 0.0861}
   C49678:
     mpn: CC0805KRX7R9BB104
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 12537418
     min: 20
@@ -163,7 +163,7 @@ parts:
       prices: {20: 0.0135, 200: 0.0087, 600: 0.0066, 4000: 0.005, 8000: 0.0043, 20000: 0.0039}
   C84256:
     mpn: NCD0805R1
-    package: '0805'
+    package: 0805
     class: Basic
     stock: 1242134
     min: 20
@@ -287,6 +287,21 @@ parts:
       stock: 5580
       grams: 0.1
       prices: {5: 0.1994, 50: 0.1545, 150: 0.1353, 1500: 0.107, 3000: 0.0963, 4500: 0.0899}
+  C2843785:
+    mpn: XL-5050RGBC-2812B
+    package: SMD5050-4P
+    class: Extended
+    stock: 128805
+    min: 5
+    loss: 4
+    standard_only: true
+    prices: {1: 0.0549, 100: 0.0438, 300: 0.0383, 1000: 0.0336, 5000: 0.0298, 10000: 0.0287}
+    lcsc:
+      min: 10
+      step: 10
+      stock: 124620
+      grams: 0.1
+      prices: {10: 0.0554, 100: 0.0454, 300: 0.041, 1000: 0.0376, 5000: 0.0363, 10000: 0.0354}
   C2913201:
     mpn: ESP32-S3-WROOM-1-N8R8
     package: SMD,25.5x18mm
@@ -316,18 +331,3 @@ parts:
       stock: 790
       grams: 0.57
       prices: {5: 0.1886, 50: 0.1519, 150: 0.1362, 1000: 0.1077, 2000: 0.0989, 5000: 0.0937}
-  C52917433:
-    mpn: WS2812B-V6
-    package: SMD5050-4P
-    class: Extended
-    stock: 248646
-    min: 5
-    loss: 2
-    standard_only: true
-    prices: {1: 0.0855, 50: 0.0678, 150: 0.0585, 1000: 0.051, 2000: 0.0484, 5000: 0.0466}
-    lcsc:
-      min: 5
-      step: 5
-      stock: 248645
-      grams: 0.009
-      prices: {5: 0.0862, 50: 0.0683, 150: 0.0591, 1000: 0.0515, 2000: 0.0488, 5000: 0.047}
