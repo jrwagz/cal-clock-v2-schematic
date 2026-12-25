@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 # /// script
 # requires-python = ">=3.10,<3.15"
-# dependencies = ["shapely==2.1.2"]
+# dependencies = [
+#   "shapely==2.1.2",
+#   "numpy==2.2.6; python_version < '3.11'", "numpy==2.3.5; python_version >= '3.11'",
+#   "scipy==1.15.3; python_version < '3.11'", "scipy==1.17.1; python_version >= '3.11'",
+# ]
 # ///
 """Measure the board, compare it with fixed limits and with another commit.
 
@@ -48,6 +52,10 @@ CHECKS = (
     {"label": "+5V drop, F1 to J2", "key": "+5V F1 to J2", "limit": ("at most", 10), "goal": None, "unit": "mV"},
     {"label": "+3V3 drop, U2 to U3", "key": "+3V3 U2 to U3", "limit": ("at most", 35), "goal": None, "unit": "mV"},
     {"label": "Topmost copper, y (antenna)", "key": "top_y", "limit": ("at least", 3), "goal": None, "unit": "mm"},
+    {"label": "Worst crosstalk, typical edges", "key": "noise_pct", "limit": ("at most", 100), "goal": None, "unit": "%", "step": 1},
+    {"label": "Worst crosstalk, fast edges", "key": "noise_fast_pct", "limit": None, "goal": ("at most", 60), "unit": "%", "step": 1},
+    {"label": "Panel clock crosstalk, fast edges", "key": "noise_clock_fast_pct", "limit": ("at most", 100), "goal": None, "unit": "%", "step": 1},
+    {"label": "Latch crosstalk, fast edges", "key": "noise_latch_fast_pct", "limit": ("at most", 100), "goal": None, "unit": "%", "step": 1},
 )
 BY_LABEL = {c["label"]: c for c in CHECKS}
 DROP_CASES = ("GND J2 to J1", "+5V F1 to J2", "+3V3 U2 to U3")
@@ -129,16 +137,18 @@ def change(check, now, base):
         return "new"
     if now is None:
         return "lost"
-    if round(now, 1) == round(base, 1):
-        return "same"
     spec = _spec(check)
+    now_rounded, base_rounded = round(now, 1), round(base, 1)
+    diff = round(now_rounded - base_rounded, 1)
+    step = spec.get("step")
+    if (abs(diff) < step) if step is not None else (now_rounded == base_rounded):
+        return "same"
     if spec["key"] == "ground_pieces":
         better = abs(now - 1) < abs(base - 1)
     elif any(rule and rule[0] == "at least" for rule in (spec["limit"], spec["goal"])):
         better = now > base
     else:
         better = now < base
-    diff = round(round(now, 1) - round(base, 1), 1)
     return f"{diff:+.1f} {'better' if better else 'worse'}"
 
 
@@ -201,6 +211,10 @@ def _where(values):
     top = sorted(bare.items(), key=lambda item: -item[1])[:5]
     if top:
         parts.append("bare " + ", ".join(f"{net} {length:.1f} mm" for net, length in top))
+    at = values.get("noise_fast_at")
+    if at is not None:
+        place = {"in": "before the buffers", "out": "at the panel"}.get(at["place"], at["place"])
+        parts.append(f"crosstalk on {at['net']}, most from {at['neighbour']} ({place})")
     return "Where: " + "; ".join(parts) if parts else None
 
 
@@ -212,9 +226,9 @@ def markdown(now, base=None, base_name=""):
     limits_met = sum(1 for r in limits if r["limit_met"])
     goals_met = sum(1 for r in goals if r["goal_met"])
     summary = f"**{limits_met} of {len(limits)} limits met, {goals_met} of {len(goals)} goals met.**"
+    name = base_name or "base"
     changes = []
     if base is not None:
-        name = base_name or "base"
         for row in rows:
             key = BY_LABEL[row["label"]]["key"]
             changes.append(change(row, now.get(key), base.get(key)))
@@ -247,6 +261,37 @@ def markdown(now, base=None, base_name=""):
     where = _where(now)
     if where:
         lines += ["", where]
+    if now.get("noise_error"):
+        lines += ["", f"Crosstalk not calculated: {now['noise_error']}"]
+    if base is not None and base.get("noise_error"):
+        lines += ["", f"Crosstalk of {name} not calculated: {base['noise_error']}"]
+
+    if "noise_groups" in now:
+        groups = now["noise_groups"] or {}
+        group_cols = ["Signal group", "Typical", "Fast"]
+        if base is not None:
+            group_cols += ["Base typical", "Base fast"]
+        lines += [
+            "",
+            "<details><summary>Crosstalk by signal group</summary>",
+            "",
+            "| " + " | ".join(group_cols) + " |",
+            "|" + "|".join(["---"] * len(group_cols)) + "|",
+        ]
+        base_groups = (base.get("noise_groups") or {}) if base is not None else {}
+        for group, vals_ in groups.items():
+            vals_ = vals_ or {}
+            cells = [group, _fmt_value(vals_.get("nominal"), "%"), _fmt_value(vals_.get("fast"), "%")]
+            if base is not None:
+                base_vals = base_groups.get(group) or {}
+                cells += [_fmt_value(base_vals.get("nominal"), "%"), _fmt_value(base_vals.get("fast"), "%")]
+            lines.append("| " + " | ".join(cells) + " |")
+        lines += [
+            "",
+            "In % of the noise that the input tolerates. Calculated, not measured: see scripts/score/noise.md.",
+            "",
+            "</details>",
+        ]
 
     fact_cols = ["Board fact", "Now"] + (["Base"] if base is not None else [])
     lines += [
@@ -264,6 +309,25 @@ def markdown(now, base=None, base_name=""):
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "</details>", "", FOOTER]
     return "\n".join(lines) + "\n"
+
+
+def add_noise(now, now_geometry, base, base_geometry, crosstalk):
+    """Add calculated crosstalk values to now and base, in place. Reuse now's result if base has the same geometry."""
+    result = crosstalk(now_geometry)
+    _add_noise_values(now, result)
+    if base is not None:
+        if base_geometry is not None and base_geometry == now_geometry:
+            base_result = result
+        else:
+            base_result = crosstalk(base_geometry)
+        _add_noise_values(base, base_result)
+
+
+def _add_noise_values(values, result):
+    values.update(result)
+    groups = result.get("noise_groups") or {}
+    values["noise_clock_fast_pct"] = (groups.get("panel clock") or {}).get("fast")
+    values["noise_latch_fast_pct"] = (groups.get("latch") or {}).get("fast")
 
 
 def measure_board(board, work_dir):
@@ -329,6 +393,15 @@ def main():
             base_job = pool.submit(measure_board, base_board, tmp / "base") if base_board else None
             now = now_job.result()
             base = base_job.result() if base_job else None
+        with open(tmp / "now" / "geometry.json") as f:
+            now_geometry = json.load(f)
+        base_geometry = None
+        if base is not None:
+            with open(tmp / "base" / "geometry.json") as f:
+                base_geometry = json.load(f)
+        import noise
+
+        add_noise(now, now_geometry, base, base_geometry, noise.crosstalk)
 
     out.mkdir(parents=True, exist_ok=True)
     text = markdown(now, base, base_name(args.base) if args.base else "")
