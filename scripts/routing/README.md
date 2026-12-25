@@ -7,7 +7,7 @@ signal integrity. Needs KiCad 10, Node.js and uv. A full run takes under a minut
 uv run scripts/routing/run.py --check     # measure calclock.kicad_pcb, change nothing
 uv run scripts/routing/run.py             # route into build/routing/, then measure
 uv run scripts/routing/run.py --install   # the same, then replace calclock.kicad_pcb
-uv run scripts/routing/impedance.py 0.30 0.20   # pair impedance: width, gap
+uv run scripts/routing/impedance.py 0.30 0.20 --height 1.51 --side 0.2   # pair impedance: width, gap
 ```
 
 **Routing discards every track, via and pour on the board**, including any drawn
@@ -21,6 +21,13 @@ no pass limits, so read it.
 The same input always gives the same output. The first routed board was made
 before that was true, so a fresh run gives different but equivalent signal
 routes. Its USB, power and ground copper at the pads is identical.
+
+## This board: measure only
+
+**Do not re-route the board with these scripts.** `critical.py`, `route.js` and `stitch.py` were made for the
+four-layer board and its part places. The two-layer copper of Dec 25, 2026 did not come from them, and a run would discard it.
+`run.py --check`, `impedance.py` and `snapshot.py` work on it. The steps below apply again only after
+`critical.py` is redrawn for two layers.
 
 ## After moving a part
 

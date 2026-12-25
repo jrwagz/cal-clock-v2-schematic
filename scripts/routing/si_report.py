@@ -54,7 +54,8 @@ for f in b.GetFootprints():
             if q.GetDrillSize().x:
                 vias.append((q.GetNetname(), *P(q.GetPosition()), T(q.GetDrillSize().x)))
             pads.append((f.GetReference() + "." + q.GetNumber(), q.GetNetname(), ls, pl(q, C[ls[0]])))
-planes = {}
+planes = {}  # what each outer layer faces: "1" under F.Cu, "2" under B.Cu
+FACE = {"1": "1", "2": "2"} if b.GetCopperLayerCount() > 2 else {"B": "1", "F": "2"}
 for z in b.Zones():
     if z.GetIsRuleArea():
         continue
@@ -65,8 +66,8 @@ for z in b.Zones():
             for i in range(fp.OutlineCount()):
                 assert fp.HoleCount(i) == 0
                 ex[z.GetNetname()][k].append([P(v) for v in fp.Outline(i).CPoints()])
-            if k in "12":
-                planes[k] = fp
+            if k in FACE and z.GetNetname() == "GND":
+                planes[FACE[k]] = fp
 json.dump(dict(outline=outline(b), ex=ex, vias=vias, pads=pads), open(sys.argv[2], "w"))
 if COPPER_ONLY:
     sys.exit(0)
@@ -136,19 +137,19 @@ def path(net, a, z):
 row = []
 print("| HUB75 mm (vias) | U3 to buffer | buffer to J4 | Total |\n|---|---|---|---|")
 for s, u, i, o, j in [
-    ("R1", "U4", "2", "18", "1"),
-    ("G1", "U4", "3", "17", "2"),
-    ("B1", "U4", "4", "16", "3"),
-    ("R2", "U4", "5", "15", "5"),
-    ("G2", "U4", "6", "14", "6"),
-    ("B2", "U4", "7", "13", "7"),
-    ("A", "U4", "8", "12", "9"),
-    ("B", "U4", "9", "11", "10"),
-    ("C", "U5", "2", "18", "11"),
-    ("D", "U5", "3", "17", "12"),
-    ("CLK", "U5", "4", "16", "13"),
-    ("LAT", "U5", "5", "15", "14"),
-    ("OE", "U5", "6", "14", "15"),
+    ("R1", "U4", "9", "11", "1"),
+    ("G1", "U4", "8", "12", "2"),
+    ("B1", "U4", "7", "13", "3"),
+    ("R2", "U4", "6", "14", "5"),
+    ("G2", "U4", "5", "15", "6"),
+    ("B2", "U4", "4", "16", "7"),
+    ("A", "U4", "3", "17", "9"),
+    ("B", "U4", "2", "18", "10"),
+    ("C", "U5", "9", "11", "11"),
+    ("D", "U5", "8", "12", "12"),
+    ("CLK", "U5", "7", "13", "13"),
+    ("LAT", "U5", "6", "14", "14"),
+    ("OE", "U5", "3", "17", "15"),
 ]:
     mn = s + "_MCU" if s in ("R1", "G1", "B1", "R2", "G2", "B2") else "HUB_" + s + "_MCU"
     m = [r for r, _ in padpos[mn] if r.startswith("U3")][0]
@@ -163,20 +164,17 @@ for n, a, z in [
     ("USB_DN", "U1.6", "U3.13"),
     ("USB_DP_CONN", "J1.A6", "U1.3"),
     ("USB_DN_CONN", "J1.B7", "U1.1"),
-    ("HUB_CLK_MCU", "U5.4", "TP5.1"),
     ("HUB_OE_MCU", "U3.38", "TP4.1"),
-    ("RGB_DATA_MCU", "U3.39", "U5.7"),
-    ("RGB_DATA", "U5.13", "R12.1"),
+    ("RGB_DATA_MCU", "U3.39", "U5.2"),
+    ("RGB_DATA", "U5.18", "R12.1"),
     ("RGB_DIN", "R12.2", "D2.4"),
-    ("I2C_SDA", "U3.21", "J5.3"),
-    ("I2C_SCL", "U3.22", "J5.4"),
-    ("ALS_OUT", "U3.18", "U6.2"),
+    ("ALS_OUT", "U3.6", "U6.2"),
     ("EN", "U3.3", "C6.1"),
     ("+5V", "C12.1", "D2.1"),
     ("+3V3", "C7.1", "U3.2"),
 ]:
     d, v = path(n, a, z)
-    print(f"{n}: {a} to {z} {d:.1f} mm, {v} vias")
+    print(f"{n}: {a} to {z} " + (f"{d:.1f} mm, {v} vias" if d is not None else "joined by a pour, not by tracks"))
 # reference plane under every signal track
 own = collections.defaultdict(list)
 for t in b.GetTracks():

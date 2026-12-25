@@ -9,7 +9,9 @@
 2D finite-difference field solve with a 12.5 um solder mask. A 0.35 mm single
 trace gives 50 ohm on JLC's 7628 stackup, which is the sanity check.
 
-Usage: uv run impedance.py WIDTH [GAP] [--height 0.2104] [--er 4.4]
+Usage: uv run impedance.py WIDTH [GAP] [--height 0.2104] [--er 4.4] [--side 0.2]
+Our 2-layer board has 1.51 mm to the ground on the back, so give --height 1.51, and
+--side for the GND pour beside the lines, which matters there.
 Without GAP it reports a single trace, with it the differential impedance.
 """
 
@@ -20,7 +22,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as sl
 
 
-def cap(w, s, mode, er=True, h=0.2104, t=0.035, d=0.0125, W=3.0, H=2.0, m=0.0125, ers=4.4):
+def cap(w, s, mode, er=True, h=0.2104, t=0.035, d=0.0125, W=3.0, H=2.0, m=0.0125, ers=4.4, side=None):
     nx = int(W / d) + 1
     ny = int(H / d) + 1
     x = np.arange(nx) * d
@@ -63,6 +65,8 @@ def cap(w, s, mode, er=True, h=0.2104, t=0.035, d=0.0125, W=3.0, H=2.0, m=0.0125
     fix = (Y < 1e-9) | (X > W - 1e-9) | (Y > H - 1e-9) | c
     if s is not None and mode == "odd":
         fix |= X < 1e-9
+    if side is not None:  # GND pour beside the trace, this far away
+        fix |= (X >= (w / 2 if s is None else s / 2 + w) + side - 1e-9) & (Y >= hh - 1e-9) & (Y <= hh + tt + 1e-9)
     V = np.where(c, 1.0, 0.0).ravel()
     f = fix.ravel()
     u = ~f
@@ -86,6 +90,8 @@ if __name__ == "__main__":
     a.add_argument("gap", type=float, nargs="?")
     a.add_argument("--height", type=float, default=0.2104, help="dielectric to the plane, mm")
     a.add_argument("--er", type=float, default=4.4)
+    a.add_argument("--side", type=float, help="gap to a GND pour on both sides, mm")
     a = a.parse_args()
-    ohms, eeff = z(a.width, a.gap, h=a.height, ers=a.er)
+    box = dict(W=8.0, H=6.0, d=0.025) if a.height > 0.5 else {}  # a far plane needs a bigger box around the field
+    ohms, eeff = z(a.width, a.gap, h=a.height, ers=a.er, side=a.side, **box)
     print(f"{'Zdiff' if a.gap else 'Z0'} {ohms * (2 if a.gap else 1):.1f} ohm, effective er {eeff:.2f}")

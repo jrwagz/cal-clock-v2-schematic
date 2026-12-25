@@ -119,8 +119,9 @@ def main():
         for rail in ("VBUS_RAW", "+3V3", "GND"):
             r = rails[rail]
             peak = max(r["layers"], key=lambda q: q["peak_j_a_per_mm2"])
+            via = f"{r['max_via_a']:.2f} A at sheet ({r['vias'][0]['x_mm']:.1f}, {-r['vias'][0]['y_mm']:.1f})" if r["vias"] else "none"
             print(
-                f"  {rail:9} busiest via {r['max_via_a']:.2f} A at sheet ({r['vias'][0]['x_mm']:.1f}, {-r['vias'][0]['y_mm']:.1f}), "
+                f"  {rail:9} busiest via {via}, "
                 f"peak {peak['peak_j_a_per_mm2']:.0f} A/mm2 on {peak['layer']}"
             )
 

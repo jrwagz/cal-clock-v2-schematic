@@ -4,7 +4,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy>=2", "scipy>=1.14", "pillow==12.0.0"]
 # ///
-"""DC voltage drop: a resistive solve of the filled copper on all four layers.
+"""DC voltage drop: a resistive solve of the filled copper on every copper layer.
 
 Reports the drop to each sink, effective resistance and peak sheet current
 density. Copper weights (TH) and via depths (LZ) follow the board stackup.
