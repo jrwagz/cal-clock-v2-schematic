@@ -2,12 +2,19 @@
 """Unit tests for constraints.py and docs/placement-constraints.yaml. No KiCad needed."""
 
 import ast
+import contextlib
 import copy
+import hashlib
+import io
 import json
+import math
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import yaml
 
@@ -31,10 +38,17 @@ def panel_constants():
     return json.loads(json.dumps(out))  # tuples become lists
 
 
-def changed(entry, key, value):
+def changed(entry, key):
+    """The values with one of them changed: a number is raised, a list loses its last item."""
     c = copy.deepcopy(VALUES)
-    c[entry][key] = value
+    old = c[entry][key]
+    c[entry][key] = old[:-1] if isinstance(old, list) else old + 0.1
     return c
+
+
+def has_row(table, name):
+    """True if panel-verification.md has this row, ticked or not."""
+    return re.search(rf"^\| \[[ xX]\] \| {re.escape(name)}", table, re.M) is not None
 
 
 class FileTests(unittest.TestCase):
@@ -54,10 +68,23 @@ class FileTests(unittest.TestCase):
             con.entries(doc)[0][key] = value
             self.assertIn(text, "\n".join(con.mistakes(doc)))
 
+    def test_a_missing_field_or_entry_is_found(self):
+        doc = made_up_doc()
+        self.assertEqual(con.mistakes(doc), [])
+        del doc["constraints"]["all"][0]["source"]
+        del doc["constraints"]["all"][1]
+        self.assertEqual(con.mistakes(doc), ["j4-pin-1: no source", "j4-direction: checked by constraints.py but not in the file"])
+
     def test_panel_rows_exist(self):
         table = (con.ROOT / "panel-verification.md").read_text()
         for e in con.entries(DOC):
-            self.assertIn(f"| [ ] | {e.get('measure', '')}", table, e["id"])
+            if "measure" in e:
+                self.assertTrue(has_row(table, e["measure"]), e["id"])
+
+    def test_a_ticked_row_still_counts(self):
+        self.assertTrue(has_row("| [ ] | Panel depth | 14.5 |", "Panel depth"))
+        self.assertTrue(has_row("| [x] | Panel depth | 14.5 |", "Panel depth"))
+        self.assertFalse(has_row("| [x] | Panel depth | 14.5 |", "Panel size"))
 
     def test_sums(self):
         h = VALUES["part-height"]
@@ -81,69 +108,436 @@ class DriftTests(unittest.TestCase):
         self.assertEqual(float(re.search(r"^SCREW_KEEPOUT = ([\d.]+)", text, re.M)[1]), VALUES["screw-keepout"]["router_radius_mm"])
 
     def test_a_changed_number_is_noticed(self):
-        for entry, key, value in (
-            ("j4-pin-1", "pin_1", [38.2, 32.7]),
-            ("screw-holes", "H3", [67.1, 73.4]),
-            ("tails-in-opening", "gap_mm", 1.3),
-            ("edge-off-5v-connector", "connector_box", [67, 30, 89, 52]),
-            ("u3-top-edge", "past_edge_mm", 5.9),
-            ("sw1-left-edge", "tolerance_mm", 0.2),
+        for entry, key in (
+            ("j4-pin-1", "pin_1"),
+            ("j4-pin-1", "tolerance_mm"),
+            ("screw-holes", "H1"),
+            ("screw-holes", "H2"),
+            ("screw-holes", "H3"),
+            ("screw-holes", "tolerance_mm"),
+            ("tails-in-opening", "opening_box"),
+            ("tails-in-opening", "gap_mm"),
+            ("tails-in-opening", "exempt"),
+            ("tails-off-shroud", "shroud_box"),
+            ("tails-off-shroud", "gap_mm"),
+            ("edge-off-5v-connector", "connector_box"),
+            ("edge-off-5v-connector", "gap_mm"),
+            ("body-to-edge", "gap_mm"),
+            ("j1-left-edge", "past_edge_mm"),
+            ("sw1-left-edge", "past_edge_mm"),
+            ("u3-top-edge", "past_edge_mm"),
+            ("j1-left-edge", "tolerance_mm"),
+            ("sw1-left-edge", "tolerance_mm"),
+            ("u3-top-edge", "tolerance_mm"),
         ):
-            self.assertNotEqual(con.panel_limits(changed(entry, key, value)), panel_constants(), entry)
-        for entry, key, value in (
-            ("pad-gap", "pad_gap_mm", 1.4),
-            ("body-gap", "courtyard_gap_mm", 0.4),
-            ("body-gap-tall", "courtyard_gap_mm", 1.4),
-            ("body-gap-tall", "parts", ["J2", "C2", "U3", "U4"]),
+            self.assertNotEqual(con.panel_limits(changed(entry, key)), panel_constants(), (entry, key))
+        for entry, key in (
+            ("pad-gap", "pad_gap_mm"),
+            ("body-gap", "courtyard_gap_mm"),
+            ("body-gap-tall", "courtyard_gap_mm"),
+            ("body-gap-tall", "parts"),
         ):
-            self.assertNotEqual(con.with_limits(DRU, changed(entry, key, value)), DRU, entry)
+            self.assertNotEqual(con.with_limits(DRU, changed(entry, key)), DRU, (entry, key))
 
 
-def square(x0, y0, x1, y1):
-    return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]
+# ---- A made-up board and made-up limits. The real ones can change without breaking these tests.
+
+LIMITS = {
+    "j4-pin-1": {"pin_1": [20, 20], "tolerance_mm": 0.2},
+    "j4-direction": {"pin_2_from_pin_1": [2, 0], "pin_15_from_pin_1": [0, 14], "tolerance_mm": 0.2},
+    "screw-holes": {"H1": [10, 10], "H2": [10, 70], "H3": [90, 70], "tolerance_mm": 0.1, "hole_mm": 3.2},
+    "tails-in-opening": {"opening_box": [5, 5, 95, 75], "gap_mm": 1.4, "exempt": ["U3", "J1"]},
+    "tails-off-shroud": {"shroud_box": [15, 15, 25, 40], "gap_mm": 1.1},
+    "edge-off-5v-connector": {"connector_box": [101, 30, 120, 50], "gap_mm": 0.5},
+    "edge-off-5v-margin": {"gap_mm": 1.5},
+    "inside-case": {"inner_box": [-5, -5, 105, 85]},
+    "two-layers": {"copper_layers": 2},
+    "board-thickness": {"thickness_mm": 1.6},
+    "board-max-size": {"width_mm": 110, "height_mm": 90},
+    "straight-edges": {"allowed_angles_deg": [0, 90]},
+    "board-corner": {"left_x": 0, "top_y": 0, "tolerance_mm": 0.01},
+    "j1-left-edge": {"side": "left", "past_edge_mm": 0.3, "tolerance_mm": 0.1},
+    "sw1-left-edge": {"side": "left", "past_edge_mm": 0.09, "tolerance_mm": 0.1},
+    "u3-top-edge": {"side": "top", "past_edge_mm": 6.0, "tolerance_mm": 0.1},
+    "antenna-keepout": {"box_from_u3": [-10, -12, 10, -4], "layers": ["all"], "bans": ["tracks", "vias", "pads", "copperpour", "footprints"], "tolerance_mm": 0.01},
+    "one-sided": {"on_b_cu": ["J4"]},
+    "j2-side-entry": {"footprint": "SIDE_ENTRY"},
+    "pad-gap": {"pad_gap_mm": 1.5},
+    "body-gap": {"courtyard_gap_mm": 0.5},
+    "body-gap-tall": {"courtyard_gap_mm": 1.5, "parts": ["J2"]},
+    "body-to-edge": {"gap_mm": 1.0},
+    "screw-keepout": {"radius_mm": 3.0},
+    "logo-size": {"size_mm": [30, 20], "tolerance_mm": 0.05},
+    "logo-orientation": {"long_side": "horizontal"},
+    "logo-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "copperpour", "footprints"]},
+    "serial-size": {"size_mm": [12, 13], "tolerance_mm": 0.05},
+    "serial-square": {"side_mm": 10, "tolerance_mm": 0.05},
+    "serial-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "footprints"]},
+    "test-pads": {"pads_per_net": {"+5V": 1, "GND": 2}},
+    "one-3v3-pad": {"net": "+3V3", "pads": 1},
+    "no-i2c": {"parts": ["J5", "R6"], "nets": ["I2C_SDA", "I2C_SCL"]},
+    "no-clock-pad": {"nets": ["HUB_CLK", "HUB_CLK_MCU"]},
+    "version-text": {"lines": 1},
+    "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
+    "part-turns": {"step_deg": 90},
+}
+NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-i2c", "no-clock-pad")
 
 
-class JudgeTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.board = con.read_board((con.ROOT / "calclock.kicad_pcb").read_text())
+def made_up_doc():
+    texts = {k: "made up" for k in ("rule", "source", "why")}
+    rows = [
+        {"id": i, "values": v, "level": "hard", "basis": "assumed", "check": "constraints.py", "changed": [], **texts}
+        | ({"applies": "next board"} if i in NEXT_BOARD else {})
+        for i, v in LIMITS.items()
+    ]
+    rows.append({"id": "look", "values": {}, "level": "hard", "basis": "assumed", "check": "by eye", "changed": [], **texts})
+    return copy.deepcopy({"constraints": {"all": rows}})
 
-    def setUp(self):
-        """Today's parts, and just enough geometry and findings to judge some constraints."""
-        self.f = copy.deepcopy(self.board)
-        self.f.drc = []
-        self.f.panel = ["J4 pin 1 is 0.03 mm from the panel header"]
-        outline = [[-4, 2.5], [64, 2.5], [64, 58], [71.5, 58], [71.5, 78], [-4, 78]]
-        self.f.geo = {"layers": ["F", "1", "2", "B"], "outline": outline, "thickness": 1.6, "module": [38.85, -3.5, 56.95, 22.1], "copper": []}
 
-    def results(self):
-        return {e["id"]: result for e, result, _ in con.judge(DOC, self.f)}
+def corners(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
-    def copper(self, kind, net, layer, *corners):
-        self.f.geo["copper"].append({"kind": kind, "net": net, "layer": layer, "name": "", "hole": False, "at": None, "polys": [square(*corners)]})
 
-    def test_todays_parts_keep_what_can_be_judged(self):
-        r = self.results()
-        for i in ("j4-pin-1", "board-max-size", "logo-size", "logo-clear", "serial-square", "antenna-keepout", "one-sided", "leds-off-sensor"):
-            self.assertEqual(r[i], "ok", i)
+def copper(kind, net, layer, *at, name=""):
+    """A piece of copper. `at` is its box."""
+    x0, y0, x1, y1 = at
+    return {"kind": kind, "net": net, "layer": layer, "name": name, "hole": False, "at": None, "polys": [[corners(*at)]]}
 
-    def test_by_eye_and_unmeasured_are_never_ok(self):
-        r = self.results()
-        for e in con.entries(DOC):
-            if e["check"] == "by eye":
-                self.assertEqual(r[e["id"]], "by eye")
-        self.assertEqual(r["body-to-edge"], "NOT MEASURED")  # no such line from panel_check.py
-        self.f.panel = None
-        self.assertEqual(self.results()["j4-pin-1"], "NOT MEASURED")
+
+def pin(name, x, y):
+    return copper("pad", "SIGNAL", "B", x - 0.5, y - 0.5, x + 0.5, y + 0.5, name=name) | {"hole": True, "at": [x, y]}
+
+
+def made_up_board():
+    """A board that keeps every limit above."""
+
+    def part(x, y, footprint="PART", **more):
+        return SimpleNamespace(**{"at": (x, y), "angle": 0.0, "back": False, "footprint": footprint, "drills": [], "keepouts": []} | more)
+
+    every = ["tracks", "vias", "pads", "copperpour", "footprints"]
+    antenna = SimpleNamespace(points=corners(40, -6, 60, 2), bans=list(every))
+    parts = {
+        "J4": part(20, 20, back=True),
+        "J2": part(50, 50, "SIDE_ENTRY"),
+        "U3": part(50, 6, keepouts=[antenna]),
+        "U6": part(95, 5),
+        "D2": part(30, 5),
+        "D3": part(20, 60, angle=270.0),
+    }
+    parts |= {h: part(*LIMITS["screw-holes"][h], drills=[3.2]) for h in ("H1", "H2", "H3")}
+    panel = """J4 pin 1 is 0.20 mm from the panel header
+H1 is 0.00 mm from the panel insert
+H2 is 0.10 mm from the panel insert
+H3 is 0.00 mm from the panel insert
+J2.1 at (47.0, 54.3): pin tail is over the panel frame or less than inf mm inside its opening (1.40)
+J2.2 at (51.0, 54.3): pin tail is over the panel frame or less than inf mm inside its opening (8.98)
+J2.1 at (47.0, 54.3): pin tail 1.10 mm from the panel header, need inf
+J2.2 at (51.0, 54.3): pin tail 5.07 mm from the panel header, need inf
+C1 body is 1.00 mm from the board edge, need inf
+C2 body is 14.25 mm from the board edge, need inf
+J1 is 0.40 mm past the left board edge, need 0.3
+SW1 is 0.09 mm past the left board edge, need 0.09
+U3 is 5.90 mm past the top board edge, need 6.0
+board edge is 1.50 mm from the panel 5 V connector, need inf"""
+    pads = [("TP1", "+5V"), ("TP2", "+3V3"), ("TP3", "GND"), ("TP10", "GND"), ("R1", "HUB_CLK")]
+    geo = {
+        "layers": ["F", "B"],
+        "outline": corners(0, 0, 100, 80),
+        "thickness": 1.6,
+        "module": [40, -4, 60, 20],
+        "copper": [pin("J4.1", 20, 20), pin("J4.2", 22, 20), pin("J4.15", 20, 34)]
+        + [copper("pad", net, "F", 60 + i, 60, 60.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
+        + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in ("H1", "H2", "H3"))]
+        + [copper("track", "+5V", "B", 13, 10, 14, 11)],  # exactly 3.0 from H1
+    }
+    zones = {
+        "LOGO_RESERVE": SimpleNamespace(points=corners(30, 25, 60, 45), bans=list(every)),
+        "SERIAL_RESERVE": SimpleNamespace(points=corners(70, 20, 82, 33), bans=["tracks", "vias", "pads", "footprints"]),
+    }
+    return SimpleNamespace(parts=parts, squares=[[71, 21, 81, 31]], zones=zones, versions=1, panel=panel.splitlines(), geo=geo, drc=[])
+
+
+# Each change is written as a function of the board f.
+
+
+def line(old, new=None):
+    """Change a line of panel_check.py, or drop it."""
+
+    def change(f):
+        hit = [i for i, l in enumerate(f.panel) if old in l]
+        assert len(hit) == 1, (old, hit)
+        f.panel[hit[0] : hit[0] + 1] = [] if new is None else [f.panel[hit[0]].replace(old, new)]
+
+    return change
+
+
+def geo(**new):
+    return lambda f: f.geo.update(new)
+
+
+def add(*piece, **more):
+    return lambda f: f.geo["copper"].append(copper(*piece, **more))
+
+
+def move_pin(name, x, y):
+    return lambda f: next(e for e in f.geo["copper"] if e["name"] == name).update(at=[x, y])
+
+
+def drop_copper(name):
+    return lambda f: f.geo.update(copper=[e for e in f.geo["copper"] if e["name"] != name])
+
+
+def part(ref, **new):
+    return lambda f: vars(f.parts.setdefault(ref, copy.deepcopy(f.parts["D2"]))).update(new)
+
+
+def zone(name, *at):
+    return lambda f: setattr(f.zones[name], "points", corners(*at))
+
+
+def finding(text):
+    return lambda f: f.drc.append(text)
+
+
+def unban(name, ban):
+    return lambda f: f.zones[name].bans.remove(ban)
+
+
+def antenna_box(*at):
+    return lambda f: setattr(f.parts["U3"].keepouts[0], "points", corners(*at))
+
+
+GAP = "warning x: y (rule '{}' clearance 1.5000 mm; actual 1.1500 mm) | a / b"
+IN_AREA = "error items_not_allowed: Items not allowed{} | Footprint R8"
+LOGO, SERIAL = " (keepout area 'LOGO_RESERVE')", " (keepout area 'SERIAL_RESERVE')"
+
+# Constraint, result, change. The made-up board stands exactly on many of the limits, so "ok" needs few rows.
+CASES = [
+    ("j4-pin-1", "BROKEN", line("pin 1 is 0.20", "pin 1 is 0.21")),
+    ("j4-pin-1", "NOT MEASURED", line("J4 pin 1")),
+    ("j4-direction", "ok", move_pin("J4.2", 22.19, 20)),
+    ("j4-direction", "BROKEN", move_pin("J4.2", 22.21, 20)),
+    ("j4-direction", "ok", move_pin("J4.15", 20, 34.19)),
+    ("j4-direction", "BROKEN", move_pin("J4.15", 20, 34.21)),
+    ("j4-direction", "NOT MEASURED", drop_copper("J4.15")),
+    ("screw-holes", "BROKEN", line("H2 is 0.10", "H2 is 0.11")),
+    ("screw-holes", "BROKEN", line("H3 is")),
+    ("screw-holes", "BROKEN", part("H3", drills=[3.0])),
+    ("tails-in-opening", "BROKEN", line("(1.40)", "(1.39)")),
+    ("tails-in-opening", "BROKEN", line("(8.98)", "(-0.50)")),
+    ("tails-off-shroud", "BROKEN", line("tail 1.10", "tail 1.09")),
+    ("edge-off-5v-connector", "ok", line("edge is 1.50", "edge is 0.50")),
+    ("edge-off-5v-connector", "BROKEN", line("edge is 1.50", "edge is 0.49")),
+    ("edge-off-5v-margin", "BROKEN", line("edge is 1.50", "edge is 1.49")),
+    ("inside-case", "ok", geo(outline=corners(-5, -5, 105, 85))),
+    ("inside-case", "BROKEN", geo(outline=corners(-5.1, 0, 100, 80))),
+    ("inside-case", "BROKEN", geo(outline=corners(0, -5.1, 100, 80))),
+    ("inside-case", "BROKEN", geo(outline=corners(0, 0, 105.1, 80))),
+    ("inside-case", "BROKEN", geo(outline=corners(0, 0, 100, 85.1))),
+    ("inside-case", "BROKEN", geo(module=[40, -5.1, 60, 20])),
+    ("inside-case", "BROKEN", geo(module=[40, -4, 105.1, 20])),
+    ("two-layers", "not yet", geo(layers=["F", "1", "2", "B"])),
+    ("two-layers", "BROKEN", geo(layers=["F"])),
+    ("board-thickness", "BROKEN", geo(thickness=1.2)),
+    ("board-thickness", "BROKEN", geo(thickness=2.0)),
+    ("board-max-size", "ok", geo(outline=corners(0, 0, 110, 90))),
+    ("board-max-size", "BROKEN", geo(outline=corners(0, 0, 110.1, 80))),
+    ("board-max-size", "BROKEN", geo(outline=corners(0, 0, 100, 90.1))),
+    ("board-max-size", "ok", geo(outline=corners(10, 5, 115, 94))),  # the size counts, not the position
+    ("straight-edges", "ok", geo(outline=[(0, 0), (90, 0), (90, 40), (100, 40), (100, 80), (0, 80)])),
+    ("straight-edges", "BROKEN", geo(outline=[(0, 0), (100, 0), (100, 79), (99, 80), (0, 80)])),
+    ("straight-edges", "BROKEN", geo(outline=[(0, 1), (100, 1), (100, 80), (1, 80)])),  # only the last edge
+    ("board-corner", "ok", geo(outline=corners(0.009, -0.009, 100, 80))),
+    ("board-corner", "BROKEN", geo(outline=corners(0.02, 0, 100, 80))),
+    ("board-corner", "BROKEN", geo(outline=corners(0, -0.02, 100, 80))),
+    ("j1-left-edge", "ok", line("J1 is 0.40", "J1 is 0.20")),
+    ("j1-left-edge", "BROKEN", line("J1 is 0.40", "J1 is 0.41")),
+    ("j1-left-edge", "BROKEN", line("J1 is 0.40", "J1 is 0.19")),
+    ("sw1-left-edge", "ok", line("SW1 is 0.09", "SW1 is -0.01")),
+    ("sw1-left-edge", "BROKEN", line("SW1 is 0.09", "SW1 is -0.02")),
+    ("sw1-left-edge", "BROKEN", line("SW1 is 0.09", "SW1 is 0.20")),
+    ("u3-top-edge", "BROKEN", line("U3 is 5.90", "U3 is 5.89")),
+    ("u3-top-edge", "BROKEN", line("U3 is 5.90", "U3 is 6.11")),
+    ("u3-top-edge", "NOT MEASURED", line("past the top board", "past the left board")),
+    ("antenna-keepout", "ok", add("track", "GND", "F", 45, 2.1, 50, 3)),
+    ("antenna-keepout", "BROKEN", add("track", "GND", "F", 45, 1, 50, 3)),
+    ("antenna-keepout", "BROKEN", add("track", "GND", "B", 45, 1, 50, 3)),
+    ("antenna-keepout", "BROKEN", finding(IN_AREA.format(""))),
+    ("antenna-keepout", "ok", finding(IN_AREA.format(LOGO))),
+    ("antenna-keepout", "ok", antenna_box(40.009, -6, 60, 2)),
+    ("antenna-keepout", "BROKEN", antenna_box(40.02, -6, 60, 2)),
+    ("antenna-keepout", "BROKEN", lambda f: f.parts["U3"].keepouts[0].bans.remove("tracks")),
+    ("antenna-keepout", "NOT MEASURED", part("U3", keepouts=[])),
+    ("one-sided", "BROKEN", part("D2", back=True)),
+    ("one-sided", "BROKEN", part("J4", back=False)),
+    ("j2-side-entry", "BROKEN", part("J2", footprint="TOP_ENTRY")),
+    ("pad-gap", "BROKEN", finding(GAP.format("hand-solder pad gap"))),
+    ("pad-gap", "ok", finding(GAP.format("body gap"))),
+    ("body-gap", "BROKEN", finding(GAP.format("body gap"))),
+    ("body-gap", "ok", finding(GAP.format("body gap, tall or hot-air parts"))),
+    ("body-gap-tall", "BROKEN", finding(GAP.format("body gap, tall or hot-air parts"))),
+    ("body-gap-tall", "ok", finding(GAP.format("body gap"))),
+    ("body-to-edge", "BROKEN", line("C1 body is 1.00", "C1 body is 0.99")),
+    ("body-to-edge", "NOT MEASURED", line("C2 body is 14.25 mm from", "C2 has no Fab outline")),
+    ("screw-keepout", "BROKEN", add("track", "+3V3", "F", 12.9, 10, 14, 11)),
+    ("screw-keepout", "BROKEN", add("track", "+3V3", "1", 10, 66, 11, 67.1)),
+    ("screw-keepout", "BROKEN", add("zone", "+3V3", "B", 89, 66, 91, 67.1)),
+    ("screw-keepout", "BROKEN", add("pad", "", "F", 11, 10, 12, 11, name="R9.1")),
+    ("screw-keepout", "ok", add("track", "GND", "F", 12, 10, 14, 11)),
+    ("logo-size", "ok", zone("LOGO_RESERVE", 30, 25, 50, 55)),  # turned: logo-orientation says so
+    ("logo-size", "ok", zone("LOGO_RESERVE", 30, 25, 60.04, 45)),
+    ("logo-size", "BROKEN", zone("LOGO_RESERVE", 30, 25, 60.06, 45)),
+    ("logo-size", "BROKEN", zone("LOGO_RESERVE", 30, 25, 60, 44.94)),
+    ("logo-size", "BROKEN", zone("LOGO_RESERVE", -1, 25, 29, 45)),
+    ("logo-size", "NOT MEASURED", lambda f: f.zones.pop("LOGO_RESERVE")),
+    ("logo-orientation", "BROKEN", zone("LOGO_RESERVE", 30, 25, 50, 55)),
+    ("logo-clear", "BROKEN", add("track", "GND", "F", 25, 30, 31, 31)),
+    ("logo-clear", "BROKEN", add("via", "GND", "F", 35, 30, 36, 31)),
+    ("logo-clear", "BROKEN", add("pad", "GND", "F", 35, 30, 36, 31, name="R9.1")),
+    ("logo-clear", "BROKEN", add("zone", "GND", "F", 35, 30, 36, 31)),
+    ("logo-clear", "ok", add("drawing", "", "F", 35, 30, 36, 31)),  # the artwork
+    ("logo-clear", "ok", add("track", "GND", "B", 25, 30, 31, 31)),
+    ("logo-clear", "ok", add("zone", "GND", "F", 20, 25, 30, 45)),  # touches the box
+    ("logo-clear", "BROKEN", finding(IN_AREA.format(LOGO))),
+    ("logo-clear", "BROKEN", finding(IN_AREA.format(""))),
+    ("logo-clear", "ok", finding(IN_AREA.format(SERIAL))),
+    ("logo-clear", "BROKEN", unban("LOGO_RESERVE", "vias")),
+    ("logo-clear", "NOT MEASURED", lambda f: f.zones.pop("LOGO_RESERVE")),
+    ("serial-size", "BROKEN", zone("SERIAL_RESERVE", 70, 20, 82, 32)),
+    ("serial-size", "BROKEN", zone("SERIAL_RESERVE", 90, 20, 102, 33)),
+    ("serial-square", "BROKEN", lambda f: f.squares.clear()),
+    ("serial-square", "BROKEN", lambda f: f.squares.append([70.5, 20.5, 80.5, 30.5])),
+    ("serial-square", "BROKEN", lambda f: f.squares[0].__setitem__(2, 80.9)),
+    ("serial-square", "BROKEN", lambda f: f.squares[0].__setitem__(3, 30.9)),
+    ("serial-square", "BROKEN", zone("SERIAL_RESERVE", 72, 20, 84, 33)),  # the square sticks out
+    ("serial-clear", "BROKEN", add("track", "GND", "F", 75, 25, 76, 26)),
+    ("serial-clear", "ok", add("zone", "GND", "F", 75, 25, 76, 26)),  # the pour is allowed
+    ("serial-clear", "BROKEN", finding(IN_AREA.format(SERIAL))),
+    ("test-pads", "ok", add("pad", "GND", "F", 1, 1, 2, 2, name="TP11.1")),
+    ("test-pads", "BROKEN", drop_copper("TP1.1")),
+    ("test-pads", "BROKEN", drop_copper("TP10.1")),
+    ("one-3v3-pad", "BROKEN", add("pad", "+3V3", "F", 1, 1, 2, 2, name="TP11.1")),
+    ("one-3v3-pad", "BROKEN", drop_copper("TP2.1")),
+    ("one-3v3-pad", "ok", add("pad", "+3V3", "F", 1, 1, 2, 2, name="R9.1")),
+    ("one-3v3-pad", "ok", add("pad", "+3V3", "B", 1, 1, 2, 2, name="TP2.1")),  # one pad on two layers
+    ("no-i2c", "BROKEN", part("J5")),
+    ("no-i2c", "BROKEN", add("track", "I2C_SDA", "F", 1, 1, 2, 2)),
+    ("no-i2c", "BROKEN", add("via", "I2C_SCL", "F", 1, 1, 2, 2)),
+    ("no-i2c", "ok", add("pad", "I2C_SDA", "F", 1, 1, 2, 2, name="U3.21")),  # the module's pin stays
+    ("no-clock-pad", "BROKEN", add("pad", "HUB_CLK", "F", 1, 1, 2, 2, name="TP5.1")),
+    ("no-clock-pad", "BROKEN", add("pad", "HUB_CLK_MCU", "F", 1, 1, 2, 2, name="TP5.1")),
+    ("version-text", "BROKEN", lambda f: setattr(f, "versions", 0)),
+    ("version-text", "BROKEN", lambda f: setattr(f, "versions", 2)),
+    ("leds-off-sensor", "BROKEN", part("D2", at=(30.1, 5))),
+    ("leds-off-sensor", "BROKEN", part("D3", at=(61, 60))),
+    ("leds-off-sensor", "NOT MEASURED", lambda f: f.parts.pop("D3")),
+    ("part-turns", "BROKEN", part("D3", angle=45.0)),
+]
+
+BOARD_TEXT = """(kicad_pcb
+  (footprint "Lib:SOCKET" (layer "B.Cu") (at 60 61 180) (property "Reference" "J4")
+    (pad "1" thru_hole circle (at 0 0) (size 2 2) (drill 1.1)) (pad "" np_thru_hole oval (at 0 0) (drill oval 2 1))
+    (zone (keepout (tracks not_allowed) (vias allowed)) (polygon (pts (xy 41 42) (xy 43 42) (xy 43 45)))))
+  (footprint "PLAIN" (layer "F.Cu") (at 50 50) (property "Reference" "R1"))
+  (gr_rect (start 61 62) (end 71 72) (fill yes) (layer "F.SilkS"))
+  (gr_poly (pts (xy 40 40) (xy 41 40) (xy 41 42)) (fill solid) (layer "F.SilkS"))
+  (gr_rect (start 61 62) (end 71 72) (fill no) (layer "F.SilkS"))
+  (gr_rect (start 61 62) (end 71 72) (fill yes) (layer "B.SilkS"))
+  (gr_text "v1.2.3" (at 1 2 0) (layer "F.SilkS"))
+  (zone (name "LOGO_RESERVE") (keepout (tracks not_allowed) (copperpour not_allowed)) (polygon (pts (xy 40 50) (xy 60 70))))
+  (zone (name "GND_F") (polygon (pts (xy 0 0) (xy 1 1))))
+)"""
+
+
+class CheckTests(unittest.TestCase):
+    """Every check on made-up measurements."""
+
+    def results(self, *changes):
+        f = made_up_board()
+        for change in changes:
+            change(f)
+        return {e["id"]: result for e, result, _ in con.judge(made_up_doc(), f)}
+
+    def test_the_made_up_board_keeps_everything(self):
+        self.assertEqual(self.results(), dict.fromkeys(LIMITS, "ok") | {"look": "by eye"})
+
+    def test_cases(self):
+        for i, (name, want, change) in enumerate(CASES):
+            with self.subTest(case=i, name=name, want=want):
+                self.assertEqual(self.results(change)[name], want)
+
+    def test_every_check_has_a_case_that_breaks_it(self):
+        self.assertEqual({name for name, want, _ in CASES if want == "BROKEN"}, set(con.CHECKS))
+
+    def test_without_panel_check_nothing_of_it_is_ok(self):
+        r = self.results(lambda f: setattr(f, "panel", None))
+        gone = ["j4-pin-1", "screw-holes", "tails-in-opening", "tails-off-shroud", "edge-off-5v-connector", "edge-off-5v-margin"]
+        gone += ["body-to-edge", *con.EDGE_PARTS.values()]
+        self.assertEqual({i for i, result in r.items() if result == "NOT MEASURED"}, set(gone))
+        with self.assertRaisesRegex(ValueError, "panel_check.py stopped"):
+            con.panel(SimpleNamespace(panel=None), "")
 
     def test_next_board_is_not_yet_only_with_more_layers(self):
-        r = self.results()
-        self.assertEqual((r["no-i2c"], r["two-layers"]), ("not yet", "not yet"))
-        self.f.geo["layers"] = ["F", "B"]
-        r = self.results()
-        self.assertEqual((r["no-i2c"], r["two-layers"]), ("BROKEN", "ok"))
+        old = geo(layers=["F", "1", "2", "B"])
+        r = self.results(old, part("J5"), part("D3", angle=45.0))
+        self.assertEqual((r["no-i2c"], r["two-layers"], r["part-turns"]), ("not yet", "not yet", "BROKEN"))
+        self.assertEqual(self.results(old)["no-i2c"], "ok")
 
-    def test_only_a_broken_hard_constraint_gives_exit_1(self):
+    def test_antenna_box_turns_with_the_module(self):
+        # Turned by 90 degrees in KiCad, the box that was above the module is on its left.
+        turned = antenna_box(50 - 12, 6 - 10, 50 - 4, 6 + 10)
+        self.assertEqual(self.results(turned)["antenna-keepout"], "BROKEN")
+        self.assertEqual(self.results(turned, part("U3", angle=90.0))["antenna-keepout"], "ok")
+        self.assertEqual(self.results(turned, part("U3", angle=270.0))["antenna-keepout"], "BROKEN")
+
+
+class ProgramTests(unittest.TestCase):
+    def run_main(self, doc, measure):
+        """Exit code and output of main() with this constraints file and this measure()."""
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "limits.yaml"
+            file.write_text(yaml.safe_dump(doc))
+            out, err = io.StringIO(), io.StringIO()
+            with (
+                mock.patch.object(con, "FILE", file),
+                mock.patch.object(con, "measure", measure),
+                mock.patch.object(sys, "argv", ["constraints.py", "some.kicad_pcb"]),
+                contextlib.redirect_stdout(out),
+                contextlib.redirect_stderr(err),
+            ):
+                return con.main(), out.getvalue(), err.getvalue(), hashlib.sha256(file.read_bytes()).hexdigest()
+
+    def test_good_board(self):
+        asked = []
+        code, out, _, digest = self.run_main(made_up_doc(), lambda board, c: asked.append((board, c)) or made_up_board())
+        self.assertEqual(code, 0)
+        self.assertEqual(asked, [(Path("some.kicad_pcb"), LIMITS | {"look": {}})])
+        self.assertIn(f"hard: 1 by eye, {len(LIMITS)} ok\n", out)
+        self.assertRegex(out, rf"(?m)^constraints file: {digest[:12]}$")
+
+    def test_broken_board(self):
+        board = made_up_board()
+        board.versions = 0
+        code, out, _, _ = self.run_main(made_up_doc(), lambda *_: board)
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"(?m)^BROKEN +hard +version-text +0 +\| limit: lines 1$")
+
+    def test_mistake_in_the_file_stops_the_program(self):
+        doc = made_up_doc()
+        doc["constraints"]["all"][0]["level"] = "hrad"
+        measure = mock.Mock(return_value=made_up_board())
+        code, _, err, _ = self.run_main(doc, measure)
+        self.assertEqual(code, 2)
+        self.assertIn("j4-pin-1: level must be hard or wish", err)
+        measure.assert_not_called()
+
+    def test_kicad_failure_is_not_a_broken_constraint(self):
+        code, _, err, _ = self.run_main(made_up_doc(), mock.Mock(side_effect=SystemExit("FAILED: kicad")))
+        self.assertEqual(code, 2)
+        self.assertIn("FAILED: kicad", err)
+
+    def test_exit_codes(self):
         hard, wish = {"level": "hard"}, {"level": "wish"}
         for rows, code in (
             ([(hard, "ok", ""), (hard, "not yet", ""), (hard, "by eye", ""), (wish, "BROKEN", "")], 0),
@@ -153,58 +547,49 @@ class JudgeTests(unittest.TestCase):
         ):
             self.assertEqual(con.exit_code(rows), code)
 
-    def test_track_in_a_keepout(self):
-        self.copper("track", "GND", "B", 0, 30, 5, 31)
-        self.assertEqual(self.results()["logo-clear"], "ok")  # the back is allowed
-        self.copper("track", "GND", "F", 0, 30, 5, 31)
-        r = self.results()
-        self.assertEqual((r["logo-clear"], r["antenna-keepout"], r["serial-clear"]), ("BROKEN", "ok", "ok"))
+    def test_read_board(self):
+        f = con.read_board(BOARD_TEXT)
+        j4, r1 = f.parts["J4"], f.parts["R1"]
+        self.assertEqual((j4.at, j4.angle, j4.back, j4.footprint, j4.drills), ((20, 21), 180, True, "SOCKET", [1.1]))
+        self.assertEqual((r1.at, r1.angle, r1.back, r1.footprint, r1.keepouts), ((10, 10), 0, False, "PLAIN", []))
+        self.assertEqual((j4.keepouts[0].points, j4.keepouts[0].bans), ([(1, 2), (3, 2), (3, 5)], ["tracks"]))
+        self.assertEqual(f.squares, [[21, 22, 31, 32], [0, 0, 1, 2]])
+        self.assertEqual(list(f.zones), ["LOGO_RESERVE"])
+        self.assertEqual((f.zones["LOGO_RESERVE"].points, f.zones["LOGO_RESERVE"].bans), ([(0, 10), (20, 30)], ["tracks", "copperpour"]))
+        self.assertEqual(f.versions, 1)
 
-    def test_pour_is_allowed_under_the_serial_number_only(self):
-        self.copper("zone", "GND", "F", 21, 5, 30, 15)
-        self.assertEqual(self.results()["serial-clear"], "ok")
-        self.copper("zone", "GND", "F", 0, 30, 5, 31)
-        self.assertEqual(self.results()["logo-clear"], "BROKEN")
+    def test_measure_hands_the_limits_to_kicad(self):
+        """measure() with KiCad replaced: which limits reach panel_check.py and DRC."""
+        c = changed("pad-gap", "pad_gap_mm")
+        seen = {}
 
-    def test_part_in_a_keepout(self):
-        self.f.drc = ["error items_not_allowed: Items not allowed (keepout area 'LOGO_RESERVE') | Footprint R8"]
-        r = self.results()
-        self.assertEqual((r["logo-clear"], r["serial-clear"]), ("BROKEN", "ok"))
-        self.f.drc = ["error items_not_allowed: Items not allowed | Footprint R8"]
-        self.assertEqual(self.results()["antenna-keepout"], "BROKEN")
+        def run(*cmd, check=True):
+            if "-c" in cmd:
+                seen["panel"] = json.loads(cmd[-1])
+                return 0, 'noise\nPANEL["J4 pin 1 is 0.03 mm from the panel header"]\nnoise'
+            out = Path(cmd[-1])
+            out.mkdir()
+            (out / "geometry.json").write_text('{"layers": ["F", "B"]}')
+            return 0, ""
 
-    def test_keepout_that_lost_a_ban(self):
-        self.f.zones["LOGO_RESERVE"].bans.remove("vias")
-        self.assertEqual(self.results()["logo-clear"], "BROKEN")
+        def drc(board, parity):
+            seen["dru"], seen["name"] = board.with_suffix(".kicad_dru").read_text(), board.name
+            return ["a finding"]
 
-    def test_antenna_box_turns_with_the_module(self):
-        u3 = self.f.parts["U3"]
-        x, y = u3.at
-        # Turned by 90 degrees in KiCad, the box that was above the module is on its left.
-        u3.keepouts[0].points = [(x + dy, y - dx) for dx, dy in ((-24, -27.75), (24, -27.75), (24, -6.75), (-24, -6.75))]
-        self.assertEqual(self.results()["antenna-keepout"], "BROKEN")
-        u3.angle = 90.0
-        self.assertEqual(self.results()["antenna-keepout"], "ok")
-
-    def test_copper_near_a_screw(self):
-        self.copper("track", "+3V3", "2", 16, 9.8, 17, 10)  # 3.1 below H1
-        self.assertEqual(self.results()["screw-keepout"], "ok")
-        self.copper("track", "GND", "F", 16, 8, 17, 9)
-        self.assertEqual(self.results()["screw-keepout"], "ok")
-        self.copper("track", "+3V3", "2", 16, 9.6, 17, 10)
-        self.assertEqual(self.results()["screw-keepout"], "BROKEN")
-
-    def test_moved_led_turned_part_and_part_on_the_back(self):
-        self.f.parts["D3"].at = (45, 69.5)
-        self.f.parts["R8"].angle = 45.0
-        self.f.parts["R8"].back = True
-        r = self.results()
-        self.assertEqual({r[i] for i in ("leds-off-sensor", "part-turns", "one-sided")}, {"BROKEN"})
-
-    def test_gap_finding(self):
-        self.f.drc = ["warning x: y (rule 'body gap, tall or hot-air parts' clearance 1.5000 mm; actual 1.1500 mm) | a / b"]
-        r = self.results()
-        self.assertEqual((r["body-gap-tall"], r["body-gap"]), ("BROKEN", "ok"))
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp) / "other.kicad_pcb"
+            board.write_text(BOARD_TEXT)
+            with mock.patch.object(con, "run", run), mock.patch.object(con, "drc", drc):
+                f = con.measure(board, c)
+            with mock.patch.object(con, "run", lambda *a, **k: (1, "Traceback") if "-c" in a else run(*a)), mock.patch.object(con, "drc", drc):
+                self.assertIsNone(con.measure(board, c).panel)
+        self.assertEqual((f.panel, f.drc, f.geo), (["J4 pin 1 is 0.03 mm from the panel header"], ["a finding"], {"layers": ["F", "B"]}))
+        self.assertEqual(seen["dru"], con.with_limits(DRU, c))
+        self.assertEqual(seen["name"], "calclock.kicad_pcb")
+        # Every gap is asked for, and every zone comes from the file.
+        self.assertEqual(seen["panel"], con.panel_limits(c) | con.REPORT_ALL)
+        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v == math.inf}, {"OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP"})
+        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v < 0}, {"J4_TOL", "INSERT_TOL", "AT_EDGE_TOL"})
 
 
 if __name__ == "__main__":
