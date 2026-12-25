@@ -64,8 +64,10 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |
 | U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |
 | J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
-| U1 | C7519, 34,859 | UMW USBLC6-2SC6, C2687116 | 139,956 | Datasheet | Same pins, other maker |
-| F1 | C702820, 5,562 | BHFUSE BSMD1812-300-16V, C883162 | 54,450 | Datasheet | Same 2.55 A hold at 40 C; trips at 6 A, not 5 A |
+| U1 | C7519, 34,198 (Dec 25, 2026) | TI TPD4E001DBVR, C465736 | 4,312 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.17 dearer each at 50 |
+| U1 | | onsemi NUP4114HMR6T1G, C260431 | 1,981 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.18 dearer each at 50 |
+| F1 | C702820, 5,328 (Dec 25, 2026) | JDT ASMD1812-300-16V, C2982284 | 2,813 (Dec 25, 2026) | Datasheet | Same 3 A hold, 5 A trip, 16 V, 40 milliohm; about $0.06 cheaper at 50. Not BSMD1812-300-16V (C883162): it trips at 6 A, above J1's 5 A rating, and its 50 milliohm lowers the +5V margin |
+| F1 | | Littelfuse 1812L300MR, C127824 | 1,795 (Dec 25, 2026) | Datasheet | Same 3 A hold, 5 A trip, 40 milliohm; 6 V rating, not 16 V |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
 | C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
