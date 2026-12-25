@@ -17,7 +17,7 @@ one ground area, and removed J5, R6 and R7.
   old I2C pull-ups, and the board keeps R6 and R7 (as 5.1k) so that J5 still works.
 - **Open for the prototype:** 10 or 20 MHz panel clock (`hub75-timing.md`), the light sensor's range (R16), and 3.3 V
   ripple with the new LDO.
-- **Still open for the owner:** item 3, the N8R2 module. It would save another $0.51 @20 and $0.64 @50.
+- **Adopted on Dec 25, 2026:** item 3, the N8R2 module.
 
 **The rest of this file is the analysis as it was made, against v0.1.0-alpha.1.** "Now" and "today" below mean that
 version. To reproduce its numbers, run the script at commit `c24d4da`. The script on this branch prices what is left.
@@ -53,7 +53,7 @@ This replaces the older estimate of about $14.30 at 10 boards, which assumed 5 E
 |--:|---|--:|--:|---|---|---|
 | 1 | U2: AP2114HA-3.3TRG1 (C460314) in place of AP7361C-33E | $0.94 | $0.89 | Part number | Low. Same pads and pin order | **Adopted** |
 | 2 | U4, U5: Nexperia 74HCT245D (C5979) in place of 74AHCT245 | $0.69 | $0.66 | Part number | Slower: worst-case panel clock falls from 29 to about 14 MHz | **Adopted**; speed to be tested on the prototype |
-| 3 | U3: N8R2 module (C2913204) in place of N8R8 | $0.51 | $0.64 | Part number | 2 MB PSRAM, not 8 MB | Open: adopt if firmware agrees |
+| 3 | U3: N8R2 module (C2913204) in place of N8R8 | $0.51 | $0.64 | Part number | 2 MB PSRAM, not 8 MB | **Adopted** Dec 25, 2026 |
 | 4 | Share resistor values: R6, R7 to 5.1k; R15 to 1.5k | $0.22 | $0.09 | Values only | D4 about half as bright | **Adopted** |
 | 5 | U6: ALS-PT19 phototransistor (C146233) on a spare ADC pin | $1.30 | $1.13 | Schematic, layout, firmware | Uncalibrated; range and reading in the case unknown | **Adopted**; to be tested on the prototype |
 | 6 | HASL in place of ENIG, 4 layers, black | $1.32 | $0.65 | None | Logo loses its gold; less flat USB-C pads | **Adopted** |
@@ -241,7 +241,7 @@ It also cannot be bought complete today, because LCSC lacks U6, D3, D4, C3 and C
 
 ## Next
 
-U3 to N8R2, after firmware confirms that 2 MB of PSRAM is enough. It needs only a part number, in its own PR.
+U3 went to N8R2 on Dec 25, 2026. A heap log on hardware can reverse it, with no new layout.
 
 ## Sources
 

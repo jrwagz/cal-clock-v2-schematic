@@ -75,6 +75,23 @@ These need a built board, so they gate the production run, not the first order.
       wall distances, after warm-up, and with D2 on and off (65 mm apart).
 - [ ] SW1 solder joints: four pads are shorter than Alps' pattern.
 
+## Prototype batch record
+
+One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 74HCT245, for an A/B test
+(`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
+second buffer type by hand; neither is checked. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
+
+| Board number | Buffer | R16 value | Fitted options |
+|---|---|---|---|
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+
+Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
+breakout boards; spare ALS-PT19 (C146233); R16 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504).
+
 ## Hand-assembly note
 
 SW1 is specified for reflow only. On a hand-assembled board, reflow it with hot

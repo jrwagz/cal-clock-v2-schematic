@@ -14,8 +14,8 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 
 | Qty | Refs | Value / part | MPN | LCSC | Footprint | JLC class |
 |---|---|---|---|---|---|---|
-| 1 | U3 | ESP32-S3 module 8 MB flash / 8 MB octal PSRAM | ESP32-S3-WROOM-1-N8R8 | C2913201 | CalClock:ESP32-S3-WROOM-1_Via0.3mm | Extended (budgeted) |
-| 2 | U4, U5 | 74HCT245 level shifter, wide SOIC-20 | 74HCT245D | C5979 | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm | Extended (budgeted) |
+| 1 | U3 | ESP32-S3 module 8 MB flash / 2 MB quad PSRAM, rated to 85 C | ESP32-S3-WROOM-1-N8R2 | C2913204 | CalClock:ESP32-S3-WROOM-1_Via0.3mm | Extended (budgeted) |
+| 2 | U4, U5 | Nexperia 74HCT245 level shifter, wide SOIC-20 | 74HCT245D,653 | C5979 | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm | Extended (budgeted) |
 | 1 | U6 | Ambient light sensor, phototransistor, analog | ALS-PT19-315C/L177/TR8 | C146233 | CalClock:Everlight_ALS-PT19-315C | Extended |
 | 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP2114HA-3.3TRG1 | C460314 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
 | 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
@@ -30,7 +30,8 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 2 | R1, R2 | 5.1 kohm USB-C CC Rd, 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 6 | R3, R4, R5, R8, R13, R16 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, light sensor load (R16), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 5 | R3, R4, R5, R8, R13 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R16 | 47 kohm light sensor load, 0805 | 0805W8F4702T5E | C17713 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 7 | C1, C5, C7, C9, C10, C11, C12 | 100 nF decoupling (C11: ALS_OUT filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
@@ -40,6 +41,18 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 
 Test points TP1-TP4 and UART pogo pads TP8-TP10 are bare pads, no parts.
 TP2 (+3V3) is sense/reference only; bench power enters via TP1 (+5V).
+
+Buffer maker: fit Nexperia's `74HCT245D,653` (C5979). Its maximum delay at 4.5 V up to 85 C is 28 ns, against
+33 ns for TI's CD74HCT245, and that difference sets the highest panel clock (`hub75-timing.md`). Another maker
+sells a part also called `74HCT245D` (C55073441).
+
+## Prototype only
+
+D3, D4, R14 and R15 (power LEDs) are fitted on prototypes and left off production boards, which saves about
+$0.28 per board at 20 ($0.15 at 50), assembled by JLCPCB. The order files still contain them, because the next order is the prototype. Take them out
+of this table and the order files in the change that makes the production release.
+
+R16: keep 10 kohm (C17414) and 100 kohm (C149504) at hand on the bench. The firmware must know the fitted value.
 
 ## Extended-line count
 
@@ -57,8 +70,8 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
-| U3 | C2913201, 8,913 | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash; drop-in by the module rule in `CLAUDE.md` |
-| U3 | | ESP32-S3-WROOM-1-N8R2, C2913204 | 18,013 | Listing | 2 MB PSRAM (`docs/cost-review.md`) |
+| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
+| U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings; same pins |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
 | U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |

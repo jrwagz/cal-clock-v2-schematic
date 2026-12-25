@@ -20,14 +20,19 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Module and pins
 
-- **ESP32-S3-WROOM-1-N8R8** primary. Dual-antenna footprint: lay out
+- **ESP32-S3-WROOM-1-N8R2** (C2913204; owner, Dec 25, 2026, in place of N8R8): rated to 85 C (N8R8: 65 C
+  without PSRAM ECC), better stocked and cheaper. 2 MB quad PSRAM; the firmware is built for it. A heap log on
+  hardware can reverse this with no new layout. Dual-antenna footprint: lay out
   for WROOM-1 (edge placement, antenna overhang/keepout, both outlines
   silkscreened) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
-- GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping GPIO3/45/46 NC,
-  BOOT on GPIO0 with pull-up. With those NC, every ≥8 MB-flash
-  WROOM-1/1U variant is drop-in. 4 MB-flash variants excluded.
+- GPIO35–37 NC, GPIO47/48 NC, strapping GPIO3/45/46 NC, BOOT on GPIO0 with pull-up.
+  **GPIO35–37, 47 and 48 stay unconnected even though the N8R2 leaves GPIO35–37 free** (owner, Dec 25, 2026), so
+  that every WROOM-1 variant fits: octal-PSRAM modules use GPIO35–37 inside, and on R16V modules GPIO47/48 run at
+  1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
+  PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
+  excluded.
 - Pin map (owner, Dec 25, 2026; the firmware must use this one): HUB75 R1=GPIO8, G1=21, B1=14,
   R2=13, G2=38, B2=39, A=40, B=41, C=12, D=11, E unused, LAT=9, OE=2, CLK=10.
   User button GPIO7. Light sensor ALS_OUT=GPIO6 (ADC1, works with Wi-Fi on). RGB LED data=GPIO1.
@@ -40,7 +45,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Circuit
 
-- 2× **74HCT245D** (C5979; wide 7.5 mm SOIC-20 body — narrow SOP-20 is
+- 2× **Nexperia 74HCT245D,653** (C5979; the maker matters: 28 ns maximum delay against 33 ns for TI's
+  CD74HCT245, which sets the highest panel clock.  wide 7.5 mm SOIC-20 body — narrow SOP-20 is
   not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
   Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
   SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
@@ -111,8 +117,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   keep the case shallow (decided Dec 22, 2026).
 - Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
   chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
-  R16 = 10 kΩ to GND, filtered by C11 = 100 nF. **R16 sets the range** and is open until
-  the prototype: typical reading 0.15 V at 100 lx, limit about 1,900 lx (white LED light).
+  R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
+  confirmed on the prototype: typical reading 0.71 V at 100 lx, saturates at about 400 lx (white LED light).
+  Keep 10 kΩ and 100 kΩ at hand on the bench; the firmware must know the fitted value.
   Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
   (decided Dec 22, 2026); the case needs a rear window. It is in the top left corner, seen from
   behind, beside the USER button. Not behind the diffuser
@@ -151,8 +158,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 25, 2026 model gives $18.21 per board at 20
-  and $13.82 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  connector). The Dec 25, 2026 model gives $17.72 per board at 20
+  and $13.16 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).

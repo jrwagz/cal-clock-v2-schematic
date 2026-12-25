@@ -1,42 +1,45 @@
 # Written by `uv run scripts/cost_scenarios.py --refresh-parts`. Keys as in parts.yaml. Not fitted: see docs/cost-review.md.
-read: 2026-12-23
+read: 2026-12-25
 source: https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList/v2
 parts:
-  C2913204:
-    mpn: ESP32-S3-WROOM-1-N8R2
+  C2913201:
+    mpn: ESP32-S3-WROOM-1-N8R8
+    package: SMD,25.5x18mm
     class: Extended
-    stock: 18098
+    stock: 15272
     min: 0
     loss: 0
     standard_only: true
-    prices: {1: 4.639, 10: 4.0514, 30: 3.6185, 100: 3.2164, 650: 3.0716, 1300: 3.0113}
+    prices: {1: 5.1303, 10: 4.4684, 30: 4.1317, 100: 3.6806, 650: 3.5188, 1300: 3.4485}
     lcsc:
       min: 1
       step: 1
-      stock: 9235
-      grams: 0.416
-      prices: {1: 4.6804, 10: 4.0876, 30: 3.6507, 100: 3.2451, 650: 3.0989, 1300: 3.0382}
+      stock: 8845
+      grams: 2.5
+      prices: {1: 5.1795, 10: 4.5112, 30: 4.1713, 100: 3.7159, 650: 3.5525, 1300: 3.4816}
   C2913198:
     mpn: ESP32-S3-WROOM-1-N8
+    package: SMD,25.5x18mm
     class: Extended
-    stock: 4857
+    stock: 4466
     min: 0
     loss: 0
     standard_only: true
-    prices: {1: 4.3623, 10: 3.8919, 30: 3.6136, 100: 3.3808, 650: 3.2246, 1300: 3.1546}
+    prices: {1: 4.3801, 10: 3.9078, 30: 3.6283, 100: 3.3946, 650: 3.2377, 1300: 3.1674}
     lcsc:
       min: 1
       step: 1
-      stock: 3984
+      stock: 3663
       grams: 1.95
       prices: {1: 4.4128, 10: 3.937, 30: 3.6554, 100: 3.42, 650: 3.2619, 1300: 3.1911}
   C94773:
     mpn: SN74AHCT245DWR
+    package: SOIC-20-300mil
     class: Extended
     stock: 37
     min: 0
     loss: 0
-    prices: {1: 0.6739, 10: 0.5681, 30: 0.516, 100: 0.4639, 500: 0.4314, 1000: 0.4151}
+    prices: {1: 0.6767, 10: 0.5704, 30: 0.5181, 100: 0.4658, 500: 0.4332, 1000: 0.4168}
     lcsc:
       min: 1
       step: 1
@@ -45,40 +48,43 @@ parts:
       prices: {1: 0.6857, 10: 0.5781, 30: 0.5251, 100: 0.4721, 500: 0.4389, 1000: 0.4224}
   C10910:
     mpn: SN74AHCT245PWR
+    package: TSSOP-20
     class: Extended
-    stock: 2507
+    stock: 2495
     min: 0
     loss: 0
-    prices: {1: 0.5665, 10: 0.4509, 30: 0.394, 100: 0.337, 500: 0.3012, 1000: 0.2849}
+    prices: {1: 0.5688, 10: 0.4528, 30: 0.3956, 100: 0.3384, 500: 0.3024, 1000: 0.2861}
     lcsc:
       min: 1
       step: 1
-      stock: 1021
+      stock: 1128
       grams: 0.346
       prices: {1: 0.5715, 10: 0.4549, 30: 0.3975, 100: 0.34, 500: 0.3039, 1000: 0.2874}
   C435835:
     mpn: LDL1117S33R
+    package: SOT-223-4
     class: Extended
-    stock: 2638
+    stock: 15649
     min: 2
     loss: 0
-    prices: {1: 0.6381, 10: 0.516, 30: 0.4574, 100: 0.4054, 500: 0.3907, 1000: 0.3826}
+    prices: {1: 0.595, 10: 0.4822, 30: 0.4266, 100: 0.3776, 500: 0.3645, 1000: 0.3563}
     lcsc:
       min: 1
       step: 1
-      stock: 1057
+      stock: 14578
       grams: 0.25
-      prices: {1: 0.6446, 10: 0.5213, 30: 0.4621, 100: 0.4095, 500: 0.3947, 1000: 0.3864}
+      prices: {1: 0.5985, 10: 0.4851, 30: 0.4292, 100: 0.3798, 500: 0.3667, 1000: 0.3585}
   C6186:
     mpn: AMS1117-3.3
+    package: SOT-223
     class: Basic
-    stock: 898426
+    stock: 835070
     min: 2
     loss: 0
-    prices: {1: 0.2003, 50: 0.155, 150: 0.133, 500: 0.1133, 2500: 0.1078, 5000: 0.1045}
+    prices: {1: 0.2011, 50: 0.1556, 150: 0.1336, 500: 0.1138, 2500: 0.1082, 5000: 0.105}
     lcsc:
       min: 5
       step: 5
-      stock: 427550
+      stock: 375780
       grams: 0.284
-      prices: {5: 0.2032, 50: 0.1574, 150: 0.135, 500: 0.115, 2500: 0.1095, 5000: 0.1062}
+      prices: {5: 0.2022, 50: 0.1566, 150: 0.1343, 500: 0.1144, 2500: 0.1089, 5000: 0.1057}
