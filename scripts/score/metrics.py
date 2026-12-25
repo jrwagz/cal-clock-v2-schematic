@@ -44,10 +44,7 @@ def entry_shape(entry):
             continue
         outer = rings[0]
         holes = [ring for ring in rings[1:] if len(ring) >= 3]
-        try:
-            poly = Polygon(outer, holes).buffer(0)
-        except Exception:
-            continue
+        poly = Polygon(outer, holes).buffer(0)
         parts.extend(polygon_parts(poly))
     if not parts:
         return Polygon()
@@ -503,30 +500,34 @@ def measure(m):
 
     pair_parts = defaultdict(list)
     for layer, items in by_layer.items():
-        count = len(items)
-        for i in range(count):
-            a = items[i]
-            for j in range(i + 1, count):
-                b = items[j]
-                if a["net"] == b["net"]:
+        by_net = defaultdict(list)
+        for item in items:
+            by_net[item["net"]].append(item)
+        net_names = sorted(by_net)
+        for net_a in net_names:
+            for net_b in net_names:
+                if net_a == net_b:
                     continue
-                if a["net"].startswith("USB_") and b["net"].startswith("USB_"):
+                if net_a.startswith("USB_") and net_b.startswith("USB_"):
                     continue
-                radius = TIGHT_GAP + a["half"] + b["half"]
-                if bbox_distance(a["bounds"], b["bounds"]) >= radius:
-                    continue
-                near_b = b["line"].buffer(
-                    radius, cap_style="round", join_style="round"
-                )
-                parts = line_parts(a["line"].intersection(near_b))
-                if parts:
-                    pair_parts[(layer, a["net"], b["net"])].extend(parts)
-                near_a = a["line"].buffer(
-                    radius, cap_style="round", join_style="round"
-                )
-                parts = line_parts(b["line"].intersection(near_a))
-                if parts:
-                    pair_parts[(layer, b["net"], a["net"])].extend(parts)
+                b_items = by_net[net_b]
+                for a in by_net[net_a]:
+                    covers = []
+                    for b in b_items:
+                        radius = TIGHT_GAP + a["half"] + b["half"]
+                        if bbox_distance(a["bounds"], b["bounds"]) >= radius:
+                            continue
+                        covers.append(
+                            b["line"].buffer(
+                                radius, cap_style="round", join_style="round"
+                            )
+                        )
+                    if not covers:
+                        continue
+                    cover = covers[0] if len(covers) == 1 else unary_union(covers)
+                    parts = line_parts(a["line"].intersection(cover))
+                    if parts:
+                        pair_parts[(layer, net_a, net_b)].extend(parts)
 
     best_tight = 0.0
     best_tight_nets = None

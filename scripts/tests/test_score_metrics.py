@@ -10,9 +10,9 @@ try:
 except ImportError:
     raise unittest.SkipTest("shapely is not installed")
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "score"))
 
-from score import metrics  # noqa: E402
+import metrics  # noqa: E402
 
 
 def rect(x0, y0, x1, y1):
@@ -147,6 +147,7 @@ class MetricsTests(unittest.TestCase):
     def test_connector_pins(self):
         result = metrics.measure(pins_board())
         self.assertNear(result["cut_mm"], 1.94)
+        self.assertNear(result["plane_pct"], 94.01)
 
     def test_pins_joined_by_track_opening(self):
         result = metrics.measure(
@@ -232,6 +233,23 @@ class MetricsTests(unittest.TestCase):
                 ],
                 5.41,
                 ["A", "C"],
+            ),
+            (
+                [
+                    track("A", "F", 10, 10, 22, 17),
+                    track("C", "F", 10.2015, 9.6545, 16.2015, 13.1545),
+                    track("C", "F", 16.2015, 13.1545, 22.2015, 16.6545),
+                ],
+                13.89,
+                ["A", "C"],
+            ),
+            (
+                [
+                    track("USB_DP", "F", 10, 20, 20, 20),
+                    track("C", "F", 14, 20.4, 30, 20.4),
+                ],
+                6.2,
+                ["C", "USB_DP"],
             ),
         ]
         for tracks, tight_mm, tight_nets in cases:
@@ -349,6 +367,7 @@ class MetricsTests(unittest.TestCase):
     def test_missing_usb_dp_track(self):
         tracks = [
             track("USB_DN", "F", 5, 10, 25, 10),
+            track("USB_DP_CONN", "F", 5, 4, 8, 4),
             track("USB_DN_CONN", "F", 5, 3, 8, 3),
             track("HUB_CLK", "F", 5, 18, 25, 18),
             track("HUB_CLK_MCU", "F", 5, 24, 25, 24),
@@ -358,6 +377,172 @@ class MetricsTests(unittest.TestCase):
         )
         self.assertNear(result["usb_bare_mm"], None)
         self.assertNear(result["usb_vias"], None)
+
+    def test_missing_hub_clk_track(self):
+        tracks = [
+            track("USB_DP", "F", 5, 5, 25, 5),
+            track("USB_DN", "F", 5, 10, 25, 10),
+            track("USB_DP_CONN", "F", 5, 4, 8, 4),
+            track("USB_DN_CONN", "F", 5, 3, 8, 3),
+            track("HUB_CLK_MCU", "F", 5, 24, 25, 24),
+        ]
+        items = [*via("HUB_CLK", 30, 18)]
+        result = metrics.measure(
+            board(back=[(10, 8, 14, 12), (10, 16, 14, 20)], items=items, tracks=tracks)
+        )
+        self.assertNear(result["clk_bare_mm"], None)
+        self.assertNear(result["clk_vias"], None)
+
+    def test_usb_vias_all_four(self):
+        tracks = [
+            track("USB_DP", "F", 5, 5, 25, 5),
+            track("USB_DN", "F", 5, 10, 25, 10),
+            track("USB_DP_CONN", "F", 5, 4, 8, 4),
+            track("USB_DN_CONN", "F", 5, 3, 8, 3),
+        ]
+        items = [
+            *via("USB_DP", 30, 5),
+            *via("USB_DN", 30, 10),
+            *via("USB_DP_CONN", 30, 4),
+            *via("USB_DN_CONN", 30, 3),
+        ]
+        result = metrics.measure(
+            board(back=[(10, 8, 14, 12)], items=items, tracks=tracks)
+        )
+        self.assertNear(result["usb_vias"], 4)
+
+    def test_power_and_inner_layer_tracks(self):
+        result = metrics.measure(
+            board(
+                tracks=[
+                    S,
+                    track("+5V", "F", 5, 20, 15, 20),
+                    track("GND", "B", 5, 25, 15, 25),
+                ]
+            )
+        )
+        self.assertNear(result["signal_mm"], 20)
+        self.assertNear(result["back_mm"], 0)
+
+        data = board(tracks=[S, track("IN", "1", 5, 20, 15, 20)])
+        data["layers"] = ["F", "1", "2", "B"]
+        result = metrics.measure(data)
+        self.assertNear(result["signal_mm"], 20)
+
+    def test_plane_pct_uses_largest_part(self):
+        result = metrics.measure(board(back=[(0.5, 14, 39.5, 15)]))
+        self.assertNear(result["plane_pct"], 47.13)
+
+    def test_island_with_signal_via(self):
+        result = metrics.measure(
+            board(
+                front=[(9, 19, 15, 25)],
+                items=[
+                    entry("zone", "GND", "F", (10, 20, 14, 24)),
+                    entry("pad", "GND", "F", (11, 21, 12, 22), name="C1.1"),
+                    *via("SIG", 13, 23),
+                ],
+            )
+        )
+        self.assertNear(result["ground_pieces"], 2)
+
+    def test_island_with_other_pad(self):
+        result = metrics.measure(
+            board(
+                front=[(9, 19, 15, 25)],
+                items=[
+                    entry("zone", "GND", "F", (10, 20, 14, 24)),
+                    entry("pad", "X", "F", (11, 21, 12, 22)),
+                ],
+            )
+        )
+        self.assertNear(result["ground_pieces"], 1)
+
+    def test_hairline_is_not_a_cut(self):
+        result = metrics.measure(board(back=[(10, 10, 20, 10.08)]))
+        self.assertNear(result["cut_mm"], 0)
+
+    def test_cut_net_labels(self):
+        result = metrics.measure(
+            board(
+                back=[(10, 10, 20, 12)],
+                items=[
+                    entry("zone", "", "B", (11, 10.5, 12, 11.5), name="KEEP"),
+                    entry("drawing", "", "B", (14, 10.5, 15, 11.5)),
+                ],
+            )
+        )
+        self.assertNear(result["cut_mm"], 10.18)
+        self.assertNear(result["cut_nets"], ["KEEP", "no net"])
+
+    def test_pin_gaps_around_gnd_via(self):
+        result = metrics.measure(
+            board(
+                back=[(14.4, 14.4, 15.6, 14.6), (14.4, 15.4, 15.6, 15.6)],
+                items=via("GND", 15, 15),
+            )
+        )
+        self.assertNear(result["cut_mm"], 1.2)
+
+    def test_extended_gaps_join_around_gnd_via(self):
+        result = metrics.measure(
+            board(
+                back=[(14.4, 14.4, 25, 14.6), (14.4, 15.4, 25, 15.6)],
+                items=via("GND", 15, 15),
+            )
+        )
+        self.assertNear(result["cut_mm"], 10.66)
+
+    def test_pin_and_track_opening(self):
+        pads = [
+            entry(
+                "pad",
+                net,
+                layer,
+                (x - 0.5, 14.5, x + 0.5, 15.5),
+                at=[x, 15],
+            )
+            for net, x in (("P0", 10), ("P1", 15.3))
+            for layer in "FB"
+        ]
+        result = metrics.measure(
+            board(
+                back=[(9.3, 14.3, 14, 15.7), (14.6, 14.3, 16, 15.7)],
+                items=pads,
+                tracks=[track("X", "B", 10, 15, 13.7, 15)],
+            )
+        )
+        self.assertNear(result["cut_mm"], 6.82)
+        self.assertNear(result["cut_nets"], ["P0", "P1", "X"])
+
+    def test_cuts_apart_not_joined(self):
+        result = metrics.measure(
+            board(back=[(10, 10, 14, 11), (15.5, 10, 19.5, 11)])
+        )
+        self.assertNear(result["cut_mm"], 4.1)
+
+    def test_longest_cut_wins(self):
+        result = metrics.measure(
+            board(back=[(5, 10, 7, 11), (12, 10, 22, 11), (30, 10, 33, 11)])
+        )
+        self.assertNear(result["cut_mm"], 10.04)
+        self.assertNear(result["cut_at"], [17, 10.5])
+
+    def test_own_via_gap_limit(self):
+        result = metrics.measure(
+            board(
+                back=[(14.0, 9.4, 16.0, 10.6)],
+                items=via("SIG", 15, 10),
+                tracks=[S],
+            )
+        )
+        self.assertNear(result["bare_mm"], {"SIG": 0.7})
+
+    def test_short_gap_in_bare_list(self):
+        result = metrics.measure(
+            board(back=[(10, 8, 10.2, 12)], tracks=[S])
+        )
+        self.assertNear(result["bare_mm"], {"SIG": 0.2})
 
 
 if __name__ == "__main__":
