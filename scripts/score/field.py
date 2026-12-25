@@ -26,29 +26,32 @@ def axis(edges, lo, hi, fine, coarse):
     return out[np.r_[True, np.diff(out) > 1e-4]]
 
 
-def matrices(top, bottom, gnd_top, gnd_bottom, h, plane, er=ER, wide=8.0, high=12.0, fine=0.0125, mask=T_MASK, t=T_CU, lid=False):
+def matrices(top, bottom, gnd_top, gnd_bottom, h, plane, ret_top=(), ret_bottom=(), er=ER, wide=8.0, high=12.0, fine=0.0125, mask=T_MASK, t=T_CU, lid=False):
     """(C, L) per metre for the conductors top + bottom, each an (x0, x1) interval in mm.
 
     top lies on the dielectric of height h, bottom under it. gnd_* are grounded intervals.
+    ret_* are further pieces of ground copper, each (x0, x1, d): d is the mm between its two vias, 0 if open.
     plane=True puts a full ground plane at y = 0 instead of the bottom layer. The sides are open.
     lid=True fills everything with the dielectric and grounds the top too (stripline: a test with an exact answer).
     """
+    ret_top_iv, ret_bottom_iv = [iv[:2] for iv in ret_top], [iv[:2] for iv in ret_bottom]
     y_low = [0.0] if plane else [-t - mask, -t, 0.0]
     ys = axis([*y_low, h, h + t, h + t + mask], y_low[0] if plane else -high, 2 * h + t if lid else h + high, fine, 1.0)
-    xs = axis([v for iv in (*top, *bottom, *gnd_top, *gnd_bottom) for v in iv], -wide, wide, fine, 0.8)
+    xs = axis([v for iv in (*top, *bottom, *gnd_top, *gnd_bottom, *ret_top_iv, *ret_bottom_iv) for v in iv], -wide, wide, fine, 0.8)
     nx, ny = len(xs), len(ys)
     xc, yc = (xs[:-1] + xs[1:]) / 2, (ys[:-1] + ys[1:]) / 2
     owner = np.full((nx, ny), -1)  # -1 free, 0 ground, k + 1 conductor k
     owner[:, -1] = 0
     owner[:, ys <= 1e-6 if plane else ys <= ys[0]] = 0
     on_top, on_bottom = (h, h + t), (-t, 0)
-    named = [*((iv, on_top) for iv in top), *((iv, on_bottom) for iv in bottom)]
+    named = [*((iv, on_top) for iv in top), *((iv, on_bottom) for iv in bottom),
+             *((iv, on_top) for iv in ret_top_iv), *((iv, on_bottom) for iv in ret_bottom_iv)]
     for k, (iv, y) in [*enumerate(named, 1), *((0, (iv, on_top)) for iv in gnd_top), *((0, (iv, on_bottom)) for iv in gnd_bottom)]:
         owner[np.ix_((xs >= iv[0] - 2.1e-3) & (xs <= iv[1] + 2.1e-3), (ys >= y[0] - 1e-6) & (ys <= y[1] + 1e-6))] = k
     e = np.ones((nx - 1, ny - 1))
     e[:, (yc > 0) & (yc < h)] = er
     if mask:
-        for ivs, near, over in (((*top, *gnd_top), (h, h + mask), (h, h + t + mask)), ((*bottom, *gnd_bottom), (-mask, 0), (-t - mask, 0))):
+        for ivs, near, over in (((*top, *gnd_top, *ret_top_iv), (h, h + mask), (h, h + t + mask)), ((*bottom, *gnd_bottom, *ret_bottom_iv), (-mask, 0), (-t - mask, 0))):
             cu = np.any([(xc > a - mask) & (xc < b + mask) for a, b in ivs], axis=0) if ivs else np.zeros(nx - 1, bool)
             row = (yc > near[0]) & (yc < near[1])
             e[:, row] = np.maximum(e[:, row], ER_MASK)
@@ -75,7 +78,26 @@ def matrices(top, bottom, gnd_top, gnd_bottom, h, plane, er=ER, wide=8.0, high=1
         V[u] = sl.splu(m[u][:, u].tocsc(), permc_spec="MMD_AT_PLUS_A", options=dict(SymmetricMode=True)).solve(-(m[u][:, ~u] @ V[~u]))
         return V.T @ (m @ V) * EPS0
 
-    return cap(e), MU0 * EPS0 * np.linalg.inv(cap(np.ones_like(e)))
+    ns = len(top) + len(bottom)
+    Cf = cap(e)
+    C = Cf[:ns, :ns]
+    M = MU0 * EPS0 * np.linalg.inv(cap(np.ones_like(e)))
+    p, ds = [], []
+    for base, ret in ((ns, ret_top), (ns + len(ret_top), ret_bottom)):
+        for j, iv in enumerate(ret):
+            if iv[2] > 0:
+                p.append(base + j)
+                ds.append(iv[2])
+    if not p:
+        L = M[:ns, :ns]
+    else:
+        r = 0.15
+        k = np.sqrt(r**2 + h**2)
+        Lv = 2e-10 * (h * np.log((h + k) / r) + 1.5 * (r - k))
+        s_idx, p_idx = np.arange(ns), np.array(p)
+        Mpp = M[np.ix_(p_idx, p_idx)] + np.diag(2 * Lv / (np.array(ds) * 1e-3))
+        L = M[:ns, :ns] - M[np.ix_(s_idx, p_idx)] @ np.linalg.solve(Mpp, M[np.ix_(p_idx, s_idx)])
+    return C, L
 
 
 def ramp(t, rise):

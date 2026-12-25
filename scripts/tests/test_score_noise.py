@@ -104,6 +104,16 @@ def crowd(four=False):
     return m
 
 
+def add_vias(m, net, xs, y, half=0.2, layers="FB"):
+    """Add vias of 2*half mm at each x, y: one copper entry per layer."""
+    for x in xs:
+        for layer in layers:
+            poly = shapely.box(x - half, y - half, x + half, y + half)
+            m["copper"].append(dict(kind="via", net=net, layer=layer, name="", hole=True, at=None,
+                                    polys=[[list(map(list, poly.exterior.coords))]]))
+    return m
+
+
 class FieldTests(unittest.TestCase):
     """Exact or published answers, with the errors that noise.md lists."""
 
@@ -142,6 +152,26 @@ class FieldTests(unittest.TestCase):
         # one line on each layer: turning the board over changes nothing
         C, L = matrices([(-0.1, 0.1)], [(0.5, 0.7)], [(1, 7)], [(-7, -1)], 1.51, False)
         C2, L2 = matrices([(0.5, 0.7)], [(-0.1, 0.1)], [(-7, -1)], [(1, 7)], 1.51, False)
+        np.testing.assert_allclose(C, C2[::-1, ::-1], rtol=1e-3)
+        np.testing.assert_allclose(L, L2[::-1, ::-1], rtol=1e-3)
+
+    def test_return_path_pieces(self):
+        lines = [(-0.1, 0.1), (0.9, 1.1)]
+        want = {None: (0.7506, 0.2316), 0: (0.7271, 0.2542), 4: (0.5710, 0.0980), 12: (0.5346, 0.0616), 1e6: (0.5091, 0.0361)}
+        Cg, Lg = matrices(lines, [], [(0.3, 0.7)], [(-7.9, 7.9)], 1.51, False)
+        for d, (self_l, mutual_l) in want.items():
+            ret = () if d is None else ((0.3, 0.7, d),)
+            C, L = matrices(lines, [], [], [(-7.9, 7.9)], 1.51, False, ret_top=ret)
+            self.near(L[0, 0] * 1e6, self_l, 0.01)
+            self.near(L[0, 1] * 1e6, mutual_l, 0.01)
+            if d is not None:
+                np.testing.assert_allclose(C, Cg, rtol=1e-3, atol=1e-16)
+        C, L = matrices(lines, [], [], [(-7.9, 7.9)], 1.51, False, ret_top=((0.3, 0.7, 1e6),))
+        np.testing.assert_allclose(L, Lg, rtol=1e-3)
+
+    def test_return_piece_in_bottom_is_mirrored(self):
+        C, L = matrices([(-0.1, 0.1)], [], [], [(-7.9, 7.9)], 1.51, False, ret_top=((0.3, 0.7, 12),))
+        C2, L2 = matrices([], [(-0.1, 0.1)], [(-7.9, 7.9)], [], 1.51, False, ret_bottom=((-0.7, -0.3, 12),))
         np.testing.assert_allclose(C, C2[::-1, ::-1], rtol=1e-3)
         np.testing.assert_allclose(L, L2[::-1, ::-1], rtol=1e-3)
 
@@ -184,7 +214,9 @@ class NetworkTests(unittest.TestCase):
     def test_spacing_ground_and_slot(self):
         close, wide = self.peak(0.2), self.peak(1.0)
         self.assertGreater(close, 1.5 * wide)
-        self.assertLess(self.peak(1.0, guard=(-5.8, -5.4)), 0.8 * wide)
+        m = add_vias(board({self.CLK: -5.0, self.LAT: -6.2}, guard=(-5.8, -5.4)), "GND", (0, LENGTH), -5.6)
+        guard = float(np.abs(noise.Network(m).simulate(noise.DRIVES["fast"])[self.LAT, self.CLK]).max())
+        self.assertLess(guard, 0.8 * wide)
         self.assertGreater(self.peak(1.0, slot=(-15, -9, 25, -2)), 1.3 * wide)
 
     def test_coupling_adds_up_to_the_section(self):
@@ -288,6 +320,49 @@ class NetworkTests(unittest.TestCase):
         np.testing.assert_allclose(both[key], both[flipped])
         np.testing.assert_allclose(both[flipped], matrices(*flipped), rtol=1e-9)
 
+    def test_ring_counts_twice_its_distance(self):
+        ring = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10)], [[(4, 4), (6, 4), (6, 6), (4, 6)]])
+        net = noise.Network.__new__(noise.Network)
+        net.holes = {("F", 0): [(shapely.Point(1, 2), shapely.Point(1, 2)), (shapely.Point(9, 2), shapely.Point(9, 2))]}
+        self.assertEqual(net._return_d("F", 0, ring, 5, 0, 0, 1, 0, 4), 8)
+
+    def test_power_piece_is_open(self):
+        m = board({self.CLK: -5.0})
+        strip = shapely.box(-10, -8, 20, -7.6)
+        m["copper"].append(dict(kind="track", net="+5V", layer="F", name="", hole=False, at=None,
+                                polys=[[list(map(list, strip.exterior.coords))]]))
+        add_vias(m, "+5V", (0, 6), -7.8, layers="F")
+        net = noise.Network(m)
+        i = next(i for i, c in enumerate(net.cells) if c[0] == self.CLK)
+        _, ground, _ = net._cut(i)
+        ds = [d for n, a, b, d in ground["F"] if n == "+5V"]
+        self.assertTrue(ds)
+        self.assertTrue(all(d == 0 for d in ds))
+
+    def test_pad_hole_counts_as_a_via(self):
+        m = board({self.CLK: -5.0})
+        strip = shapely.box(-10, -8, 20, -7.6)
+        m["copper"].append(dict(kind="track", net="GND", layer="F", name="", hole=False, at=None,
+                                polys=[[list(map(list, strip.exterior.coords))]]))
+        add_vias(m, "GND", (0,), -7.8)
+        pad = shapely.box(5.8, -8, 6.2, -7.6)
+        m["copper"].append(dict(kind="pad", net="GND", layer="F", name="J1.1", hole=True, at=None,
+                                polys=[[list(map(list, pad.exterior.coords))]]))
+        net = noise.Network(m)
+        i = next(i for i, c in enumerate(net.cells) if c[0] == self.CLK and c[2][0] == 2.25)
+        _, ground, _ = net._cut(i)
+        ds = [d for n, a, b, d in ground["F"] if n == "GND"]
+        self.assertIn(6, ds)
+
+    def test_pieces_too_close_after_rounding(self):
+        net = noise.Network.__new__(noise.Network)
+        net.cells = [("A", "F", (0.0, 0.0), (1.0, 0.0), 1.5)]
+        net.h, net.four = 1.51, False
+        ground = {"F": [("GND", -0.1, -0.02, 4), ("GND", 0.0, 0.2, 6), ("GND", 0.22, 0.24, 8)], "B": []}
+        with mock.patch.object(net, "_cut", lambda i: ({"F": [], "B": []}, ground, (0.0, 1.0))):
+            _, key = net._section(0, {}, {})
+        self.assertEqual(key[6], ((-0.1, -0.02, 4), (0.08, 0.2, 6)))
+
 
 class EventTests(unittest.TestCase):
     def events(self, victim, bus=MCU):
@@ -351,34 +426,34 @@ class EventTests(unittest.TestCase):
 RECORDED = {
     False: dict(
         shares={
-            "HUB_CLK_MCU|in": (14.735, 27.72), "HUB_LAT_MCU|in": (10.522, 28.098), "RGB_DATA_MCU|in": (17.961, 32.593),
-            "R1_MCU|in": (11.006, 20.697), "HUB_A_MCU|in": (14.345, 27.754), "HUB_B_MCU|in": (4.7207, 8.6076),
-            "EN|in": (7.2889, 14.671), "USB_DP|in": (13.91, 22.176), "USB|in": (10.687, 16.507),
-            "HUB_CLK|out": (8.3967, 22.127), "HUB_LAT|out": (9.7816, 28.523), "HUB_G1|out": (9.8506, 26.638),
-            "HUB_OE|out": (8.3245, 27.62), "RGB_DATA|out": (26.971, 63.62), "RGB_DIN|out": (31.114, 42.476),
-            "ALS_OUT|out": (21.849, 51.077),
+            "HUB_CLK_MCU|in": (14.7354, 27.7203), "HUB_LAT_MCU|in": (10.522, 28.0981), "RGB_DATA_MCU|in": (17.9606, 32.5926),
+            "R1_MCU|in": (11.0056, 20.697), "HUB_A_MCU|in": (14.3451, 27.7538), "HUB_B_MCU|in": (4.72068, 8.60762),
+            "EN|in": (7.28894, 14.6713), "USB_DP|in": (13.9098, 22.1764), "USB|in": (10.6867, 16.5068),
+            "HUB_CLK|out": (23.1001, 62.5538), "HUB_LAT|out": (21.7132, 62.1555), "HUB_G1|out": (18.2115, 49.1415),
+            "HUB_OE|out": (17.1748, 51.3381), "RGB_DATA|out": (45.462, 105.993), "RGB_DIN|out": (46.0638, 61.5145),
+            "ALS_OUT|out": (42.4939, 99.7136),
         },
         groups={
             "panel clock": (14.74, 27.72), "latch": (10.52, 28.1), "output enable": (11.33, 22.31),
             "LED data": (17.96, 32.59), "colours R1 to B2": (11.01, 20.7), "address A to D": (14.35, 27.75),
-            "all lines at the panel": (9.85, 28.52), "buttons and boot": (7.29, 14.67), "USB": (13.91, 22.18),
+            "all lines at the panel": (23.1, 62.55), "buttons and boot": (7.29, 14.67), "USB": (13.91, 22.18),
         },
-        worst=(31.11, 63.62),
-        at=(("RGB_DIN", "out", "LAT up + data", "HUB_R1"), ("RGB_DATA", "out", "OE + data", "HUB_R1")),
+        worst=(46.06, 105.99),
+        at=(("RGB_DIN", "out", "LAT up + data", "HUB_R1"), ("RGB_DATA", "out", "LAT up + data", "HUB_R1")),
     ),
     True: dict(
         shares={
-            "HUB_CLK_MCU|in": (0.76998, 1.4124), "HUB_LAT_MCU|in": (0.5001, 1.0557), "RGB_DATA_MCU|in": (1.4135, 3.1917),
-            "R1_MCU|in": (0.53978, 1.3465), "HUB_A_MCU|in": (0.76732, 1.8197), "HUB_B_MCU|in": (0.10109, 0.18399),
-            "EN|in": (0.41525, 0.91943), "USB_DP|in": (0.22349, 0.36388), "USB|in": (2.2571, 3.972),
-            "HUB_CLK|out": (1.1413, 2.5149), "HUB_LAT|out": (0.93941, 2.0435), "HUB_G1|out": (1.054, 2.3215),
-            "HUB_OE|out": (0.31254, 0.77692), "RGB_DATA|out": (2.5571, 4.2627), "RGB_DIN|out": (7.3044, 10.493),
-            "ALS_OUT|out": (1.5239, 4.0087),
+            "HUB_CLK_MCU|in": (0.77029, 1.41339), "HUB_LAT_MCU|in": (0.50012, 1.05569), "RGB_DATA_MCU|in": (1.41434, 3.19339),
+            "R1_MCU|in": (0.540873, 1.34892), "HUB_A_MCU|in": (0.772522, 1.83634), "HUB_B_MCU|in": (0.102836, 0.187323),
+            "EN|in": (0.417287, 0.924352), "USB_DP|in": (0.397188, 0.676051), "USB|in": (2.22861, 3.93135),
+            "HUB_CLK|out": (1.14135, 2.51517), "HUB_LAT|out": (0.939516, 2.04379), "HUB_G1|out": (1.05396, 2.32149),
+            "HUB_OE|out": (0.312552, 0.776948), "RGB_DATA|out": (2.55797, 4.26333), "RGB_DIN|out": (7.3046, 10.4932),
+            "ALS_OUT|out": (1.54725, 4.05062),
         },
         groups={
             "panel clock": (0.77, 1.41), "latch": (0.5, 1.06), "output enable": (0.7, 1.45),
-            "LED data": (1.41, 3.19), "colours R1 to B2": (0.54, 1.35), "address A to D": (0.77, 1.82),
-            "all lines at the panel": (1.14, 2.51), "buttons and boot": (0.42, 0.92), "USB": (2.26, 3.97),
+            "LED data": (1.41, 3.19), "colours R1 to B2": (0.54, 1.35), "address A to D": (0.77, 1.84),
+            "all lines at the panel": (1.14, 2.52), "buttons and boot": (0.42, 0.92), "USB": (2.23, 3.93),
         },
         worst=(7.3, 10.49),
         at=(("RGB_DIN", "out", "LAT up + data", "HUB_R1"), ("RGB_DIN", "out", "LAT up + data", "HUB_R1")),
@@ -424,6 +499,15 @@ class CrosstalkTests(unittest.TestCase):
             for key, worst, at in zip(("noise", "noise_fast"), want["worst"], want["at"]):
                 self.assertAlmostEqual(r[key + "_pct"], worst, delta=0.011 + 1e-3 * worst)
                 self.assertEqual(tuple(r[key + "_at"][k] for k in ("net", "place", "event", "neighbour")), at)
+
+    def test_guard_strip_needs_vias_on_both_sides(self):
+        for xs, typical, fast in (((), 23.10, 62.55), ((-9,), 23.10, 62.55), ((-9, -8), 23.10, 62.55), ((-9, 19), 11.57, 36.46)):
+            with self.subTest(xs=xs):
+                r = noise.crosstalk(add_vias(crowd(), "GND", xs, -29.42))
+                self.assertIsNone(r["noise_error"])
+                group = r["noise_groups"]["all lines at the panel"]
+                self.assertAlmostEqual(group["nominal"], typical, delta=0.011 + 1e-3 * typical)
+                self.assertAlmostEqual(group["fast"], fast, delta=0.011 + 1e-3 * fast)
 
     def test_via_joins_a_track_end_within_its_copper(self):
         # HUB_OE's via is a 0.4 x 0.4 mm box around (3.02, -33.03); a track end within 0.1 mm of it joins.
