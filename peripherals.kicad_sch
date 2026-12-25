@@ -3159,7 +3159,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO7, active low; side-push at left board edge, case needs a side plunger; frame grounded"
+		(property "Note" "GPIO15, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)

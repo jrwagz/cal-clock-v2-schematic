@@ -7331,7 +7331,7 @@
 				)
 			)
 		)
-		(property "Note" "Panel current shunt, 1 W, 1 %. Prototype only: production fits a 0 ohm 1206 rated 10 A or more, for example C2988666"
+		(property "Note" "Panel current shunt, 1 W, 1 %. Prototype only: production fits a 0 ohm 1206 rated 3 A or more, for example C2988666"
 			(at 121.92 127 0)
 			(hide yes)
 			(show_name no)
