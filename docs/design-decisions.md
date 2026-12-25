@@ -4,8 +4,8 @@ The owner's locked decisions, the assumptions behind them and the open items. A 
 decision changes only with the owner's explicit yes: if one conflicts with something you
 find, stop and flag it. File paths are from the repo root.
 
-Placement limits, and the owner's decisions of Dec 24 and 25, 2026 for the next, two-layer board, are in
-[placement-constraints.yaml](placement-constraints.yaml). This file still describes the four-layer board on `main`.
+Placement limits, and the owner's placement decisions of Dec 24 and 25, 2026, are in
+[placement-constraints.yaml](placement-constraints.yaml). The board has two layers since Dec 25, 2026.
 
 ## Product
 
@@ -28,15 +28,15 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping GPIO3/45/46 NC,
   BOOT on GPIO0 with pull-up. With those NC, every ≥8 MB-flash
   WROOM-1/1U variant is drop-in. 4 MB-flash variants excluded.
-- Pin map: HUB75 R1=GPIO4, G1=5, B1=6, R2=7, G2=15, B2=16, A=18, B=8,
-  **C=17 (locked)**, D=42, E unused, LAT=40, OE=2, CLK=41.
-  I2C SDA=GPIO13 / SCL=14 (one 5.1 kΩ pull-up pair, for STEMMA QT
-  only). User button GPIO21. Light sensor ALS_OUT=GPIO10 (ADC1, works
-  with Wi-Fi on). RGB LED data=GPIO1. Spares GPIO11/12/38/39 labelled.
-  This is the pin map of the board on `main`. The next board may change it within `gpio-map` in
-  [placement-constraints.yaml](placement-constraints.yaml), C included (owner, Dec 25, 2026).
-- Native USB on GPIO19/20; UART pogo pads; test points
-  +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
+- Pin map (owner, Dec 25, 2026; the firmware must use this one): HUB75 R1=GPIO8, G1=21, B1=14,
+  R2=13, G2=38, B2=39, A=40, B=41, C=12, D=11, E unused, LAT=9, OE=2, CLK=10.
+  User button GPIO7. Light sensor ALS_OUT=GPIO6 (ADC1, works with Wi-Fi on). RGB LED data=GPIO1.
+  Free, not connected: GPIO4, 5, 15, 16, 17, 18, 42. Limits for a later change: `gpio-map` in
+  [placement-constraints.yaml](placement-constraints.yaml).
+- **No I2C** (owner, Dec 24, 2026): the STEMMA QT connector J5, its pull-ups R6 and R7, and the SDA and
+  SCL test pads are gone.
+- Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
+  pads TX (TP8), RX (TP9), GND (TP10). The clock has no test pad: probe it at U5 pin 7, marked CLK.
 
 ### Circuit
 
@@ -45,7 +45,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
   SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
-  The second 245 also carries the RGB LED data (pin 7 to pin 13). Its two
+  The second 245 also carries the RGB LED data (pin 2 to pin 18). Its two
   unused inputs are tied to GND; their outputs are NC.
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
@@ -69,9 +69,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **No series diode after the 3.3 V LDO** (decided Dec 22, 2026): the
   drop would put the rail near the ESP32-S3 3.0 V minimum at Wi-Fi peaks
   and defeat regulation. Bench/programmer power goes in at the +5V test
-  point (TP1) so the LDO runs normally. The +3V3 test point (TP2) and
-  UART pogo 3V3 pad (TP11) are **sense/reference only, do not drive**:
-  LDO reverse-current behavior is unspecified in the datasheet.
+  point (TP1) so the LDO runs normally. The +3V3 test point (TP2) is
+  **sense/reference only, do not drive**: LDO reverse-current behavior is unspecified in the datasheet.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
   **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−:
   D− on pins 1/6, D+ on pins 3/4 (swapped Dec 23, 2026 so the pair routes
@@ -83,8 +82,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   hand-built batch, use solder paste with hot air or a hot plate.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
-  the pairs). They live on the rear inside the case (decided Dec 22, 2026). Their place
-  between the light sensor and J2 is a wish since Dec 25, 2026: `boot-reset-place` in
+  the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
+  below the USER button and RESET is beside U3. The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,
   Extended; JLC stock 882,115 on Dec 25, 2026), chosen Dec 25, 2026 because the XL-5050RGBC-2812B (C2843785) was out of
@@ -115,9 +114,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   R16 = 10 kΩ to GND, filtered by C11 = 100 nF. **R16 sets the range** and is open until
   the prototype: typical reading 0.15 V at 100 lx, limit about 1,900 lx (white LED light).
   Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
-  (decided Dec 22, 2026); the case needs a rear window. Not behind the diffuser
+  (decided Dec 22, 2026); the case needs a rear window. It is in the top left corner, seen from
+  behind, beside the USER button. Not behind the diffuser
   without a window/cutout.
-- STEMMA QT connector **DNP** on production units.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
   stack height.
@@ -143,25 +142,24 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   castellations. The board must stay assemblable by hand. Hot air and a hot
   plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
   needs one of those two, not a soldering iron, because Alps specifies reflow.
-- **4-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** HASL
+- **2-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** Two layers
+  replaced four on Dec 25, 2026 (owner). HASL
   replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
-- Layout to-do: silkscreen "3V3 SENSE ONLY" next to the +3V3 test
-  point (TP2) and the UART pogo 3V3 pad (TP11).
+- Silkscreen says "3V3 SENSE ONLY" next to the +3V3 test point (TP2).
 - Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
   source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 24, 2026 model gives $20.44 per board at 20
-  and $14.40 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  connector). The Dec 25, 2026 model gives $18.21 per board at 20
+  and $13.82 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
-  Dec 23, 2026: Economic was greyed out). Its Economic table lists only green
-  mask for 4 layers, and ours is black. JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
-  Green mask would not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
+  Dec 23, 2026: Economic was greyed out). JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
+  Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
   "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
   get a PCBWay quote from the same Gerber/BOM/CPL.

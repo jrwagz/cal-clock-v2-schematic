@@ -11,7 +11,7 @@ clock period has to cover every timing error.
 
 | Error source | Worst case | Likely |
 |---|---|---|
-| Traces: R/G/B are 13 mm shorter to 2 mm longer than CLK | 0.1 ns | 0.1 ns |
+| Traces: R/G/B are 2 to 24 mm shorter than CLK | 0.2 ns | 0.2 ns |
 | U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 28 ns | 9 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
@@ -122,7 +122,7 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 
 | Signal | Before the buffer (3.3 V) | At the panel connector (5 V) |
 |---|---|---|
-| CLK | TP5 | J4 pin 13 |
+| CLK | U5 pin 7, marked CLK beside U5; ground at pin 5 | J4 pin 13 |
 | OE | TP4 | J4 pin 15 |
 | R1, for data timing | - | J4 pin 1 |
 | LAT | - | J4 pin 14 |
@@ -133,7 +133,7 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 2. **Data against clock:** trigger on CLK (pin 13) and view R1 (pin 1). Data
    should be steady for at least 5 ns on both sides of the edge the panel uses.
    Repeat with G2 (pin 6) and B1 (pin 3).
-3. **Buffer or ESP32?** Compare TP5 with J4 pin 13. The delay should be about 12
+3. **Buffer or ESP32?** Compare U5 pin 7 with J4 pin 13. The delay should be about 12
    ns, 28 ns at most.
 4. **5 V rail:** watch TP1 while switching between black and white. Compare with
    the voltage at the panel end of the pigtail.
@@ -141,8 +141,8 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 ### If it is the hardware
 
 - **Ringing clock:** not expected; a simulation shows clean edges without a
-  resistor (`scripts/crosscheck/README.md`). If it does ring, add about 22 to 47 ohm in series close to U5 pin 16. The
-  trace is on the top layer for its whole 14 mm, so it can be cut on a
+  resistor (`scripts/crosscheck/README.md`). If it does ring, add about 22 to 47 ohm in series close to U5 pin 13. The
+  trace is on the top layer for its whole 9.5 mm, so it can be cut on a
   prototype. Make it a footprint in rev B.
 - **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
   pads. For rev B, consider a part with all R/G/B and CLK lines in one package.
