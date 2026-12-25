@@ -43,6 +43,20 @@ def pad(ref, num):
     return T(p.x), T(p.y)
 
 
+# power path solid, for R18. Its pads are set to solid, and a pad's own setting wins over the rule.
+# So take that setting away: the rule alone must then fill each pour as before.
+def pours(connection):
+    for p in fp["R18"].Pads():
+        p.SetLocalZoneConnection(connection)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    return {z.GetNetname(): z.GetFilledArea() for z in b.Zones() if z.GetZoneName() in ("5V", "5V_PANEL")}
+
+
+solid, ruled = pours(pcbnew.ZONE_CONNECTION_FULL), pours(pcbnew.ZONE_CONNECTION_INHERITED)
+for p in fp["R18"].Pads():
+    if solid[p.GetNetname()] == ruled[p.GetNetname()]:
+        print(f"power path solid: R18 pad {p.GetNumber()}")
+
 # via ring, via hole spacing; also the logo keepout
 via(50, 70, d=0.5)
 via(50, 70.5)

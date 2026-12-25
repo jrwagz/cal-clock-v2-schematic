@@ -20,9 +20,9 @@
 
 # ---- Pours and thermals ----
 
-# High-current pads: solid copper, no thermal spokes.
+# High-current pads: solid copper, no thermal spokes. A pad's own setting wins over this rule.
 (rule "power path solid"
-	(condition "(A.Name == '5V*' || A.Name == 'VBUS*') && (B.memberOfFootprint('J1') || B.memberOfFootprint('F1') || B.memberOfFootprint('D1') || B.memberOfFootprint('C2') || B.memberOfFootprint('U2') || B.memberOfFootprint('C1'))")
+	(condition "(A.Name == '5V*' || A.Name == 'VBUS*') && (B.memberOfFootprint('J1') || B.memberOfFootprint('F1') || B.memberOfFootprint('D1') || B.memberOfFootprint('C2') || B.memberOfFootprint('U2') || B.memberOfFootprint('C1') || B.memberOfFootprint('R18'))")
 	(constraint zone_connection solid))
 
 (rule "USB-C ground pads solid"

@@ -155,10 +155,10 @@ def rules():
         shutil.copytree(ROOT / "CalClock.pretty", tmp / "CalClock.pretty")
 
         board = tmp / "calclock.kicad_pcb"
-        run(KPY, HERE / "break_board.py", board)
+        solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join(drc(board, parity=False) + panel(board))
+        text = "\n".join([solid] + drc(board, parity=False) + panel(board))
 
         # An untyped pin, as in many imported symbols.
         sheet = tmp / "hub75.kicad_sch"
@@ -168,6 +168,7 @@ def rules():
         text += "\n" + "\n".join(erc(tmp / "calclock.kicad_sch"))
 
     # Every rule in the file, except pour settings, which report nothing themselves.
+    # break_board.py measures the one for R18.
     dru = re.sub(r"(?m)^\s*#.*$", "", (ROOT / "calclock.kicad_dru").read_text())
     names = [
         n
@@ -177,6 +178,8 @@ def rules():
     # KiCad writes (rule 'name' ... or, for pair gaps, (name maximum ...
     dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
     others = [
+        "power path solid: R18 pad 1",
+        "power path solid: R18 pad 2",
         "keepout area 'LOGO_RESERVE'",
         "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
