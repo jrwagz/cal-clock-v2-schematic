@@ -487,6 +487,112 @@ class ReportTests(unittest.TestCase):
         self.assertIn("| Signal group | Typical | Fast | Base typical | Base fast |", text)
         self.assertIn("| panel clock | 0.5 % | 2.4 % | not measured | not measured |", text)
 
+    def test_rank_baseline(self):
+        got = report.rank(values())
+        self.assertEqual(
+            got,
+            {"valid": True, "goals_met": 4, "limits_used_pct": 29, "board_cm2": 57.0},
+        )
+        self.assertEqual(set(got), {"valid", "goals_met", "limits_used_pct", "board_cm2"})
+
+    def test_rank_each_measured_limit_counts(self):
+        cases = (
+            ("bare_pct", 2.0, 31),
+            ("cut_mm", 6.0, 30),
+            ("plane_pct", 92.0, 30),
+            ("module_pct", 92.0, 30),
+            ("usb_bare_mm", 1.0, 31),
+            ("clk_bare_mm", 1.0, 31),
+            ("clk_vias", 1, 37),
+            ("GND J2 to J1", 4.0, 31),
+            ("+5V F1 to J2", 6.0, 30),
+            ("+3V3 U2 to U3", 27.5, 31),
+            ("noise_pct", 13.5, 30),
+            ("noise_clock_fast_pct", 12.4, 30),
+            ("noise_latch_fast_pct", 15.3, 30),
+        )
+        for key, value, expected in cases:
+            with self.subTest(key=key):
+                got = report.rank(values(**{key: value}))
+                self.assertTrue(got["valid"])
+                self.assertEqual(got["limits_used_pct"], expected)
+
+    def test_rank_pass_or_fail_limits(self):
+        for key, value in (("usb_vias", 1), ("ground_pieces", 2), ("top_y", 2.0)):
+            with self.subTest(key=key):
+                got = report.rank(values(**{key: value}))
+                self.assertFalse(got["valid"])
+                self.assertEqual(got["limits_used_pct"], 29)
+        self.assertEqual(report.rank(values(top_y=9.0)), report.rank(values()))
+
+    def test_rank_missed_limit_and_on_limit(self):
+        missed = report.rank(values(plane_pct=85.0))
+        self.assertFalse(missed["valid"])
+        self.assertEqual(missed["goals_met"], 4)
+        self.assertEqual(missed["limits_used_pct"], 36)
+        exact = report.rank(values(plane_pct=90.0))
+        self.assertTrue(exact["valid"])
+        self.assertEqual(exact["goals_met"], 4)
+        self.assertEqual(exact["limits_used_pct"], 32)
+
+    def test_rank_missed_goal(self):
+        got = report.rank(values(tight_mm=4.0))
+        self.assertEqual(
+            got,
+            {"valid": True, "goals_met": 3, "limits_used_pct": 29, "board_cm2": 57.0},
+        )
+        got = report.rank(values(bare_pct=3.0))
+        self.assertEqual(
+            got,
+            {"valid": True, "goals_met": 3, "limits_used_pct": 32, "board_cm2": 57.0},
+        )
+
+    def test_rank_missing_value(self):
+        vals = values()
+        del vals["bare_pct"]
+        self.assertEqual(
+            report.rank(vals),
+            {"valid": False, "goals_met": 3, "limits_used_pct": None, "board_cm2": 57.0},
+        )
+        self.assertEqual(report.rank(values(bare_pct=None)), report.rank(vals))
+        vals = values()
+        del vals["usb_vias"]
+        self.assertEqual(
+            report.rank(vals),
+            {"valid": False, "goals_met": 4, "limits_used_pct": 29, "board_cm2": 57.0},
+        )
+        self.assertEqual(
+            report.rank({}),
+            {"valid": False, "goals_met": 0, "limits_used_pct": None, "board_cm2": None},
+        )
+
+    def test_rank_missing_at_least_value(self):
+        expected = {
+            "valid": False,
+            "goals_met": 4,
+            "limits_used_pct": None,
+            "board_cm2": 57.0,
+        }
+        for key in ("plane_pct", "module_pct"):
+            with self.subTest(key=key):
+                vals = values()
+                del vals[key]
+                self.assertEqual(report.rank(vals), expected)
+                self.assertEqual(report.rank(values(**{key: None})), expected)
+
+    def test_rank_board_not_square(self):
+        self.assertEqual(
+            report.rank(values(board_mm=[80.0, 60.7])),
+            {"valid": True, "goals_met": 4, "limits_used_pct": 29, "board_cm2": 48.6},
+        )
+
+    def test_rank_missing_board_size(self):
+        vals = values()
+        del vals["board_mm"]
+        expected = {"valid": True, "goals_met": 4, "limits_used_pct": 29, "board_cm2": None}
+        self.assertEqual(report.rank(vals), expected)
+        self.assertEqual(report.rank(values(board_mm=None)), expected)
+
     def test_base_name(self):
         self.assertEqual(report.base_name("HEAD^1"), "main")
         self.assertEqual(report.base_name("origin/main"), "main")

@@ -122,6 +122,39 @@ def judge(values):
     return out
 
 
+def rank(values):
+    """One ranking dict for a measured board: valid, goals met, limits used, size."""
+    valid = True
+    goals_met = 0
+    used = []
+    for spec in CHECKS:
+        value = values.get(spec["key"])
+        limit = spec["limit"]
+        goal = spec["goal"]
+        if limit is not None:
+            if not met(value, limit):
+                valid = False
+            kind, bound = limit
+            if kind == "at most" and bound > 0:
+                used.append(None if value is None else 100 * value / bound)
+            elif kind == "at least" and spec["unit"] == "%":
+                used.append(None if value is None else 100 * (100 - value) / (100 - bound))
+        if goal is not None and met(value, goal):
+            goals_met += 1
+
+    board = values.get("board_mm")
+    board_cm2 = round(board[0] * board[1] / 100, 1) if board is not None else None
+    limits_used_pct = None
+    if used and all(v is not None for v in used):
+        limits_used_pct = round(sum(used) / len(used))
+    return {
+        "valid": valid,
+        "goals_met": goals_met,
+        "limits_used_pct": limits_used_pct,
+        "board_cm2": board_cm2,
+    }
+
+
 def _spec(check):
     label = check if isinstance(check, str) else check["label"]
     if label in BY_LABEL:
@@ -407,7 +440,16 @@ def main():
     text = markdown(now, base, base_name(args.base) if args.base else "")
     (out / "comment.md").write_text(text)
     (out / "score.json").write_text(
-        json.dumps({"now": now, "base": base, "checks": judge(now)}, indent=1) + "\n"
+        json.dumps(
+            {
+                "now": now,
+                "base": base,
+                "checks": judge(now),
+                "rank": {"now": rank(now), "base": rank(base) if base is not None else None},
+            },
+            indent=1,
+        )
+        + "\n"
     )
     print(text)
 
