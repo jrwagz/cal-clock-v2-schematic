@@ -20,7 +20,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP2114HA-3.3TRG1 | C460314 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
 | 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
 | 1 | U1 | USB ESD array D+/D- | USBLC6-2SC6 | C7519 | Package_TO_SOT_SMD:SOT-23-6 | Extended |
-| 1 | F1 | PTC resettable fuse, hold 3 A / trip 5 A, 16 V, 1812 | SMD1812P300TF/16 | C702820 | Fuse:Fuse_1812_4532Metric | Extended |
+| 1 | F1 | PTC resettable fuse, hold 3 A / trip 6 A, 16 V, 1812 | BSMD1812-300-16V | C883162 | Fuse:Fuse_1812_4532Metric | Extended |
 | 1 | D1 | TVS 5.0 V standoff / 9.2 V clamp | SMF5.0A | C193402 | Diode_SMD:D_SMF | Extended |
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
 | 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, in neither JLCPCB file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
@@ -64,8 +64,9 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |
 | U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |
 | J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
-| U1 | C7519, 34,859 | UMW USBLC6-2SC6, C2687116 | 139,956 | Datasheet | Same pins, other maker |
-| F1 | C702820, 5,562 | BHFUSE BSMD1812-300-16V, C883162 | 54,450 | Datasheet | Same 2.55 A hold at 40 C; trips at 6 A, not 5 A |
+| U1 | C7519, 34,198 (Dec 25, 2026) | TI TPD4E001DBVR, C465736 | 4,312 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.17 dearer each at 50 |
+| U1 | | onsemi NUP4114HMR6T1G, C260431 | 1,981 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.18 dearer each at 50 |
+| F1 | C883162, 54,083 (Dec 25, 2026) | RUILON SMD1812P300TF/16, C702820 | 5,328 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Same 2.55 A hold at 40 C; trips at 5 A, not 6 A; 40 milliohm after reflow, not 50 |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
 | C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |

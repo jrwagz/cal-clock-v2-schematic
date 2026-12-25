@@ -30,9 +30,9 @@ COMMIT = "51f1b85"
 NO_MKL = ("mkl", "onemkl-license", "pypardiso", "intel-openmp", "intel-cmplr-lib-ur", "tbb", "tcmlib", "umf")
 RHO = (1.72e-5 * 1.1) / 1.6807e-5  # pi_report.py's 45 C copper over FYPA's 20 C copper
 
-# F1 datasheet: 0.010 ohm minimum, 0.040 maximum one hour after reflow, both at
-# 25 C. 0.060 is that maximum plus 50% for a hot part: an assumption.
-PTC_HOT = 0.060
+# F1 datasheet: 0.010 ohm minimum, 0.050 maximum one hour after reflow, both at
+# 25 C. 0.075 is that maximum plus 50% for a hot part: an assumption.
+PTC_HOT = 0.075
 USB_GND = "A1,A12,B1,B12"  # pi_report.py leaves out the shield tabs
 # case: loads in amps, and extra fields. "match" copies pi_report.py's terminals.
 CASES = {

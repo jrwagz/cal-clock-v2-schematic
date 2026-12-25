@@ -3691,7 +3691,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C702820"
+		(property "LCSC" "C883162"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
@@ -3702,7 +3702,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMD1812P300TF/16"
+		(property "MPN" "BSMD1812-300-16V"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
