@@ -1549,7 +1549,7 @@
 		)
 		(uuid "5bd7e034-544a-449f-a8a2-29ede044a448")
 	)
-	(text "Level shifter 1: color data, A, B"
+	(text "Level shifter 1: A, B, color data"
 		(exclude_from_sim no)
 		(at 15.24 25.908 0)
 		(effects
@@ -1584,7 +1584,7 @@
 		)
 		(uuid "32e70c15-16ac-43a0-9d24-4805737cd1f4")
 	)
-	(text "Level shifter 2: C, D, CLK, LAT, OE, LED data"
+	(text "Level shifter 2: LED data, OE, LAT, CLK, D, C"
 		(exclude_from_sim no)
 		(at 153.67 25.908 0)
 		(effects
@@ -1664,19 +1664,13 @@
 		)
 		(uuid "f20f127a-f51f-4f9c-9e97-e9ce5f963217")
 	)
-	(junction
-		(at 189.23 68.58)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a79fd2d0-04f8-4a03-b032-61082dccc660")
+	(no_connect
+		(at 219.71 55.88)
+		(uuid "5fedff41-c0c0-4312-a40c-1ae1d761c7a9")
 	)
 	(no_connect
-		(at 219.71 68.58)
-		(uuid "9f195cf6-8432-41cf-afdd-ecdede5e4705")
-	)
-	(no_connect
-		(at 219.71 66.04)
-		(uuid "d6a4f396-7b2f-4958-b1e4-92222a508e06")
+		(at 219.71 58.42)
+		(uuid "c58b7b8d-a047-4714-b779-f1bb42cd1e56")
 	)
 	(wire
 		(pts
@@ -1707,16 +1701,6 @@
 			(type default)
 		)
 		(uuid "118f4d64-27a7-4d91-ab30-692ba11187da")
-	)
-	(wire
-		(pts
-			(xy 176.53 68.58) (xy 189.23 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1381f151-4ef3-463b-b4b8-5f3fe7b915ff")
 	)
 	(wire
 		(pts
@@ -1860,16 +1844,6 @@
 	)
 	(wire
 		(pts
-			(xy 189.23 66.04) (xy 189.23 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6a54c0d7-65d7-4c9a-bbd1-08917b374a7f")
-	)
-	(wire
-		(pts
 			(xy 81.28 55.88) (xy 83.82 55.88)
 		)
 		(stroke
@@ -1877,6 +1851,16 @@
 			(type default)
 		)
 		(uuid "6b896ca2-bd89-43c6-b2d3-a52e843eea39")
+	)
+	(wire
+		(pts
+			(xy 219.71 68.58) (xy 222.25 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6f9f4433-9c14-4148-9718-6a2c55906f71")
 	)
 	(wire
 		(pts
@@ -1890,13 +1874,13 @@
 	)
 	(wire
 		(pts
-			(xy 189.23 68.58) (xy 194.31 68.58)
+			(xy 191.77 66.04) (xy 194.31 66.04)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "81171f1e-c895-4c22-a53a-d0bd4277c2cb")
+		(uuid "7ff46014-c774-4d77-a97e-0c2926296932")
 	)
 	(wire
 		(pts
@@ -1960,16 +1944,6 @@
 	)
 	(wire
 		(pts
-			(xy 219.71 55.88) (xy 222.25 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8f4816d8-b6d6-423c-a0c0-2f0b271ac330")
-	)
-	(wire
-		(pts
 			(xy 81.28 50.8) (xy 83.82 50.8)
 		)
 		(stroke
@@ -2010,16 +1984,6 @@
 	)
 	(wire
 		(pts
-			(xy 189.23 66.04) (xy 194.31 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9843fca4-d8c6-42ee-8ad2-0115aae220a2")
-	)
-	(wire
-		(pts
 			(xy 191.77 53.34) (xy 194.31 53.34)
 		)
 		(stroke
@@ -2027,16 +1991,6 @@
 			(type default)
 		)
 		(uuid "a0716e1c-3b22-4dc7-bd05-14b6538dff50")
-	)
-	(wire
-		(pts
-			(xy 219.71 58.42) (xy 222.25 58.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a1403079-c019-4875-9304-092a515d3108")
 	)
 	(wire
 		(pts
@@ -2170,6 +2124,16 @@
 	)
 	(wire
 		(pts
+			(xy 219.71 66.04) (xy 222.25 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e0983324-72ae-4ef7-ac78-b9c4364f49f0")
+	)
+	(wire
+		(pts
 			(xy 91.44 127) (xy 93.98 127)
 		)
 		(stroke
@@ -2210,6 +2174,16 @@
 	)
 	(wire
 		(pts
+			(xy 191.77 68.58) (xy 194.31 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f5fe2317-9ca3-43c6-bd5f-cb2473e5f9c6")
+	)
+	(wire
+		(pts
 			(xy 189.23 76.2) (xy 194.31 76.2)
 		)
 		(stroke
@@ -2238,84 +2212,18 @@
 		)
 		(uuid "ff405888-885c-4ec1-b11c-9be1604549c4")
 	)
-	(global_label "HUB_D_MCU"
+	(global_label "HUB_D"
 		(shape bidirectional)
-		(at 191.77 53.34 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "071e9f52-94b7-4793-9ed0-4a0046540429")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_C"
-		(shape bidirectional)
-		(at 222.25 50.8 0)
+		(at 222.25 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "0ab86b2c-c9d2-4206-aad3-268f6c5c0d4b")
+		(uuid "1241304e-330b-4022-9413-b138b9b8f201")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "RGB_DATA"
-		(shape bidirectional)
-		(at 222.25 63.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1459b1f6-d6b2-4c8b-9c41-07e6e97d4329")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_CLK_MCU"
-		(shape bidirectional)
-		(at 191.77 55.88 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "1461438e-9195-431c-ae4e-84b021db708f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 55.88 0)
+			(at 222.25 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2328,16 +2236,38 @@
 	)
 	(global_label "HUB_B2"
 		(shape bidirectional)
-		(at 83.82 63.5 0)
+		(at 83.82 55.88 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "15995c59-1675-410e-820c-d755c8f045e2")
+		(uuid "13421f02-bf26-4953-814d-0492ba1bec47")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 63.5 0)
+			(at 83.82 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_OE_MCU"
+		(shape bidirectional)
+		(at 191.77 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1eb41c84-c481-4358-8d5e-9e29dfe37da1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2350,16 +2280,16 @@
 	)
 	(global_label "HUB_CLK"
 		(shape bidirectional)
-		(at 222.25 55.88 0)
+		(at 222.25 63.5 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "25b20632-18d7-4e0d-92dc-a1ab6fe739ec")
+		(uuid "1f92f3b9-51c7-4d0b-a2a5-68cffd7c5012")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 55.88 0)
+			(at 222.25 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2370,18 +2300,40 @@
 			)
 		)
 	)
-	(global_label "HUB_G1"
+	(global_label "RGB_DATA"
 		(shape bidirectional)
-		(at 83.82 53.34 0)
+		(at 222.25 50.8 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "2e4e35e7-e16b-4b8d-885a-2e768bdad029")
+		(uuid "25c90a63-bf50-49d0-832e-342285d10288")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 53.34 0)
+			(at 222.25 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_R1"
+		(shape bidirectional)
+		(at 83.82 68.58 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "287dbc70-577e-487b-a4fd-a2df4508879e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 83.82 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2414,40 +2366,18 @@
 			)
 		)
 	)
-	(global_label "HUB_OE_MCU"
+	(global_label "HUB_C"
 		(shape bidirectional)
-		(at 191.77 60.96 180)
+		(at 222.25 68.58 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "373d83d6-38c8-46fc-a2ce-e076ec0fb74b")
+		(uuid "493600ed-ffcc-44aa-aafb-635affbb125e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_C_MCU"
-		(shape bidirectional)
-		(at 191.77 50.8 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "3f0a85a9-4c7b-4895-b415-f3dfad959a57")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 50.8 0)
+			(at 222.25 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2524,40 +2454,18 @@
 			)
 		)
 	)
-	(global_label "HUB_D"
+	(global_label "R1_MCU"
 		(shape bidirectional)
-		(at 222.25 53.34 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "569baa84-0c47-4d53-a3d8-9cff5c5e6f7d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "B2_MCU"
-		(shape bidirectional)
-		(at 53.34 63.5 180)
+		(at 53.34 68.58 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right)
 		)
-		(uuid "5cd2a169-0323-47b9-a19d-24b1b7603d34")
+		(uuid "5663ae21-a661-4960-9eae-c035abffcb52")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 63.5 0)
+			(at 53.34 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2590,7 +2498,7 @@
 			)
 		)
 	)
-	(global_label "HUB_A_MCU"
+	(global_label "G1_MCU"
 		(shape bidirectional)
 		(at 53.34 66.04 180)
 		(effects
@@ -2599,7 +2507,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5fa3bfa3-89c7-4f3f-9d13-e1d3a6caf263")
+		(uuid "64e67fe8-6e62-4ee7-bc83-1b3de3913e45")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 53.34 66.04 0)
 			(hide yes)
@@ -2612,18 +2520,62 @@
 			)
 		)
 	)
-	(global_label "HUB_B1"
+	(global_label "HUB_OE"
 		(shape bidirectional)
-		(at 83.82 55.88 0)
+		(at 222.25 53.34 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "61e5d1a6-fb27-4d1f-9348-401305910937")
+		(uuid "64f57179-ffba-4f61-9a65-47956e9c20c9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 55.88 0)
+			(at 222.25 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_D_MCU"
+		(shape bidirectional)
+		(at 191.77 66.04 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "65827524-4b65-485e-ac5d-ba4048829f1e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "R2_MCU"
+		(shape bidirectional)
+		(at 53.34 60.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "6783a307-9c0b-475e-a299-187b5165df6f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2656,72 +2608,6 @@
 			)
 		)
 	)
-	(global_label "HUB_A"
-		(shape bidirectional)
-		(at 83.82 66.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "69e7c180-0534-47b7-9760-c5267c8867fa")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 66.04 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_G2"
-		(shape bidirectional)
-		(at 83.82 60.96 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "6a4bde97-99aa-410d-bb29-4462dabe94fa")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_OE"
-		(shape bidirectional)
-		(at 222.25 60.96 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "71d5775a-b760-4771-9355-61deeaa605d5")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "HUB_R2"
 		(shape bidirectional)
 		(at 63.5 132.08 180)
@@ -2744,7 +2630,29 @@
 			)
 		)
 	)
-	(global_label "HUB_R1"
+	(global_label "B2_MCU"
+		(shape bidirectional)
+		(at 53.34 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7bc61098-7225-4adb-8cc3-168a069ceab1")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_B"
 		(shape bidirectional)
 		(at 83.82 50.8 0)
 		(effects
@@ -2753,7 +2661,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8038f689-6310-4cc0-90fb-5117c080eb2a")
+		(uuid "801c633c-e5f4-470f-bec2-b73cd11fa555")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 83.82 50.8 0)
 			(hide yes)
@@ -2766,18 +2674,18 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA_MCU"
+	(global_label "HUB_LAT"
 		(shape bidirectional)
-		(at 191.77 63.5 180)
+		(at 222.25 60.96 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "8994c6b0-17f7-4799-b887-b04efe2e88b3")
+		(uuid "821d8fe0-1fe5-44b5-9f64-e6a35445e027")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 63.5 0)
+			(at 222.25 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2788,18 +2696,84 @@
 			)
 		)
 	)
-	(global_label "R2_MCU"
+	(global_label "HUB_B1"
 		(shape bidirectional)
-		(at 53.34 58.42 180)
+		(at 83.82 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "857a4160-cafe-4f36-83db-327006acfbf0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 83.82 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "RGB_DATA_MCU"
+		(shape bidirectional)
+		(at 191.77 50.8 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right)
 		)
-		(uuid "997da4bb-8abe-47fe-b9d0-a97534040f36")
+		(uuid "902937e6-57b4-45d7-831e-61dec8df2eef")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 58.42 0)
+			(at 191.77 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_C_MCU"
+		(shape bidirectional)
+		(at 191.77 68.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9815fd03-3736-475d-a341-c35c0db941b6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 68.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_LAT_MCU"
+		(shape bidirectional)
+		(at 191.77 60.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9bbbfec2-2aa1-4fb5-a1c2-d81cadf9e9f3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2832,62 +2806,84 @@
 			)
 		)
 	)
-	(global_label "G2_MCU"
-		(shape bidirectional)
-		(at 53.34 60.96 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "a585b791-3839-48dd-9b31-f714bfba4aa5")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "G1_MCU"
-		(shape bidirectional)
-		(at 53.34 53.34 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "b76b124a-1490-4446-a519-5551359a2c62")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "HUB_R2"
 		(shape bidirectional)
-		(at 83.82 58.42 0)
+		(at 83.82 60.96 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left)
 		)
-		(uuid "bd00babf-cb80-4db3-81f5-45428f455334")
+		(uuid "a57d839b-f946-43a3-b827-dcedf98354d7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 58.42 0)
+			(at 83.82 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_CLK_MCU"
+		(shape bidirectional)
+		(at 191.77 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a5d423a4-0f88-4d33-a5ce-8a5649c21e55")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 191.77 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "B1_MCU"
+		(shape bidirectional)
+		(at 53.34 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ac3bfb67-a930-44a8-9f8d-cd2a39847c12")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_A"
+		(shape bidirectional)
+		(at 83.82 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b21e97f8-c02f-48d1-b831-637f1018614d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 83.82 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2920,6 +2916,50 @@
 			)
 		)
 	)
+	(global_label "HUB_A_MCU"
+		(shape bidirectional)
+		(at 53.34 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c2322b34-581b-414f-a0e2-7df1ef4d5f98")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_B_MCU"
+		(shape bidirectional)
+		(at 53.34 50.8 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c587db30-1574-455d-9721-d8a8011128ca")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
 	(global_label "HUB_A"
 		(shape bidirectional)
 		(at 63.5 137.16 180)
@@ -2932,28 +2972,6 @@
 		(uuid "c605f876-f50e-40eb-9dc7-ea1fc764041c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 63.5 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "R1_MCU"
-		(shape bidirectional)
-		(at 53.34 50.8 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "cdbaa06d-b043-441a-bb9c-d3f326c53877")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2986,18 +3004,18 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT_MCU"
+	(global_label "HUB_G2"
 		(shape bidirectional)
-		(at 191.77 58.42 180)
+		(at 83.82 58.42 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "e1169f4b-12b0-4a69-845f-5a6a808c562e")
+		(uuid "dd67f12c-f27e-4f97-8bcd-1d6a7deebfae")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 191.77 58.42 0)
+			(at 83.82 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3008,18 +3026,18 @@
 			)
 		)
 	)
-	(global_label "HUB_B_MCU"
+	(global_label "G2_MCU"
 		(shape bidirectional)
-		(at 53.34 68.58 180)
+		(at 53.34 58.42 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right)
 		)
-		(uuid "e652ba29-fc65-40d1-baa1-e00047c15dfd")
+		(uuid "e5d9b170-0dfa-4be9-8a79-ad9158f23c80")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 68.58 0)
+			(at 53.34 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3074,18 +3092,18 @@
 			)
 		)
 	)
-	(global_label "B1_MCU"
+	(global_label "HUB_G1"
 		(shape bidirectional)
-		(at 53.34 55.88 180)
+		(at 83.82 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "edd2876f-5b85-4643-b800-18b791fb054b")
+		(uuid "eeb4c8f5-361c-45ce-a335-89129f090d0c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 55.88 0)
+			(at 83.82 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3108,50 +3126,6 @@
 		(uuid "f4ee5b8b-818d-44ac-b1c3-9e30efa00eec")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 63.5 127 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_LAT"
-		(shape bidirectional)
-		(at 222.25 58.42 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f87aa923-a8b6-47da-abb7-637547511a93")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "HUB_B"
-		(shape bidirectional)
-		(at 83.82 68.58 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "fb588ed3-f88c-441d-8041-23ee16732446")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3641,83 +3615,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 176.53 68.58 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "5ad43667-d443-42e9-b5bf-39d7202681fa")
-		(property "Reference" "#PWR44"
-			(at 176.53 68.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 176.53 72.39 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 176.53 68.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 176.53 68.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 176.53 68.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "3ad78d9c-72f2-4fed-bd13-40d03def465b")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
-					(reference "#PWR44")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "CalClock:HUB75_IDC")
 		(at 68.58 124.46 0)
 		(unit 1)
@@ -4177,6 +4074,84 @@
 			(project "calclock"
 				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
 					(reference "#PWR34")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 191.77 58.42 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "82e543b8-a8bb-485e-ba1e-54e246d2d344")
+		(property "Reference" "#PWR65"
+			(at 191.77 58.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 188.214 58.42 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 191.77 58.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 191.77 58.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 191.77 58.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "111d48ff-32cd-43f1-8580-ce6538712ffb")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
+					(reference "#PWR65")
 					(unit 1)
 				)
 			)
@@ -4881,6 +4856,84 @@
 			(project "calclock"
 				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
 					(reference "#PWR36")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 191.77 55.88 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cb62d1a8-b5e8-4026-83cc-37fc080bb028")
+		(property "Reference" "#PWR44"
+			(at 191.77 55.88 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 188.214 55.88 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 191.77 55.88 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 191.77 55.88 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 191.77 55.88 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "86aa9704-07a5-47cb-b19a-e57eba0a82bd")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
+					(reference "#PWR44")
 					(unit 1)
 				)
 			)

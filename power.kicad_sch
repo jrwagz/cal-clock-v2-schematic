@@ -4402,7 +4402,7 @@
 		)
 		(uuid "63eb3766-49ae-4177-b03f-85400d54ab9d")
 	)
-	(text "Bench power goes in at +5V (TP1). Do not drive +3V3 (TP2, TP11):"
+	(text "Bench power goes in at +5V (TP1). Do not drive +3V3 (TP2):"
 		(exclude_from_sim no)
 		(at 175.26 148.336 0)
 		(effects

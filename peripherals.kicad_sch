@@ -124,154 +124,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "CalClock:STEMMA_QT"
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at 10.16 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "STEMMA_QT"
-				(at 10.16 -17.78 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "STEMMA QT / Qwiic JST SH 4P, DNP on production units"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "STEMMA_QT_0_1"
-				(rectangle
-					(start 0 0)
-					(end 15.24 -20.32)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(symbol "STEMMA_QT_1_1"
-				(pin power_in line
-					(at -2.54 -15.24 0)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at -2.54 -2.54 0)
-					(length 2.54)
-					(name "3V3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin bidirectional line
-					(at -2.54 -7.62 0)
-					(length 2.54)
-					(name "SDA"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin bidirectional line
-					(at -2.54 -10.16 0)
-					(length 2.54)
-					(name "SCL"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "CalClock:SW_TACT"
 			(pin_names
 				(offset 0)
@@ -1345,20 +1197,8 @@
 		)
 	)
 	(rectangle
-		(start 177.8 22.86)
-		(end 281.94 93.98)
-		(stroke
-			(width 0.1524)
-			(type dash)
-		)
-		(fill
-			(type none)
-		)
-		(uuid "2bcd15c2-62ef-48a3-8ac6-3a16b278bb96")
-	)
-	(rectangle
 		(start 12.7 22.86)
-		(end 172.72 93.98)
+		(end 281.94 93.98)
 		(stroke
 			(width 0.1524)
 			(type dash)
@@ -1392,7 +1232,7 @@
 		)
 		(uuid "8a7de52a-9de4-4d93-9ad0-8bb5bf5197be")
 	)
-	(text "GPIO21, active low. Side-push switch, pressed from the case side."
+	(text "GPIO7, active low. Side-push switch, pressed from the case side."
 		(exclude_from_sim no)
 		(at 15.24 105.918 0)
 		(effects
@@ -1403,7 +1243,7 @@
 		)
 		(uuid "372245c0-653f-4b52-a59a-719c712fced2")
 	)
-	(text "PERIPHERALS: light sensor, I2C, user button, RGB LED"
+	(text "PERIPHERALS: light sensor, user button, RGB LED"
 		(exclude_from_sim no)
 		(at 15.24 16.51 0)
 		(effects
@@ -1461,18 +1301,7 @@
 		)
 		(uuid "b25f6b21-962a-475b-87be-ffb7269a9f84")
 	)
-	(text "DNP on production units. Shares the I2C bus, no extra pull-ups."
-		(exclude_from_sim no)
-		(at 180.34 29.718 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d06c4b91-dd6c-41fc-a299-d1404c1cdad8")
-	)
-	(text "Ambient light sensor and I2C pull-ups"
+	(text "Ambient light sensor"
 		(exclude_from_sim no)
 		(at 15.24 25.908 0)
 		(effects
@@ -1484,7 +1313,7 @@
 		)
 		(uuid "da9b9c31-f4cb-4b78-b8fd-fdb176432176")
 	)
-	(text "U6 current through R16 makes the ALS_OUT voltage, read on GPIO10 (ADC1). C11 filters it. More ohms: more sensitive, saturates sooner."
+	(text "U6 current through R16 makes the ALS_OUT voltage, read on GPIO6 (ADC1). C11 filters it. More ohms: more sensitive, saturates sooner."
 		(exclude_from_sim no)
 		(at 15.24 29.718 0)
 		(effects
@@ -1495,19 +1324,7 @@
 		)
 		(uuid "db91465e-215a-4959-bea1-c31c9ddd3909")
 	)
-	(text "STEMMA QT expansion"
-		(exclude_from_sim no)
-		(at 180.34 25.908 0)
-		(effects
-			(font
-				(size 2 2)
-				(bold yes)
-			)
-			(justify left)
-		)
-		(uuid "e4486618-2b94-4492-b885-7a974a33a340")
-	)
-	(text "Not behind the diffuser without a window. R6 and R7 are the only pull-ups on the I2C bus, which serves J5 alone."
+	(text "Not behind the diffuser without a window."
 		(exclude_from_sim no)
 		(at 15.24 32.512 0)
 		(effects
@@ -1523,18 +1340,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "109e8840-cea0-4816-9dc3-42ce6a7dd9c8")
-	)
-	(junction
-		(at 73.66 40.64)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "27807dac-079c-4e44-be68-0ad569a2b25a")
-	)
-	(junction
-		(at 55.88 40.64)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "64ad7002-ab28-41e7-8828-c51990ba1c0b")
 	)
 	(junction
 		(at 114.3 71.12)
@@ -1582,16 +1387,6 @@
 	)
 	(wire
 		(pts
-			(xy 55.88 40.64) (xy 73.66 40.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0a4d413a-8dc2-469b-9565-79fe735f7bf1")
-	)
-	(wire
-		(pts
 			(xy 60.96 132.08) (xy 60.96 134.62)
 		)
 		(stroke
@@ -1619,16 +1414,6 @@
 			(type default)
 		)
 		(uuid "1f432330-09bf-4344-9a0a-b75f0347f62d")
-	)
-	(wire
-		(pts
-			(xy 55.88 40.64) (xy 55.88 43.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "20d3c227-267c-4de8-894b-b1742e27022a")
 	)
 	(wire
 		(pts
@@ -1662,16 +1447,6 @@
 	)
 	(wire
 		(pts
-			(xy 73.66 50.8) (xy 73.66 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3c861efe-7473-4332-ac27-1fe2a1571447")
-	)
-	(wire
-		(pts
 			(xy 81.28 134.62) (xy 81.28 137.16)
 		)
 		(stroke
@@ -1679,26 +1454,6 @@
 			(type default)
 		)
 		(uuid "3e441535-4232-457d-b9b2-3cb0f9b26b76")
-	)
-	(wire
-		(pts
-			(xy 45.72 66.04) (xy 73.66 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4117c821-e7b0-450e-bb66-23e095327ac5")
-	)
-	(wire
-		(pts
-			(xy 45.72 58.42) (xy 55.88 58.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4be65eb1-ebd4-4c06-aa5c-6d952197ce25")
 	)
 	(wire
 		(pts
@@ -1732,16 +1487,6 @@
 	)
 	(wire
 		(pts
-			(xy 228.6 48.26) (xy 236.22 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "67f6f621-e337-4f76-9009-e989aabfaecf")
-	)
-	(wire
-		(pts
 			(xy 114.3 71.12) (xy 142.24 71.12)
 		)
 		(stroke
@@ -1749,16 +1494,6 @@
 			(type default)
 		)
 		(uuid "708bc4ec-5b27-4b5b-9186-566f5223f4d6")
-	)
-	(wire
-		(pts
-			(xy 233.68 53.34) (xy 236.22 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7a55a2be-fd41-4384-8d23-5fa5e62d8645")
 	)
 	(wire
 		(pts
@@ -1782,16 +1517,6 @@
 	)
 	(wire
 		(pts
-			(xy 233.68 55.88) (xy 236.22 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "966f29cf-5d87-4c3e-9b6f-19debb661c35")
-	)
-	(wire
-		(pts
 			(xy 78.74 134.62) (xy 81.28 134.62)
 		)
 		(stroke
@@ -1809,36 +1534,6 @@
 			(type default)
 		)
 		(uuid "a1da8b38-2629-4a8d-b869-c310c2402c0a")
-	)
-	(wire
-		(pts
-			(xy 228.6 60.96) (xy 236.22 60.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a6f91428-acfc-4fe8-b0d4-43c87a1c6ba4")
-	)
-	(wire
-		(pts
-			(xy 73.66 40.64) (xy 114.3 40.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "af76b0ae-915f-4a1d-a856-090ec555e72e")
-	)
-	(wire
-		(pts
-			(xy 55.88 50.8) (xy 55.88 58.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b53596c5-1be3-413f-8bca-2e3dbe4787a6")
 	)
 	(wire
 		(pts
@@ -1882,16 +1577,6 @@
 	)
 	(wire
 		(pts
-			(xy 73.66 40.64) (xy 73.66 43.18)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ec0d8fc7-3f03-4e75-8d1e-0d599a8376cd")
-	)
-	(wire
-		(pts
 			(xy 189.23 127) (xy 195.58 127)
 		)
 		(stroke
@@ -1899,28 +1584,6 @@
 			(type default)
 		)
 		(uuid "ef73c662-f06c-4920-b45e-c42404723454")
-	)
-	(global_label "I2C_SDA"
-		(shape bidirectional)
-		(at 45.72 58.42 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "0991a294-25c6-44a9-8cc8-8367242f60e8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 45.72 58.42 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
 	)
 	(global_label "BTN_USER"
 		(shape bidirectional)
@@ -1944,28 +1607,6 @@
 			)
 		)
 	)
-	(global_label "I2C_SDA"
-		(shape bidirectional)
-		(at 233.68 53.34 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "5345ffe8-1ba0-455e-b8ad-1f8a1692d16f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 233.68 53.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "RGB_DIN"
 		(shape bidirectional)
 		(at 189.23 124.46 90)
@@ -1978,28 +1619,6 @@
 		(uuid "65129420-e0c7-4215-8e03-76300d9b0b89")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 189.23 124.46 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "I2C_SCL"
-		(shape bidirectional)
-		(at 233.68 55.88 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "882e8225-58cc-4c30-8a09-53cf5a8de757")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 233.68 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2072,219 +1691,6 @@
 			(effects
 				(font
 					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "I2C_SCL"
-		(shape bidirectional)
-		(at 45.72 66.04 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "f3f2485e-d0f0-49ba-9f56-0b4f8a057cd9")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 45.72 66.04 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 55.88 46.99 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "09a6fc67-391e-4bf6-bf7b-e85dbf732de6")
-		(property "Reference" "R6"
-			(at 58.928 45.847 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "5.1k"
-			(at 58.928 48.133 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C27834"
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "0805W8F5101T5E"
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Note" ""
-			(at 55.88 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "7db1e58c-882b-4d4b-b5ed-778160d7aacb")
-		)
-		(pin "2"
-			(uuid "f4fd7e4b-55c3-4280-8023-36160997a39f")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
-					(reference "R6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 228.6 60.96 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0c4bbcc8-142f-4aae-a3b9-7b0c24cc4159")
-		(property "Reference" "#PWR53"
-			(at 228.6 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 228.6 64.77 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 228.6 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 228.6 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 228.6 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "642488ee-fdf4-4691-9292-a819c99ff91c")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
-					(reference "#PWR53")
-					(unit 1)
 				)
 			)
 		)
@@ -2664,197 +2070,6 @@
 			(project "calclock"
 				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
 					(reference "R12")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+3V3")
-		(at 228.6 48.26 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "3fcfbad5-a4bb-4838-81f1-d5213bf208c1")
-		(property "Reference" "#PWR52"
-			(at 228.6 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+3V3"
-			(at 228.6 44.45 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 228.6 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 228.6 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 228.6 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e48699a9-9395-460e-99fa-daa68b45b95d")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
-					(reference "#PWR52")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 73.66 46.99 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "5bb940d4-3214-4c43-95ce-b229c0e06a8a")
-		(property "Reference" "R7"
-			(at 76.708 45.847 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "5.1k"
-			(at 76.708 48.133 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C27834"
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "0805W8F5101T5E"
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Note" ""
-			(at 73.66 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "5a2e8cbd-c7a9-4393-8c80-28fe6958dc9e")
-		)
-		(pin "2"
-			(uuid "ff0b9ff3-387a-43d2-934e-eb4f764aee09")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
-					(reference "R7")
 					(unit 1)
 				)
 			)
@@ -3602,7 +2817,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO21, active low; side-push at left board edge, case needs a side plunger; frame grounded"
+		(property "Note" "GPIO7, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -3857,126 +3072,6 @@
 			(project "calclock"
 				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
 					(reference "C12")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "CalClock:STEMMA_QT")
-		(at 238.76 45.72 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp yes)
-		(uuid "b37f37d8-d99c-499c-984e-7de02cb92d78")
-		(property "Reference" "J5"
-			(at 238.76 44.196 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "STEMMA QT DNP"
-			(at 238.76 68.072 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C160404"
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "SM04B-SRSS-TB(LF)(SN)"
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Note" "DNP on production units; shares I2C bus, no extra pull-ups"
-			(at 238.76 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6936e9fa-f361-49b0-a410-df3acfa12d00")
-		)
-		(pin "2"
-			(uuid "ce0a76f5-8ecf-4de1-9720-1aa0799a1e7d")
-		)
-		(pin "3"
-			(uuid "1cf7f75a-5312-4881-a1bc-c0bebd4f57e6")
-		)
-		(pin "4"
-			(uuid "3f099877-9d62-41f3-a092-70c0a85dc8a9")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/9caf8b75-138e-497c-a427-188b07c48d8a"
-					(reference "J5")
 					(unit 1)
 				)
 			)
@@ -4329,7 +3424,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 55.88 40.64 0)
+		(at 114.3 40.64 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4339,7 +3434,7 @@
 		(dnp no)
 		(uuid "e899b117-c910-4546-9b2b-7c5efddf56fe")
 		(property "Reference" "#PWR49"
-			(at 55.88 40.64 0)
+			(at 114.3 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4350,7 +3445,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 55.88 36.83 0)
+			(at 114.3 36.83 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4360,7 +3455,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 55.88 40.64 0)
+			(at 114.3 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4371,7 +3466,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 55.88 40.64 0)
+			(at 114.3 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4382,7 +3477,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 55.88 40.64 0)
+			(at 114.3 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
