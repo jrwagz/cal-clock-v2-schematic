@@ -305,7 +305,7 @@ class NetworkTests(unittest.TestCase):
         self.assertIsNone(noise.crosstalk(m)["noise_error"])
 
     def test_process_pool_gives_the_same(self):
-        keys = [(((-0.1, 0.1), (0.3 + 0.02 * k, 0.5 + 0.02 * k)), (), (), (), 1.51, True) for k in range(60)]
+        keys = [(((-0.1, 0.1), (0.3 + 0.02 * k, 0.5 + 0.02 * k)), (), (), (), 1.51, True, (), ()) for k in range(60)]
         with mock.patch("os.cpu_count", return_value=1):
             one = noise.solve_all(keys)
         with mock.patch("os.cpu_count", return_value=2):
@@ -314,17 +314,82 @@ class NetworkTests(unittest.TestCase):
             np.testing.assert_array_equal(one[k], two[k])
 
     def test_mirrored_section(self):
-        key = (((-0.1, 0.1), (0.3, 0.5)), (), ((-7.0, -1.0),), (), 1.51, True)
-        flipped = (((-0.1, 0.1), (-0.5, -0.3)), (), ((1.0, 7.0),), (), 1.51, True)
+        key = (((-0.1, 0.1), (0.3, 0.5)), (), ((-7.0, -1.0),), (), 1.51, True, (), ())
+        flipped = (((-0.1, 0.1), (-0.5, -0.3)), (), ((1.0, 7.0),), (), 1.51, True, (), ())
         both = noise.solve_all([key, flipped])
         np.testing.assert_allclose(both[key], both[flipped])
+        np.testing.assert_allclose(both[flipped], matrices(*flipped), rtol=1e-9)
+
+    def test_mirrored_section_with_bottom_piece(self):
+        key = (((0.1, 0.3),), (), ((5.0, 7.0),), (), 1.51, False, (), ((0.3, 0.5, 4),))
+        flipped = (((-0.3, -0.1),), (), ((-7.0, -5.0),), (), 1.51, False, (), ((-0.5, -0.3, 4),))
+        both = noise.solve_all([key, flipped])
+        np.testing.assert_allclose(both[key], both[flipped], rtol=1e-3)
         np.testing.assert_allclose(both[flipped], matrices(*flipped), rtol=1e-9)
 
     def test_ring_counts_twice_its_distance(self):
         ring = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10)], [[(4, 4), (6, 4), (6, 6), (4, 6)]])
         net = noise.Network.__new__(noise.Network)
-        net.holes = {("F", 0): [(shapely.Point(1, 2), shapely.Point(1, 2)), (shapely.Point(9, 2), shapely.Point(9, 2))]}
+        net.holes = {("F", 0): [shapely.Point(1, 2), shapely.Point(9, 3)]}
         self.assertEqual(net._return_d("F", 0, ring, 5, 0, 0, 1, 0, 4), 8)
+
+    def test_tiny_ring_is_at_least_one_mm(self):
+        ring = shapely.Polygon([(-1, 0), (1, 0), (1, 1), (-1, 1)], [[(-0.8, 0.2), (0.8, 0.2), (0.8, 0.8), (-0.8, 0.8)]])
+        net = noise.Network.__new__(noise.Network)
+        net.holes = {("F", 0): [shapely.Point(0.1, 0.1), shapely.Point(0.2, 0.1)]}
+        self.assertEqual(net._return_d("F", 0, ring, 0, 0, 0, 1, 0, 0.2), 1)
+
+    def test_return_d_uses_the_outer_via_on_a_side(self):
+        strip = shapely.box(-10, 0, 20, 1)
+        net = noise.Network.__new__(noise.Network)
+        net.holes = {("F", 0): [shapely.Point(-9, 0.5), shapely.Point(-8, 0.5), shapely.Point(19, 0.5)]}
+        # two vias left of the line at x = 0, one right: the farthest left via (9 mm) counts, not 8 mm
+        self.assertEqual(net._return_d("F", 0, strip, 0, 0, 0, 1, 0, 1), 28)
+
+    def test_return_d_keeps_the_two_farthest_parts(self):
+        comb = shapely.Polygon([
+            (0, 0.5), (1, 0.5), (1, 1.0), (9, 1.0), (9, 1.4), (1, 1.4),
+            (1, 2.5), (9, 2.5), (9, 2.9), (1, 2.9), (1, 4.5), (0, 4.5),
+        ])
+        net = noise.Network.__new__(noise.Network)
+        net.holes = {("F", 0): [shapely.Point(0.5, 2.0), shapely.Point(8.5, 1.2), shapely.Point(6.0, 2.7)]}
+        # the slit at x = 5 cuts it into three parts at 4.5, 3.59 and 1.22 mm from the middle
+        self.assertEqual(net._return_d("F", 0, comb, 5, 0, 0, 1, 0, 4), 8)
+
+    def test_return_d_ignores_a_sliver(self):
+        piece = shapely.unary_union([shapely.box(0, 0, 4.99, 4), shapely.box(4.99, 1.98, 5.02, 2.02)])
+        net = noise.Network.__new__(noise.Network)
+        net.holes = {("F", 0): [shapely.Point(1, 2), shapely.Point(5.011, 2)]}
+        # the tab leaves a 0.018 x 0.04 mm sliver (0.00072 mm2) beyond the slit
+        self.assertEqual(net._return_d("F", 0, piece, 5, 0, 0, 1, 0, 4), 8)
+
+    def test_hole_must_be_near_its_centre_not_its_copper(self):
+        m = board({self.CLK: -5.0})
+        strip = shapely.box(-10, -8, 9, -7.6)
+        m["copper"].append(dict(kind="track", net="GND", layer="F", name="", hole=False, at=None,
+                                polys=[[list(map(list, strip.exterior.coords))]]))
+        add_vias(m, "GND", (0, 6), -7.8, half=0.25, layers="F")
+        net = noise.Network.__new__(noise.Network)
+        net.four, net.h = False, 1.51
+        net._copper(m)
+        net.cells = [("CLK", "F", (6.35, -5.0), (1.0, 0.0), 1.5)]
+        _, ground, _ = net._cut(0)
+        self.assertEqual([d for n, a, b, d in ground["F"] if n == "GND"], [0])
+
+    def test_holes_not_on_the_piece_do_not_count(self):
+        m = board({self.CLK: -5.0})
+        strip = shapely.box(-10, -8, 20, -7.6)
+        m["copper"].append(dict(kind="track", net="GND", layer="F", name="", hole=False, at=None,
+                                polys=[[list(map(list, strip.exterior.coords))]]))
+        add_vias(m, "GND", (0, 6), -9.0, layers="F")
+        net = noise.Network(m)
+        strip_i = next(i for i, (n, g) in enumerate(net.geo["F"]) if n == "GND" and g.contains(shapely.Point(0, -7.8)))
+        self.assertEqual(net.holes["F", strip_i], [])
+        i = next(i for i, c in enumerate(net.cells) if c[0] == self.CLK)
+        _, ground, _ = net._cut(i)
+        ds = [d for n, a, b, d in ground["F"] if n == "GND"]
+        self.assertTrue(ds)
+        self.assertTrue(all(d == 0 for d in ds))
 
     def test_power_piece_is_open(self):
         m = board({self.CLK: -5.0})
@@ -362,6 +427,16 @@ class NetworkTests(unittest.TestCase):
         with mock.patch.object(net, "_cut", lambda i: ({"F": [], "B": []}, ground, (0.0, 1.0))):
             _, key = net._section(0, {}, {})
         self.assertEqual(key[6], ((-0.1, -0.02, 4), (0.08, 0.2, 6)))
+
+    def test_piece_moves_away_from_the_plane_after_rounding(self):
+        net = noise.Network.__new__(noise.Network)
+        net.cells = [("A", "F", (0.0, 0.0), (1.0, 0.0), 1.5)]
+        net.h, net.four = 1.51, False
+        ground = {"F": [("GND", -1.0, 0.10, None), ("GND", 0.12, 0.4, 6)], "B": []}
+        with mock.patch.object(net, "_cut", lambda i: ({"F": [], "B": []}, ground, (0.0, 1.0))):
+            _, key = net._section(0, {}, {})
+        self.assertEqual(key[2], ((-1.0, 0.1),))
+        self.assertEqual(key[6], ((0.2, 0.4, 6),))
 
 
 class EventTests(unittest.TestCase):

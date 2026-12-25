@@ -92,12 +92,12 @@ def merge(ivs):
 
 def solve_all(keys):
     """{cross section: (C, L)}. A mirrored section is the same section, so it is solved once."""
+
     def mirror(k):
         flip = lambda ivs: tuple((-b, -a) for a, b in ivs)
-        out = (*map(flip, k[:4]), *k[4:6])  # keeps the order of the conductors
-        if len(k) > 6:
-            out += (tuple((-b, -a, d) for a, b, d in k[6]), tuple((-b, -a, d) for a, b, d in k[7]))
-        return out
+        return (*map(flip, k[:4]), *k[4:6],
+                tuple((-b, -a, d) for a, b, d in k[6]), tuple((-b, -a, d) for a, b, d in k[7]))
+
     mirrored = {k: mirror(k) for k in keys}
     todo = list(dict.fromkeys(min(k, mirrored[k]) for k in keys))
     workers = min(4, os.cpu_count() or 1, 1 + len(todo) // 50)
@@ -164,14 +164,12 @@ class Network:
         for c in m["copper"]:
             if c["net"] != "GND" or not c["hole"] or c["layer"] not in "FB" or not c["polys"]:
                 continue
-            polys = [Polygon(r[0], r[1:]).buffer(0) for r in c["polys"]]
-            centre = Point(Polygon(c["polys"][0][0]).buffer(0).centroid.coords[0])
-            gnd_holes[c["layer"]].append((centre, unary_union(polys)))
+            gnd_holes[c["layer"]].append(Point(Polygon(c["polys"][0][0]).buffer(0).centroid.coords[0]))
         self.holes = {}
         for l in "FB":
             for i, (net, g) in enumerate(self.geo[l]):
                 if net == "GND":
-                    self.holes[l, i] = [(pt, shape) for pt, shape in gnd_holes[l] if g.distance(shape) < 0.15]
+                    self.holes[l, i] = [pt for pt in gnd_holes[l] if g.distance(pt) < 0.15]
 
     def _graph(self, m):
         """Nodes and branches of CELL length. Ends that touch are one node; tracks split where another one joins them."""
@@ -320,7 +318,7 @@ class Network:
         for p in getattr(cut, "geoms", [cut]):
             if p.geom_type != "Polygon" or p.area <= 0.001 or p.distance(slit) >= 0.01:
                 continue
-            near = [pt for pt, shape in holes if p.distance(shape) < 0.15]
+            near = [pt for pt in holes if p.distance(pt) < 0.15]
             if not near:
                 return 0
             parts.append(max(mid.distance(pt) for pt in near))
