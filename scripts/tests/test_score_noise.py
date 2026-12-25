@@ -425,6 +425,25 @@ class CrosstalkTests(unittest.TestCase):
                 self.assertAlmostEqual(r[key + "_pct"], worst, delta=0.011 + 1e-3 * worst)
                 self.assertEqual(tuple(r[key + "_at"][k] for k in ("net", "place", "event", "neighbour")), at)
 
+    def test_via_joins_a_track_end_within_its_copper(self):
+        # HUB_OE's via is a 0.4 x 0.4 mm box around (3.02, -33.03); a track end within 0.1 mm of it joins.
+        def moved(layer, y):
+            m = crowd()
+            t = next(t for t in m["tracks"] if t["net"] == "HUB_OE" and t["layer"] == layer)
+            if layer == "B":
+                t["pts"][0][1] = y
+            else:
+                t["pts"][-1][1] = y
+                c = next(c for c in m["copper"] if c["kind"] == "track" and c["net"] == "HUB_OE" and c["layer"] == "F")
+                poly = shapely.LineString(t["pts"]).buffer(0.1, cap_style="square")
+                c["polys"] = [[list(map(list, poly.exterior.coords))]]
+            return noise.crosstalk(m)
+
+        for layer in "FB":
+            with self.subTest(layer=layer):
+                self.assertIsNone(moved(layer, -32.74)["noise_error"])
+                self.assertIn("do not connect", moved(layer, -32.71)["noise_error"])
+
     def refused(self, change, *words):
         m = copy.deepcopy(self.board)
         change(m)
