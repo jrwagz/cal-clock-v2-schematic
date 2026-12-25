@@ -58,3 +58,20 @@ Each rank has these keys:
 | Worst crosstalk, fast edges | Calculated crosstalk noise of the worst signal with a fast 1 ns edge; the goal is 60 %. |
 | Panel clock crosstalk, fast edges | Calculated crosstalk on the panel clock with a fast 1 ns edge; a false edge corrupts the picture. |
 | Latch crosstalk, fast edges | Calculated crosstalk on the latch with a fast 1 ns edge; a false edge corrupts the picture. |
+
+## Information without a limit
+
+The report also shows two things as information only. They have no limit or goal
+and do not change the ranking.
+
+- **Copper from each supply capacitor to its pin**: the shortest way through the
+  pin's net copper from the capacitor pad to the pin, in mm. A via counts with the
+  board's thickness. A long path adds inductance and resistance, so a supply
+  capacitor works less well than its placement suggests. The pairs stand in
+  `CAP_PINS` in `scripts/score/parts.py`. C1 and C2 are left out because they are
+  bulk capacitors, C6 because it sets the reset delay, and C11 because it filters
+  the light sensor.
+- **Farthest part name** and **part names off the board**: how far the nearest
+  printed reference name is from its pads, and which printed names do not fit
+  completely on the outline. A name far from its part, or off the board, does not
+  help when the board is soldered.

@@ -66,6 +66,8 @@ FACTS = (
     ("Vias", "vias"),
     ("Signal length", "signal_mm"),
     ("Track on the back without ground", "back_mm"),
+    ("Farthest part name", "name_far"),
+    ("Part names off the board", "names_off"),
 )
 FOOTER = (
     'Report only: it blocks nothing. ERC, DRC, netlist and panel checks are in the check "checks".'
@@ -217,6 +219,10 @@ def _fact(value, key):
         return f"{value[0]:g} x {value[1]:g} mm"
     if value is None:
         return "not measured"
+    if key == "name_far":
+        return f"{value[0]}, {value[1]:.1f} mm"
+    if key == "names_off":
+        return ", ".join(value) if value else "none"
     if key == "layers" or key == "vias":
         return str(value)
     if key == "signal_mm":
@@ -326,6 +332,31 @@ def markdown(now, base=None, base_name=""):
             "</details>",
         ]
 
+    if "cap_paths" in now:
+        import parts
+
+        cap_cols = ["Capacitor", "Pin", "Path"] + (["Base path"] if base is not None else [])
+        lines += [
+            "",
+            "<details><summary>Copper from each supply capacitor to its pin</summary>",
+            "",
+            "| " + " | ".join(cap_cols) + " |",
+            "|" + "|".join(["---"] * len(cap_cols)) + "|",
+        ]
+        now_paths = now.get("cap_paths") or {}
+        base_paths = ((base.get("cap_paths") or {}) if base is not None else {})
+        for cap, pin in parts.CAP_PINS:
+            cells = [cap, pin, _fmt_value(now_paths.get(cap), "mm")]
+            if base is not None:
+                cells.append(_fmt_value(base_paths.get(cap), "mm"))
+            lines.append("| " + " | ".join(cells) + " |")
+        lines += [
+            "",
+            "Shortest way through copper, a via counts with the board's thickness. Information only: no limit.",
+            "",
+            "</details>",
+        ]
+
     fact_cols = ["Board fact", "Now"] + (["Base"] if base is not None else [])
     lines += [
         "",
@@ -377,10 +408,16 @@ def measure_board(board, work_dir):
     run(KPY, SCRIPTS / "routing" / "si_report.py", filled, copper, "--copper-only")
     _, pi_text = run("uv", "run", "-q", SCRIPTS / "routing" / "pi_report.py", copper, check=False)
     import metrics
+    import parts
 
     with open(work_dir / "geometry.json") as f:
-        values = metrics.measure(json.load(f))
+        geometry = json.load(f)
+    values = metrics.measure(geometry)
     values.update(drops(pi_text))
+    values["cap_paths"] = parts.capacitor_paths(geometry)
+    places = parts.name_places(geometry)
+    values["name_far"] = places["name_far"]
+    values["names_off"] = places["names_off"]
     return values
 
 
