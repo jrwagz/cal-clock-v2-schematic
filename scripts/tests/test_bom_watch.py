@@ -269,7 +269,6 @@ class BomWatchTests(unittest.TestCase):
         bom = {"D2": "C2843785", "C2": "C5246507"}
         line = {"id": "leds", "refs": ["D2", "D3"], "part": "C2843785"}
         self.assertEqual(bom_watch.need(line, bom, 50), 50)
-        self.assertEqual(bom_watch.need(line, 50, bom), 50)
         requirements = {
             "build": {"boards": 50},
             "watch": {"low_cover": 10, "low_stock": 2000, "lead_days": 60},
@@ -281,6 +280,18 @@ class BomWatchTests(unittest.TestCase):
         got = bom_watch.line_data([], requirements, bom, requirements["watch"], "2026-12-25")
         self.assertEqual([l["id"] for l in got], ["leds"])
         self.assertEqual(got[0]["need"], 50)
+
+    def test_line_data_need_and_fitted_refs(self):
+        bom = {"D2": "C2843785", "D3": "C2843785"}
+        requirements = {
+            "build": {"boards": 50},
+            "watch": {"low_cover": 10, "low_stock": 2000, "lead_days": 60},
+            "lines": [{"id": "leds", "refs": ["D2", "D3", "D4"], "part": "C2843785"}],
+        }
+        got = bom_watch.line_data([], requirements, bom, requirements["watch"], "2026-12-25")
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0]["need"], 100)
+        self.assertEqual(got[0]["refs"], ["D2", "D3"])
 
     def test_state_freshness_gaps(self):
         today = datetime.date(2026, 12, 25)
@@ -294,6 +305,18 @@ class BomWatchTests(unittest.TestCase):
         self.assertEqual(bom_watch.state(make("2026-12-25") + [{"date": "2026-12-25", "part": "C2", "error": "x"}],
                                           10, watch, today, False), "good")
         self.assertEqual(bom_watch.state(make("2026-12-26"), 10, watch, today, False), "unknown")
+
+    def test_state_unknown_when_applicable_stock_missing(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 10, "low_stock": 0, "lead_days": 60}
+        rows = [{"date": "2026-12-25", "part": "C2", "jlc_stock": None, "lcsc_stock": 1000,
+                 "cycle": "normal", "no_buy": None, "prices": {"1": 1.0}}]  # fmt: skip
+        got = bom_watch.assess(rows, 10, watch, today, False)
+        self.assertEqual(got, {"state": "unknown", "stock": None, "days_left": None})
+        rows[0]["jlc_stock"], rows[0]["lcsc_stock"] = 1000, None
+        got = bom_watch.assess(rows, 10, watch, today, True)
+        self.assertEqual(got, {"state": "unknown", "stock": None, "days_left": None})
+        self.assertEqual(bom_watch.assess(rows, 10, watch, today, False)["state"], "good")
 
     def test_state_thresholds_and_order(self):
         today = datetime.date(2026, 12, 25)
@@ -342,6 +365,33 @@ class BomWatchTests(unittest.TestCase):
         self.assertEqual(got["state"], "falling")
         self.assertAlmostEqual(got["days_left"], 180 / (60 / 7))
 
+    def test_state_window_30_days(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+
+        def readings(*pairs):
+            return [{"date": d, "part": "C2", "jlc_stock": s, "lcsc_stock": s,
+                     "cycle": "normal", "no_buy": None, "prices": {"1": 1.0}} for d, s in pairs]  # fmt: skip
+
+        old_drop = readings(("2026-11-24", 100000), ("2026-12-10", 1000), ("2026-12-20", 1000), ("2026-12-25", 1000))
+        got = bom_watch.assess(old_drop, 10, watch, today, False)
+        self.assertEqual(got["state"], "good")
+        self.assertIsNone(got["days_left"])
+        exact = readings(("2026-11-25", 100000), ("2026-12-10", 1000), ("2026-12-25", 1000))
+        self.assertEqual(bom_watch.assess(exact, 10, watch, today, False)["state"], "falling")
+
+    def test_state_days_left_limit_is_strict(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        rows = [
+            {"date": d, "part": "C2", "jlc_stock": s, "lcsc_stock": s,
+             "cycle": "normal", "no_buy": None, "prices": {"1": 1.0}}
+            for d, s in (("2026-12-15", 750), ("2026-12-20", 700), ("2026-12-25", 650))
+        ]  # fmt: skip
+        got = bom_watch.assess(rows, 50, watch, today, False)
+        self.assertAlmostEqual(got["days_left"], 60.0)
+        self.assertEqual(got["state"], "good")
+
     def test_state_by_hand(self):
         today = datetime.date(2026, 12, 25)
         watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
@@ -352,6 +402,25 @@ class BomWatchTests(unittest.TestCase):
         rows[0]["jlc_stock"], rows[0]["lcsc_stock"] = 1000, 0
         self.assertEqual(bom_watch.state(rows, 10, watch, today, False), "good")
         self.assertEqual(bom_watch.state(rows, 10, watch, today, True), "out")
+
+    def test_by_hand_needs_all_references(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        bom = {"J4": "C30734", "C2": "C30734"}
+        rows = [{"date": "2026-12-25", "part": "C30734", "jlc_stock": 0, "lcsc_stock": 1000,
+                 "cycle": "normal", "no_buy": None, "prices": {"1": 1.0}}]  # fmt: skip
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "mixed", "refs": ["J4", "C2"], "part": "C30734"}],
+        }
+        got = bom_watch.line_data(rows, requirements, bom, watch, today)
+        self.assertEqual(got[0]["state"], "out")
+        self.assertEqual(got[0]["stock"], 0)
+        requirements["lines"].append({"id": "hand", "refs": ["J4"], "part": "C30734"})
+        got = bom_watch.line_data(rows, requirements, bom, watch, today)
+        self.assertEqual(got[1]["state"], "good")
+        self.assertEqual(got[1]["stock"], 1000)
 
     def test_risk(self):
         def sub(state="good", change="none", checked="datasheet"):
@@ -417,6 +486,86 @@ class BomWatchTests(unittest.TestCase):
                 if expected:
                     self.assertIn("price at 10", got[0])
 
+    def test_news_price_falls_20_percent(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {"build": {"boards": 10}, "watch": watch,
+                        "lines": [{"id": "L", "refs": ["C2"], "part": "C2"}]}  # fmt: skip
+        bom = {"C2": "C2"}
+        for new_price, expected in ((0.8, 1), (0.801, 0)):
+            with self.subTest(new_price=new_price):
+                rows = [self._reading("2026-12-24", "C2", 1000, 1.0),
+                        self._reading("2026-12-25", "C2", 1000, new_price)]  # fmt: skip
+                got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+                self.assertEqual(len(got), expected)
+                if expected:
+                    self.assertIn("price at 10", got[0])
+
+    def test_news_risk_change_without_fitted_state_change(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [{"part": "C9", "change": "none", "checked": "datasheet"}]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [
+            self._reading("2026-12-24", "C2", 1000), self._reading("2026-12-24", "C9", 1000),
+            self._reading("2026-12-25", "C2", 1000), self._reading("2026-12-25", "C9", 0),
+        ]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertEqual(len(got), 1)
+        self.assertIn("risk low -> medium", got[0])
+        self.assertNotIn("state", got[0])
+
+    def test_news_skips_risk_when_fitted_part_unknown(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {"build": {"boards": 1}, "watch": watch,
+                        "lines": [{"id": "L", "refs": ["C2"], "part": "C2"}]}  # fmt: skip
+        bom = {"C2": "C2"}
+        cases = [
+            ("older", [self._reading("2026-12-25", "C2", 1000)],
+             "2026-12-24", "2026-12-25", "state unknown -> good"),  # fmt: skip
+            ("newer", [self._reading("2026-12-22", "C2", 1000)],
+             "2026-12-22", "2026-12-25", "state good -> unknown"),  # fmt: skip
+        ]
+        for name, rows, older, newer, state_text in cases:
+            with self.subTest(name):
+                got = bom_watch.news(rows, requirements, bom, watch, older, newer)
+                self.assertEqual(len(got), 1)
+                self.assertIn(state_text, got[0])
+                self.assertNotIn("risk", got[0])
+
+    def test_news_skips_risk_when_substitute_unknown(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [{"part": "C9", "change": "none", "checked": "datasheet"}]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        cases = [
+            (
+                "older",
+                [self._reading("2026-12-22", "C2", 0),
+                 self._reading("2026-12-25", "C2", 1000), self._reading("2026-12-25", "C9", 1000)],
+                "state out -> good",
+            ),
+            (
+                "newer",
+                [self._reading("2026-12-22", "C2", 200), self._reading("2026-12-22", "C9", 1000),
+                 self._reading("2026-12-25", "C2", 100)],
+                "stock 200 -> 100",
+            ),
+        ]
+        for name, rows, other_text in cases:
+            with self.subTest(name):
+                got = bom_watch.news(rows, requirements, bom, watch, "2026-12-22", "2026-12-25")
+                self.assertEqual(len(got), 1)
+                self.assertIn(other_text, got[0])
+                self.assertNotIn("risk", got[0])
+
     def test_savings_and_duty(self):
         today = datetime.date(2026, 12, 25)
         watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
@@ -467,6 +616,66 @@ class BomWatchTests(unittest.TestCase):
         got = bom_watch.savings(rows, lines, today, 0.0)
         self.assertEqual([s["substitute"] for s in got], ["C4"])
         self.assertAlmostEqual(got[0]["saving"], 0.01)
+
+    def test_savings_skips_unavailable_substitutes(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 100, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [
+                           {"part": "C4", "change": "none", "checked": "datasheet"},
+                           {"part": "C5", "change": "none", "checked": "datasheet"},
+                       ]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [
+            self._reading("2026-12-25", "C2", 1000, 1.0),
+            self._reading("2026-12-25", "C4", 50, 0.1),
+            self._reading("2026-12-25", "C5", 0, 0.1),
+        ]
+        lines = bom_watch.line_data(rows, requirements, bom, watch, today, set())
+        self.assertEqual([s["state"] for s in lines[0]["substitutes"]], ["low", "out"])
+        self.assertEqual(bom_watch.savings(rows, lines, today, 0.35), [])
+
+    def test_savings_threshold_after_duty(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [{"part": "C4", "change": "none", "checked": "datasheet"}]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [self._reading("2026-12-25", "C2", 1000, 1.0),
+                self._reading("2026-12-25", "C4", 1000, 0.992)]  # fmt: skip
+        lines = bom_watch.line_data(rows, requirements, bom, watch, today, set())
+        got = bom_watch.savings(rows, lines, today, 0.35)
+        self.assertEqual(len(got), 1)
+        self.assertAlmostEqual(got[0]["saving"], 0.008 * 1.35)
+
+    def test_savings_prices_at_need(self):
+        today = datetime.date(2026, 12, 25)
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 100},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [{"part": "C4", "change": "none", "checked": "datasheet"}]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        fitted = self._reading("2026-12-25", "C2", 1000)
+        fitted["prices"] = {"1": 0.10, "100": 0.05}
+        sub = self._reading("2026-12-25", "C4", 1000)
+        sub["prices"] = {"1": 0.04, "100": 0.03}
+        rows = [fitted, sub]
+        lines = bom_watch.line_data(rows, requirements, bom, watch, today, set())
+        self.assertEqual(lines[0]["need"], 100)
+        got = bom_watch.savings(rows, lines, today, 0.0)
+        self.assertEqual(len(got), 1)
+        self.assertAlmostEqual(got[0]["saving"], 0.02)
 
     def test_best_substitute_order(self):
         subs = [
@@ -524,6 +733,72 @@ class BomWatchTests(unittest.TestCase):
             md = (out / "report.md").read_text()
             for text in ("D2", "C2", "C22461793", "$0.03", "What changed since 2026-12-24"):
                 self.assertIn(text, md)
+
+    def test_default_since_newest_good_day_before_today(self):
+        rows = [
+            {"date": "2026-12-20", "part": "C2", "jlc_stock": 1000},
+            {"date": "2026-12-23", "part": "C2", "jlc_stock": 1000},
+            {"date": "2026-12-24", "part": "C2", "error": "boom"},
+            {"date": "2026-12-25", "part": "C2", "jlc_stock": 1000},
+        ]
+        self.assertEqual(bom_watch.default_since(rows, "2026-12-25"), datetime.date(2026, 12, 23))
+        self.assertIsNone(bom_watch.default_since([], "2026-12-25"))
+
+    def test_cli_since_uses_named_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            history = tmp / "history.jsonl"
+            bom_watch.write_history(history, [
+                self._reading("2026-12-23", "C2", 1000),
+                self._reading("2026-12-24", "C2", 0),
+                self._reading("2026-12-25", "C2", 0),
+            ])
+            requirements = tmp / "requirements.yaml"
+            requirements.write_text(
+                "build: {boards: 1}\n"
+                "watch: {low_cover: 1, low_stock: 0, lead_days: 60}\n"
+                "lines:\n"
+                "- {id: L, refs: [C2], part: C2}\n"
+            )
+            out = tmp / "out"
+            with patch.object(bom_watch, "bom_md", return_value={"C2": "C2"}):
+                code = bom_watch.main(["--history", str(history), "--requirements", str(requirements),
+                                       "--no-fetch", "--today", "2026-12-25", "--since", "2026-12-23",
+                                       "--report", str(out)])  # fmt: skip
+            self.assertEqual(code, 0)
+            data = json.loads((out / "report.json").read_text())
+            self.assertEqual(data["since"], "2026-12-23")
+            self.assertEqual(len(data["news"]), 1)
+            self.assertIn("state good -> out", data["news"][0])
+
+    def test_render_markdown_tables(self):
+        def line(lid, refs, part, risk, state, stock):
+            return {"id": lid, "refs": refs, "part": part, "state": state, "stock": stock,
+                    "need": 10, "days_left": None, "risk": risk, "substitutes": []}  # fmt: skip
+
+        def data(lines):
+            risk = {k: sum(1 for l in lines if l["risk"] == k) for k in ("high", "medium", "low")}
+            return {"today": "2026-12-25", "boards": 10, "risk": risk, "since": None,
+                    "news": [], "lines": lines, "savings": []}  # fmt: skip
+
+        unknown_sub = line("V", ["V1"], "C4", "high", "unknown", None)
+        unknown_sub["substitutes"] = [{"part": "C9", "change": "none", "checked": "datasheet",
+                                       "state": "good", "stock": 100}]  # fmt: skip
+        md = bom_watch.render_markdown(data([
+            line("H", ["H1", "H2"], "C1", "high", "low", 100),
+            line("M", ["M1"], "C2", "medium", "low", 50),
+            line("U", ["U1"], "C3", "high", "unknown", None),
+            unknown_sub,
+        ]))
+        rows = {r.split("|")[1].strip(): [c.strip() for c in r.strip("|").split("|")]
+                for r in md.splitlines() if r.startswith("| ")}  # fmt: skip
+        self.assertEqual(rows["H1, H2"][3], "100")
+        self.assertEqual(rows["H1, H2"][4], "50")
+        self.assertEqual(rows["U1"][3], "-")
+        self.assertEqual(rows["U1"][4], "-")
+        self.assertEqual(rows["V1"][4], "-")
+        self.assertLess(md.index("| H1, H2 |"), md.index("| M1 |"))
+        self.assertEqual(md.strip().splitlines()[-1], "Low risk: none.")
 
     def test_cli_report_errors(self):
         with tempfile.TemporaryDirectory() as tmp:

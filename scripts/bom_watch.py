@@ -171,8 +171,6 @@ def _by_hand(refs, by_hand_refs):
 
 def need(line, bom, boards):
     """Boards x fitted references of a line."""
-    if isinstance(bom, int) and isinstance(boards, dict):
-        bom, boards = boards, bom
     return boards * sum(1 for ref in (line.get("refs") or []) if ref in bom)
 
 
@@ -184,6 +182,8 @@ def assess(rows, need, watch, today, by_hand):
         return {"state": "unknown", "stock": None, "days_left": None}
     latest_date, latest = good[-1]
     stock = _stock(latest, by_hand)
+    if stock is None:
+        return {"state": "unknown", "stock": None, "days_left": None}
     if (today - latest_date).days >= 3:
         return {"state": "unknown", "stock": stock, "days_left": None}
     days_left = None
@@ -240,10 +240,7 @@ def price_at(row, need):
         try:
             parsed[int(k)] = float(v)
         except (TypeError, ValueError):
-            try:
-                parsed[float(k)] = float(v)
-            except (TypeError, ValueError):
-                continue
+            continue
     if not parsed:
         return None
     return cr.step_price(parsed, need)
@@ -260,7 +257,7 @@ def line_data(rows, requirements, bom, watch, today, by_hand_refs=BY_HAND):
         fitted = [r for r in refs if r in bom]
         if not fitted:
             continue
-        n = boards * len(fitted)
+        n = need(line, bom, boards)
         hand = _by_hand(refs, by_hand_refs)
         part = line["part"]
         fa = assess(grouped.get(part, []), n, watch, today, hand)
@@ -339,7 +336,15 @@ def news(rows, requirements, bom, watch, older, newer, by_hand_refs=BY_HAND):
         if before is None:
             continue
         changes = []
-        if before["risk"] != now["risk"]:
+        no_reading = any(
+            side["state"] == "unknown"
+            or any(
+                s.get("change") == "none" and s.get("checked") != "listing" and s.get("state") == "unknown"
+                for s in side.get("substitutes") or []
+            )
+            for side in (before, now)
+        )
+        if before["risk"] != now["risk"] and not no_reading:
             changes.append(f"risk {before['risk']} -> {now['risk']}")
         if before["state"] != now["state"]:
             changes.append(f"state {before['state']} -> {now['state']}")
@@ -438,17 +443,17 @@ def render_markdown(data):
         ]
         for line in shown:
             per_board = len(line["refs"]) or 1
-            enough = line["stock"] // per_board if line["stock"] is not None else 0
+            enough = line["stock"] // per_board if line["stock"] is not None else None
             sub = best_substitute(line.get("substitutes"))
             if sub:
                 cells = [
                     ", ".join(line["refs"]), line["part"], line["state"], _num(line["stock"]),
-                    str(enough), sub["part"], sub.get("change") or "-", sub["state"], _num(sub.get("stock")),
+                    _num(enough), sub["part"], sub.get("change") or "-", sub["state"], _num(sub.get("stock")),
                 ]
             else:
                 cells = [
                     ", ".join(line["refs"]), line["part"], line["state"], _num(line["stock"]),
-                    str(enough), "none", "-", "-", "-",
+                    _num(enough), "none", "-", "-", "-",
                 ]
             out.append("| " + " | ".join(cells) + " |")
         out.append("")
