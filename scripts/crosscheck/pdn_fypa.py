@@ -68,9 +68,11 @@ def solve(name):
     fields = {
         "J1": dict(ROLE="SOURCE", V="5", P_NET="VBUS_RAW", N_NET="GND"),
         "F1": dict(ROLE="SERIES", R=str(PTC_HOT), P_NET="VBUS_RAW", N_NET="+5V"),
+        "R18": dict(ROLE="SERIES", R="0.01", P_NET="+5V", N_NET="+5V_PANEL"),  # current shunt
     }
     for ref, amps in loads.items():
-        fields[ref] = dict(ROLE="SINK", I=str(amps), P_NET="+3V3" if ref == "U3" else "+5V", N_NET="GND")
+        rail = {"U3": "+3V3", "J2": "+5V_PANEL"}.get(ref, "+5V")
+        fields[ref] = dict(ROLE="SINK", I=str(amps), P_NET=rail, N_NET="GND")
     if "U3" in loads:
         fields["U2"] = dict(
             ROLE="REGULATOR", V="3.3", REGULATOR_TYPE="LDO",

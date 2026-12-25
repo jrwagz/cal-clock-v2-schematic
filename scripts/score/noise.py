@@ -31,7 +31,7 @@ from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-POWER = ("GND", "+5V", "+3V3", "VBUS_RAW")
+POWER = ("GND", "+5V", "+5V_PANEL", "+3V3", "VBUS_RAW")
 CELL = 1.5  # mm of track per network cell; noise.md has the error
 REACH = 6.0  # mm: conductors further to the side are left out
 DATA, ROW = ("R1", "G1", "B1", "R2", "G2", "B2"), "ABCD"
@@ -43,8 +43,11 @@ DT, STEPS = 0.1e-9, 250  # 25 ns: half a clock at 20 MHz
 PARALLEL = math.cos(math.radians(45))
 
 # Resistors (ohm) and capacitors from a net or pin to a quiet rail: schematic values
-SHUNT_R = {"EN": 10e3, "BOOT_IO0": 10e3, "BTN_USER": 10e3, "HUB_OE_MCU": 10e3, "I2C_SDA": 5.1e3, "I2C_SCL": 5.1e3, "RGB_DATA_MCU": 10e3, "ALS_OUT": 10e3}
+SHUNT_R = {"EN": 10e3, "BOOT_IO0": 10e3, "BTN_USER": 10e3, "HUB_OE_MCU": 10e3, "I2C_SDA": 5.1e3, "I2C_SCL": 5.1e3, "RGB_DATA_MCU": 10e3, "ALS_OUT": 47e3}
 SHUNT_C = ("C6.1", "C11.1")  # 100 nF or more: it holds its node
+LATER_C = ("C13.1",)  # the same, on boards that have it
+# Series resistors between two nets (ohm). R17 splits the clock after its buffer. A board without R17 has one net there.
+SERIES = {("R12.1", "R12.2"): 330, ("R17.1", "R17.2"): 0.01}
 
 
 class Drive(NamedTuple):
@@ -284,6 +287,12 @@ class Network:
 
         if net in MCU.values() or net == "RGB_DATA_MCU":
             return chip("U3")[0], chip("U4", "U5")
+        if net == "HUB_CLK" and "R17.2" in pins:
+            return "U5.13", chip("J4")  # the buffer drives it through R17
+        if net == "HUB_CLK_BUF":
+            return None, chip("R17")  # its driver is counted at HUB_CLK
+        if net == "PANEL_I_AMP":
+            return chip("U7")[0], chip("R19")
         if net in OUT.values():
             return chip("U4", "U5")[0], chip("J4")
         if net == "RGB_DATA":
@@ -483,24 +492,29 @@ class Network:
         G, C, pin = np.zeros((self.n, self.n)), self.C.copy(), self.pad_node
         load = {"U3": 2e-12, "U4": d.c_buf_in, "U5": d.c_buf_in, "J4": d.c_panel, "D2": 5e-12}
         aggressors = [*MCU.values(), *OUT.values()]
+        buffered = {n for n in self.ends if n in OUT.values() or n == "RGB_DATA"}
+        outputs = {self.ends[n][0] for n in buffered}  # their load is the buffer itself
         J = np.zeros((self.n, len(aggressors)))
         for net, (drv, _) in self.ends.items():
-            buf = net in OUT.values() or net == "RGB_DATA"
+            buf = net in buffered
             if drv:
                 g = 1 / (d.buf_r if buf else 45 if net.startswith("USB") else d.esp_r)
                 G[pin[drv], pin[drv]] += g
                 if net in aggressors:
                     J[pin[drv], aggressors.index(net)] = g
             for p in self.pins[net]:
-                if not (p == drv and buf):
+                if p not in outputs:
                     C[pin[p], pin[p]] += load.get(p.split(".")[0], 0)
             if net in SHUNT_R:
                 k = pin[self.pins[net][0]]
                 G[k, k] += 1 / SHUNT_R[net]
-        for p in SHUNT_C:
-            G[pin[p], pin[p]] += 1 / 0.05
-        a, b = pin["R12.1"], pin["R12.2"]
-        G[np.ix_([a, b], [a, b])] += np.array([[1, -1], [-1, 1]]) / 330
+        for p in (*SHUNT_C, *LATER_C):
+            if p in pin:
+                G[pin[p], pin[p]] += 1 / 0.05
+        for (p, q), ohm in SERIES.items():
+            if p in pin and q in pin:
+                a, b = pin[p], pin[q]
+                G[np.ix_([a, b], [a, b])] += np.array([[1, -1], [-1, 1]]) / ohm
         G += np.eye(self.n) * 1e-9
         length = np.r_[[c[4] for c in self.cells], np.full(len(self.vias), 1.5)]
         R = 1.72e-5 * length / (0.2 * 0.035) * 3  # 0.2 mm wide; about 3 x the DC value, for skin effect near 200 MHz
@@ -568,7 +582,8 @@ def shares(net, drive):
         swing = 3.3 if place == "in" else drive.buf_v
         for v in [*net.nets, "USB"]:
             waves = {a: swing * (res[a, "USB_DP"] - res[a, "USB_DN"] if v == "USB" else res[a, v]) for a in bus.values()}
-            out[f"{v}|{place}"] = worst(waves, bus, v, limits(v, place))
+            own = "HUB_CLK" if v == "HUB_CLK_BUF" else v  # one signal, on both sides of R17
+            out[f"{v}|{place}"] = worst(waves, bus, own, limits(own, place))
     return out
 
 

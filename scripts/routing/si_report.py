@@ -35,7 +35,7 @@ def pl(o, l):
     return [P(v) for v in p.Outline(0).CPoints()]
 
 
-NP = ("+5V", "VBUS_RAW", "GND", "+3V3")
+NP = ("+5V", "+5V_PANEL", "VBUS_RAW", "GND", "+3V3")
 for t in b.GetTracks():
     if t.GetNetname() in NP:
         if t.GetClass() == "PCB_VIA":
@@ -154,7 +154,11 @@ for s, u, i, o, j in [
     mn = s + "_MCU" if s in ("R1", "G1", "B1", "R2", "G2", "B2") else "HUB_" + s + "_MCU"
     m = [r for r, _ in padpos[mn] if r.startswith("U3")][0]
     a, va = path(mn, m, u + "." + i)
-    c, vc = path("HUB_" + s, u + "." + o, "J4." + j)
+    if s == "CLK" and padpos["HUB_CLK_BUF"]:  # R17 splits this net: count both parts
+        parts = path("HUB_CLK_BUF", "U5.13", "R17.1"), path("HUB_CLK", "R17.2", "J4.13")
+        c, vc = (sum(v) for v in zip(*parts))
+    else:
+        c, vc = path("HUB_" + s, u + "." + o, "J4." + j)
     row.append((s, a, va, c, vc, a + c))
     print(f"| {s} | {a:.1f} ({va}) | {c:.1f} ({vc}) | {a+c:.1f} |")
 clk = [r for r in row if r[0] == "CLK"][0][5]
@@ -216,7 +220,8 @@ print(
     {k: round(v, 2) for k, v in bad.items()},
 )
 # CLK / USB neighbours: closest foreign signal track
-for g in ("HUB_CLK", "HUB_CLK_MCU", "USB_DP", "USB_DN"):
+CLK_NETS = [n for n in ("HUB_CLK", "HUB_CLK_BUF", "HUB_CLK_MCU") if padpos[n]]
+for g in (*CLK_NETS, "USB_DP", "USB_DN"):
     r = []
     for t in b.GetTracks():
         if t.GetNetname() != g or t.GetClass() == "PCB_VIA":
@@ -232,7 +237,7 @@ for g in ("HUB_CLK", "HUB_CLK_MCU", "USB_DP", "USB_DN"):
 # USB / CLK: distance to the board edge, to the nearest hole in the plane (another
 # net's via or pin; the planes have no splits), and to the nearest foreign copper
 ol = outline(b)
-for g in ("USB_DP", "USB_DN", "HUB_CLK", "HUB_CLK_MCU"):
+for g in ("USB_DP", "USB_DN", *CLK_NETS):
     edge, hole, near = 1e9, 1e9, (1e9, "")
     for t in b.GetTracks():
         if t.GetNetname() != g or t.GetClass() == "PCB_VIA":

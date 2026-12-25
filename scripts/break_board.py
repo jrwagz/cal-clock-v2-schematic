@@ -47,7 +47,7 @@ def pad(ref, num):
 via(50, 70, d=0.5)
 via(50, 70.5)
 # serial number keepout
-via(78.4, 111.3)
+via(70.2, 111.3)
 # antenna keepout in U3
 track("GND", pcbnew.F_Cu, 85, 38, 92, 38)
 # component hole ring

@@ -23,15 +23,16 @@ from sexpr import kids, props, sexpr
 
 ROOT = Path(__file__).resolve().parent.parent
 RES_MPN = re.compile(r"0805W8F(\d{4})T5E")
+SHUNT_MPN = re.compile(r"RLM12FTCMR(\d{3})")  # R010 is 0.010 ohm
 CAP_MPNS = (
     re.compile(r"CC\d{4}[A-Za-z0-9]+?BB(\d{3})"),
     re.compile(r"CL\d{2}[A-Za-z](\d{3})[A-Za-z]{7}"),
     re.compile(r"HV0J(\d{3})M[A-Za-z0-9]+"),
 )
 VALUE_C = re.compile(r"(\d+(?:\.\d+)?)(pF|nF|uF)(?: .+)?")
-VALUE_R = re.compile(r"(\d+(?:\.\d+)?)([kM]?)")
+VALUE_R = re.compile(r"(\d+(?:\.\d+)?)([mkM]?)")
 UNIT = {
-    "": Decimal(1), "pF": Decimal(1), "k": Decimal(1000), "nF": Decimal(1000),
+    "m": Decimal("0.001"), "": Decimal(1), "pF": Decimal(1), "k": Decimal(1000), "nF": Decimal(1000),
     "M": Decimal(1_000_000), "uF": Decimal(1_000_000),
 }  # fmt: skip
 
@@ -48,6 +49,8 @@ def parse_value(kind, text):
 def parse_mpn(kind, mpn):
     """Part number to ohms or picofarads, or None if its pattern is unknown."""
     if kind == "R":
+        if m := SHUNT_MPN.fullmatch(mpn):
+            return Decimal(m[1]) / 1000
         m = RES_MPN.fullmatch(mpn)
         if not m:
             return None
