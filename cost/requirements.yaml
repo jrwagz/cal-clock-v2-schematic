@@ -23,6 +23,8 @@
 #     checked    datasheet (pins, package, ratings and pad drawing read), listing (catalogue data only),
 #                or fitted before.
 #     misses     The wishes it does not meet, by `what`.
+#     approved   optional: who accepted the substitute as a backup, and when. It then counts as one
+#                although it changes something. A swap still needs the owner's yes.
 #   only_source  null, or why there is no substitute and what the way out would be.
 # watch: stock is low below `low_cover` times what one build needs, or below `low_stock` pieces.
 #
@@ -31,7 +33,7 @@
 # Add a need only with a source. Do not copy a rating of the fitted part as a need: work out what the circuit needs.
 # Last part research: Dec 25, 2026.
 
-build: {boards: 50, basis: assumed, source: "BOM.md, Substitutes for the Extended parts"}
+build: {boards: 20, basis: decision, source: "owner, Dec 25, 2026"}
 watch: {low_cover: 10, low_stock: 2000, lead_days: 60}
 
 lines:
@@ -42,7 +44,7 @@ lines:
     needs:
       - {what: Module family, value: ESP32-S3-WROOM-1 or WROOM-1U, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "The footprint and pin map are made for it. A bare chip is QFN, which the parts standards ban."}
       - {what: Flash, value: at least 8 MB, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "4 MB-flash variants are excluded. The reason is not written down."}
-      - {what: PSRAM, value: 8 MB octal, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins; docs/cost-review.md, U3", why: "Web pages, images and TLS. The owner has not decided on 2 MB."}
+      - {what: PSRAM, value: 8 MB octal, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins; docs/cost-review.md, U3", why: "Web pages, images and TLS. The owner accepts 2 MB only after a test on a prototype (Dec 25, 2026)."}
       - {what: Antenna, value: PCB antenna on the module, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "A WROOM-1U needs a separate antenna of at most 2.33 dBi."}
     pads: "ESP32-S3-WROOM-1 land pattern, CalClock:ESP32-S3-WROOM-1_Via0.3mm"
     substitutes:
@@ -63,7 +65,7 @@ lines:
       - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 14 MHz or more."}
     pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
     substitutes:
-      - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9.."}
+      - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}
       - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi"}
       - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C."}
     only_source: null
@@ -161,9 +163,9 @@ lines:
       - {what: Height, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
     pads: "D6.3 mm can, footprint CP_Elec_6.3x7.7"
     substitutes:
-      - {part: C48970632, mpn: RYHV6.3V680UF6*7, change: none, checked: datasheet, misses: [], note: "Same maker, so not an independent source.."}
-      - {part: C54321567, mpn: MA6.3V470M6X8, change: value, checked: datasheet, misses: [Starting value], note: "jieerrui, 470 uF, D6.3x7.7. Cheaper. The best second source found."}
-      - {part: C5373410, mpn: 4716R30607TR, change: value, checked: datasheet, misses: [Starting value], note: "NJCON, 470 uF, D6.3x7.7. Cheaper."}
+      - {part: C48970632, mpn: RYHV6.3V680UF6*7, change: none, checked: datasheet, misses: [], note: "Same maker, so not an independent source."}
+      - {part: C54321567, mpn: MA6.3V470M6X8, change: value, checked: datasheet, misses: [Starting value], approved: "owner, Dec 25, 2026", note: "jieerrui, 470 uF, D6.3x7.7. Cheaper. The best second source found."}
+      - {part: C5373410, mpn: 4716R30607TR, change: value, checked: datasheet, misses: [Starting value], approved: "owner, Dec 25, 2026", note: "NJCON, 470 uF, D6.3x7.7. Cheaper."}
     only_source: null
 
   - id: hub75-socket
@@ -176,7 +178,7 @@ lines:
     pads: "PinSocket_2x08_P2.54mm_Vertical"
     substitutes:
       - {part: C22373913, mpn: HC-PM254-8.5H-2x8PZ, change: none, checked: datasheet, misses: [], note: "Hong Cheng"}
-      - {part: C54876744, mpn: PM2.54-2x8PZZ-H8.5, change: none, checked: datasheet, misses: [], note: "SHOU HAN.."}
+      - {part: C54876744, mpn: PM2.54-2x8PZZ-H8.5, change: none, checked: datasheet, misses: [], note: "SHOU HAN."}
     only_source: null
 
   - id: panel-power
@@ -190,7 +192,7 @@ lines:
       - {what: Height with plug, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
     pads: "JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal, 1.7 mm holes"
     substitutes:
-      - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing.. Other VH clones read have a shorter body or mating pin."}
+      - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing. Other VH clones read have a shorter body or mating pin."}
     only_source: null
 
   - id: qwiic
