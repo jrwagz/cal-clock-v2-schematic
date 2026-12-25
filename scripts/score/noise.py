@@ -176,15 +176,19 @@ class Network:
         for t in tracks:
             if t["layer"] not in ("F", "B"):
                 raise ValueError(f"{t['net']} has a track on inner layer {t['layer']}, which this calculation does not cover.")
-        front = [(c["kind"], c["net"], Polygon(c["polys"][0][0]).centroid.coords[0]) for c in m["copper"] if c["hole"] and c["layer"] == "F"]
-        gnd_vias = [p for _, net, p in front if net == "GND"]
-        holes = [(net, p) for kind, net, p in front if kind == "via" and net not in POWER]
+        front = []
+        for c in m["copper"]:
+            if c["hole"] and c["layer"] == "F":
+                poly = Polygon(c["polys"][0][0]).buffer(0)
+                front.append((c["kind"], c["net"], poly, poly.centroid.coords[0]))
+        gnd_vias = [p for _, net, _, p in front if net == "GND"]
+        holes = [(net, poly, p) for kind, net, poly, p in front if kind == "via" and net not in POWER]
         if holes and not gnd_vias:
             raise ValueError("The board has signal vias but no ground via.")
         ends = defaultdict(list)
         for t in tracks:
             ends[t["net"], t["layer"]] += [t["pts"][0], t["pts"][-1]]
-        for net, p in holes:
+        for net, poly, p in holes:
             ends[net, "F"].append(p)
             ends[net, "B"].append(p)
         for net, ps in self.pads.items():
@@ -201,11 +205,11 @@ class Network:
                 for p, q, i, j in zip(pts, pts[1:], ids, ids[1:]):
                     d = math.dist(p, q)
                     cells.append((t["net"], t["layer"], ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), ((q[0] - p[0]) / d, (q[1] - p[1]) / d), d, i, j))
-        for net, p in holes:
+        for net, poly, p in holes:
             f, b = node(net, "F", p), node(net, "B", p)
             for l, end in (("F", f), ("B", b)):
                 for q, i in at[net, l]:
-                    if math.dist(p, q) < 0.3:
+                    if poly.distance(Point(q)) <= 0.1:
                         join(i, end)
             vias.append((f, b, min(math.dist(p, g) for g in gnd_vias)))
         for net, ps in self.pads.items():
