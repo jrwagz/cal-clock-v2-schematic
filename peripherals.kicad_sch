@@ -3863,7 +3863,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k DNP"
+		(property "Value" "10k"
 			(at 130.81 82.423 0)
 			(show_name no)
 			(do_not_autoplace no)
