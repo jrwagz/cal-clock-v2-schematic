@@ -212,6 +212,32 @@ def main():
             logo = box(z.Outline().BBox())
             break
 
+    names = []
+    for f in b.GetFootprints():
+        pads = list(f.Pads())
+        if not pads:
+            continue
+        text = f.Reference()
+        if not text.IsVisible() or text.GetLayer() not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            continue
+        p = pcbnew.SHAPE_POLY_SET()
+        text.TransformTextToPolySet(p, 0, ERROR, pcbnew.ERROR_INSIDE)
+        if not p.OutlineCount():
+            continue
+        pad_boxes = [box(q.GetBoundingBox()) for q in pads]
+        names.append(
+            {
+                "ref": f.GetReference(),
+                "text": box(p.BBox()),
+                "pads": [
+                    min(v[0] for v in pad_boxes),
+                    min(v[1] for v in pad_boxes),
+                    max(v[2] for v in pad_boxes),
+                    max(v[3] for v in pad_boxes),
+                ],
+            }
+        )
+
     geo = {
         "layers": layers,
         "facing": facing,
@@ -221,6 +247,7 @@ def main():
         "logo": logo,
         "copper": copper,
         "tracks": tracks,
+        "names": names,
     }
     with open(out_dir / "geometry.json", "w") as f:
         json.dump(geo, f, separators=(",", ":"))

@@ -291,6 +291,88 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values(logo_mm=None))
         self.assertIn("| Logo space | none |", text)
 
+    def test_board_facts_part_names(self):
+        text = report.markdown(values(name_far=["C2", 2.8], names_off=["U3", "U4"]))
+        self.assertIn("| Farthest part name | C2, 2.8 mm |", text)
+        self.assertIn("| Part names off the board | U3, U4 |", text)
+        text = report.markdown(values(name_far=["C2", 2.8], names_off=[]))
+        self.assertIn("| Part names off the board | none |", text)
+        for vals in (values(), values(name_far=None, names_off=None)):
+            text = report.markdown(vals)
+            self.assertIn("| Farthest part name | not measured |", text)
+            self.assertIn("| Part names off the board | not measured |", text)
+
+    def test_cap_paths_table_without_base(self):
+        cap_paths = {
+            "C3": 8.7,
+            "C4": 5.6,
+            "C5": 6.2,
+            "C7": 2.6,
+            "C8": 14.6,
+            "C9": 13.6,
+            "C10": 5.1,
+            "C12": 1.7,
+        }
+        text = report.markdown(values(cap_paths=cap_paths))
+        self.assertIn(
+            "<details><summary>Copper from each supply capacitor to its pin</summary>",
+            text,
+        )
+        self.assertIn("| Capacitor | Pin | Path |", text)
+        self.assertNotIn("Base path", text)
+        self.assertIn("| C9 | U4.20 | 13.6 mm |", text)
+        self.assertIn("| C12 | D2.1 | 1.7 mm |", text)
+        self.assertIn(
+            "Shortest way through copper, a via counts with the board's thickness. Information only: no limit.",
+            text,
+        )
+
+    def test_cap_paths_table_with_base(self):
+        now_paths = {"C9": 13.6, "C12": None}
+        base_paths = {"C9": 14.1, "C12": 1.7}
+        text = report.markdown(
+            values(cap_paths=now_paths), values(cap_paths=base_paths), "main"
+        )
+        self.assertIn("| Capacitor | Pin | Path | Base path |", text)
+        self.assertIn("| C9 | U4.20 | 13.6 mm | 14.1 mm |", text)
+        self.assertIn("| C12 | D2.1 | not measured | 1.7 mm |", text)
+        self.assertIn("| C3 | U2.1 | not measured | not measured |", text)
+
+    def test_cap_paths_table_none(self):
+        text = report.markdown(values(cap_paths=None))
+        self.assertIn("| C9 | U4.20 | not measured |", text)
+        text = report.markdown(values(cap_paths={"C9": None}))
+        self.assertIn("| C9 | U4.20 | not measured |", text)
+
+    def test_cap_paths_table_base_without_key(self):
+        text = report.markdown(
+            values(cap_paths={"C9": 13.6}), values(), "main"
+        )
+        self.assertIn("| Capacitor | Pin | Path | Base path |", text)
+        self.assertIn("| C9 | U4.20 | 13.6 mm | not measured |", text)
+
+    def test_cap_paths_table_omitted_without_key(self):
+        text = report.markdown(values())
+        self.assertNotIn("Copper from each supply capacitor to its pin", text)
+
+    def test_part_facts_do_not_change_rank_or_summary(self):
+        plain = values()
+        extra = values(
+            name_far=["C2", 2.8],
+            names_off=["U3"],
+            cap_paths={"C9": 13.6, "C12": None},
+        )
+        self.assertEqual(report.rank(extra), report.rank(plain))
+        self.assertEqual(report.judge(extra), report.judge(plain))
+        self.assertEqual(
+            report.markdown(extra).splitlines()[2],
+            report.markdown(plain).splitlines()[2],
+        )
+        self.assertEqual(
+            report.markdown(extra, extra, "main").splitlines()[2],
+            report.markdown(plain, plain, "main").splitlines()[2],
+        )
+
     def test_where_line(self):
         bare = {f"N{i}": float(11 - i) for i in range(1, 7)}
         vals = values(

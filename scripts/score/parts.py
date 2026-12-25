@@ -1,0 +1,283 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""Measure supply capacitor paths and printed part name places from geometry JSON."""
+
+import math
+
+CELL = 0.1
+DIAG = CELL * math.sqrt(2)
+
+# The decoupling capacitor and the pin it serves, in report order.
+CAP_PINS = (
+    ("C3", "U2.1"),
+    ("C4", "U2.3"),
+    ("C5", "U2.3"),
+    ("C7", "U3.2"),
+    ("C8", "U3.2"),
+    ("C9", "U4.20"),
+    ("C10", "U5.20"),
+    ("C12", "D2.1"),
+)
+
+
+def _build_net(geometry, net):
+    """Rasterise one net on every layer and build the 0.1 mm step graph."""
+    import numpy as np
+    import scipy.sparse as sp
+    import shapely
+    from metrics import entry_shape
+    from shapely.ops import unary_union
+
+    layers = list(geometry.get("layers") or [])
+    copper = geometry.get("copper") or []
+    shapes_by_layer = {layer: [] for layer in layers}
+    for e in copper:
+        if (e.get("net") or "") != net:
+            continue
+        layer = e.get("layer")
+        if layer not in shapes_by_layer:
+            continue
+        shape = entry_shape(e)
+        if not shape.is_empty:
+            shapes_by_layer[layer].append(shape)
+
+    unions = {}
+    bounds = None
+    for layer in layers:
+        shapes = shapes_by_layer[layer]
+        if not shapes:
+            continue
+        shape = shapes[0] if len(shapes) == 1 else unary_union(shapes)
+        if shape.is_empty:
+            continue
+        unions[layer] = shape
+        b = shape.bounds
+        if bounds is None:
+            bounds = b
+        else:
+            bounds = (
+                min(bounds[0], b[0]),
+                min(bounds[1], b[1]),
+                max(bounds[2], b[2]),
+                max(bounds[3], b[3]),
+            )
+
+    if bounds is None:
+        return {
+            "ids": {},
+            "graph": sp.csr_matrix((0, 0), dtype=float),
+            "bbox": (0, 0, -1, -1, 0.0, 0.0),
+        }
+
+    # Shift the grid by the fractional part of the net's bounds, so repeated
+    # runs agree: x uses minus the left bound, y the bottom bound.
+    offx = ((-bounds[0]) / CELL) % 1
+    offy = (bounds[3] / CELL) % 1
+    ix0 = math.ceil(bounds[0] / CELL - offx)
+    iy0 = math.ceil(bounds[1] / CELL - offy)
+    ix1 = math.floor(bounds[2] / CELL - offx)
+    iy1 = math.floor(bounds[3] / CELL - offy)
+    nx = max(0, ix1 - ix0 + 1)
+    ny = max(0, iy1 - iy0 + 1)
+    xs = (np.arange(ix0, ix0 + nx, dtype=float) + offx) * CELL
+    ys = (np.arange(iy0, iy0 + ny, dtype=float) + offy) * CELL
+    grid_x, grid_y = np.meshgrid(xs, ys)
+
+    ids_by_layer = {}
+    next_id = 0
+    for layer in layers:
+        ids = np.full((ny, nx), -1, dtype=np.int32)
+        shape = unions.get(layer)
+        if shape is not None and nx and ny:
+            mask = shapely.intersects_xy(shape, grid_x, grid_y)
+            gy, gx = np.nonzero(mask)
+            count = len(gy)
+            if count:
+                ids[gy, gx] = np.arange(next_id, next_id + count, dtype=np.int32)
+                next_id += count
+        ids_by_layer[layer] = ids
+
+    rows = []
+    cols = []
+    weights = []
+
+    def add_edges(a, b, cost):
+        valid = (a >= 0) & (b >= 0)
+        if not np.any(valid):
+            return
+        aa = a[valid]
+        bb = b[valid]
+        cost_array = np.full(len(aa), cost, dtype=float)
+        rows.extend((aa, bb))
+        cols.extend((bb, aa))
+        weights.extend((cost_array, cost_array))
+
+    for layer in layers:
+        ids = ids_by_layer[layer]
+        if nx > 1:
+            add_edges(ids[:, :-1], ids[:, 1:], CELL)
+        if ny > 1:
+            add_edges(ids[:-1, :], ids[1:, :], CELL)
+        if nx > 1 and ny > 1:
+            add_edges(ids[:-1, :-1], ids[1:, 1:], DIAG)
+            add_edges(ids[:-1, 1:], ids[1:, :-1], DIAG)
+
+    if len(layers) > 1:
+        via_step = float(geometry.get("thickness") or 0.0) / (len(layers) - 1)
+        holes = set()
+        for e in copper:
+            if (e.get("net") or "") != net or not e.get("hole"):
+                continue
+            at = e.get("at")
+            layer = e.get("layer")
+            if at is None or len(at) < 2 or layer not in ids_by_layer:
+                continue
+            holes.add((float(at[0]), float(at[1])))
+        for x, y in sorted(holes):
+            ix = math.floor(x / CELL - offx + 0.5) - ix0
+            iy = math.floor(y / CELL - offy + 0.5) - iy0
+            if not (0 <= ix < nx and 0 <= iy < ny):
+                continue
+            for layer_a, layer_b in zip(layers, layers[1:]):
+                a = int(ids_by_layer[layer_a][iy, ix])
+                b = int(ids_by_layer[layer_b][iy, ix])
+                if a < 0 or b < 0:
+                    continue
+                cost_array = np.array([via_step], dtype=float)
+                rows.extend((np.array([a]), np.array([b])))
+                cols.extend((np.array([b]), np.array([a])))
+                weights.extend((cost_array, cost_array))
+
+    if rows:
+        row_array = np.concatenate([np.asarray(r, dtype=np.int32) for r in rows])
+        col_array = np.concatenate([np.asarray(c, dtype=np.int32) for c in cols])
+        weight_array = np.concatenate(weights)
+        graph = sp.coo_matrix(
+            (weight_array, (row_array, col_array)), shape=(next_id, next_id)
+        ).tocsr()
+    else:
+        graph = sp.csr_matrix((next_id, next_id), dtype=float)
+
+    return {
+        "ids": ids_by_layer,
+        "graph": graph,
+        "bbox": (ix0, iy0, ix1, iy1, offx, offy),
+    }
+
+
+def _pad_cells(shape, layer, info):
+    import numpy as np
+    import shapely
+
+    ids = info["ids"].get(layer)
+    if ids is None or shape.is_empty:
+        return []
+    ix0, iy0, ix1, iy1, offx, offy = info["bbox"]
+    b = shape.bounds
+    if b is None:
+        return []
+    ix_a = max(ix0, math.ceil(b[0] / CELL - offx))
+    ix_b = min(ix1, math.floor(b[2] / CELL - offx))
+    iy_a = max(iy0, math.ceil(b[1] / CELL - offy))
+    iy_b = min(iy1, math.floor(b[3] / CELL - offy))
+    if ix_a > ix_b or iy_a > iy_b:
+        return []
+    xs = (np.arange(ix_a, ix_b + 1, dtype=float) + offx) * CELL
+    ys = (np.arange(iy_a, iy_b + 1, dtype=float) + offy) * CELL
+    grid_x, grid_y = np.meshgrid(xs, ys)
+    mask = shapely.intersects_xy(shape, grid_x, grid_y)
+    gy, gx = np.nonzero(mask)
+    values = ids[(iy_a - iy0) + gy, (ix_a - ix0) + gx]
+    return values[values >= 0]
+
+
+def capacitor_paths(geometry):
+    """Shortest copper path from each supply capacitor pad to its pin, in mm."""
+    import numpy as np
+    from metrics import entry_shape
+    from scipy.sparse.csgraph import dijkstra
+
+    copper = geometry.get("copper") or []
+    pins_by_name = {}
+    pads_by_ref = {}
+    for e in copper:
+        if e.get("kind") != "pad":
+            continue
+        name = e.get("name") or ""
+        pins_by_name.setdefault(name, []).append(e)
+        if "." in name:
+            pads_by_ref.setdefault(name.split(".", 1)[0], []).append(e)
+
+    graphs = {}
+    result = {}
+    for cap, pin in CAP_PINS:
+        result[cap] = None
+        pin_entries = pins_by_name.get(pin) or []
+        cap_entries = pads_by_ref.get(cap) or []
+        if not pin_entries or not cap_entries:
+            continue
+        pin_nets = {e.get("net") for e in pin_entries if e.get("net")}
+        cap_nets = {e.get("net") for e in cap_entries if e.get("net")}
+        common = pin_nets & cap_nets
+        if not common:
+            continue
+        net = sorted(common)[0]
+        if net not in graphs:
+            graphs[net] = _build_net(geometry, net)
+        info = graphs[net]
+        if info["graph"].shape[0] == 0:
+            continue
+
+        starts = []
+        for e in cap_entries:
+            if (e.get("net") or "") != net:
+                continue
+            starts.extend(_pad_cells(entry_shape(e), e.get("layer"), info))
+        targets = []
+        for e in pin_entries:
+            if (e.get("net") or "") != net:
+                continue
+            targets.extend(_pad_cells(entry_shape(e), e.get("layer"), info))
+        if not starts or not targets:
+            continue
+        start_ids = np.unique(np.asarray(starts, dtype=int))
+        target_ids = np.unique(np.asarray(targets, dtype=int))
+        distances = dijkstra(
+            info["graph"], directed=False, indices=start_ids, min_only=True
+        )
+        best = float(np.min(distances[target_ids]))
+        if not math.isfinite(best):
+            continue
+        result[cap] = round(best, 1)
+    return result
+
+
+def name_places(geometry):
+    """Farthest printed name from its pads and names not completely on the board."""
+    from shapely.geometry import Polygon, box
+
+    names = geometry.get("names") or []
+    outline = Polygon([tuple(p) for p in geometry.get("outline") or []])
+    if not outline.is_valid:
+        outline = outline.buffer(0)
+    allowed = outline.buffer(0.01)
+    name_far = None
+    best = None
+    names_off = []
+    for item in sorted(names, key=lambda n: n.get("ref", "")):
+        ref = item.get("ref", "")
+        text_box = item.get("text")
+        pads_box = item.get("pads")
+        if not text_box or not pads_box:
+            continue
+        dx = max(text_box[0] - pads_box[2], pads_box[0] - text_box[2], 0.0)
+        dy = max(text_box[1] - pads_box[3], pads_box[1] - text_box[3], 0.0)
+        distance = math.hypot(dx, dy)
+        if best is None or distance > best:
+            best = distance
+            name_far = [ref, round(distance, 1)]
+        x0, x1 = sorted((text_box[0], text_box[2]))
+        y0, y1 = sorted((text_box[1], text_box[3]))
+        if not allowed.covers(box(x0, y0, x1, y1)):
+            names_off.append(ref)
+    names_off.sort()
+    return {"name_far": name_far, "names_off": names_off}
