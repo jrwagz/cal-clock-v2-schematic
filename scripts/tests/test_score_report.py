@@ -46,6 +46,26 @@ def row(label, vals):
     return next(r for r in report.judge(vals) if r["label"] == label)
 
 
+# Every check written out by hand, independent of report.CHECKS:
+# (label, value key, limit, goal, unit).
+TABLE = (
+    ("Signals without facing ground", "bare_pct", ("at most", 5), ("at most", 1.5), "%"),
+    ("Longest cut in the ground", "cut_mm", ("at most", 15), ("at most", 7), "mm"),
+    ("Longest run with a gap below 0.25 mm", "tight_mm", None, ("at most", 3), "mm"),
+    ("Largest piece of the ground plane", "plane_pct", ("at least", 90), None, "%"),
+    ("Separate pieces of ground", "ground_pieces", ("exactly", 1), None, ""),
+    ("Ground under the radio module", "module_pct", ("at least", 90), None, "%"),
+    ("USB without facing ground", "usb_bare_mm", ("at most", 2), None, "mm"),
+    ("USB vias", "usb_vias", ("at most", 0), None, ""),
+    ("Panel clock without facing ground", "clk_bare_mm", ("at most", 2), None, "mm"),
+    ("Panel clock vias", "clk_vias", ("at most", 1), None, ""),
+    ("Ground drop, J2 to J1", "GND J2 to J1", ("at most", 10), None, "mV"),
+    ("+5V drop, F1 to J2", "+5V F1 to J2", ("at most", 10), None, "mV"),
+    ("+3V3 drop, U2 to U3", "+3V3 U2 to U3", ("at most", 35), None, "mV"),
+    ("Topmost copper, y (antenna)", "top_y", ("at least", 3), None, "mm"),
+)
+
+
 class ReportTests(unittest.TestCase):
     def test_at_most_limit(self):
         self.assertTrue(row("Signals without facing ground", values(bare_pct=5.0))["limit_met"])
@@ -70,6 +90,41 @@ class ReportTests(unittest.TestCase):
                 set(check),
                 {"label", "value", "limit", "goal", "unit", "limit_met", "goal_met"},
             )
+
+    def test_every_limit_goal_and_table_cell(self):
+        checks = report.judge(values())
+        self.assertEqual(len(TABLE), 14)
+        self.assertEqual([c["label"] for c in checks], [row[0] for row in TABLE])
+        text = report.markdown(values())
+        lines = text.splitlines()
+        for label, key, limit, goal, unit in TABLE:
+            with self.subTest(label=label):
+                check = row(label, values())
+                self.assertEqual(check["limit"], limit[1] if limit else None)
+                self.assertEqual(check["goal"], goal[1] if goal else None)
+                self.assertEqual(check["unit"], unit)
+                for field, rule in (("limit_met", limit), ("goal_met", goal)):
+                    if rule is None:
+                        self.assertIsNone(check[field])
+                        continue
+                    kind, bound = rule
+                    self.assertTrue(row(label, values(**{key: bound}))[field])
+                    if kind in ("at most", "at least"):
+                        past = bound + 0.01 if kind == "at most" else bound - 0.01
+                        self.assertFalse(row(label, values(**{key: past}))[field])
+                    elif kind == "exactly":
+                        for past in (bound - 0.01, bound + 0.01):
+                            self.assertFalse(row(label, values(**{key: past}))[field])
+                    else:
+                        self.fail(f"unknown limit kind: {kind}")
+                line = next(l for l in lines if l.startswith(f"| {label} |"))
+                cells = [c.strip() for c in line.split("|")[1:-1]]
+                expected = [
+                    "" if rule is None else f"{rule[0]} {rule[1]:g}" + (f" {unit}" if unit else "")
+                    for rule in (limit, goal)
+                ]
+                self.assertEqual(cells[2], expected[0])
+                self.assertEqual(cells[3], expected[1])
 
     def test_goal_missed_while_limit_met(self):
         vals = values(bare_pct=3.0)
@@ -162,6 +217,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.change(check, 1, 2), "-1.0 better")
         self.assertEqual(report.change(check, 3, 2), "+1.0 worse")
         self.assertEqual(report.change(check, 2, 3), "-1.0 better")
+        self.assertEqual(report.change(check, 1, 0), "+1.0 better")
+        self.assertEqual(report.change(check, 0, 1), "-1.0 worse")
 
     def test_summary_without_base(self):
         text = report.markdown(values())
@@ -175,6 +232,7 @@ class ReportTests(unittest.TestCase):
             lines[-1],
             'Report only: it blocks nothing. ERC, DRC, netlist and panel checks are in the check "checks".',
         )
+        self.assertTrue(text.endswith("\n"))
         self.assertIn("<details><summary>Board facts</summary>", text)
 
     def test_summary_with_base_same(self):
@@ -190,6 +248,38 @@ class ReportTests(unittest.TestCase):
         base = values(plane_pct=92.0, cut_mm=3.0)
         text = report.markdown(now, base, "main")
         self.assertIn("Against main: 1 better, 1 worse.", text)
+
+    def test_summary_counts_each_change_alone(self):
+        cases = (
+            ("1 better.", values(cut_mm=4.0), values(cut_mm=5.0)),
+            ("1 worse.", values(cut_mm=6.0), values(cut_mm=5.0)),
+            ("1 lost.", values(cut_mm=None), values(cut_mm=5.0)),
+            ("1 new.", values(cut_mm=5.0), values(cut_mm=None)),
+        )
+        for expected, now, base in cases:
+            with self.subTest(expected=expected):
+                text = report.markdown(now, base, "main")
+                self.assertIn(f"Against main: {expected}", text)
+                self.assertNotIn("no change.", text)
+
+    def test_summary_counts_all_changes_together(self):
+        now = values(cut_mm=4.0, plane_pct=92.0, module_pct=None, usb_bare_mm=1.0)
+        base = values(cut_mm=5.0, plane_pct=93.0, module_pct=93.0, usb_bare_mm=None)
+        text = report.markdown(now, base, "main")
+        self.assertIn("Against main: 1 better, 1 worse, 1 lost, 1 new.", text)
+        self.assertNotIn("no change.", text)
+
+    def test_board_facts_text(self):
+        text = report.markdown(values())
+        for line in (
+            "| Signal length | 1416 mm |",
+            "| Track on the back without ground | 12.3 mm |",
+            "| Vias | 297 |",
+            "| Board size | 75.5 x 75.5 mm |",
+        ):
+            self.assertIn(line, text)
+        text = report.markdown(values(logo_mm=None))
+        self.assertIn("| Logo space | none |", text)
 
     def test_where_line(self):
         bare = {f"N{i}": float(11 - i) for i in range(1, 7)}
@@ -240,6 +330,10 @@ class ReportTests(unittest.TestCase):
             [round(got[k], 2) for k in ("GND J2 to J1", "+5V F1 to J2", "+3V3 U2 to U3")],
             [2.39, 6.07, 21.68],
         )
+
+    def test_drops_takes_first_number_before_first_mv(self):
+        text = "+5V F1 to J2 | J2.1 6.07 mV J2.2 7.11 mV | R_eff 2.43 mOhm"
+        self.assertAlmostEqual(report.drops(text)["+5V F1 to J2"], 6.07)
 
     def test_base_name(self):
         self.assertEqual(report.base_name("HEAD^1"), "main")

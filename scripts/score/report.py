@@ -220,15 +220,14 @@ def markdown(now, base=None, base_name=""):
             changes.append(change(row, now.get(key), base.get(key)))
         better = sum(1 for c in changes if c.endswith(" better"))
         worse = sum(1 for c in changes if c.endswith(" worse"))
-        if better or worse:
-            bits = []
-            if better:
-                bits.append(f"{better} better")
-            if worse:
-                bits.append(f"{worse} worse")
-            summary += f" Against {name}: {', '.join(bits)}."
-        else:
-            summary += f" Against {name}: no change."
+        lost = sum(1 for c in changes if c == "lost")
+        new = sum(1 for c in changes if c == "new")
+        bits = [
+            f"{n} {label}"
+            for label, n in (("better", better), ("worse", worse), ("lost", lost), ("new", new))
+            if n
+        ]
+        summary += f" Against {name}: {', '.join(bits) if bits else 'no change'}."
 
     cols = ["Check", "Now", "Limit", "Goal", "Result"] + (["Change"] if base is not None else [])
     lines = ["### Layout score", "", summary, "", "| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
@@ -264,7 +263,7 @@ def markdown(now, base=None, base_name=""):
             cells.append(base_cells[i])
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "</details>", "", FOOTER]
-    return "\n".join(lines)
+    return "\n".join(lines) + "\n"
 
 
 def measure_board(board, work_dir):
