@@ -399,11 +399,26 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(now["noise_latch_fast_pct"], 1.4)
 
     def test_change_noise_step(self):
-        check = row("Worst crosstalk, typical edges", values())
-        self.assertEqual(report.change(check, 13.0, 13.9), "same")
-        self.assertEqual(report.change(check, 13.0, 14.0), "-1.0 better")
-        self.assertEqual(report.change(check, 14.0, 13.0), "+1.0 worse")
-        self.assertEqual(report.change(check, 13.0, 14.1), "-1.1 better")
+        for label in (
+            "Worst crosstalk, typical edges",
+            "Worst crosstalk, fast edges",
+            "Panel clock crosstalk, fast edges",
+            "Latch crosstalk, fast edges",
+        ):
+            with self.subTest(label=label):
+                check = row(label, values())
+                self.assertEqual(report.change(check, 13.0, 13.9), "same")
+                self.assertEqual(report.change(check, 1.3, 2.3), "-1.0 better")
+                self.assertEqual(report.change(check, 2.3, 1.3), "+1.0 worse")
+                self.assertEqual(report.change(check, 1.3, 2.2), "same")
+                self.assertEqual(report.change(check, 13.0, 14.0), "-1.0 better")
+                self.assertEqual(report.change(check, 14.0, 13.0), "+1.0 worse")
+                self.assertEqual(report.change(check, 13.0, 14.1), "-1.1 better")
+
+    def test_change_other_check_still_one_tenth(self):
+        check = row("Signals without facing ground", values())
+        self.assertEqual(report.change(check, 5.06, 5.04), "+0.1 worse")
+        self.assertEqual(report.change(check, 5.04, 5.06), "-0.1 better")
 
     def test_where_line_crosstalk_places(self):
         at = {"net": "R1_MCU", "place": "in", "event": "none", "neighbour": "HUB_C_MCU"}

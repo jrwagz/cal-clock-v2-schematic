@@ -139,8 +139,9 @@ def change(check, now, base):
         return "lost"
     spec = _spec(check)
     now_rounded, base_rounded = round(now, 1), round(base, 1)
+    diff = round(now_rounded - base_rounded, 1)
     step = spec.get("step")
-    if (abs(now_rounded - base_rounded) < step) if step is not None else (now_rounded == base_rounded):
+    if (abs(diff) < step) if step is not None else (now_rounded == base_rounded):
         return "same"
     if spec["key"] == "ground_pieces":
         better = abs(now - 1) < abs(base - 1)
@@ -148,7 +149,6 @@ def change(check, now, base):
         better = now > base
     else:
         better = now < base
-    diff = round(round(now, 1) - round(base, 1), 1)
     return f"{diff:+.1f} {'better' if better else 'worse'}"
 
 
