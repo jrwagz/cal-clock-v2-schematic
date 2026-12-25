@@ -14947,8 +14947,8 @@
 		(uuid "43b6278f-1bb3-43ff-b2f0-9e19a947db33")
 	)
 	(gr_line
-		(start 86.395 102.87)
-		(end 102.195 102.87)
+		(start 85.855 107.3)
+		(end 101.655 107.3)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -14957,8 +14957,8 @@
 		(uuid "c2d4efa5-df7b-4d33-b0a6-8fcba5f4f753")
 	)
 	(gr_line
-		(start 86.395 116.17)
-		(end 86.395 102.87)
+		(start 85.855 120.6)
+		(end 85.855 107.3)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -14967,8 +14967,8 @@
 		(uuid "40467cf8-f7a7-46f9-bbf3-8a6703706575")
 	)
 	(gr_line
-		(start 102.195 102.87)
-		(end 102.195 116.17)
+		(start 101.655 107.3)
+		(end 101.655 120.6)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -14977,8 +14977,8 @@
 		(uuid "ed75a28c-86d5-40d9-8c99-694a078f9f40")
 	)
 	(gr_line
-		(start 102.195 116.17)
-		(end 86.395 116.17)
+		(start 101.655 120.6)
+		(end 85.855 120.6)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -15685,7 +15685,7 @@
 		)
 	)
 	(gr_text "J2 MATED PLUG"
-		(at 94.295 115.17 0)
+		(at 93.755 119.6 0)
 		(layer "Dwgs.User")
 		(uuid "939d25dc-f004-4f2b-9cbd-15f40f45632c")
 		(effects
@@ -15769,6 +15769,28 @@
 			(font
 				(size 1.5 1.5)
 				(thickness 0.224999)
+			)
+		)
+	)
+	(gr_text "+5V"
+		(at 89.795 102.7 0)
+		(layer "F.SilkS")
+		(uuid "d5b2f093-e18e-4a1c-9f33-6148419d7455")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 97.715 102.7 0)
+		(layer "F.SilkS")
+		(uuid "c40b97c8-08e7-460f-941c-7f4fb63c1f16")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
 			)
 		)
 	)
