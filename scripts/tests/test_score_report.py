@@ -27,6 +27,10 @@ def values(**changes):
         "+5V F1 to J2": 5.0,
         "+3V3 U2 to U3": 20.0,
         "top_y": 4.0,
+        "noise_pct": 3.5,
+        "noise_fast_pct": 13.0,
+        "noise_clock_fast_pct": 2.4,
+        "noise_latch_fast_pct": 5.3,
         "layers": 2,
         "board_mm": [75.5, 75.5],
         "logo_mm": [10.0, 8.0],
@@ -63,6 +67,10 @@ TABLE = (
     ("+5V drop, F1 to J2", "+5V F1 to J2", ("at most", 10), None, "mV"),
     ("+3V3 drop, U2 to U3", "+3V3 U2 to U3", ("at most", 35), None, "mV"),
     ("Topmost copper, y (antenna)", "top_y", ("at least", 3), None, "mm"),
+    ("Worst crosstalk, typical edges", "noise_pct", ("at most", 100), None, "%"),
+    ("Worst crosstalk, fast edges", "noise_fast_pct", None, ("at most", 60), "%"),
+    ("Panel clock crosstalk, fast edges", "noise_clock_fast_pct", ("at most", 100), None, "%"),
+    ("Latch crosstalk, fast edges", "noise_latch_fast_pct", ("at most", 100), None, "%"),
 )
 
 
@@ -80,11 +88,11 @@ class ReportTests(unittest.TestCase):
         self.assertFalse(row("Separate pieces of ground", values(ground_pieces=0))["limit_met"])
         self.assertFalse(row("Separate pieces of ground", values(ground_pieces=2))["limit_met"])
 
-    def test_judge_has_fourteen_checks(self):
+    def test_judge_has_eighteen_checks(self):
         checks = report.judge(values())
-        self.assertEqual(len(checks), 14)
-        self.assertEqual(sum(c["limit"] is not None for c in checks), 13)
-        self.assertEqual(sum(c["goal"] is not None for c in checks), 3)
+        self.assertEqual(len(checks), 18)
+        self.assertEqual(sum(c["limit"] is not None for c in checks), 16)
+        self.assertEqual(sum(c["goal"] is not None for c in checks), 4)
         for check in checks:
             self.assertEqual(
                 set(check),
@@ -93,7 +101,7 @@ class ReportTests(unittest.TestCase):
 
     def test_every_limit_goal_and_table_cell(self):
         checks = report.judge(values())
-        self.assertEqual(len(TABLE), 14)
+        self.assertEqual(len(TABLE), 18)
         self.assertEqual([c["label"] for c in checks], [row[0] for row in TABLE])
         text = report.markdown(values())
         lines = text.splitlines()
@@ -136,7 +144,7 @@ class ReportTests(unittest.TestCase):
             "| Signals without facing ground | 3.0 % | at most 5 % | at most 1.5 % | goal missed |",
             text,
         )
-        self.assertIn("**13 of 13 limits met, 2 of 3 goals met.**", text)
+        self.assertIn("**16 of 16 limits met, 3 of 4 goals met.**", text)
 
         vals = values(tight_mm=4.0)
         r = row("Longest run with a gap below 0.25 mm", vals)
@@ -166,7 +174,7 @@ class ReportTests(unittest.TestCase):
             "| +5V drop, F1 to J2 | not measured | at most 10 mV |  | **not measured** |",
             text,
         )
-        self.assertIn("**11 of 13 limits met, 2 of 3 goals met.**", text)
+        self.assertIn("**14 of 16 limits met, 3 of 4 goals met.**", text)
 
     def test_limit_missed_is_over_the_limit(self):
         vals = values(plane_pct=80.0, top_y=1.0, ground_pieces=2)
@@ -226,7 +234,7 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values())
         lines = text.splitlines()
         self.assertEqual(lines[0], "### Layout score")
-        self.assertEqual(lines[2], "**13 of 13 limits met, 3 of 3 goals met.**")
+        self.assertEqual(lines[2], "**16 of 16 limits met, 4 of 4 goals met.**")
         self.assertNotIn("Against", text)
         self.assertIn("| Check | Now | Limit | Goal | Result |", text)
         self.assertNotIn("| Check | Now | Limit | Goal | Result | Change |", text)
@@ -240,10 +248,10 @@ class ReportTests(unittest.TestCase):
     def test_summary_with_base_same(self):
         vals = values()
         text = report.markdown(vals, vals, "HEAD")
-        self.assertIn("**13 of 13 limits met, 3 of 3 goals met.** Against HEAD: no change.", text)
+        self.assertIn("**16 of 16 limits met, 4 of 4 goals met.** Against HEAD: no change.", text)
         self.assertIn("| Check | Now | Limit | Goal | Result | Change |", text)
         self.assertIn("| Board fact | Now | Base |", text)
-        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 14)
+        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 18)
 
     def test_summary_with_better_and_worse(self):
         now = values(plane_pct=93.0, cut_mm=5.0)
@@ -336,6 +344,133 @@ class ReportTests(unittest.TestCase):
     def test_drops_takes_first_number_before_first_mv(self):
         text = "+5V F1 to J2 | J2.1 6.07 mV J2.2 7.11 mV | R_eff 2.43 mOhm"
         self.assertAlmostEqual(report.drops(text)["+5V F1 to J2"], 6.07)
+
+    def _fake_crosstalk(self, calls):
+        def fake(geometry):
+            calls.append(geometry)
+            x = geometry["id"]
+            return {
+                "noise_pct": x,
+                "noise_fast_pct": x + 10,
+                "noise_at": {"net": "R1_MCU", "place": "in", "event": "none", "neighbour": "HUB_C_MCU"},
+                "noise_fast_at": {"net": "R1_MCU", "place": "in", "event": "none", "neighbour": "HUB_C_MCU"},
+                "noise_error": None,
+                "noise_groups": {
+                    "panel clock": {"nominal": x + 0.1, "fast": x + 0.2},
+                    "latch": {"nominal": x + 0.3, "fast": x + 0.4},
+                },
+            }
+
+        return fake
+
+    def test_add_noise_with_different_base_geometry(self):
+        calls, now, base = [], {}, {}
+        report.add_noise(now, {"id": 1}, base, {"id": 2}, self._fake_crosstalk(calls))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(now["noise_pct"], 1)
+        self.assertEqual(base["noise_pct"], 2)
+        self.assertEqual(now["noise_clock_fast_pct"], 1.2)
+        self.assertEqual(now["noise_latch_fast_pct"], 1.4)
+        self.assertEqual(base["noise_clock_fast_pct"], 2.2)
+        self.assertEqual(base["noise_latch_fast_pct"], 2.4)
+        self.assertNotEqual(
+            now["noise_groups"]["panel clock"]["nominal"],
+            now["noise_groups"]["panel clock"]["fast"],
+        )
+
+    def test_add_noise_with_same_geometry_calls_once(self):
+        calls, now, base = [], {}, {}
+        report.add_noise(now, {"id": 1}, base, {"id": 1}, self._fake_crosstalk(calls))
+        self.assertEqual(len(calls), 1)
+        for values_ in (now, base):
+            self.assertEqual(values_["noise_pct"], 1)
+            self.assertEqual(values_["noise_fast_pct"], 11)
+            self.assertEqual(values_["noise_clock_fast_pct"], 1.2)
+            self.assertEqual(values_["noise_latch_fast_pct"], 1.4)
+            self.assertEqual(values_["noise_groups"]["panel clock"], {"nominal": 1.1, "fast": 1.2})
+            self.assertEqual(values_["noise_groups"]["latch"], {"nominal": 1.3, "fast": 1.4})
+
+    def test_add_noise_without_base_calls_once(self):
+        calls, now = [], {}
+        report.add_noise(now, {"id": 1}, None, None, self._fake_crosstalk(calls))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(now["noise_pct"], 1)
+        self.assertEqual(now["noise_clock_fast_pct"], 1.2)
+        self.assertEqual(now["noise_latch_fast_pct"], 1.4)
+
+    def test_change_noise_step(self):
+        check = row("Worst crosstalk, typical edges", values())
+        self.assertEqual(report.change(check, 13.0, 13.9), "same")
+        self.assertEqual(report.change(check, 13.0, 14.0), "-1.0 better")
+        self.assertEqual(report.change(check, 14.0, 13.0), "+1.0 worse")
+        self.assertEqual(report.change(check, 13.0, 14.1), "-1.1 better")
+
+    def test_where_line_crosstalk_places(self):
+        at = {"net": "R1_MCU", "place": "in", "event": "none", "neighbour": "HUB_C_MCU"}
+        text = report.markdown(values(noise_fast_at=at))
+        self.assertIn("crosstalk on R1_MCU, most from HUB_C_MCU (before the buffers)", text)
+        text = report.markdown(values(noise_fast_at=dict(at, place="out")))
+        self.assertIn("crosstalk on R1_MCU, most from HUB_C_MCU (at the panel)", text)
+
+    def test_markdown_crosstalk_errors(self):
+        now = values(
+            noise_error="two nets touch",
+            noise_pct=None,
+            noise_fast_pct=None,
+            noise_clock_fast_pct=None,
+            noise_latch_fast_pct=None,
+        )
+        text = report.markdown(now)
+        self.assertIn("Crosstalk not calculated: two nets touch", text)
+        self.assertIn("| Worst crosstalk, typical edges | not measured |", text)
+        base = values(noise_error="no ground via")
+        text = report.markdown(now, base, "main")
+        self.assertIn("Crosstalk not calculated: two nets touch", text)
+        self.assertIn("Crosstalk of main not calculated: no ground via", text)
+
+    def test_markdown_crosstalk_group_table(self):
+        groups = {
+            "panel clock": {"nominal": 0.53, "fast": 2.36},
+            "latch": {"nominal": 1.77, "fast": 5.29},
+        }
+        text = report.markdown(values(noise_groups=groups))
+        self.assertIn("| Signal group | Typical | Fast |", text)
+        self.assertIn("| panel clock | 0.5 % | 2.4 % |", text)
+        self.assertIn("| latch | 1.8 % | 5.3 % |", text)
+        self.assertNotIn("Base typical", text)
+        self.assertIn(
+            "In % of the noise that the input tolerates. Calculated, not measured: see scripts/score/noise.md.",
+            text,
+        )
+        base_groups = {
+            "panel clock": {"nominal": 0.6, "fast": 2.5},
+            "latch": {"nominal": 1.9, "fast": 5.4},
+        }
+        text = report.markdown(values(noise_groups=groups), values(noise_groups=base_groups), "main")
+        self.assertIn("| Signal group | Typical | Fast | Base typical | Base fast |", text)
+        self.assertIn("| panel clock | 0.5 % | 2.4 % | 0.6 % | 2.5 % |", text)
+        self.assertIn("| latch | 1.8 % | 5.3 % | 1.9 % | 5.4 % |", text)
+
+    def test_markdown_crosstalk_group_null_cell(self):
+        groups = {
+            "panel clock": {"nominal": None, "fast": 2.36},
+            "latch": {"nominal": 1.77, "fast": None},
+        }
+        text = report.markdown(values(noise_groups=groups))
+        self.assertIn("| panel clock | not measured | 2.4 % |", text)
+        self.assertIn("| latch | 1.8 % | not measured |", text)
+
+    def test_markdown_crosstalk_groups_omitted_without_key(self):
+        text = report.markdown(values())
+        self.assertNotIn("Crosstalk by signal group", text)
+
+    def test_markdown_crosstalk_groups_base_without_key(self):
+        groups = {"panel clock": {"nominal": 0.53, "fast": 2.36}}
+        base = values()
+        self.assertNotIn("noise_groups", base)
+        text = report.markdown(values(noise_groups=groups), base, "main")
+        self.assertIn("| Signal group | Typical | Fast | Base typical | Base fast |", text)
+        self.assertIn("| panel clock | 0.5 % | 2.4 % | not measured | not measured |", text)
 
     def test_base_name(self):
         self.assertEqual(report.base_name("HEAD^1"), "main")
