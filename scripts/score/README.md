@@ -12,6 +12,32 @@ explains how it is calculated. Its values are in % of the noise that the input i
 guaranteed to tolerate; above 100 % a wrong level is possible. Changes below 1 point
 in the crosstalk checks count as the same.
 
+## Ranking two layouts
+
+`score.json` has a `rank` object for `now` and `base` (the latter is `null` without
+`--base`). Two layouts compare in this order:
+
+1. A layout that misses any limit is not valid and does not count.
+2. Among valid layouts, the one that meets more goals is better.
+3. With the same number of goals, the one with the lower `limits_used_pct` is better.
+4. Only if that is equal too, price and board size decide. The price is not part of
+   this script.
+
+Each rank has these keys:
+
+- `valid`: true if every check with a limit meets it. A missing value does not count
+  as meeting its limit.
+- `goals_met`: how many checks meet their goal.
+- `limits_used_pct`: the average used share of the 13 limits that have a continuous
+  measure, as a whole number in %. For an "at most" limit above zero it is
+  `100 * value / limit`; for an "at least" limit in % it is
+  `100 * (100 - value) / (100 - limit)`. Pass-or-fail limits (exactly one ground
+  piece, at most zero USB vias, and the topmost copper distance) are not in the
+  average. A lower `limits_used_pct` is better, and it is `null` if one of the 13
+  values is missing.
+- `board_cm2`: the board area in cm², rounded to 0.1, or `null` if the board size is
+  missing.
+
 | Check | What it means and why it matters |
 |---|---|
 | Signals without facing ground | Signal length with no ground on the facing layer; the return current has to go elsewhere. |
