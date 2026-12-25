@@ -143,7 +143,9 @@ def compare(want, bom, placed):
 def jlc_names(text):
     """{LCSC number: (model, package)} as JLCPCB writes them, from cost/parts.yaml."""
     rows = re.findall(r"^  (C\d+):\n    mpn: (.+)\n    package: (.+)$", text, re.M)  # no YAML library here
-    return {c: (mpn.strip("'"), package.strip("'")) for c, mpn, package in rows}
+    # YAML writes a name with a character outside ASCII in double quotes, with JSON's escapes.
+    plain = lambda name: json.loads(name) if name.startswith('"') else name.strip("'")
+    return {c: (plain(mpn), plain(package)) for c, mpn, package in rows}
 
 
 def order_rows(want, names):
