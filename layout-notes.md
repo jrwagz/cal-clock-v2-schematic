@@ -42,7 +42,7 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - J1 on the left edge, then U1, F1, D1, C2, D2 and J2 in a row. U2 (LDO) is at the top, left of U3.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
 - J2 is lower than on the four-layer board, so its mated plug ends 2.6 mm past the board edge and 4.4 mm above
-  the assumed case bottom (`j2-plug-room`).
+  the assumed case bottom. The case gets about 5 mm more there (owner, Dec 25, 2026; `j2-plug-room`).
 - Logo reserve 36.3 x 33.1 mm, x -3.4 to 32.9, y 21.6 to 54.7. Rules: `logo-size`, `logo-clear`.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
@@ -181,7 +181,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
 4. **VH pigtail.** The cable leaves J2 downward and loops back up to the panel
    connector. The mated plug ends at y 80.6, about 4.4 mm from the assumed
-   case bottom wall, so check the cable bend and length. Confirm the
+   case bottom wall. The case gets about 5 mm more there. Still check the cable bend and length. Confirm the
    cable's far end is a VH housing, not fork terminals, and check its pin
    order.
 5. **Diffuser size and spacing.** 170 x 90 and 8 mm assumed. They set the case

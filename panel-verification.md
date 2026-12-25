@@ -52,7 +52,7 @@ the order): ____________
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
 | [ ] | Light sensor window, centred on U6 | (4.5, 4.9) (layout), beside the USER button | Clear view through the case back, not shaded by a cable or by a hand on the button | Move or widen the window |
-| [ ] | J2 plug end to the case bottom wall | 4.4 (assumed case; 8.8 on the four-layer board). The plug ends 2.6 past the board edge | Cable bends without straining the crimps | Move J2 up, or deepen the case at the bottom |
+| [ ] | J2 plug end to the case bottom wall | 4.4 (assumed case; 8.8 on the four-layer board). The plug ends 2.6 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.4 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
 

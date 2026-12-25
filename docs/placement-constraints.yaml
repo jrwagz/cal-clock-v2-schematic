@@ -291,8 +291,9 @@ constraints:
       values: {plug_box_from_pin_1: [-1.96, 7.23, 13.85, 20.53], plug_height_mm: 10.5}   # J2 not turned
       level: hard
       basis: datasheet
-      source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate)
+      source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate); owner, Dec 25, 2026 (the case depth)
       why: No source gives a number for the room. Today the plug ends 4.4 mm above the assumed case bottom, 2.6 mm past the board edge.
+        The owner decided on Dec 25, 2026 to keep J2 there and to make the case about 5 mm deeper at the bottom.
       check: by eye
       measure: J2 plug outline when mated
       changed: []
