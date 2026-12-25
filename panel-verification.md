@@ -10,8 +10,9 @@ Waveshare rear photo, about +/-1 mm. Acceptable ranges are derived from the
 current layout, not from a panel drawing. Use calipers, and measure positions
 from one screw insert as well as from the panel edge.
 
-When a value is measured, update `scripts/panel_check.py` to match, then run
-`uv run scripts/check.py`.
+When a value is measured, update `docs/placement-constraints.yaml` (the limits, with `basis: measured`) and
+`scripts/panel_check.py`, then run `uv run scripts/check.py` and the unit tests, which compare the two. The
+tables below repeat the assumed values only for use at the bench.
 
 If a part or the outline moves, re-route with `scripts/routing/README.md`.
 

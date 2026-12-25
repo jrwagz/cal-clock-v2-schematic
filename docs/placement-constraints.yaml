@@ -1,0 +1,624 @@
+# Placement constraints of the CalClock board. The one place for what is fixed, and what an explorer may change.
+#
+#   uv run scripts/constraints.py [BOARD.kicad_pcb]     checks a board against this file
+#
+# NO PANEL HAS BEEN MEASURED YET. Every panel position here comes from a photo (+/-1 mm) and every case size is
+# assumed. `measure` names the row in panel-verification.md that will replace the value.
+#
+# Units are mm. Coordinates are panel rear-view: (0,0) is the panel's top-left corner seen from behind, x right,
+# y down. KiCad sheet position = panel position + 40 on both axes. A box is [left, top, right, bottom].
+#
+# Fields
+#   id        Short and stable. Never reuse one: reports refer to it.
+#   rule      What must hold.
+#   values    The exact numbers and names. The checker reads its limits from here.
+#   level     hard: a layout that breaks it is rejected. wish: say so when it is broken, and what that buys.
+#   basis     measured, datasheet, photo (+/-1 mm), assumed, or decision (the owner chose it).
+#   source    Where it is written, or who said it and when.
+#   why       The reason.
+#   check     What tests it today, or "by eye".
+#   changed   History, newest first: {date, old, reason}. Empty until the first change.
+#   applies   Optional. "next board": made for the two-layer board. A board with more copper layers that breaks it
+#             is shown as "not yet", not as BROKEN.
+#   measure   Optional. The row in panel-verification.md.
+#   question  Optional. Open for the owner. The entry holds as written until it is answered.
+#
+# How to change a constraint
+#   1. Only the owner changes a hard constraint or a decision. Edit `values` and `rule` here, and set `basis`
+#      and `source` to the new origin.
+#   2. Add the date, the old value and the reason to `changed`. Remove the `question` if this answers it.
+#   3. If scripts/panel_check.py or calclock.kicad_dru holds the same number, change it there too. That needs the
+#      owner's yes as well. A unit test fails until they agree.
+#   4. Run the checker and the unit tests. The checker prints a hash of this file: quote it with every layout
+#      result, so that the result says which constraints it was made under.
+#   To drop a constraint, delete it and say so in the pull request. Do not use its id again.
+#
+# "coordinator, study round 3" marks a limit that the owner has not confirmed.
+
+constraints:
+
+  panel and case:
+    - id: j4-pin-1
+      rule: Pin 1 of the HUB75 socket J4 sits on pin 1 of the panel's header.
+      values: {pin_1: [38.1, 32.7], tolerance_mm: 0.2}
+      level: hard
+      basis: photo
+      source: panel-verification.md, "Panel fit"
+      why: J4 plugs straight onto the panel, so the panel decides its position.
+      check: panel_check.py
+      measure: HUB75 header pin 1 position
+      changed: []
+
+    - id: j4-direction
+      rule: Seen from behind, J4 pin 2 is to the right of pin 1, and pin 15 is straight below pin 1.
+      values: {pin_2_from_pin_1: [2.54, 0], pin_15_from_pin_1: [0, 17.78], tolerance_mm: 0.2}
+      level: hard
+      basis: assumed
+      source: panel-verification.md, "Panel fit" (standard pinout, R1 at top left); the offsets are J4's 2.54 mm pitch
+      why: A turned socket connects the wrong signals.
+      check: constraints.py
+      measure: HUB75 orientation and pinout
+      changed: []
+
+    - id: screw-holes
+      rule: The holes H1, H2 and H3 sit on the panel's three M3 inserts.
+      values: {H1: [16.6, 6.7], H2: [16.6, 73.3], H3: [67.1, 73.3], tolerance_mm: 0.1, hole_mm: 3.2}
+      level: hard
+      basis: photo
+      source: panel-verification.md, "Panel fit"
+      why: The screws hold the board on the panel. With J4 they fix most of the board's size.
+      check: panel_check.py (positions), constraints.py (hole size)
+      measure: Three screw insert centres
+      changed: []
+
+    - id: tails-in-opening
+      rule: Every plated through-hole pad is at least this far inside the opening of the panel frame. U3 and J1 are
+        exempt, because nothing of theirs reaches below the board.
+      values: {opening_box: [9.4, 14, 150.6, 66], gap_mm: 1.4, exempt: [U3, J1]}
+      level: hard
+      basis: photo
+      source: scripts/panel_check.py; panel-verification.md, "Panel fit"
+      why: Pin tails must not touch the frame. No source gives the reason for 1.4.
+      check: panel_check.py
+      measure: Frame opening
+      question: The two sources disagree. panel-verification.md accepts an opening that ends at y 57.4, but J2's pads end at
+        y 57.02 today, so 1.4 mm needs y 58.4. Which one is right, and is 1.4 mm the margin you want?
+      changed: []
+
+    - id: tails-off-shroud
+      rule: Every plated through-hole pad except those of J4, U3 and J1 is at least this far from the shroud of the
+        panel's HUB75 header. In practice this limits J2.
+      values: {shroud_box: [32.9, 25.4, 45.9, 57.8], gap_mm: 1.1}
+      level: hard
+      basis: photo
+      source: scripts/panel_check.py; panel-verification.md, "Panel fit"
+      why: Pin tails must not touch the shroud. The 1.1 is what the layout of Dec 23, 2026 left (x 45.9 to 47.0).
+      check: panel_check.py
+      measure: Header shroud outline
+      changed: []
+
+    - id: edge-off-5v-connector
+      rule: The board edge stays clear of the panel's own 5 V connector with its plug fitted.
+      values: {connector_box: [67.4, 30, 89, 52], gap_mm: 0.5}
+      level: hard
+      basis: photo
+      source: scripts/panel_check.py; panel-verification.md, "Panel fit"
+      why: The connector stands in the plane of the board. This is why the outline has a notch.
+      check: panel_check.py
+      measure: Panel 5 V connector outline
+      changed: []
+
+    - id: edge-off-5v-margin
+      rule: The board edge keeps a larger gap to the connector box of `edge-off-5v-connector`.
+      values: {gap_mm: 1.5}
+      level: wish
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: The connector's position is only known to +/-1 mm, so 0.5 can turn out to be a collision.
+      check: panel_check.py geometry, limit from this file
+      question: Confirm 1.5 mm as a wish until the panel is measured?
+      changed: []
+
+    - id: inside-case
+      rule: The board and U3 stay inside the inner walls of the assumed case.
+      values: {inner_box: [-5, -5, 165, 85], outer_size_mm: [176, 96, 43], wall_mm: 3, diffuser_mm: [170, 90]}
+      level: wish
+      basis: assumed
+      source: layout-notes.md, "Outline"; calclock.kicad_pcb, Dwgs.User
+      why: The case is not designed yet and can grow, but its size is what the clock looks like.
+      check: constraints.py
+      measure: Diffuser size
+      question: Is this a hard limit? No source says so. It allows 82.5 mm of height below y 2.5, less than the
+        100 mm of `board-max-size`.
+      changed: []
+
+    - id: part-height
+      rule: No part, with its plug, is higher above the board than the assumed case depth allows.
+      values:
+        max_height_mm: 11.4     # 43 minus the other seven
+        case_depth_mm: 43
+        front_wall_mm: 3
+        diffuser_space_mm: 8
+        panel_mm: 14.5
+        board_to_frame_mm: 0.5
+        board_mm: 1.6
+        clearance_mm: 1
+        back_wall_mm: 3
+        tallest_today_mm: {J2 with plug: 10.5, C2: 7.7}
+      level: hard
+      basis: assumed
+      source: layout-notes.md, "Outline"; panel-verification.md, "Panel fit" and "Case fit"
+      why: A deeper case is the only other way out. Today's stack is 42.1.
+      check: by eye
+      measure: Panel depth
+      changed: []
+
+  board outline:
+    - id: two-layers
+      rule: The next board has two copper layers.
+      values: {copper_layers: 2}
+      level: hard
+      basis: decision
+      source: owner, Dec 25, 2026
+      why: Not written down. docs/cost-review.md prices two layers.
+      check: constraints.py
+      applies: next board
+      changed: []
+
+    - id: board-thickness
+      rule: The board is 1.6 mm thick.
+      values: {thickness_mm: 1.6}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Board, fab, and parts standards"
+      why: J1's shell tabs are 1.01 +/-0.10 long, so they end inside the board and may sit over the panel frame.
+      check: constraints.py
+      changed: []
+
+    - id: board-max-size
+      rule: The board is at most this wide and this high.
+      values: {width_mm: 100, height_mm: 100}
+      level: hard
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: Not written down.
+      check: constraints.py
+      question: Confirm 100 x 100 mm as the largest board?
+      changed: []
+
+    - id: straight-edges
+      rule: Every board edge is horizontal or vertical. Notches are allowed.
+      values: {allowed_angles_deg: [0, 90]}
+      level: hard
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: panel_check.py and the pours are written for such outlines.
+      check: constraints.py
+      question: Confirm?
+      changed: []
+
+    - id: board-corner
+      rule: The left edge and the top edge stay where they are. The board grows to the right and down.
+      values: {left_x: -4, top_y: 2.5, tolerance_mm: 0.01}
+      level: hard
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: The left edge puts J1 and SW1 at the assumed case wall (x -5). The top edge puts U3's antenna 3.5 mm above
+        the panel and 1.5 mm below the assumed case wall (y -5).
+      check: constraints.py
+      question: Confirm both edges as fixed?
+      changed: []
+
+  edge parts:
+    - id: j1-left-edge
+      rule: The USB-C connector J1 opens to the left, and its body passes the left board edge by this much.
+      values: {side: left, past_edge_mm: 0.3, tolerance_mm: 0.1}
+      level: hard
+      basis: decision
+      source: scripts/panel_check.py, approved by the owner in pull request 13, Dec 23, 2026
+      why: The plug comes in through the side wall of the case.
+      check: panel_check.py
+      measure: USB-C face to the case outside
+      changed: []
+
+    - id: sw1-left-edge
+      rule: The tip of the USER button SW1 passes the left board edge by this much.
+      values: {side: left, past_edge_mm: 0.09, tolerance_mm: 0.1}
+      level: hard
+      basis: decision
+      source: scripts/panel_check.py, approved by the owner in pull request 13, Dec 23, 2026
+      why: It is pressed from the side of the case, the same side as USB-C.
+      check: panel_check.py
+      measure: USER button tip to the inner wall
+      changed: []
+
+    - id: sw1-top-left
+      rule: SW1 is at the top left of the board.
+      values: {today: [-2, 6.5]}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
+      why: Not written down.
+      check: by eye
+      question: The coordinator let SW1 slide along the whole left edge. May it, or must it stay in the top-left corner?
+      changed: []
+
+    - id: u3-top-edge
+      rule: The radio module U3 is at the top edge with its antenna up, and its body passes that edge by this much, which
+        is the whole antenna.
+      values: {side: top, past_edge_mm: 6.0, tolerance_mm: 0.1}
+      level: hard
+      basis: decision
+      source: scripts/panel_check.py, approved by the owner in pull request 13, Dec 23, 2026;
+        docs/design-decisions.md, "Module and pins"
+      why: The antenna needs open space, and a WROOM-1U must fit the same place.
+      check: panel_check.py
+      measure: Antenna tip above the panel edge
+      question: panel-verification.md ("Panel size and PCB edges") wants the antenna fully above the top edge. That is true for
+        the board edge (y 2.5) but not for the panel edge (y 0), where 2.5 of its 6 mm are behind the panel.
+        Which edge is meant?
+      changed: []
+
+    - id: antenna-keepout
+      rule: No copper and no other part in this box around the antenna. The box is relative to the centre of U3 and turns with it.
+      values: {box_from_u3: [-24, -27.75, 24, -6.75], layers: [all], bans: [tracks, vias, pads, copperpour, footprints], tolerance_mm: 0.01}
+      level: hard
+      basis: datasheet
+      source: keepout in CalClock.pretty/ESP32-S3-WROOM-1_Via0.3mm.kicad_mod, from the KiCad library
+      why: It is the module's antenna plus the 15 mm on three sides that Espressif asks for.
+      check: constraints.py (copper); DRC, keepout in the footprint of U3
+      changed: []
+
+    - id: antenna-clear
+      rule: Nothing, the panel and the case included, is this close to the antenna.
+      values: {clear_mm: 15, today_mm: {above the panel edge: 3.5, behind the panel board: 13, to the case top: 1.5}}
+      level: wish
+      basis: datasheet
+      source: layout-notes.md, "Assumptions and open questions" (Espressif)
+      why: Range. Today's layout breaks it. The Wi-Fi test on the prototype decides.
+      check: by eye
+      measure: Antenna tip above the panel edge
+      changed: []
+
+  sides:
+    - id: one-sided
+      rule: Every part, test pad and the logo is on F.Cu, facing away from the panel. Only J4 is on B.Cu.
+      values: {on_b_cu: [J4]}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Board, fab, and parts standards" (owner, Dec 22, 2026)
+      why: One-sided factory assembly. J4 is soldered by hand, as a vertical socket that faces the panel.
+      check: constraints.py
+      changed: []
+
+    - id: j2-side-entry
+      rule: The panel power connector J2 is the side-entry JST B4PS-VH.
+      values: {footprint: JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
+      why: Keeps the case shallow.
+      check: constraints.py
+      changed: []
+
+    - id: j2-plug-room
+      rule: The mated plug of J2 is clear of the screw head at H3 and of other parts, with room to pull it out and to bend the cable.
+      values: {plug_box_from_pin_1: [-1.96, 7.23, 13.85, 20.53], plug_height_mm: 10.5}   # J2 not turned
+      level: hard
+      basis: datasheet
+      source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate)
+      why: No source gives a number for the room. Today the plug ends 8.8 mm above the assumed case bottom.
+      check: by eye
+      measure: J2 plug outline when mated
+      changed: []
+
+  gaps between parts:
+    - id: pad-gap
+      rule: Pads of different parts are at least this far apart. Test pads do not count.
+      values: {pad_gap_mm: 1.5}
+      level: hard
+      basis: decision
+      source: issue 11 (owner, Dec 23, 2026); calclock.kicad_dru
+      why: Hand soldering.
+      check: DRC rule "hand-solder pad gap"
+      changed: []
+
+    - id: body-gap
+      rule: Bodies of different parts are at least this far apart. Test pads do not count.
+      values: {body_gap_mm: 1.0, courtyard_gap_mm: 0.5}   # KiCad measures courtyards, 0.25 bigger on each side
+      level: hard
+      basis: decision
+      source: issue 11 (owner, Dec 23, 2026); calclock.kicad_dru
+      why: Hand soldering. IPC-7351's widest class gives the same 1.0.
+      check: DRC rule "body gap"
+      changed: []
+
+    - id: body-gap-tall
+      rule: Bodies are at least this far from the tall parts J2 and C2 and from U3, U4 and U5, which need hot air.
+      values: {body_gap_mm: 2.0, courtyard_gap_mm: 1.5, parts: [J2, C2, U3, U4, U5]}
+      level: hard
+      basis: decision
+      source: issue 11 (owner, Dec 23, 2026); calclock.kicad_dru
+      why: Hot-air rework, and room for the iron beside a tall part.
+      check: DRC rule "body gap, tall or hot-air parts"
+      changed: []
+
+    - id: body-to-edge
+      rule: Every part body is at least this far from the board edge. J1, SW1 and U3 are exempt at the edge that they cross.
+      values: {gap_mm: 1.0}
+      level: hard
+      basis: decision
+      source: issue 11 (owner, Dec 23, 2026); scripts/panel_check.py
+      why: Not written down.
+      check: panel_check.py
+      changed: []
+
+    - id: screw-keepout
+      rule: No copper except GND within this radius of the centre of H1, H2 and H3, on any layer.
+      values: {radius_mm: 3.0, router_radius_mm: 3.3}
+      level: hard
+      basis: assumed
+      source: pull request 9 and scripts/routing/si_report.py (3.0); SCREW_KEEPOUT in scripts/routing/common.py (3.3)
+      why: The screw head lies on the board there. DRC does not know about it.
+      check: constraints.py, against 3.0
+      question: The sources disagree. Is the limit 3.0 mm, with 3.3 as the router's margin? No source gives the size of
+        the screw head.
+      changed: []
+
+  reserved areas:
+    - id: logo-size
+      rule: The logo box LOGO_RESERVE has this size and is completely on the board. It may move.
+      values: {size_mm: [36.3, 33.1], tolerance_mm: 0.05}
+      level: hard
+      basis: decision
+      source: owner, Dec 25, 2026
+      why: Room for the artwork. It replaces the earlier reserve of about 25 x 18.
+      check: constraints.py
+      changed: []
+
+    - id: logo-orientation
+      rule: The logo box keeps its orientation, wider than high, when it moves.
+      values: {long_side: horizontal}
+      level: hard
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: Not written down.
+      check: constraints.py
+      question: Confirm?
+      changed: []
+
+    - id: logo-clear
+      rule: No track, via, pad, part or pour on F.Cu inside the logo box. Tracks on B.Cu are allowed.
+      values: {layers: [F.Cu], bans: [tracks, vias, pads, copperpour, footprints]}
+      level: hard
+      basis: decision
+      source: LOGO_RESERVE in calclock.kicad_pcb
+      why: The artwork uses bare copper, mask and silkscreen, so other copper would show.
+      check: constraints.py (copper); DRC, keepout LOGO_RESERVE
+      changed: []
+
+    - id: serial-size
+      rule: The area SERIAL_RESERVE for the fab's QR code and serial number has this size and is completely on the board.
+      values: {size_mm: [12, 13], tolerance_mm: 0.05}
+      level: hard
+      basis: decision
+      source: layout-notes.md, "Version text and serial number area" (owner, Dec 23, 2026)
+      why: The 10 mm code with the number below it, visible after assembly.
+      check: constraints.py
+      changed: []
+
+    - id: serial-square
+      rule: A solid white silkscreen square of this size is inside SERIAL_RESERVE.
+      values: {side_mm: 10, tolerance_mm: 0.05}
+      level: hard
+      basis: decision
+      source: layout-notes.md, "Version text and serial number area" (owner, Dec 23, 2026)
+      why: It is JLCPCB's position marker for the code.
+      check: constraints.py
+      changed: []
+
+    - id: serial-clear
+      rule: No track, via, pad or part on F.Cu inside SERIAL_RESERVE. The GND pour stays.
+      values: {layers: [F.Cu], bans: [tracks, vias, pads, footprints]}
+      level: hard
+      basis: decision
+      source: layout-notes.md, "Version text and serial number area"
+      why: The code must be readable. JLCPCB prefers large copper under it.
+      check: constraints.py (copper); DRC, keepout SERIAL_RESERVE
+      changed: []
+
+  labels and probe access:
+    - id: test-pads
+      rule: There is at least this number of test pads (TP...) on each of these nets.
+      values: {pads_per_net: {+5V: 1, +3V3: 1, GND: 2, HUB_OE_MCU: 1, UART_TX: 1, UART_RX: 1}}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026
+      why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads.
+      check: constraints.py
+      changed: []
+
+    - id: one-3v3-pad
+      rule: There is only one 3.3 V sense pad.
+      values: {net: +3V3, pads: 1}
+      level: hard
+      basis: decision
+      source: owner, Dec 24, 2026 (the study kept TP2 and removed TP11)
+      why: Not written down.
+      check: constraints.py
+      applies: next board
+      changed: []
+
+    - id: no-i2c
+      rule: J5 and all I2C copper and test points are gone.
+      values: {parts: [J5, R6, R7, TP6, TP7], nets: [I2C_SDA, I2C_SCL]}
+      level: hard
+      basis: decision
+      source: owner, Dec 24, 2026 (R6, R7, TP6 and TP7 went with J5 in the study)
+      why: Not written down.
+      check: constraints.py
+      applies: next board
+      changed: []
+
+    - id: no-clock-pad
+      rule: There is no test pad on the panel clock (TP5 is gone).
+      values: {nets: [HUB_CLK, HUB_CLK_MCU]}
+      level: hard
+      basis: decision
+      source: owner, Dec 24, 2026
+      why: Not written down.
+      check: constraints.py
+      applies: next board
+      changed: []
+
+    - id: clock-pin-mark
+      rule: Silkscreen marks a pin that carries the panel clock, where a PCBite probe reaches it easily.
+      values: {nets: [HUB_CLK, HUB_CLK_MCU]}
+      level: hard
+      basis: decision
+      source: owner, Dec 24, 2026
+      why: Replaces TP5.
+      check: by eye
+      applies: next board
+      changed: []
+
+    - id: label-3v3-sense
+      rule: The silkscreen says "3V3 SENSE ONLY" next to every 3.3 V pad.
+      values: {text: 3V3 SENSE ONLY}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Board, fab, and parts standards"
+      why: Power fed in there goes backwards into the regulator.
+      check: by eye
+      changed: []
+
+    - id: label-j2
+      rule: The silkscreen names the pins of J2, also where the mated plug does not hide it.
+      values: {pins_1_to_4: [+5V, +5V, GND, GND]}
+      level: hard
+      basis: assumed
+      source: layout-notes.md, "Placement"
+      why: Reversed polarity can destroy the panel. The pin order itself is not verified.
+      check: by eye
+      measure: Pigtail pin order, by continuity
+      question: layout-notes.md describes these labels, but no source says that they are required. Keep this as hard?
+      changed: []
+
+    - id: module-outlines
+      rule: The silkscreen shows where a WROOM-1U ends. The WROOM-1 outline past the board edge is on F.Fab only.
+      values: {text: 1U END}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Module and pins"; layout-notes.md, "Placement"
+      why: Both modules must fit the same place.
+      check: by eye
+      changed: []
+
+    - id: version-text
+      rule: One silkscreen line on F.Cu's side is only the version, for example v1.2.3.
+      values: {lines: 1}
+      level: hard
+      basis: decision
+      source: README.md, "Versions and releases"
+      why: scripts/release.py writes it. scripts/check.py compares its text with VERSION.
+      check: constraints.py (that it exists)
+      changed: []
+
+  light:
+    - id: sensor-window
+      rule: The light sensor U6 looks out of the back of the case through a window. It is not behind the diffuser.
+      values: {today: [61.05, 7.2]}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
+      why: Rear-facing is accepted, and the case must follow the position of U6.
+      check: by eye
+      measure: Light sensor window, centred on U6
+      changed: []
+
+    - id: sensor-shade
+      rule: U6 is not in the shadow of U3's metal can or of a cable.
+      values: {can_height_mm: 3.1, sensor_height_mm: 0.6}
+      level: wish
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026; heights from layout-notes.md, "Placement"
+      why: A shaded sensor reads too low. No source gives a distance; U6 is about 4 mm from U3 today.
+      check: by eye
+      question: Confirm as a wish?
+      changed: []
+
+    - id: leds-off-sensor
+      rule: The LEDs D2, D3 and D4 are at least this far from U6, centre to centre.
+      values: {parts: [D2, D3, D4], distance_mm: 65}
+      level: wish
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: Their light must not reach the sensor.
+      check: constraints.py
+      question: Confirm 65 mm for all three? layout-notes.md gives 65 for D3 and D4 only. D2 is
+        about 90 away today, and issue 2 says to keep that.
+      changed: []
+
+    - id: boot-reset-place
+      rule: The buttons BOOT (SW2) and RESET (SW3) are between the light sensor U6 and J2.
+      values: {parts: [SW2, SW3], between: [U6, J2]}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
+      why: Not written down.
+      check: by eye
+      question: The coordinator treated this as a wish, and the finished study board breaks it - BOOT at (4, 17), RESET at
+        (34, 15). That made the reset line 16 instead of 75 mm and freed the right side for signals. Does your
+        decision of Dec 22 still hold for the next board?
+      changed: []
+
+  assembly and pins:
+    - id: part-turns
+      rule: Every part is turned by a multiple of this angle.
+      values: {step_deg: 90}
+      level: hard
+      basis: assumed
+      source: coordinator, study round 3, Dec 25, 2026
+      why: Not written down.
+      check: constraints.py
+      question: Confirm?
+      changed: []
+
+    - id: gpio-map
+      rule: The signals stay on their GPIOs.
+      values: {see: 'docs/design-decisions.md, "Module and pins"'}
+      level: hard
+      basis: decision
+      source: docs/design-decisions.md, "Module and pins"
+      why: Firmware uses them. scripts/check.py compares the netlist, not this checker.
+      check: by eye
+      question: The study moved the panel signals to other GPIOs to shorten the routing. May an explorer do that?
+      changed: []
+
+# What an explorer may change. Everything here must still keep the constraints above.
+free:
+  - what: The board's size and shape, and the position of every part that no constraint above fixes.
+    source: owner, Dec 25, 2026
+  - what: The position of the logo box.
+    source: owner, Dec 25, 2026
+  - what: The position of every test pad. Put it where it routes shortest. A row above the logo is not required.
+    source: owner, Dec 24, 2026
+  - what: The position of the RGB LED D2. It is open until the prototype.
+    source: docs/design-decisions.md, "Circuit"
+  - what: J1 and SW1 may slide along the left edge, and U3 along the top edge.
+    source: coordinator, study round 3, Dec 25, 2026
+    question: Confirm? For SW1 see `sw1-top-left`.
+  - what: J2 may move to any place that `tails-in-opening` and `tails-off-shroud` allow.
+    source: coordinator, study round 3, Dec 25, 2026
+    question: Confirm?
+  - what: The position of the serial number area. The study moved it.
+    source: assumed, because the owner made placement free on Dec 25, 2026
+    question: Confirm? You chose its size on Dec 23. No source says that it may move.
+
+# Limits that are not placement constraints, and where they are. Do not copy them here.
+elsewhere:
+  - Ground cuts, noise, voltage drop, tight gaps and the topmost copper - scripts/score/report.py
+  - Fab limits, track spacing and the USB pair - calclock.kicad_dru and Board Setup in calclock.kicad_pro
+  - Part sizes and finish - docs/design-decisions.md, "Board, fab, and parts standards"
+  - J4's mating height and everything else to measure on the panel - panel-verification.md
+  - Today's layout and its reasons, such as which capacitor sits at which pin - layout-notes.md

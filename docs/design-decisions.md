@@ -4,6 +4,9 @@ The owner's locked decisions, the assumptions behind them and the open items. A 
 decision changes only with the owner's explicit yes: if one conflicts with something you
 find, stop and flag it. File paths are from the repo root.
 
+Placement limits, and the owner's decisions of Dec 24 and 25, 2026 for the next, two-layer board, are in
+[placement-constraints.yaml](placement-constraints.yaml). This file still describes the four-layer board on `main`.
+
 ## Product
 
 Desk/nightstand calendar clock: P2.5 64×32 HUB75 panel
@@ -159,7 +162,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Logo
 
-- Rear-facing reserve ≥~25×18 mm, sharing the zone with test points.
+- Rear-facing reserve: `logo-size` in [placement-constraints.yaml](placement-constraints.yaml).
 - Palette is exactly three tones: **exposed HASL copper, silver**
   (mask opening; gold until ENIG was dropped), **black mask field**, **white silkscreen**.
   Single-color layers separated for copper/mask/silkscreen if
