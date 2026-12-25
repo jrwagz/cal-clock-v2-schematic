@@ -183,8 +183,10 @@ def report():
     old, new = members(FAB / "calclock.zip"), members(one("jlcpcb/*compress.zip"))
     add("Gerber zip: files", f"{len(old)}", f"{len(new)}", old.keys() == new.keys(), " ".join(sorted(old.keys() ^ new.keys())))
     with ProcessPoolExecutor() as pool:
-        diffs = pool.map(gerber_diff, [(old[e], new[e]) for e in GERBERS])
-        for ext, (gone, extra, wide) in zip(GERBERS, diffs):
+        # A 2-layer board has no g1 and g2. One that is in only one of the two zips still stops the script.
+        layers = [e for e in GERBERS if e not in ("g1", "g2") or e in old or e in new]
+        diffs = pool.map(gerber_diff, [(old[e], new[e]) for e in layers])
+        for ext, (gone, extra, wide) in zip(layers, diffs):
             add(f"Gerber {ext}", "Fabrication Toolkit", "JLCPCB template", wide <= 0.02,
                 f"only existing {gone:.3f} mm2, only KiBot {extra:.3f} mm2, widest {wide:.2f} mm")  # fmt: skip
     for key in ("PTH", "NPTH"):
