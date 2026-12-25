@@ -1,0 +1,80 @@
+name: layout score (report only)
+# What a PR does to the layout score (issue #56). Never a gate: a failure is a
+# warning and shows in the comment. Everything runs with scripts/score/report.py.
+on:
+  pull_request:
+    paths:
+      - "*.kicad_pcb"
+      - "*.kicad_pro"
+      - "*.kicad_dru"
+      - scripts/score/**
+      - scripts/routing/common.py
+      - scripts/routing/si_report.py
+      - scripts/routing/pi_report.py
+      - .github/workflows/score.yml
+permissions:
+  contents: read
+concurrency:  # a new push replaces the old run, so old numbers cannot overwrite the comment
+  group: score-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: kicad/kicad:10.0.9  # the same as in checks.yml
+      options: --user root
+    env:
+      KICAD_PYTHON: /usr/bin/python3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # HEAD is the PR merged into its base, HEAD^1 is the base
+      - uses: astral-sh/setup-uv@v6
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Measure the layout score
+        shell: bash
+        run: |
+          mkdir -p build/score
+          if ! uv run scripts/score/report.py --base HEAD^1 2> build/score/log.txt; then
+            echo "::warning title=Layout score failed::$(tail -n 1 build/score/log.txt)"
+            { echo "### Layout score"; echo; echo "**The layout score failed.** This does not block the merge."
+              echo; echo '```text'; tail -n 15 build/score/log.txt; echo '```'; } > build/score/comment.md
+          fi
+          cat build/score/log.txt
+          cat build/score/comment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: layout-score
+          path: |
+            build/score/comment.md
+            build/score/score.json
+          if-no-files-found: warn  # a failed report has no score.json
+  comment:
+    # Apart from the measure job, so that no code from the PR runs with a write token.
+    needs: measure
+    # A PR from a fork gets no write token.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: layout-score
+      - name: Post the score, or update the earlier comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          COMMENTS: repos/${{ github.repository }}/issues/comments
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '\n[Run](%s) · commit %s\n' "$RUN" "$SHA" >> comment.md
+          id=$(gh api --paginate "$PR" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Layout score"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "$COMMENTS/$id" -F body=@comment.md --jq .html_url
+          else
+            gh api "$PR" -F body=@comment.md --jq .html_url
+          fi

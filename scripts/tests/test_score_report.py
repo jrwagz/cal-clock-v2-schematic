@@ -199,6 +199,8 @@ class ReportTests(unittest.TestCase):
         check = row("Signals without facing ground", values())
         self.assertEqual(report.change(check, 3.0, 5.1), "-2.1 better")
         self.assertEqual(report.change(check, 5.1, 3.0), "+2.1 worse")
+        self.assertEqual(report.change(check, 5.06, 5.04), "+0.1 worse")
+        self.assertEqual(report.change(check, 5.04, 5.06), "-0.1 better")
         tight = row("Longest run with a gap below 0.25 mm", values())
         self.assertEqual(report.change(tight, 1.0, 4.0), "-3.0 better")
         self.assertEqual(report.change(tight, 4.0, 1.0), "+3.0 worse")

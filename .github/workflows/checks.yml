@@ -32,7 +32,7 @@ jobs:
           fetch-depth: 2  # HEAD is the PR merged into its base, HEAD^1 is the base
       - uses: astral-sh/setup-uv@v6
       - name: Script tests
-        run: uv run --with pyyaml==6.0.3 python -m unittest discover -s scripts/tests -v
+        run: uv run --python 3.13 --with pyyaml==6.0.3 --with shapely==2.1.2 python -m unittest discover -s scripts/tests -v
       - name: What needs the owner's yes
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: |

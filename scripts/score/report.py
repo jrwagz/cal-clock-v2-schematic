@@ -138,7 +138,7 @@ def change(check, now, base):
         better = now > base
     else:
         better = now < base
-    diff = round(now - base, 1)
+    diff = round(round(now, 1) - round(base, 1), 1)
     return f"{diff:+.1f} {'better' if better else 'worse'}"
 
 
