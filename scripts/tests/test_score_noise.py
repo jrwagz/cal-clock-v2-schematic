@@ -575,6 +575,26 @@ class CrosstalkTests(unittest.TestCase):
                 self.assertAlmostEqual(r[key + "_pct"], worst, delta=0.011 + 1e-3 * worst)
                 self.assertEqual(tuple(r[key + "_at"][k] for k in ("net", "place", "event", "neighbour")), at)
 
+    def test_series_resistor_in_the_clock(self):
+        """R17 cuts the clock lane in two nets. The noise at the panel stays, and both sides count as the clock."""
+        whole = noise.shares(noise.Network(crowd()), noise.DRIVES["fast"])
+        m = crowd()
+        y, cut = -30.0, 1.0
+        t = next(t for t in m["tracks"] if t["net"] == "HUB_CLK")
+        c = next(c for c in m["copper"] if c["kind"] == "track" and c["net"] == "HUB_CLK")
+        driver = next(c for c in m["copper"] if c["net"] == "HUB_CLK" and c["name"].startswith("U5."))
+        m["tracks"].remove(t)
+        m["copper"].remove(c)
+        driver.update({"net": "HUB_CLK_BUF", "name": "U5.13"})
+        for net, a, b, pin, x in (("HUB_CLK_BUF", 0, cut, "R17.1", cut), ("HUB_CLK", cut + 0.3, LENGTH, "R17.2", cut + 0.3)):
+            m["tracks"].append(dict(net=net, layer="F", w=0.2, pts=[[a, y], [b, y]]))
+            for kind, name, x0, x1 in (("track", "", a, b), ("pad", pin, x, x)):
+                m["copper"].append(dict(kind=kind, net=net, layer="F", name=name, hole=False, at=None, polys=[[rect(x0 - 0.1, y - 0.1, x1 + 0.1, y + 0.1)]]))
+        split = noise.shares(noise.Network(m), noise.DRIVES["fast"])
+        self.assertAlmostEqual(split["HUB_CLK|out"]["share"] / whole["HUB_CLK|out"]["share"], 1, delta=0.1)
+        self.assertGreater(split["HUB_CLK_BUF|out"]["share"], 0)
+        self.assertNotEqual(split["HUB_CLK_BUF|out"]["event"], "CLK")  # the clock does not disturb itself
+
     def test_guard_strip_needs_vias_on_both_sides(self):
         for xs, typical, fast in (((), 23.10, 62.55), ((-9,), 23.10, 62.55), ((-9, -8), 23.10, 62.55), ((-9, 19), 11.57, 36.46)):
             with self.subTest(xs=xs):

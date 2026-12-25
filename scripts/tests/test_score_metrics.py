@@ -349,6 +349,12 @@ class MetricsTests(unittest.TestCase):
         self.assertNear(result["clk_bare_mm"], 4.0)
         self.assertNear(result["clk_vias"], 2)
 
+    def test_clock_before_its_series_resistor_counts(self):
+        tracks = [track("HUB_CLK", "F", 5, 18, 25, 18), track("HUB_CLK_MCU", "F", 5, 24, 25, 24), track("HUB_CLK_BUF", "F", 5, 10, 25, 10)]
+        result = metrics.measure(board(back=[(10, 8, 14, 12)], items=via("HUB_CLK_BUF", 30, 10), tracks=tracks))
+        self.assertNear(result["clk_bare_mm"], 4.0)
+        self.assertNear(result["clk_vias"], 1)
+
     def test_missing_usb_conn_track(self):
         tracks = [
             track("USB_DP", "F", 5, 5, 25, 5),

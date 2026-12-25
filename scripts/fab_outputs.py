@@ -37,9 +37,9 @@ REPOS = {
 # whole part group. Heights above the board in mm, from the 3D models in
 # renders/calclock.step (3dmodels/README.md); J4 is below the board.
 HOTPLATE = {  # stencil paste, place all, then heat once
-    "R1": 0.45, "R3": 0.45, "R12": 0.45, "R14": 0.45, "R16": 0.45, "U6": 0.6, "D1": 1.0, "D3": 1.1,
-    "C1": 1.25, "C6": 1.25, "F1": 1.5, "SW2": 1.5, "U1": 1.55, "C3": 1.6, "C4": 1.6, "D2": 1.6, "U2": 1.7,
-    "U4": 2.75, "U3": 3.1, "J1": 3.25, "SW1": 3.3, "C2": 7.7,
+    "R1": 0.45, "R3": 0.45, "R12": 0.45, "R14": 0.45, "R16": 0.45, "R17": 0.45, "R18": 0.6, "U6": 0.6, "D1": 1.0, "D3": 1.1,
+    "C1": 1.25, "C6": 1.25, "U7": 1.45, "F1": 1.5, "SW2": 1.5, "U1": 1.55, "C3": 1.6, "C4": 1.6, "D2": 1.6, "U2": 1.7,
+    "U4": 2.75, "J5": 2.95, "U3": 3.1, "J1": 3.25, "SW1": 3.3, "C2": 7.7,
 }  # fmt: skip
 HAND = {"J2": 8.5, "J4": 8.5}  # through-hole; J4 last, with the board screwed to the panel
 NOTES = {"J1": "then hand-solder the 4 shell legs"}
