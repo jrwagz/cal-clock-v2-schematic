@@ -161,8 +161,13 @@ def bom_classes(text):
 # --- Prices ---------------------------------------------------------------
 
 
-def fetch_part(lcsc):
-    """JLCPCB's assembly price and LCSC's retail price of one part."""
+def _unreadable(lcsc, e):
+    return SystemExit(f"JLCPCB or LCSC gave no price for {lcsc}: {e!r}. cost/parts.yaml is unchanged. "
+                      "For error 429 wait an hour; otherwise see cost/README.md.")  # fmt: skip
+
+
+def fetch_raw(lcsc):
+    """The raw JLCPCB component and LCSC product replies for one LCSC number."""
     body = json.dumps({"keyword": lcsc, "currentPage": 1, "pageSize": 10}).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
     try:
@@ -170,16 +175,16 @@ def fetch_part(lcsc):
             found = json.load(r)["data"]["componentPageInfo"]["list"] or []
         with urllib.request.urlopen(urllib.request.Request(LCSC_API + lcsc, headers=headers), timeout=30) as r:
             shop = json.load(r)["result"]
-            retail = {
-                "min": shop["minBuyNumber"], "step": shop["split"], "stock": shop["stockNumber"], "grams": shop["weight"],
-                "prices": {p["ladder"]: p["usdPrice"] for p in shop["productPriceList"]},
-            }  # fmt: skip
     except (OSError, ValueError, KeyError, TypeError) as e:  # offline, blocked, or the site changed
-        raise SystemExit(f"JLCPCB or LCSC gave no price for {lcsc}: {e!r}. cost/parts.yaml is unchanged. "
-                         "For error 429 wait an hour; otherwise see cost/README.md.")  # fmt: skip
+        raise _unreadable(lcsc, e)  # fmt: skip
     part = next((p for p in found if p["componentCode"] == lcsc), None)
     if not part or not part["componentPrices"]:
         raise SystemExit(f"JLCPCB lists no price for {lcsc}")
+    return part, shop
+
+
+def shape(part, shop):
+    """What cost_report.py stores for a part, from raw JLCPCB and LCSC replies."""
     kind = "Preferred Extended" if part["preferredComponentFlag"] else CLASSES[part["componentLibraryType"]]
     return {
         "mpn": part["componentModelEn"],
@@ -191,8 +196,20 @@ def fetch_part(lcsc):
         # 2 is "PCBA Type: Standard Only" on the part's page, 0 is "Economic and Standard" (read Dec 23, 2026).
         **({"standard_only": True} if part["componentProductType"] == 2 else {}),
         "prices": {p["startNumber"]: p["productPrice"] for p in sorted(part["componentPrices"], key=lambda p: p["startNumber"])},
-        "lcsc": retail,
+        "lcsc": {
+            "min": shop["minBuyNumber"], "step": shop["split"], "stock": shop["stockNumber"], "grams": shop["weight"],
+            "prices": {p["ladder"]: p["usdPrice"] for p in shop["productPriceList"]},
+        },  # fmt: skip
     }
+
+
+def fetch_part(lcsc):
+    """JLCPCB's assembly price and LCSC's retail price of one part."""
+    part, shop = fetch_raw(lcsc)
+    try:
+        return shape(part, shop)
+    except (KeyError, ValueError, TypeError) as e:  # the site changed
+        raise _unreadable(lcsc, e)  # fmt: skip
 
 
 def refresh_parts(only_new):
