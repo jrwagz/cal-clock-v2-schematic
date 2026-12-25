@@ -566,6 +566,26 @@ class ReportTests(unittest.TestCase):
             {"valid": False, "goals_met": 0, "limits_used_pct": None, "board_cm2": None},
         )
 
+    def test_rank_missing_at_least_value(self):
+        expected = {
+            "valid": False,
+            "goals_met": 4,
+            "limits_used_pct": None,
+            "board_cm2": 57.0,
+        }
+        for key in ("plane_pct", "module_pct"):
+            with self.subTest(key=key):
+                vals = values()
+                del vals[key]
+                self.assertEqual(report.rank(vals), expected)
+                self.assertEqual(report.rank(values(**{key: None})), expected)
+
+    def test_rank_board_not_square(self):
+        self.assertEqual(
+            report.rank(values(board_mm=[80.0, 60.7])),
+            {"valid": True, "goals_met": 4, "limits_used_pct": 29, "board_cm2": 48.6},
+        )
+
     def test_rank_missing_board_size(self):
         vals = values()
         del vals["board_mm"]
