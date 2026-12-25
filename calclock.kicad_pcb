@@ -15640,7 +15640,7 @@
 			)
 		)
 	)
-	(gr_text "v0.1.0-alpha.5"
+	(gr_text "v0.1.0-alpha.6"
 		(at 66.4 111.4 0)
 		(layer "F.SilkS")
 		(uuid "89c85703-4868-4d86-b29a-55e8b0e30f7f")
