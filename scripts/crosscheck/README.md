@@ -43,13 +43,13 @@ With F1 included, at 5.000 V on J1:
 | | Panel 2.1 A (cap) | Panel 2.5 A |
 |---|---|---|
 | Current in F1 | 2.49 A | 2.89 A |
-| Drop in F1 | 187 mV | 217 mV |
-| J2 | 4.796 V | 4.763 V |
-| U2 input | 4.792 V | 4.760 V |
+| Drop in F1 | 150 mV | 174 mV |
+| J2 | 4.834 V | 4.807 V |
+| U2 input | 4.829 V | 4.803 V |
 | U3 | 3.296 V | 3.296 V |
 
 - **F1 causes about 90% of the drop**, so copper changes would gain nothing.
-  It is modelled at 0.075 ohm: the datasheet's 0.050 maximum (one hour after
+  It is modelled at 0.060 ohm: the datasheet's 0.040 maximum (one hour after
   reflow, 25 C) plus 50% for heat, which is an assumption. The minimum is 0.010.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
 - +3V3 reaches U3 on F.Cu, without vias. The busiest 5 V via carries 0.17 A.
@@ -170,7 +170,7 @@ the one difference, and it is hand-soldered.
 | Check | Confirms |
 |---|---|
 | 5 V at J1, after F1 and at J2, at 2.1 A | FYPA, `pi_report.py`, F1 resistance |
-| F1 temperature and drop after 30 minutes, thermal image of the board | The 0.075 ohm assumption |
+| F1 temperature and drop after 30 minutes, thermal image of the board | The 0.060 ohm assumption |
 | CLK at J4 pin 13, with the panel fitted | `hub75_ringing.py` and its panel assumptions |
 | 3.3 V ripple at TP2 during Wi-Fi bursts | LDO |
 | USB connects reliably on a long cable | USB pair |
