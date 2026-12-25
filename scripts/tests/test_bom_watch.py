@@ -500,6 +500,31 @@ class BomWatchTests(unittest.TestCase):
                 if expected:
                     self.assertIn("price at 10", got[0])
 
+    def test_news_prices_at_need_step(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {"build": {"boards": 10}, "watch": watch,
+                        "lines": [{"id": "L", "refs": ["C2"], "part": "C2"}]}  # fmt: skip
+        bom = {"C2": "C2"}
+
+        def row(day, prices):
+            reading = self._reading(day, "C2", 1000)
+            reading["prices"] = dict(prices)
+            return reading
+
+        # The "10" step rises by 20 % while the "1" step stays put.
+        rows = [row("2026-12-24", {"1": 0.5, "10": 1.0}),
+                row("2026-12-25", {"1": 0.5, "10": 1.2})]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertEqual(len(got), 1)
+        self.assertIn("price at 10", got[0])
+        self.assertIn("$1 -> $1.2", got[0])
+
+        # Only the "1" step rises by 20 %, which is not the price at need.
+        rows = [row("2026-12-24", {"1": 0.5, "10": 1.0}),
+                row("2026-12-25", {"1": 0.6, "10": 1.0})]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertEqual(got, [])
+
     def test_news_risk_change_without_fitted_state_change(self):
         watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
         requirements = {
@@ -507,6 +532,28 @@ class BomWatchTests(unittest.TestCase):
             "watch": watch,
             "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
                        "substitutes": [{"part": "C9", "change": "none", "checked": "datasheet"}]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [
+            self._reading("2026-12-24", "C2", 1000), self._reading("2026-12-24", "C9", 1000),
+            self._reading("2026-12-25", "C2", 1000), self._reading("2026-12-25", "C9", 0),
+        ]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertEqual(len(got), 1)
+        self.assertIn("risk low -> medium", got[0])
+        self.assertNotIn("state", got[0])
+
+    def test_news_ignores_unknown_other_substitutes_for_risk(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [
+                           {"part": "C9", "change": "none", "checked": "datasheet"},
+                           {"part": "C10", "change": "value", "checked": "datasheet"},
+                           {"part": "C11", "change": "none", "checked": "listing"},
+                       ]}],
         }  # fmt: skip
         bom = {"C2": "C2"}
         rows = [
@@ -799,6 +846,14 @@ class BomWatchTests(unittest.TestCase):
         self.assertEqual(rows["V1"][4], "-")
         self.assertLess(md.index("| H1, H2 |"), md.index("| M1 |"))
         self.assertEqual(md.strip().splitlines()[-1], "Low risk: none.")
+
+    def test_render_markdown_low_line(self):
+        line = {"id": "L", "refs": ["C2"], "part": "C5", "state": "good", "stock": 100,
+                "need": 10, "days_left": None, "risk": "low", "substitutes": []}  # fmt: skip
+        data = {"today": "2026-12-25", "boards": 10, "risk": {"high": 0, "medium": 0, "low": 1},
+                "since": None, "news": [], "lines": [line], "savings": []}  # fmt: skip
+        md = bom_watch.render_markdown(data)
+        self.assertEqual(md.strip().splitlines()[-1], "Low risk: C2 (L).")
 
     def test_cli_report_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
