@@ -19,44 +19,12 @@ CAP_PINS = (
 )
 
 
-def _polygon_parts(geom):
-    if geom is None or geom.is_empty:
-        return []
-    kind = geom.geom_type
-    if kind == "Polygon":
-        return [geom] if geom.area > 0 else []
-    if kind in ("MultiPolygon", "GeometryCollection"):
-        out = []
-        for part in geom.geoms:
-            out.extend(_polygon_parts(part))
-        return out
-    return []
-
-
-def _entry_shape(entry):
-    from shapely.geometry import Polygon
-    from shapely.ops import unary_union
-
-    parts = []
-    for rings in entry.get("polys") or []:
-        if not rings or len(rings[0]) < 3:
-            continue
-        outer = rings[0]
-        holes = [ring for ring in rings[1:] if len(ring) >= 3]
-        poly = Polygon(outer, holes).buffer(0)
-        parts.extend(_polygon_parts(poly))
-    if not parts:
-        return Polygon()
-    if len(parts) == 1:
-        return parts[0]
-    return unary_union(parts)
-
-
 def _build_net(geometry, net):
     """Rasterise one net on every layer and build the 0.1 mm step graph."""
     import numpy as np
     import scipy.sparse as sp
     import shapely
+    from metrics import entry_shape
     from shapely.ops import unary_union
 
     layers = list(geometry.get("layers") or [])
@@ -68,7 +36,7 @@ def _build_net(geometry, net):
         layer = e.get("layer")
         if layer not in shapes_by_layer:
             continue
-        shape = _entry_shape(e)
+        shape = entry_shape(e)
         if not shape.is_empty:
             shapes_by_layer[layer].append(shape)
 
@@ -97,20 +65,21 @@ def _build_net(geometry, net):
         return {
             "ids": {},
             "graph": sp.csr_matrix((0, 0), dtype=float),
-            "bbox": (0, 0, -1, -1, 0, 0, 0.0, 0.0),
+            "bbox": (0, 0, -1, -1, 0.0, 0.0),
         }
 
-    # Anchor the grid to a cell centre on the net's bounds, so repeated runs agree.
+    # Shift the grid by the fractional part of the net's bounds, so repeated
+    # runs agree: x uses minus the left bound, y the bottom bound.
     offx = ((-bounds[0]) / CELL) % 1
     offy = (bounds[3] / CELL) % 1
     ix0 = math.ceil(bounds[0] / CELL - offx)
     iy0 = math.ceil(bounds[1] / CELL - offy)
     ix1 = math.floor(bounds[2] / CELL - offx)
     iy1 = math.floor(bounds[3] / CELL - offy)
-    nx = ix1 - ix0 + 1
-    ny = iy1 - iy0 + 1
-    xs = (np.arange(ix0, ix1 + 1, dtype=float) + offx) * CELL
-    ys = (np.arange(iy0, iy1 + 1, dtype=float) + offy) * CELL
+    nx = max(0, ix1 - ix0 + 1)
+    ny = max(0, iy1 - iy0 + 1)
+    xs = (np.arange(ix0, ix0 + nx, dtype=float) + offx) * CELL
+    ys = (np.arange(iy0, iy0 + ny, dtype=float) + offy) * CELL
     grid_x, grid_y = np.meshgrid(xs, ys)
 
     ids_by_layer = {}
@@ -118,7 +87,7 @@ def _build_net(geometry, net):
     for layer in layers:
         ids = np.full((ny, nx), -1, dtype=np.int32)
         shape = unions.get(layer)
-        if shape is not None:
+        if shape is not None and nx and ny:
             mask = shapely.intersects_xy(shape, grid_x, grid_y)
             gy, gx = np.nonzero(mask)
             count = len(gy)
@@ -154,25 +123,21 @@ def _build_net(geometry, net):
 
     if len(layers) > 1:
         via_step = float(geometry.get("thickness") or 0.0) / (len(layers) - 1)
-        layer_order = {layer: i for i, layer in enumerate(layers)}
-        holes = {}
+        holes = set()
         for e in copper:
             if (e.get("net") or "") != net or not e.get("hole"):
                 continue
             at = e.get("at")
             layer = e.get("layer")
-            if at is None or len(at) < 2 or layer not in layer_order:
+            if at is None or len(at) < 2 or layer not in ids_by_layer:
                 continue
-            key = (float(at[0]), float(at[1]))
-            holes.setdefault(key, set()).add(layer)
-        for (x, y), present in holes.items():
+            holes.add((float(at[0]), float(at[1])))
+        for x, y in sorted(holes):
             ix = math.floor(x / CELL - offx + 0.5) - ix0
             iy = math.floor(y / CELL - offy + 0.5) - iy0
             if not (0 <= ix < nx and 0 <= iy < ny):
                 continue
             for layer_a, layer_b in zip(layers, layers[1:]):
-                if layer_a not in present or layer_b not in present:
-                    continue
                 a = int(ids_by_layer[layer_a][iy, ix])
                 b = int(ids_by_layer[layer_b][iy, ix])
                 if a < 0 or b < 0:
@@ -195,7 +160,7 @@ def _build_net(geometry, net):
     return {
         "ids": ids_by_layer,
         "graph": graph,
-        "bbox": (ix0, iy0, ix1, iy1, nx, ny, offx, offy),
+        "bbox": (ix0, iy0, ix1, iy1, offx, offy),
     }
 
 
@@ -206,7 +171,7 @@ def _pad_cells(shape, layer, info):
     ids = info["ids"].get(layer)
     if ids is None or shape.is_empty:
         return []
-    ix0, iy0, ix1, iy1, nx, ny, offx, offy = info["bbox"]
+    ix0, iy0, ix1, iy1, offx, offy = info["bbox"]
     b = shape.bounds
     if b is None:
         return []
@@ -228,6 +193,7 @@ def _pad_cells(shape, layer, info):
 def capacitor_paths(geometry):
     """Shortest copper path from each supply capacitor pad to its pin, in mm."""
     import numpy as np
+    from metrics import entry_shape
     from scipy.sparse.csgraph import dijkstra
 
     copper = geometry.get("copper") or []
@@ -265,12 +231,12 @@ def capacitor_paths(geometry):
         for e in cap_entries:
             if (e.get("net") or "") != net:
                 continue
-            starts.extend(_pad_cells(_entry_shape(e), e.get("layer"), info))
+            starts.extend(_pad_cells(entry_shape(e), e.get("layer"), info))
         targets = []
         for e in pin_entries:
             if (e.get("net") or "") != net:
                 continue
-            targets.extend(_pad_cells(_entry_shape(e), e.get("layer"), info))
+            targets.extend(_pad_cells(entry_shape(e), e.get("layer"), info))
         if not starts or not targets:
             continue
         start_ids = np.unique(np.asarray(starts, dtype=int))

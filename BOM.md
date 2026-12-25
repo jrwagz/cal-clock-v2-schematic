@@ -28,7 +28,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, HASL
 | 0 (DNP) | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended, excluded while DNP |
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
-| 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B | C2843785 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
+| 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2) and I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 6 | R3, R4, R5, R8, R13, R16 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, light sensor load (R16), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
@@ -73,11 +73,11 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
 | J2 | C157996, 6,769 | None found | | | |
 | SW1 | C110293, 46,079 | Alps SKRTLAE030, C19818839 | 25,697 | Datasheet | Same land pattern |
-| D2 | C2843785, 128,805 | Worldsemi WS2812B-V6, C52917433 | 248,147 | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
+| D2 | C22461793, 882,115 (Dec 25, 2026) | Worldsemi WS2812B-V6, C52917433 | 241,807 (Dec 25, 2026) | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
 
 ## Notes / open items
 
-- JLCPCB's quote showed a difficult-processing warning for the WS2812B-V6, which is why D2 was changed, and for R14, D3 and
+- JLCPCB's quote showed a difficult-processing warning for the WS2812B-V6, which is why D2 was changed on Dec 24, 2026, and for R14, D3 and
   D4 at 50 boards. JLCPCB does not publish what clears it, so the footprints stay as they are.
 
 - JLC assembles U3 (every WROOM-1 variant in stock) and D2 in Standard assembly only.
@@ -85,6 +85,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
   than 10 MHz and fails, SN74AHCT245DWR (C94773) fits the same pads (`hub75-timing.md`).
 - U2: order the "HA" suffix. Plain AP2114H has the 1117 pin order and would put 5 V on ground.
 - U6: 1.7 x 0.8 mm, collector (pin 1) to +3V3. Its orientation matters. Moisture level 4: bake or use within 72 h of opening.
+- D2: XL-5050RGBC-2812B-S replaced the XL-5050RGBC-2812B (C2843785) on Dec 25, 2026, because that was out of stock at JLCPCB and LCSC.
 - D2 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812. Moisture level 5.
 - PTC 3 A hold derates to ~2.55 A at 40 C vs ~2.5 A panel draw; the PTC
   feeds total load (panel + ESP32 peaks). Firmware caps the panel at 2.1 A

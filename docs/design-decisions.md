@@ -86,9 +86,12 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). Their place
   between the light sensor and J2 is a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
-- RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B** 5050 (C2843785,
-  Extended; JLC stock 128,805 on Dec 24, 2026), chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
-  leaves unticked in every order (issue #28). Powered from +5V with
+- RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,
+  Extended; JLC stock 882,115 on Dec 25, 2026), chosen Dec 25, 2026 because the XL-5050RGBC-2812B (C2843785) was out of
+  stock. That one was chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
+  leaves unticked in every order (issue #28). The -S has the same pads, pins and firmware timing, but is about 17 to
+  25 % dimmer at mid-range and idles at 0.6 mA, not 0.3 mA. Its datasheet advises 450 to 700 Ω in the data line (p. 8) but allows
+  20 Ω to 2 kΩ (p. 17), so R12 stays 330 Ω. Powered from +5V with
   100 nF (C12). Data path: GPIO1, second 245, 330 Ω (R12), DIN. A 10 kΩ
   pull-down (R13) on the 245 input keeps the LED dark until firmware
   drives GPIO1. Replaced the discrete common-anode LED on Dec 22, 2026
@@ -179,7 +182,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
    verify against the actual panel pigtail gender and pin order.
-2. **XL-5050RGBC-2812B pin order** (D2) checked against the XINGLIGHT datasheet
+2. **XL-5050RGBC-2812B-S pin order** (D2) checked against the XINGLIGHT datasheet
    (p. 11): 1=VDD 2=DOUT 3=VSS 4=DIN.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
    Vertical 2×8 female socket on B.Cu, plugging onto the panel's male

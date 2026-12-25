@@ -71,7 +71,7 @@ and do not change the ranking.
   `CAP_PINS` in `scripts/score/parts.py`. C1 and C2 are left out because they are
   bulk capacitors, C6 because it sets the reset delay, and C11 because it filters
   the light sensor.
-- **Farthest part name** and **part names off the board**: how far the nearest
-  printed reference name is from its pads, and which printed names do not fit
+- **Farthest part name** and **part names off the board**: the printed reference
+  name that is farthest from its pads, and which printed names do not fit
   completely on the outline. A name far from its part, or off the board, does not
   help when the board is soldered.

@@ -23,12 +23,19 @@ def bom_parts():
 
 
 class Requirements(unittest.TestCase):
-    lines = yaml.safe_load((ROOT / "cost" / "requirements.yaml").read_text())["lines"]
+    data = yaml.safe_load((ROOT / "cost" / "requirements.yaml").read_text())
+    lines = data["lines"]
+    build = data["build"]
 
     def test_matches_bom(self):
         pairs = [(ref, line["part"]) for line in self.lines for ref in line["refs"]]
         self.assertEqual(len(pairs), len(dict(pairs)), "a reference is in two lines")
         self.assertEqual(dict(pairs), bom_parts())
+
+    def test_build(self):
+        self.assertGreaterEqual(self.build["boards"], 1)
+        self.assertIn(self.build["basis"], BASIS)
+        self.assertTrue(self.build["source"])
 
     def test_form(self):
         ids = [line["id"] for line in self.lines]
@@ -45,6 +52,10 @@ class Requirements(unittest.TestCase):
                     self.assertIn(sub["checked"], CHECKED)
                     self.assertNotEqual(sub["part"], line["part"])
                     self.assertLessEqual(set(sub["misses"]), wishes)
+                    if "approved" in sub:
+                        self.assertIsInstance(sub["approved"], str)
+                        self.assertTrue(sub["approved"])
+                        self.assertNotEqual(sub["change"], "none")
                 if not line["substitutes"]:
                     self.assertTrue(line["only_source"])
 

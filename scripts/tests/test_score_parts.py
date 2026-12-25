@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 """Unit tests for score/parts.py."""
 
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -21,15 +22,36 @@ def rect(x0, y0, x1, y1):
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
 
-def entry(kind, net, layer, box, name="", at=None):
+def entry(kind, net, layer, box, name="", at=None, hole=None):
     return dict(
         kind=kind,
         net=net,
         layer=layer,
         name=name,
-        hole=at is not None,
+        hole=(at is not None) if hole is None else hole,
         at=at,
         polys=[[rect(*box)]],
+    )
+
+
+def thick_line(net, layer, p0, p1, width=0.4):
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dy)
+    nx, ny = -dy / length * width / 2, dx / length * width / 2
+    corners = [
+        [p0[0] + nx, p0[1] + ny],
+        [p1[0] + nx, p1[1] + ny],
+        [p1[0] - nx, p1[1] - ny],
+        [p0[0] - nx, p0[1] - ny],
+    ]
+    return dict(
+        kind="track",
+        net=net,
+        layer=layer,
+        name="",
+        hole=False,
+        at=None,
+        polys=[[corners]],
     )
 
 
@@ -124,6 +146,91 @@ class CapacitorPathTests(unittest.TestCase):
             ]
         )
         self.assertIsNone(got)
+
+    def test_diagonal_path_down_right(self):
+        got = self.path(
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (6, 6, 7, 7), name="U4.20"),
+                thick_line("+5V", "F", (0.5, 0.5), (6.5, 6.5)),
+            ]
+        )
+        self.assertAlmostEqual(got, 50 * 0.1 * math.sqrt(2), delta=0.15)
+
+    def test_diagonal_path_down_left(self):
+        got = self.path(
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (-6, 6, -5, 7), name="U4.20"),
+                thick_line("+5V", "F", (0.5, 0.5), (-5.5, 6.5)),
+            ]
+        )
+        self.assertAlmostEqual(got, 50 * 0.1 * math.sqrt(2), delta=0.15)
+
+    def test_other_net_via_does_not_join_layers(self):
+        copper = (
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (6, 0, 7, 1), name="U4.20"),
+                entry("track", "+5V", "F", (1, 0.3, 2.3, 0.7)),
+                entry("track", "+5V", "B", (2, 0.3, 6.3, 0.7)),
+                *via("OTHER", 2, 0.5),
+                *via("+5V", 6, 0.5),
+            ]
+        )
+        self.assertIsNone(self.path(copper))
+
+    def test_at_without_hole_does_not_join_layers(self):
+        copper = (
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (6, 0, 7, 1), name="U4.20"),
+                entry(
+                    "track", "+5V", "F", (1, 0.3, 2.3, 0.7), at=[2, 0.5], hole=False
+                ),
+                entry(
+                    "track", "+5V", "B", (2, 0.3, 6.3, 0.7), at=[2, 0.5], hole=False
+                ),
+                *via("+5V", 6, 0.5),
+            ]
+        )
+        self.assertIsNone(self.path(copper))
+
+    def test_cap_and_pin_with_no_common_net(self):
+        copper = (
+            base_copper()
+            + [
+                entry("pad", "+3V3", "F", (6, 0, 7, 1), name="U4.20"),
+                entry("track", "+5V", "F", (1, 0.3, 3.5, 0.7)),
+                entry("track", "+3V3", "F", (3.5, 0.3, 6, 0.7)),
+            ]
+        )
+        self.assertIsNone(self.path(copper))
+
+    def test_starts_from_power_pad_not_closer_ground_pad(self):
+        got = self.path(
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (2, 3, 3, 4), name="U4.20"),
+                entry("track", "+5V", "F", (0.3, 1, 0.7, 3.7)),
+                entry("track", "+5V", "F", (0.3, 3.3, 2.3, 3.7)),
+            ]
+        )
+        self.assertIsNotNone(got)
+        self.assertAlmostEqual(got, 3.6, delta=0.15)
+
+    def test_path_is_rounded_to_one_decimal(self):
+        got = self.path(
+            base_copper()
+            + [
+                entry("pad", "+5V", "F", (7, 1, 8, 2), name="U4.20"),
+                entry("track", "+5V", "F", (1, 0.3, 6.3, 0.7)),
+                thick_line("+5V", "F", (6, 0.5), (7, 1.5)),
+            ]
+        )
+        self.assertIsNotNone(got)
+        self.assertEqual(got, round(got, 1))
+        self.assertAlmostEqual(got, 6.2, delta=0.15)
 
     def test_via_between_two_layers(self):
         copper = (
@@ -232,6 +339,47 @@ class NamePlaceTests(unittest.TestCase):
         result = parts.name_places(geometry(outline=rect(-10, -10, 20, 20), names=names))
         self.assertEqual(result["name_far"][0], "U1")
         self.assertAlmostEqual(result["name_far"][1], 4.0, delta=0.05)
+
+    def test_name_side_distances(self):
+        cases = (
+            ("right", [2, 0, 3, 1], 1.0),
+            ("left", [-3, 0, -2, 1], 2.0),
+            ("below", [0, 4, 1, 5], 3.0),
+            ("above", [0, -5, 1, -4], 4.0),
+        )
+        for side, text_box, expected in cases:
+            with self.subTest(side=side):
+                names = [{"ref": "U1", "text": text_box, "pads": [0, 0, 1, 1]}]
+                result = parts.name_places(
+                    geometry(outline=rect(-10, -10, 20, 20), names=names)
+                )
+                self.assertEqual(result["name_far"][0], "U1")
+                self.assertAlmostEqual(result["name_far"][1], expected, delta=0.05)
+
+    def test_farther_name_wins_in_both_orders(self):
+        near = {"ref": "U1", "text": [3, 0, 4, 1], "pads": [0, 0, 1, 1]}
+        far = {"ref": "U2", "text": [6, 0, 7, 1], "pads": [0, 0, 1, 1]}
+        result = parts.name_places(geometry(names=[near, far]))
+        self.assertEqual(result["name_far"][0], "U2")
+        self.assertAlmostEqual(result["name_far"][1], 5.0, delta=0.05)
+        far_first = {"ref": "U1", "text": [6, 0, 7, 1], "pads": [0, 0, 1, 1]}
+        near_later = {"ref": "U2", "text": [3, 0, 4, 1], "pads": [0, 0, 1, 1]}
+        result = parts.name_places(geometry(names=[far_first, near_later]))
+        self.assertEqual(result["name_far"][0], "U1")
+        self.assertAlmostEqual(result["name_far"][1], 5.0, delta=0.05)
+
+    def test_name_distance_is_rounded(self):
+        names = [{"ref": "U1", "text": [3.36, 0, 4.36, 1], "pads": [0, 0, 1, 1]}]
+        result = parts.name_places(geometry(names=names))
+        self.assertEqual(result["name_far"], ["U1", 2.4])
+
+    def test_names_off_are_sorted(self):
+        names = [
+            {"ref": "U3", "text": [11, 1, 12, 2], "pads": [1, 1, 2, 2]},
+            {"ref": "U1", "text": [12, 1, 13, 2], "pads": [1, 1, 2, 2]},
+        ]
+        result = parts.name_places(geometry(names=names))
+        self.assertEqual(result["names_off"], ["U1", "U3"])
 
 
 if __name__ == "__main__":

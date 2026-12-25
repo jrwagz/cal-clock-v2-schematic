@@ -76,7 +76,7 @@ To release:
    blanked at boot, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
    (analog, ALS_OUT), 5.1k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
-   SW1 (GPIO21), addressable RGB LED D2 (XL-5050RGBC-2812B, +5V) fed from
+   SW1 (GPIO21), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
    GPIO1 through U5.
 
 ## Locked decisions embodied
@@ -100,7 +100,7 @@ To release:
 
 1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
    pigtail before layout. J2 is the side-entry B4PS-VH.
-2. **XL-5050RGBC-2812B pin order** (D2) checked against the datasheet: 1=VDD 2=DOUT
+2. **XL-5050RGBC-2812B-S pin order** (D2) checked against the datasheet: 1=VDD 2=DOUT
    3=VSS 4=DIN. R13 (10k) holds the U5 input low at boot so the LED
    stays dark. Check the pin order before substituting an SK6812.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).
