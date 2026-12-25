@@ -20,6 +20,9 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 | `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
 
 `uv run scripts/bom_watch.py --history FILE` reads today's stock and price of every fitted part and substitute, and adds one JSON row per part and day to `FILE`.
+`--report DIR` writes `report.md` and `report.json` after reading the stock: risk per line, what changed since the
+last earlier day with a reading, and savings from good substitutes (part price with duty, without the work of the change).
+`--no-fetch` reports from `FILE` alone; `--requirements FILE`, `--since YYYY-MM-DD` and `--today YYYY-MM-DD` (with `--no-fetch`) adjust the run.
 
 ## The two options
 
