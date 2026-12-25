@@ -219,15 +219,15 @@ def state(rows, need, watch, today, by_hand):
     return assess(rows, need, watch, today, by_hand)["state"]
 
 
+def is_backup(sub):
+    """Whether a substitute can act as a backup, whatever its stock state."""
+    return (sub.get("change") == "none" or bool(sub.get("approved"))) and sub.get("checked") != "listing"
+
+
 def risk(fitted_state, substitutes):
     """Risk of a line, from the fitted part's state and its substitutes."""
     fitted_good = fitted_state == "good"
-    backup = any(
-        (s.get("change") == "none" or bool(s.get("approved")))
-        and s.get("checked") != "listing"
-        and s.get("state") == "good"
-        for s in substitutes or []
-    )
+    backup = any(is_backup(s) and s.get("state") == "good" for s in substitutes or [])
     if not fitted_good:
         return "medium" if backup else "high"
     return "low" if backup else "medium"
@@ -341,7 +341,7 @@ def news(rows, requirements, bom, watch, older, newer, by_hand_refs=BY_HAND):
         no_reading = any(
             side["state"] == "unknown"
             or any(
-                s.get("change") == "none" and s.get("checked") != "listing" and s.get("state") == "unknown"
+                is_backup(s) and s.get("state") == "unknown"
                 for s in side.get("substitutes") or []
             )
             for side in (before, now)

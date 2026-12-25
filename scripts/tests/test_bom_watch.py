@@ -636,6 +636,47 @@ class BomWatchTests(unittest.TestCase):
                 self.assertIn(other_text, got[0])
                 self.assertNotIn("risk", got[0])
 
+    def test_news_ignores_unknown_approved_backup(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [
+                           {"part": "C9", "change": "value", "checked": "datasheet",
+                            "approved": "owner, Dec 25, 2026"},
+                       ]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [
+            self._reading("2026-12-22", "C2", 0), self._reading("2026-12-22", "C9", 1000),
+            self._reading("2026-12-25", "C2", 0),
+        ]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertFalse(any("risk" in item for item in got), got)
+
+    def test_news_reports_risk_change_with_good_unapproved_substitute(self):
+        watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
+        requirements = {
+            "build": {"boards": 1},
+            "watch": watch,
+            "lines": [{"id": "L", "refs": ["C2"], "part": "C2",
+                       "substitutes": [
+                           {"part": "C9", "change": "value", "checked": "datasheet"},
+                           {"part": "C10", "change": "none", "checked": "datasheet"},
+                       ]}],
+        }  # fmt: skip
+        bom = {"C2": "C2"}
+        rows = [
+            self._reading("2026-12-22", "C2", 1000), self._reading("2026-12-22", "C9", 1000),
+            self._reading("2026-12-22", "C10", 1000), self._reading("2026-12-25", "C2", 0),
+            self._reading("2026-12-25", "C10", 1000),
+        ]  # fmt: skip
+        got = bom_watch.news(rows, requirements, bom, watch, "2026-12-24", "2026-12-25")
+        self.assertEqual(len(got), 1)
+        self.assertIn("risk low -> medium", got[0])
+        self.assertIn("state good -> out", got[0])
+
     def test_savings_and_duty(self):
         today = datetime.date(2026, 12, 25)
         watch = {"low_cover": 1, "low_stock": 0, "lead_days": 60}
