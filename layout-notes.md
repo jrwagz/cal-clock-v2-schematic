@@ -8,6 +8,9 @@ Routed, but **provisional**: no physical panel has been measured yet. See
 Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
 corner seen from behind. On the KiCad sheet that point is (40,40).
 
+This file describes today's layout and its reasons. The limits that a layout must keep, and
+what is free, are in `docs/placement-constraints.yaml`. Names below such as `body-gap` are entries in that file.
+
 ## Orientation
 
 F.Cu faces away from the panel and carries every part, all test pads and the
@@ -25,11 +28,10 @@ still one-sided factory assembly.
   only because its parts faced the panel; that strip is gone.
 - Left edge reaches past the panel so USB-C can meet the case side wall.
 - The notch clears the panel's own 5 V connector and plug.
-- Three M3 holes match panel frame inserts: (16.6,6.7) (16.6,73.3) (67.1,73.3).
+- Three M3 holes match panel frame inserts (`screw-holes`).
 
-Assumed case envelope: **176 x 96 x 43 mm** outside: 170 x 90 diffuser plus
-3 mm walls. Depth: 3 front + 8 diffuser spacing + 14.5 panel + 0.5 gap + 1.6
-board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
+Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack uses 42.1 mm of the
+43 mm depth, with the mated VH plug as the tallest part.
 
 ## Placement
 
@@ -41,7 +43,7 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down, about
   5 mm clear of the panel's 5 V connector.
 - Logo reserve 36.3 x 33.1 mm, x -3.4 to 32.9, y 17.5 to 50.6, with
-  TP1-TP11 in one row directly below it. No F.Cu tracks or vias allowed inside.
+  TP1-TP11 in one row directly below it. Rules: `logo-size`, `logo-clear`.
 - SW1 (USER) at the top-left corner, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
@@ -66,11 +68,10 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - C9 (U4 decoupling) above J4. There is no room for it beside U4's VCC pin with a
   2 mm body gap, so a 1 mm wide B.Cu track about 10 mm long joins them, with two
   vias at each end. Check U4's supply ripple on the prototype.
-- Bodies are at least 2 mm from U3, U4, U5, J2 and C2, for hot-air rework. The
+- Body gap around tall and hot-air parts: `body-gap-tall`. The
   column U3, U4, U5, J2 and the screw H3 has no spare room: moving one of them
   breaks this rule. DRC checks it.
-- Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
-  pads are not counted. DRC checks this.
+- Pad gap for hand soldering: `pad-gap`.
 
 ## Sample artwork in the logo reserve
 
@@ -144,7 +145,7 @@ L4 signal, VBUS and +3V3 (35 um). There is no power plane. Both inner layers
 are one unbroken GND area, so every outer trace has solid ground under it.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
-0.5 mm, hole to hole 0.25 mm. No non-GND copper within 3 mm of a screw centre.
+0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
 
 **USB.** 0.30 mm wide, 0.20 mm gap on L1: 89 ohm differential by a 2D field
 solve (86 to 92 over the expected dielectric spread; a second solver gives 92). D+ 72.0 mm, D-

@@ -19,8 +19,8 @@ script. Paths and commands are from the repo root.
   named `calclock.kicad_pcb` beside its rules: under another name, KiCad
   ignores the solid-pad rules without a message, and the checks refill first.
 - Check fab values against the live JLCPCB and PCBWay pages, not from memory.
-- `scripts/panel_check.py` holds the panel zones and edge gaps. Keep its
-  values the same as `panel-verification.md`.
+- `scripts/panel_check.py` holds the panel zones and edge gaps. A unit test compares them with
+  [placement-constraints.yaml](placement-constraints.yaml), the place to look up any placement limit.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
   treats that as an error. Give imported symbols real pin types.
 

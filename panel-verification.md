@@ -10,8 +10,9 @@ Waveshare rear photo, about +/-1 mm. Acceptable ranges are derived from the
 current layout, not from a panel drawing. Use calipers, and measure positions
 from one screw insert as well as from the panel edge.
 
-When a value is measured, update `scripts/panel_check.py` to match, then run
-`uv run scripts/check.py`.
+When a value is measured, update `docs/placement-constraints.yaml` (the limits, with `basis: measured`) and
+`scripts/panel_check.py`, then run `uv run scripts/check.py` and the unit tests, which compare the two. The
+tables below repeat the assumed values only for use at the bench.
 
 If a part or the outline moves, re-route with `scripts/routing/README.md`.
 
@@ -30,7 +31,7 @@ the order): ____________
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket |
 | [ ] | Frame depth behind the panel PCB | 11.5 (estimate) | At least 0.5 mm less than the seated board height, about 11 with C30734 (estimate). **Current numbers fail this** | Taller or long-tail J4 socket |
 | [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws |
-| [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 57.4 or more | Move J2 or J4 so no tail is over the frame |
+| [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 58.42 or more | Move J2 or J4 so no tail is over the frame |
 | [ ] | Three screw insert centres | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (photo) | +/-0.1 mm for the 3.2 mm holes | Move or enlarge the holes and check nearby parts |
 | [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Change the hole size, screw length or spacers |
 | [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | Left edge at x 64.5 or more, to clear the board edge | Move the notch or board edge |
@@ -38,7 +39,7 @@ the order): ____________
 | [ ] | Panel 5 V connector orientation and polarity | Not known | Pigtail reaches J2 without a sharp bend | Reroute or replace the pigtail |
 | [ ] | Pigtail length and J2-end housing | Length not known; VH housing (assumed) | VH 4-pin housing; reaches from the panel connector down and around to J2; spare length can be tucked away | Order or crimp a VH pigtail |
 | [ ] | Pigtail pin order, by continuity | J2 pins 1-4 = 5V, 5V, GND, GND (assumed) | Exact match. **Reversed polarity can destroy the panel** | Re-pin the housing or correct the schematic |
-| [ ] | Panel size and PCB edges | 160 x 80 (product page) | +/-0.5 mm; antenna still fully above the top edge | Update the outline, notch and case |
+| [ ] | Panel size and PCB edges | 160 x 80 (product page) | +/-0.5 mm; antenna still fully above the board's top edge (y 2.5), not the panel's | Update the outline, notch and case |
 | [ ] | Panel depth | 14.5 (product page) | Total stack fits 43 mm case depth; 42.1 used now | Deepen the case |
 
 ## Case fit

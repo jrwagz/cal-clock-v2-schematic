@@ -18,6 +18,7 @@ Everything here is public, pull requests and comments too: no names, personal de
 
 Read these when the task needs them:
 
+- [docs/placement-constraints.yaml](docs/placement-constraints.yaml): before you explore or change placement, board size or outline. The one place for what is fixed, how sure we are, and what is free. `uv run scripts/constraints.py [BOARD]` checks a board against it.
 - [docs/design-decisions.md](docs/design-decisions.md): before you propose or change anything in the design. Pin map, circuit, parts and fab standards, open items.
 - [docs/board-changes.md](docs/board-changes.md): before a pull request that changes the schematic, parts, placement, routing or cost. Renders, pictures, fabrication files, version, cost.
 - [docs/design-rule-checks.md](docs/design-rule-checks.md): before you edit the board, a rule, a severity, a waiver or a check script.
@@ -98,7 +99,7 @@ Get the yes before the change is built or merged. If your task does not state it
 | Any line added to `known-violations.txt` | Other Markdown |
 | Any loosened check in `scripts/check.py`, `scripts/panel_check.py`, `scripts/break_board.py`, `scripts/routing/netcheck.py` or `scripts/tests/` | |
 | `calclock-*.svg`, `calclock-placement.pdf`, `LICENSE.txt` | |
-| Any locked decision in `docs/design-decisions.md` | |
+| Any locked decision in `docs/design-decisions.md`, any hard constraint in `docs/placement-constraints.yaml` | |
 
 A KiCad exclusion, a lower severity, a looser rule, a KiBot ERC or DRC filter, a switch from our scripts to KiBot,
 and making either `kigit` tool a gate also need it.
