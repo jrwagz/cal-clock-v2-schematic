@@ -6619,7 +6619,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C702820"
+		(property "LCSC" "C2982284"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6630,7 +6630,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMD1812P300TF/16"
+		(property "MPN" "ASMD1812-300-16V"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
