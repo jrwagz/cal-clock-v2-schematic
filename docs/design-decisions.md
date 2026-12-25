@@ -56,7 +56,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   (RTC_GPIO15), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, JST SM04B-SRSS-TB (C160404), with
   5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL. No I2C test pads. Fitted on
-  prototypes; open for production. Lead the cable up and to the left, away from the antenna.
+  prototypes; open for production. Lead the cable straight up to the top wall of the case, then left along that wall.
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
   and IO8 (TP15), which is the ADC1 pin of the current sensor. The clock has no test pad: probe it at U5 pin 7, marked CLK.
