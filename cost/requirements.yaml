@@ -195,17 +195,6 @@ lines:
       - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing. Other VH clones read have a shorter body or mating pin."}
     only_source: null
 
-  - id: qwiic
-    refs: [J5]
-    part: C160404
-    does: Optional I2C connector. Not fitted.
-    needs:
-      - {what: Type, value: "JST SH 1.0 mm, 4 pin, side entry, SMD", level: hard, basis: standard, source: "STEMMA QT / Qwiic connector; BOM.md", why: "Takes the standard cable."}
-    pads: "JST_SH_SM04B-SRSS-TB_1x04-1MP"
-    substitutes:
-      - {part: C51940130, mpn: XY-SM04B-SRSS-TB, change: none, checked: datasheet, misses: [], note: "XYECONN. Cheaper."}
-    only_source: null
-
   - id: user-button
     refs: [SW1]
     part: C110293
@@ -261,9 +250,9 @@ lines:
     only_source: null
 
   - id: r-5k1
-    refs: [R1, R2, R6, R7]
+    refs: [R1, R2]
     part: C27834
-    does: USB-C CC pull-downs (R1, R2) and I2C pull-ups (R6, R7).
+    does: USB-C CC pull-downs.
     needs:
       - {what: Resistance, value: "5.1 kohm, 5 percent or better", level: hard, basis: standard, source: "USB Type-C specification, sink Rd termination; docs/design-decisions.md, Module and pins", why: "A charger reads Rd before it gives power."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}

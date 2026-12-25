@@ -7,7 +7,7 @@ must be updated in the same PR as any schematic part change.
 Standards: JLCPCB primary / PCBWay same-files fallback; LCSC-first, Basic
 preferred, Extended count tracked; one-sided factory assembly (J4 is
 hand-soldered on the panel side); 0805 minimum passives, 1206+ power/big
-caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, HASL
+caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 (with lead), black solder mask, white silkscreen.
 
 ## Parts (grouped by LCSC part)
@@ -25,12 +25,11 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, HASL
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
 | 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, in neither JLCPCB file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
 | 1 | J2 | Panel power VH 4P 3.96 mm, side-entry | B4PS-VH(LF)(SN) | C157996 | Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal | Extended (budgeted) |
-| 0 (DNP) | J5 | STEMMA QT / Qwiic JST SH 1.0 mm 4P side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended, excluded while DNP |
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
-| 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2) and I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 2 | R1, R2 | 5.1 kohm USB-C CC Rd, 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 6 | R3, R4, R5, R8, R13, R16 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, light sensor load (R16), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
@@ -39,17 +38,16 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 4-layer, 1.6 mm, HASL
 | 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 | 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 
-Test points TP1-TP7 and UART pogo pads TP8-TP11 are bare pads, no parts.
-TP2/TP11 (+3V3) are sense/reference only; bench power enters via TP1 (+5V).
+Test points TP1-TP4 and UART pogo pads TP8-TP10 are bare pads, no parts.
+TP2 (+3V3) is sense/reference only; bench power enters via TP1 (+5V).
 
 ## Extended-line count
 
 13 budgeted Extended assembled lines: U3 module, U4/U5 245 (one line),
 U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 PTC, D1 TVS, C2 bulk cap,
-J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. J5 excluded while
-DNP. D3/D4/R14/R15 are Basic and do not change the count. J4 is
-hand-soldered, so it is in neither JLCPCB file and pays no feeder fee: order it
-separately from LCSC.
+J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. D3/D4/R14/R15 are
+Basic and do not change the count. J4 is hand-soldered, so it is in neither
+JLCPCB file and pays no feeder fee: order it separately from LCSC.
 
 ## Substitutes for the Extended parts
 
