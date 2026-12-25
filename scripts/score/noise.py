@@ -32,7 +32,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 POWER = ("GND", "+5V", "+3V3", "VBUS_RAW")
-CELL = 1.5  # mm of track per network cell; 0.7 mm changes the worst noise by 4 % or less
+CELL = 1.5  # mm of track per network cell; noise.md has the error
 REACH = 6.0  # mm: conductors further to the side are left out
 DATA, ROW = ("R1", "G1", "B1", "R2", "G2", "B2"), "ABCD"
 SIGNALS = (*DATA, *ROW, "CLK", "LAT", "OE")
@@ -107,6 +107,17 @@ def solve_all(keys):
     return {k: solved[min(k, mirror[k])] for k in keys}
 
 
+def possible(k):
+    """Coupling factors k, corrected where no real copper could have them: two cuts never agree exactly on uneven copper.
+    Only the impossible combinations of tracks change, so the rest of the board keeps its values."""
+    w, v = np.linalg.eigh(k)
+    if w[0] >= 0.02:
+        return k
+    k = k + (v * np.maximum(0.02 - w, 0)) @ v.T
+    d = np.sqrt(np.diag(k))
+    return k / d[:, None] / d
+
+
 class Network:
     """Every signal net as short cells, and all the coupling between them. ValueError if a signal cannot be calculated."""
 
@@ -135,6 +146,10 @@ class Network:
             u = unary_union(ps)
             self.geo[l] += [(net, g) for g in getattr(u, "geoms", [u])]
         self.tree = {l: shapely.STRtree([g for _, g in self.geo[l]]) for l in "FB"}
+        for l, geo in self.geo.items():
+            for i, j in self.tree[l].query([g for _, g in geo], predicate="intersects").T:
+                if geo[i][0] != geo[j][0]:
+                    raise ValueError(f"The copper of {geo[i][0]} and {geo[j][0]} touches on layer {l}.")
 
     def _graph(self, m):
         """Nodes and branches of CELL length. Ends that touch are one node; tracks split where another one joins them."""
@@ -281,38 +296,44 @@ class Network:
                         signals[k].append((other, a, b))
         return signals, ground, (nx, ny)
 
-    def _section(self, i, at, mids, pad_near):
-        """(conductors, key of the cross section) at cell i. Conductor: layer, a, b, [(cell, weight)] or "self", node, direction."""
+    def _beside(self, i, tracks, spans):
+        """For each (a, b) in spans, where one net crosses the line across cell i: {cell of that net: length beside cell i in mm}.
+        The length is negative if the two cells run in opposite directions."""
+        out = [{} for _ in spans]
+        _, _, (x, y), (ux, uy), size, *_ = self.cells[i]
+        ids, mid, way, half = tracks
+        turn = np.array([[ux, -uy], [uy, ux]])  # to (along, across) cell i
+        (along, across), (cos, sin) = ((mid - (x, y)) @ turn).T, (way @ turn).T
+        lo, hi = np.maximum(along - half * abs(cos), -size / 2), np.minimum(along + half * abs(cos), size / 2)
+        for j in np.flatnonzero((hi - lo > 1e-6) & (abs(cos) > PARALLEL)):
+            u = (lo[j] + hi[j]) / 2
+            v = across[j] + (u - along[j]) * sin[j] / cos[j]
+            n = min(range(len(spans)), key=lambda n: abs(v - sum(spans[n]) / 2))
+            a, b = spans[n]
+            if a - abs(u) <= v <= b + abs(u):  # a track may bend by up to 45 degrees between the line and u
+                out[n][ids[j]] = math.copysign(hi[j] - lo[j], cos[j])
+        return out
+
+    def _section(self, i, at, pad_near):
+        """(conductors, key of the cross section) at cell i. Conductor: layer, a, b, "self" or what _beside() gives, node of a pad
+        if no track runs beside the cell."""
         net, l, (x, y), (ux, uy), *_ = self.cells[i]
         signals, ground, (nx, ny) = self._cut(i)
         q = lambda v: round(round(v / 0.02) * 0.02, 2)
         cond = []
         for k in "FB":
+            nets = defaultdict(list)
             for other, a, b in signals[k]:
-                if other == net:
-                    if k == l and a <= 0 <= b:
-                        cond.append((k, q(a), q(b), "self", None, 1))
-                    continue
-                c = (a + b) / 2
-                if b <= -7.5 or a >= 7.5:
-                    continue  # the field box ends at 8 mm
-                p = (x + nx * c, y + ny * c)
-                ids, best = at.get((other, k)), []
-                if ids:
-                    d = np.hypot(*(mids[other, k] - p).T)
-                    best = [ids[j] for j in np.argsort(d)[:4] if d[j] < CELL * 0.75 + 0.1]
-                    best = [j for j in best if abs(self.cells[j][3][0] * ux + self.cells[j][3][1] * uy) > PARALLEL][:2]
-                if best:  # share between the two nearest cells, so that none is counted twice
-                    along = [abs((self.cells[j][2][0] - p[0]) * ux + (self.cells[j][2][1] - p[1]) * uy) + 1e-3 for j in best]
-                    w = np.array(along[::-1]) / sum(along) if len(best) == 2 else np.ones(1)
-                    vx, vy = self.cells[best[0]][3]
-                    hit = list(zip(best, w)), None, 1 if vx * ux + vy * uy > 0 else -1
-                else:
-                    pad = [nd for g, nd in pad_near[other, k] if g.distance(Point(p)) < 0.05]
-                    if not pad:
-                        continue  # a crossing track: it couples over less than its own width
-                    hit = [], pad[0], 0
-                cond.append((k, q(a), q(b), *hit))
+                nets[other].append((a, b))
+            cond += [(k, q(a), q(b), "self", None) for a, b in nets.pop(net, []) if k == l and a <= 0 <= b]
+            for other, spans in nets.items():
+                spans = [(a, b) for a, b in spans if b > -7.5 and a < 7.5]  # the field box ends at 8 mm
+                beside = self._beside(i, at[other, k], spans) if spans and (other, k) in at else [{} for _ in spans]
+                for (a, b), cells in zip(spans, beside):
+                    p = Point(x + nx * (a + b) / 2, y + ny * (a + b) / 2)
+                    pad = None if cells else next((nd for g, nd in pad_near[other, k] if g.distance(p) < 0.05), None)
+                    if cells or pad is not None:  # else a crossing track: it couples over less than its own width
+                        cond.append((k, q(a), q(b), cells, pad))
         # the cell's own layer is on top; four layers have a full plane under it, taken as unbroken
         order = [c for c in cond if c[0] == l] + [c for c in cond if c[0] != l]
         far = lambda v: q(v) if abs(v) < 2 else round(v, 1)  # ground edges far away: a coarse place is enough
@@ -326,12 +347,14 @@ class Network:
         at, pad_near = defaultdict(list), defaultdict(list)
         for i, c in enumerate(self.cells):
             at[c[0], c[1]].append(i)
-        mids = {k: np.array([self.cells[i][2] for i in v]) for k, v in at.items()}
+        for k, ids in at.items():
+            _, _, mid, way, size, *_ = zip(*(self.cells[i] for i in ids))
+            at[k] = ids, np.array(mid), np.array(way), np.array(size) / 2
         for net, ps in self.pads.items():
             for name, l, g in ps:
                 if name in self.pad_node:
                     pad_near[net, l].append((g, self.pad_node[name]))
-        jobs = [self._section(i, at, mids, pad_near) for i in range(nb)]
+        jobs = [self._section(i, at, pad_near) for i in range(nb)]
         solved = solve_all([key for _, key in jobs])
 
         def tie(a, b, c):
@@ -341,30 +364,35 @@ class Network:
             self.C[a, b] -= c
             self.C[b, a] -= c
 
+        pairs = defaultdict(list)
         for i, (order, key) in enumerate(jobs):
             Cm, Lm = solved[key]
-            mm, mine = self.cells[i][4] * 1e-3, self.cells[i][5:7]
+            size, mine = self.cells[i][4], self.cells[i][5:7]
             s = next(j for j, c in enumerate(order) if c[3] == "self")
-            L[i, i] = Lm[s, s] * mm
+            L[i, i] = Lm[s, s] * size * 1e-3
             for me in mine:
-                self.C[me, me] += Cm[s].sum() * mm / 2
-            for j, (*_, near, pad, sign) in enumerate(order):
+                self.C[me, me] += Cm[s].sum() * size * 1e-3 / 2
+            for j, (*_, beside, pad) in enumerate(order):
                 if j == s:
                     continue
-                # a neighbour's own cut gives the other half; a pad has no cut
-                others = [(pad, 1.0)] if pad is not None else [(self.cells[c][5 + e], w / 4) for c, w in near for e in (0, 1)]
-                for me in mine:
-                    for o, w in others:
-                        tie(me, o, -Cm[s, j] * mm / 2 * w)
-                for c, w in near:
-                    L[i, c] += Lm[s, j] * sign * w * mm / 2
-                    L[c, i] += Lm[s, j] * sign * w * mm / 2
-        # Two cuts never agree exactly on uneven copper. Scale back mutual terms that no real copper could have.
+                for c, mm in beside.items():
+                    pairs[min(i, c), max(i, c)].append((-Cm[s, j] * abs(mm) * 1e-3, Lm[s, j] * mm * 1e-3))
+                rest = -Cm[s, j] * max(size - sum(map(abs, beside.values())), 0) * 1e-3 / 2
+                for me in mine:  # where no track of this neighbour runs beside the cell: its pad, or else ground
+                    if pad is None:
+                        self.C[me, me] += rest
+                    else:
+                        tie(me, pad, rest)
+        # Coupling goes by the length that two cells share, so it does not depend on where the tracks are cut into cells.
+        # The cuts at both cells see the same pair: take the mean.
+        for (i, j), seen in pairs.items():
+            c, L[i, j] = np.mean(seen, axis=0)
+            L[j, i] = L[i, j]
+            for a in self.cells[i][5:7]:
+                for b in self.cells[j][5:7]:
+                    tie(a, b, c / 4)
         d = np.sqrt(np.diag(L))
-        k = L / d[:, None] / d
-        low = np.linalg.eigvalsh(k)[0]
-        if low < 0.02:
-            k = np.eye(nb) + (k - np.eye(nb)) * 0.98 / (1 - low)
+        k = possible(L / d[:, None] / d)
         size = nb + len(self.vias)
         self.L = np.zeros((size, size))
         self.L[:nb, :nb] = k * d[:, None] * d
