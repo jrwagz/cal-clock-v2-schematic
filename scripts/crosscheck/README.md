@@ -20,7 +20,7 @@ copper change.
 
 | Trial | Answer | Keep? |
 |---|---|---|
-| FYPA, DC drop | 22.6 mV against 24.0 mV from `pi_report.py` (-6%) | Keep |
+| FYPA, DC drop | 21.4 mV against 22.6 mV from `pi_report.py` (-5%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
@@ -30,8 +30,8 @@ copper change.
 
 ## DC drop: FYPA
 
-At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 19.8 mV on the 5 V side and
-2.9 mV on ground; `pi_report.py` gives 20.9 and 3.1. FYPA's copper is scaled to
+At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 18.5 mV on the 5 V side and
+2.9 mV on ground; `pi_report.py` gives 19.5 and 3.1. FYPA's copper is scaled to
 the same 45 C resistivity.
 
 The one larger gap has a known cause. FYPA by default lets ground current return
@@ -45,14 +45,14 @@ With F1 included, at 5.000 V on J1:
 | Current in F1 | 2.49 A | 2.89 A |
 | Drop in F1 | 150 mV | 174 mV |
 | Drop in R18 (10 mohm, panel only) | 21 mV | 25 mV |
-| J2 | 4.811 V | 4.780 V |
+| J2 | 4.812 V | 4.781 V |
 | U2 input | 4.829 V | 4.803 V |
 | U3 | 3.296 V | 3.296 V |
 
 - **F1 causes about 80% of the drop to J2**, so copper changes would gain nothing.
-- The buffers, D2 and U2 are before the shunt. Their voltage is the same as without it.
   It is modelled at 0.060 ohm: the datasheet's 0.040 maximum (one hour after
   reflow, 25 C) plus 50% for heat, which is an assumption. The minimum is 0.010.
+- The buffers, D2 and U2 are before the shunt. Their voltage is the same as without it.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
 - +3V3 reaches U3 on F.Cu, without vias. The busiest VBUS or +5V via carries 0.16 A.
 - Peak current density is 165 A/mm2, on VBUS. Corner values
@@ -161,7 +161,7 @@ the one difference, and it is hand-soldered.
 
 - `fab_outputs.py` leaves the 11 bare test pads out of `bom.csv`.
 - The toolkit applies its own rotation fixes. Check every part's rotation in
-  JLCPCB's preview, above all U1 to U6, D1, D2 and C2.
+  JLCPCB's preview, above all U1 to U7, J5, D1, D2 and C2.
 - Fabrication Toolkit was chosen because it has a command line.
 - Before ordering: upload the zip to [JLCDFM](https://jlcdfm.com) for a second
   opinion.

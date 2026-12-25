@@ -39,8 +39,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
   F.Fab only.
 - U4 and U5 below U3, to the right of J4, with their outputs facing J4. R17, the clock resistor, is between U5 pin 13 and J4
-  pin 13. Ground strips with vias run on both sides of the clock before and after it.
-- R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. U7, R19, C13 and C14 are below it, clear of
+  pin 13. The ground strips with vias are on both sides of the clock from U3 to U5, as before. From U5 to J4 the clock runs over
+  unbroken ground on B.Cu, without strips, also as before.
+- R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads. U7, R19, C13 and C14 are below it, clear of
   J2's plug. PANEL_I runs from there to GPIO8 and to its pad TP15 (IO8) above J4.
 - J5 (STEMMA QT) is between SW2 and the screw at (16.6, 6.7), with its mouth up. R6 and R7 are near it. The mated plug ends at y 8.7. The wires leave at x 8 to 12:
   about 12 mm from the antenna keep-out (x 25) and 27 mm from the module's antenna. **Lead the cable up and to the left, away
@@ -150,11 +151,11 @@ differential over the back alone (a second solver gives 117), and about 101 with
 70.0 mm, D- 70.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** At 2.5 A: 11.9 mV J1 to F1, 9.1 mV F1 to J2, 3.1 mV ground return.
-About 24 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top.
+**+5V.** At 2.5 A: 11.9 mV J1 to F1, 7.6 mV F1 to J2, 3.1 mV ground return.
+About 23 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top.
 
 **HUB75.** U3 to J4 totals 18 to 45 mm, OE 67 mm. HUB_CLK stays on F.Cu with no
-vias: 33 mm to U5 and 10.6 mm to J4, including R17. R1 is the only line with vias (2). The R, G and B lines are 2 to 24 mm shorter than the clock, about 0.2 ns at most.
+vias: 33 mm to U5 and 10.6 mm to J4, including R17. R1 is the only line with vias (2). The R, G and B lines are 3 to 25 mm shorter than the clock, about 0.2 ns at most.
 
 **Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 50 % of its limit.
 ALS_OUT is 51 mm long with 2 vias, and its noise is not measured: average the readings.
@@ -177,7 +178,7 @@ opaque wall between the panel cavity and the sensor window, or the sensor reads 
   about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
   button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
-- Nothing tall is in the way. Near BOOT: R4 (0.5 mm high), and J5 (3 mm high) 4.4 mm from the centre. Near RESET: U2 (1.7 mm high),
+- Nothing tall is in the way. Near BOOT: R4 (0.5 mm high), and J5 (3 mm high), whose body starts 5.5 mm from the centre. Near RESET: U2 (1.7 mm high),
   and U3's can (3.1 mm high) 6 mm away.
 - Nothing near them can hurt a person or the board much: only 3.3 V, ground and signals, and +5V on U2 pin 1 and C3. A tube keeps the wire off all of them.
 

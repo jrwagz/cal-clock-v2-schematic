@@ -45,10 +45,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
   | Signal | Old GPIO | New GPIO | Power-up glitch | Why it is harmless |
   |---|--:|--:|---|---|
-  | HUB_R1 (R1_MCU) | 8 | 18 | low, and high | OE holds the panel blank |
+  | HUB_R1 (R1_MCU) | 8 | 18 | low, and high | At most a 60 µs flash. The panel has no defined image yet, and OE (GPIO2) has the same low glitch |
   | BTN_USER | 7 | 15 | low | Pulls 0.33 mA through R8 |
   | I2C_SDA | - | 4 | low | Open-drain bus, 0.65 mA through R6 |
-  | I2C_SCL | - | 5 | low | One short clock pulse without a start |
+  | I2C_SCL | - | 5 | low | Open-drain bus, as SDA. A sensor needs a full address to react |
   | ALS_RANGE | - | 7 | low | R20 is not fitted; with it, only the first reading is lower |
   | PANEL_I | - | 8 | low | R19 limits the current to 0.33 mA |
 
@@ -81,8 +81,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
   U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO8 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
   - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
-  - Error with the chip's factory ADC calibration, typical ±25 mA. At worst about ±130 mA at 0.5 A and ±160 mA at 2.1 A. One comparison with a
-    bench meter brings it to about ±3 %.
+  - Error: typical about ±15 mA. At worst, all errors added, about ±90 mA (18 %) at 0.5 A and ±130 mA (6 %) at 2.1 A.
+
+    | mA, worst case | 0.5 A | 2.1 A |
+    |---|--:|--:|
+    | U7 offset, 500 µV | 50 | 50 |
+    | U7 supply rejection and drift | 10 | 10 |
+    | U7 gain, 1.07 % | 5 | 22 |
+    | R18, 1.2 % with temperature | 6 | 25 |
+    | ADC, ±10 mV after the factory calibration (chip datasheet, Table 5-6: 25 °C, Wi-Fi off) | 20 | 20 |
+
+    Compare with a bench meter at **two** currents, about 0.5 and 2.1 A, and correct offset and scale. Then mostly the ADC's ±20 mA is left. Average
+    the readings: Wi-Fi adds noise. With a negative offset, up to about 60 mA can read as zero.
   - The pin stays inside its limit: U7 runs from the module's own 3.3 V, so its output cannot be higher. Its inputs take
     -0.3 to 28 V whatever its supply is, so 5 V before 3.3 V and a shorted panel are safe. R19 limits the current to
     0.33 mA if firmware drives GPIO8 by mistake.

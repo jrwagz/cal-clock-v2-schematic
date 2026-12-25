@@ -11,7 +11,7 @@ clock period has to cover every timing error.
 
 | Error source | Worst case | Likely |
 |---|---|---|
-| Traces: R/G/B are 2 to 24 mm shorter than CLK | 0.2 ns | 0.2 ns |
+| Traces: R/G/B are 3 to 25 mm shorter than CLK | 0.2 ns | 0.2 ns |
 | U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 28 ns | 9 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
@@ -80,8 +80,8 @@ the values apply to any driver.
 Production boards cannot measure panel current, so firmware estimates it. The prototype can: GPIO8 reads 0.5 V per A
 ([`docs/design-decisions.md`](docs/design-decisions.md#circuit)). On the prototype:
 
-1. Compare GPIO8 once with a meter in the panel lead, at about 1 A, and correct the scale. Then measure with the panel
-   black, and with full white at a few low brightness steps. Stay below 2.1 A.
+1. Compare GPIO8 with a meter in the panel lead at about 0.5 and 2.1 A, and correct offset and scale. Then measure with the
+   panel black (below about 60 mA, trust only the meter), and with full white at a few low brightness steps. Stay below 2.1 A.
 2. Fit a line: current = idle + k x brightness x average pixel level.
 3. In firmware, compute the estimate for each frame and lower brightness when
    it would pass 2.1 A.
