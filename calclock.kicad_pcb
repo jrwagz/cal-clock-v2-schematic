@@ -622,7 +622,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "47k"
 			(at 0 1.65 180)
 			(layer "F.Fab")
 			(uuid "6cb92126-9182-4988-8a3d-454d61a61a86")
@@ -667,7 +667,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17713"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -678,7 +678,7 @@
 				)
 			)
 		)
-		(property "MPN" "0805W8F1002T5E"
+		(property "MPN" "0805W8F4702T5E"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -2181,7 +2181,7 @@
 				)
 			)
 		)
-		(property "Value" "ESP32-S3-WROOM-1-N8R8"
+		(property "Value" "ESP32-S3-WROOM-1-N8R2"
 			(at 0 14.6 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2219,7 +2219,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2913201"
+		(property "LCSC" "C2913204"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2230,7 +2230,7 @@
 				)
 			)
 		)
-		(property "MPN" "ESP32-S3-WROOM-1-N8R8"
+		(property "MPN" "ESP32-S3-WROOM-1-N8R2"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2241,7 +2241,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO35-37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
+		(property "Note" "GPIO35-37 NC (so octal-PSRAM variants fit), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -3489,7 +3489,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HCT245D"
+		(property "MPN" "74HCT245D,653"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -3500,7 +3500,7 @@
 				)
 			)
 		)
-		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only"
+		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only; maker Nexperia (28 ns max to 85 C)"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -4600,7 +4600,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HCT245D"
+		(property "MPN" "74HCT245D,653"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -4611,7 +4611,7 @@
 				)
 			)
 		)
-		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only"
+		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only; maker Nexperia (28 ns max to 85 C)"
 			(at 0 0 180)
 			(layer "F.Fab")
 			(hide yes)
