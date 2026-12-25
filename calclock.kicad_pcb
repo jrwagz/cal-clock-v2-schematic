@@ -6052,7 +6052,7 @@
 				)
 			)
 		)
-		(property "Value" "XL-5050RGBC-2812B"
+		(property "Value" "XL-5050RGBC-2812B-S"
 			(at 0 4 0)
 			(layer "F.Fab")
 			(uuid "bce2b0c8-1de1-494c-8f31-dd2980fab3e5")
@@ -6089,7 +6089,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2843785"
+		(property "LCSC" "C22461793"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -6100,7 +6100,7 @@
 				)
 			)
 		)
-		(property "MPN" "XL-5050RGBC-2812B"
+		(property "MPN" "XL-5050RGBC-2812B-S"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
