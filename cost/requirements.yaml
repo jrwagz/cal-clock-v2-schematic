@@ -92,7 +92,7 @@ lines:
       - {what: Pins, value: "SOT-223: 1 IN, 2 and tab GND, 3 OUT", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "A 1117-type order puts 5 V on ground."}
       - {what: Current, value: at least 0.5 A, level: hard, basis: assumed, source: "docs/design-decisions.md, Circuit: 0.35 A Wi-Fi peak (assumed), plus LED and sensor", why: "Margin over the peak."}
       - {what: Input voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Fed from +5V."}
-      - {what: Dropout, value: at most 1.2 V at 0.5 A, level: hard, basis: calculated, source: "4.75 V supply less 0.17 V in F1 (scripts/crosscheck/README.md) less 3.3 V", why: "3.3 V must hold."}
+      - {what: Dropout, value: at most 1.2 V at 0.5 A, level: hard, basis: calculated, source: "4.75 V supply less 0.22 V in F1 (scripts/crosscheck/README.md) less 3.3 V", why: "3.3 V must hold."}
       - {what: Capacitors, value: "stable with 10 uF in and 22 uF out, both ceramic", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "C3 and C4 are ceramic."}
     pads: "SOT-223-3 with tab on pin 2"
     substitutes:
@@ -123,12 +123,13 @@ lines:
       - {what: Line capacitance, value: at most 10 pF, level: hard, basis: assumed, source: "assumed for full-speed USB, 12 Mbit/s", why: "Signal quality."}
     pads: "SOT-23-6"
     substitutes:
-      - {part: C2687116, mpn: USBLC6-2SC6 (UMW), change: none, checked: datasheet, misses: [], note: "UMW. Cheaper."}
+      - {part: C465736, mpn: TPD4E001DBVR, change: none, checked: datasheet, misses: [], note: "TI. Stand-off 5.5 V, 1.5 pF, VCC up to 5.5 V. Dearer. Order the DBV, not the R version: its pins differ. I/O on 1, 3, 4 and 6 are separate channels, so each data line uses two, joined by the board copper. Rejected: UMW USBLC6-2SC6 and DT1042-04SO (5 V stand-off on VBUS), IP4220CZ6 (no stand-off given for VBUS), TPD4E1U06 (pin 5 not connected)."}
+      - {part: C260431, mpn: NUP4114HMR6T1G, change: none, checked: datasheet, misses: [], note: "onsemi, TSOP-6 with the same pins and pitch. Stand-off 5.5 V, 0.6 pF. Dearer. Same two channels per data line."}
     only_source: null
 
   - id: ptc
     refs: [F1]
-    part: C702820
+    part: C883162
     does: Resettable fuse between USB and +5V.
     needs:
       - {what: Package, value: "1812", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
@@ -136,7 +137,7 @@ lines:
       - {what: Voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Full supply across it when tripped."}
     pads: "Fuse_1812_4532Metric"
     substitutes:
-      - {part: C883162, mpn: BSMD1812-300-16V, change: none, checked: datasheet, misses: [], note: "BHFUSE. Cheaper. Trips at 6 A, not 5 A."}
+      - {part: C702820, mpn: SMD1812P300TF/16, change: none, checked: datasheet, misses: [], note: "RUILON. Fitted until Dec 25, 2026. Dearer. Trips at 5 A, not 6 A."}
     only_source: null
 
   - id: tvs
