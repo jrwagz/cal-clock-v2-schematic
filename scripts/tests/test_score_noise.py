@@ -104,6 +104,29 @@ def crowd(four=False):
     return m
 
 
+def split_clock(m, driver_pin, hub_c_pin=None):
+    """In crowd(), put R17 in the clock lane: HUB_CLK_BUF from the driver at driver_pin to R17.1, HUB_CLK from R17.2 to J4."""
+    y, cut = -30.0, 1.0
+    t = next(t for t in m["tracks"] if t["net"] == "HUB_CLK")
+    c = next(c for c in m["copper"] if c["kind"] == "track" and c["net"] == "HUB_CLK")
+    driver = next(c for c in m["copper"] if c["net"] == "HUB_CLK" and c["name"].startswith("U5."))
+    m["tracks"].remove(t)
+    m["copper"].remove(c)
+    old = driver["name"]
+    driver.update({"net": "HUB_CLK_BUF", "name": driver_pin})
+    other = next((c for c in m["copper"] if c["kind"] == "pad" and c["name"] == driver_pin and c is not driver), None)
+    if other is not None:  # keep pin names unique: the board names them by net order
+        other["name"] = old
+    if hub_c_pin:
+        pad = next(c for c in m["copper"] if c["net"] == "HUB_C" and c["kind"] == "pad" and c["name"].startswith("U5."))
+        pad["name"] = hub_c_pin
+    for net, a, b, pin, x in (("HUB_CLK_BUF", 0, cut, "R17.1", cut), ("HUB_CLK", cut + 0.3, LENGTH, "R17.2", cut + 0.3)):
+        m["tracks"].append(dict(net=net, layer="F", w=0.2, pts=[[a, y], [b, y]]))
+        for kind, name, x0, x1 in (("track", "", a, b), ("pad", pin, x, x)):
+            m["copper"].append(dict(kind=kind, net=net, layer="F", name=name, hole=False, at=None, polys=[[rect(x0 - 0.1, y - 0.1, x1 + 0.1, y + 0.1)]]))
+    return m
+
+
 def add_vias(m, net, xs, y, half=0.2, layers="FB"):
     """Add vias of 2*half mm at each x, y: one copper entry per layer."""
     for x in xs:
@@ -578,25 +601,30 @@ class CrosstalkTests(unittest.TestCase):
     def test_series_resistor_in_the_clock(self):
         """R17 cuts the clock lane in two nets. The noise at the panel stays, and both sides count as the clock."""
         whole = noise.shares(noise.Network(crowd()), noise.DRIVES["fast"])
-        m = crowd()
-        y, cut = -30.0, 1.0
-        t = next(t for t in m["tracks"] if t["net"] == "HUB_CLK")
-        c = next(c for c in m["copper"] if c["kind"] == "track" and c["net"] == "HUB_CLK")
-        driver = next(c for c in m["copper"] if c["net"] == "HUB_CLK" and c["name"].startswith("U5."))
-        m["tracks"].remove(t)
-        m["copper"].remove(c)
-        driver.update({"net": "HUB_CLK_BUF", "name": "U5.13"})
-        for net, a, b, pin, x in (("HUB_CLK_BUF", 0, cut, "R17.1", cut), ("HUB_CLK", cut + 0.3, LENGTH, "R17.2", cut + 0.3)):
-            m["tracks"].append(dict(net=net, layer="F", w=0.2, pts=[[a, y], [b, y]]))
-            for kind, name, x0, x1 in (("track", "", a, b), ("pad", pin, x, x)):
-                m["copper"].append(dict(kind=kind, net=net, layer="F", name=name, hole=False, at=None, polys=[[rect(x0 - 0.1, y - 0.1, x1 + 0.1, y + 0.1)]]))
-        cut_net = noise.Network(m)
-        self.assertEqual(cut_net.ends["HUB_CLK"], ("U5.13", [n for n in cut_net.pins["HUB_CLK"] if n.startswith("J4.")]))
-        self.assertEqual(cut_net.ends["HUB_CLK_BUF"], (None, ["R17.1"]))  # noise counts at the resistor, not at the driver
-        split = noise.shares(cut_net, noise.DRIVES["fast"])
-        self.assertAlmostEqual(split["HUB_CLK|out"]["share"] / whole["HUB_CLK|out"]["share"], 1, delta=0.1)
-        self.assertGreater(split["HUB_CLK_BUF|out"]["share"], 0)
-        self.assertNotEqual(split["HUB_CLK_BUF|out"]["event"], "CLK")  # the clock does not disturb itself
+        base = None
+        for driver_pin, hub_c_pin in (("U5.13", None), ("U5.15", "U5.13")):
+            with self.subTest(driver=driver_pin):
+                cut_net = noise.Network(split_clock(crowd(), driver_pin, hub_c_pin))
+                self.assertEqual(cut_net.ends["HUB_CLK"], (driver_pin, [n for n in cut_net.pins["HUB_CLK"] if n.startswith("J4.")]))
+                self.assertEqual(cut_net.ends["HUB_CLK_BUF"], (None, ["R17.1"]))  # noise counts at the resistor, not at the driver
+                split = noise.shares(cut_net, noise.DRIVES["fast"])
+                self.assertAlmostEqual(split["HUB_CLK|out"]["share"] / whole["HUB_CLK|out"]["share"], 1, delta=0.1)
+                self.assertGreater(split["HUB_CLK_BUF|out"]["share"], 0)
+                self.assertNotEqual(split["HUB_CLK_BUF|out"]["event"], "CLK")  # the clock does not disturb itself
+                if base is None:
+                    base = split["HUB_C|out"]["share"]
+                else:
+                    self.assertAlmostEqual(split["HUB_C|out"]["share"] / base, 1, delta=1e-3)
+
+    def test_clock_buffer_pin_must_be_on_the_buffer(self):
+        m = split_clock(crowd(), "TP9.1")
+        with self.assertRaisesRegex(ValueError, "HUB_CLK_BUF"):
+            noise.Network(m)
+        m = split_clock(crowd(), "U5.13")
+        m["copper"] = [c for c in m["copper"] if c["net"] != "HUB_CLK_BUF"]
+        m["tracks"] = [t for t in m["tracks"] if t["net"] != "HUB_CLK_BUF"]
+        with self.assertRaisesRegex(ValueError, "HUB_CLK_BUF"):
+            noise.Network(m)
 
     def test_supply_after_the_shunt_is_not_a_signal(self):
         m = crowd()

@@ -275,11 +275,10 @@ class Network:
             if p not in self.pad_node:
                 raise ValueError(f"The pin {p} is missing.")
 
-    @staticmethod
-    def _ends(net, pins):
+    def _ends(self, net, pins):
         """(driver pin or None, receiver pins) of a net."""
 
-        def chip(*refs):
+        def chip(*refs, net=net, pins=pins):
             found = [p for p in pins if p.split(".")[0] in refs]
             if not found:
                 raise ValueError(f"The net {net} has no pin on {' or '.join(refs)}.")
@@ -288,7 +287,8 @@ class Network:
         if net in MCU.values() or net == "RGB_DATA_MCU":
             return chip("U3")[0], chip("U4", "U5")
         if net == "HUB_CLK" and "R17.2" in pins:
-            return "U5.13", chip("J4")  # the buffer drives it through R17
+            buf = self.pins.get("HUB_CLK_BUF", [])
+            return chip("U4", "U5", net="HUB_CLK_BUF", pins=buf)[0], chip("J4")  # the buffer drives it through R17
         if net == "HUB_CLK_BUF":
             return None, chip("R17")  # its driver is counted at HUB_CLK
         if net == "PANEL_I_AMP":
