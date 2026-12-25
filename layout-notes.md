@@ -38,7 +38,13 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - U3 at the top edge, antenna pointing up and fully past the board edge. The
   WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
   F.Fab only.
-- U4 and U5 below U3, to the right of J4, with their outputs facing J4.
+- U4 and U5 below U3, to the right of J4, with their outputs facing J4. R17, the clock resistor, is between U5 pin 13 and J4
+  pin 13. Ground strips with vias run on both sides of the clock before and after it.
+- R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. U7, R19, C13 and C14 are below it, clear of
+  J2's plug. PANEL_I runs from there to GPIO8 and to its pad TP15 (IO8) above J4.
+- J5 (STEMMA QT) is between SW2 and the screw at (16.6, 6.7), with its mouth up. R6 and R7 are near it. The mated plug ends at y 8.7. The wires leave at x 8 to 12:
+  about 12 mm from the antenna keep-out (x 25) and 27 mm from the module's antenna. **Lead the cable up and to the left, away
+  from the antenna, and not over U6.**
 - J1 on the left edge, then U1, F1, D1, C2, D2 and J2 in a row. U2 (LDO) is at the top, left of U3.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
 - J2 is lower than on the four-layer board, so its mated plug ends 2.6 mm past the board edge and 4.4 mm above
@@ -50,17 +56,18 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
 - U6 (ALS-PT19 light sensor) is in the same corner, 6.5 mm from SW1 and far from U3's metal can. A hand on the
-  button may shade it. R16 and C11 are beside U2.
+  button may shade it. R16, C11 and R20 (switched range, not fitted) are left of U2.
 - BOOT (SW2) is below SW1. RESET (SW3) is between U2 and U3.
 - Test pads are where they route shortest: TP1 and TP3 (bench 5 V) below D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
-  above U5's input side, TP8 to TP10 (UART) right of U3. Arrows beside U5 mark pin 7 (CLK) and
+  above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) beside RESET, TP13 (IO0) beside BOOT, TP14 (ALS) below
+  R16, TP15 (IO8) above J4. Arrows beside U5 mark pin 7 (CLK) and
   pin 5 (GND) for a probe.
 - J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
   The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
   pinout; check the pigtail against it (`panel-verification.md`).
 - D2 (RGB LED) is between C2 and J2, with R12 above it and C12 to its right. It is 65 mm from
   U6 to keep LED light off the sensor (`leds-off-sensor`).
-- D3 (+5V) with R14 is at the bottom edge, and D4 (+3V3) with R15 is right of J2. Silkscreen says "5V" and "3V3".
+- D3 (+5V) with R14 is at the bottom edge, left of the serial number area, and D4 (+3V3) with R15 is right of J2. Silkscreen says "5V" and "3V3".
 - R13 (LED data pull-down) is right of U5, at its input side.
 - C9 (U4 decoupling) is between U4 and U5, below U4. There is no room for it beside U4's VCC pin with a
   2 mm body gap. A 0.7 to 0.8 mm wide track on F.Cu joins them. Check U4's supply ripple on the prototype.
@@ -97,12 +104,12 @@ The 3D renders draw bare laminate almost black, so HERE, TAN and WHITE +TAN look
 
 ## Version text and serial number area
 
-- **Version:** two silkscreen lines, "CalClock V2" and the version, below
-  C2 and left of the serial number area. The version is plain text, not a KiCad text variable: a
+- **Version:** two silkscreen lines, "CalClock V2" and the version, at the bottom left,
+  below J1. The version is plain text, not a KiCad text variable: a
   variable prints wrongly in any tool that does not get its value. There is no copy
   in copper, because the board is inside a case and the silkscreen does not wear. The
   git commit is in the release notes; a file cannot contain its own commit hash.
-- **Serial number area:** x 32.4 to 44.4, y 64.8 to 77.8, between D3 and J2, on F.Cu so
+- **Serial number area:** x 24.2 to 36.2, y 64.8 to 77.8, between D3 and U7, on F.Cu so
   it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
   parts there. The GND pour stays, because JLCPCB prefers large copper under the
   code. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
@@ -132,8 +139,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 22 mm of tracks cross
-it, and the longest cut in it is 5.0 mm. The rest of F.Cu is ground too, and 147 vias join the two.
+and most tracks. B.Cu is the ground plane: 95.5 % of its ground is one piece, only 39 mm of tracks cross
+it, and the longest cut in it is 4.7 mm. The rest of F.Cu is ground too, and 177 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
@@ -143,14 +150,14 @@ differential over the back alone (a second solver gives 117), and about 101 with
 70.0 mm, D- 70.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** At 2.5 A: 11.9 mV J1 to F1, 6.2 mV F1 to J2, 2.9 mV ground return.
-About 21 mV of copper in total, before the PTC.
+**+5V.** At 2.5 A: 11.9 mV J1 to F1, 9.1 mV F1 to J2, 3.1 mV ground return.
+About 24 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top.
 
 **HUB75.** U3 to J4 totals 18 to 45 mm, OE 67 mm. HUB_CLK stays on F.Cu with no
-vias: 33 mm to U5 and 9.5 mm to J4. The R, G and B lines are 2 to 24 mm shorter than the clock, about 0.2 ns at most.
+vias: 33 mm to U5 and 10.6 mm to J4, including R17. R1 is the only line with vias (2). The R, G and B lines are 2 to 24 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 56 % of its limit.
-ALS_OUT is 49 mm long with 2 vias, and its noise is not measured: average the readings.
+**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 50 % of its limit.
+ALS_OUT is 51 mm long with 2 vias, and its noise is not measured: average the readings.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
 
@@ -163,8 +170,16 @@ window. The LED is not visible from the front.
 **Light sensor reading.** R16 is 47 kohm: about 0.71 V at 100 lx, saturating at about 400 lx. The case needs an
 opaque wall between the panel cavity and the sensor window, or the sensor reads the panel's own light.
 
-**Paperclip holes.** The case back needs one over BOOT (SW2) at (4.2, 16.8) and one over RESET (SW3) at
-(33.9, 15.45), in the panel rear-view coordinates above. Provisional: the layout changes next.
+**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(1.9, 16.8)**, and one over RESET (SW3), centred at
+**(33.9, 15.45)**, in the panel rear-view coordinates above.
+
+- Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
+  about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
+- With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
+  button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
+- Nothing tall is in the way. Near BOOT: R4 (0.5 mm high), and J5 (3 mm high) 4.4 mm from the centre. Near RESET: U2 (1.7 mm high),
+  and U3's can (3.1 mm high) 6 mm away.
+- Nothing near them can hurt a person or the board much: only 3.3 V, ground and signals, and +5V on U2 pin 1 and C3. A tube keeps the wire off all of them.
 
 ## Assumptions and open questions, by rework risk
 

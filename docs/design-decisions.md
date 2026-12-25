@@ -33,15 +33,33 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- Pin map (owner, Dec 25, 2026; the firmware must use this one): HUB75 R1=GPIO8, G1=21, B1=14,
+- Pin map (owner, Dec 25, 2026; the firmware must use this one): HUB75 R1=GPIO18, G1=21, B1=14,
   R2=13, G2=38, B2=39, A=40, B=41, C=12, D=11, E unused, LAT=9, OE=2, CLK=10.
-  User button GPIO7. Light sensor ALS_OUT=GPIO6 (ADC1, works with Wi-Fi on). RGB LED data=GPIO1.
-  Free, not connected: GPIO4, 5, 15, 16, 17, 18, 42. Limits for a later change: `gpio-map` in
+  User button GPIO15. Light sensor ALS_OUT=GPIO6, its range pin ALS_RANGE=GPIO7, panel current PANEL_I=GPIO8 (both
+  sensors on ADC1, which works with Wi-Fi on). I2C SDA=GPIO4, SCL=GPIO5. RGB LED data=GPIO1.
+  Free, not connected: GPIO16, 17, 42. Limits for a later change: `gpio-map` in
   [placement-constraints.yaml](placement-constraints.yaml).
-- **No I2C** (owner, Dec 24, 2026): the STEMMA QT connector J5, its pull-ups R6 and R7, and the SDA and
-  SCL test pads are gone.
+
+  Moved or new since the map of v0.1.0-alpha.6. The glitch is what the pin does for 60 µs at power-up (ESP32-S3
+  datasheet v2.2, Table 2-2):
+
+  | Signal | Old GPIO | New GPIO | Power-up glitch | Why it is harmless |
+  |---|--:|--:|---|---|
+  | HUB_R1 (R1_MCU) | 8 | 18 | low, and high | OE holds the panel blank |
+  | BTN_USER | 7 | 15 | low | Pulls 0.33 mA through R8 |
+  | I2C_SDA | - | 4 | low | Open-drain bus, 0.65 mA through R6 |
+  | I2C_SCL | - | 5 | low | One short clock pulse without a start |
+  | ALS_RANGE | - | 7 | low | R20 is not fitted; with it, only the first reading is lower |
+  | PANEL_I | - | 8 | low | R19 limits the current to 0.33 mA |
+
+  None of these is a strapping pin. GPIO15 has no ADC1 channel. It can wake the chip from deep sleep only as an RTC GPIO
+  (RTC_GPIO15), with the external pull-up R8.
+- **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, JST SM04B-SRSS-TB (C160404), with
+  5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL. No I2C test pads. Fitted on
+  prototypes; open for production. Lead the cable up and to the left, away from the antenna.
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
-  pads TX (TP8), RX (TP9), GND (TP10). The clock has no test pad: probe it at U5 pin 7, marked CLK.
+  pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
+  and IO8 (TP15), which is the ADC1 pin of the current sensor. The clock has no test pad: probe it at U5 pin 7, marked CLK.
 
 ### Circuit
 
@@ -57,9 +75,22 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
 - **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
   about 2.55 A at 40 °C and also feeds the ESP32 (0.35 A Wi-Fi peak, assumed)
-  and LEDs (about 0.04 A), so the total stays near 2.5 A. The board cannot
+  and LEDs (about 0.04 A), so the total stays near 2.5 A. Production boards cannot
   measure panel current: firmware must estimate it from pixel data and
-  brightness, calibrated on the prototype.
+  brightness, calibrated on the prototype with its current sensor.
+- **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
+  U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO8 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
+  - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
+  - Error with the chip's factory ADC calibration, typical ±25 mA. At worst about ±130 mA at 0.5 A and ±160 mA at 2.1 A. One comparison with a
+    bench meter brings it to about ±3 %.
+  - The pin stays inside its limit: U7 runs from the module's own 3.3 V, so its output cannot be higher. Its inputs take
+    -0.3 to 28 V whatever its supply is, so 5 V before 3.3 V and a shorted panel are safe. R19 limits the current to
+    0.33 mA if firmware drives GPIO8 by mistake.
+  - The shunt costs the panel 25 mV at 2.5 A. The buffers, D2 and the LDO are before it and lose nothing.
+  - C2 stays before the shunt. There it supports the buffers, D2 and the LDO directly, and its charging current does not
+    go through R18. The panel's fast current peaks go through R18, and the filter averages them.
+  - Production: a 0 Ω 1206 jumper for at least 3 A in place of R18 (C2988666), without U7, R19, C13 and C14.
+- **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series at U5 pin 13. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
 - Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
   PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
@@ -89,7 +120,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
-  below the USER button and RESET is beside U3. The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
+  below the USER button and RESET is beside U3. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
+  holes". The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,
   Extended; JLC stock 882,115 on Dec 25, 2026), chosen Dec 25, 2026 because the XL-5050RGBC-2812B (C2843785) was out of
@@ -120,6 +152,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
   confirmed on the prototype: typical reading 0.71 V at 100 lx, saturates at about 400 lx (white LED light).
   Keep 10 kΩ and 100 kΩ at hand on the bench; the firmware must know the fitted value.
+  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO7, is not fitted. With it, firmware drives
+  GPIO7 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
   Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
   (decided Dec 22, 2026); the case needs a rear window. It is in the top left corner, seen from
   behind, beside the USER button. Not behind the diffuser
@@ -158,8 +192,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The Dec 25, 2026 model gives $17.72 per board at 20
-  and $13.16 at 50, landed, assembled by JLCPCB. `docs/cost-review.md` ranks what could
+  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 25, 2026 model gives $19.08 per prototype board at 20
+  and $14.14 at 50, landed, assembled by JLCPCB. Production without the prototype parts: $17.73 and $13.17, or $18.17 and $13.49 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
@@ -208,7 +242,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
   current vs brightness (including through the diffuser), panel clock
-  10 or 20 MHz (`hub75-timing.md`), light sensor range (R16),
+  10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), light sensor range (R16, R20), J5 in production,
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
   IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
   attach/inrush (bundled supply and laptop port),

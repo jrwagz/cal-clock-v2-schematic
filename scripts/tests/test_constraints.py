@@ -183,7 +183,6 @@ LIMITS = {
     "serial-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "footprints"]},
     "test-pads": {"pads_per_net": {"+5V": 1, "GND": 2}},
     "one-3v3-pad": {"net": "+3V3", "pads": 1},
-    "no-i2c": {"parts": ["J5", "R6"], "nets": ["I2C_SDA", "I2C_SCL"]},
     "no-clock-pad": {"nets": ["HUB_CLK", "HUB_CLK_MCU"]},
     "version-text": {"lines": 1},
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
@@ -191,7 +190,7 @@ LIMITS = {
     "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46]},
 }
 U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 3: "unconnected-(U3-IO3-Pad15)", 46: ""}
-NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-i2c", "no-clock-pad")
+NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
 def made_up_doc():
@@ -442,10 +441,6 @@ CASES = [
     ("one-3v3-pad", "BROKEN", drop_copper("TP2.1")),
     ("one-3v3-pad", "ok", add("pad", "+3V3", "F", 1, 1, 2, 2, name="R9.1")),
     ("one-3v3-pad", "ok", add("pad", "+3V3", "B", 1, 1, 2, 2, name="TP2.1")),  # one pad on two layers
-    ("no-i2c", "BROKEN", part("J5")),
-    ("no-i2c", "BROKEN", add("track", "I2C_SDA", "F", 1, 1, 2, 2)),
-    ("no-i2c", "BROKEN", add("via", "I2C_SCL", "F", 1, 1, 2, 2)),
-    ("no-i2c", "ok", add("pad", "I2C_SDA", "F", 1, 1, 2, 2, name="U3.21")),  # the module's pin stays
     ("no-clock-pad", "BROKEN", add("pad", "HUB_CLK", "F", 1, 1, 2, 2, name="TP5.1")),
     ("no-clock-pad", "BROKEN", add("pad", "HUB_CLK_MCU", "F", 1, 1, 2, 2, name="TP5.1")),
     ("version-text", "BROKEN", lambda f: setattr(f, "versions", 0)),
@@ -512,9 +507,9 @@ class CheckTests(unittest.TestCase):
 
     def test_next_board_is_not_yet_only_with_more_layers(self):
         old = geo(layers=["F", "1", "2", "B"])
-        r = self.results(old, part("J5"), part("D3", angle=45.0))
-        self.assertEqual((r["no-i2c"], r["two-layers"], r["part-turns"]), ("not yet", "not yet", "BROKEN"))
-        self.assertEqual(self.results(old)["no-i2c"], "ok")
+        r = self.results(old, add("pad", "HUB_CLK", "F", 1, 1, 2, 2, name="TP5.1"), part("D3", angle=45.0))
+        self.assertEqual((r["no-clock-pad"], r["two-layers"], r["part-turns"]), ("not yet", "not yet", "BROKEN"))
+        self.assertEqual(self.results(old)["no-clock-pad"], "ok")
 
     def test_antenna_box_turns_with_the_module(self):
         # Turned by 90 degrees in KiCad, the box that was above the module is on its left.

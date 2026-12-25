@@ -1,25 +1,25 @@
 Compare, 2.5 A J1 to J2, copper only, 45 C, mV
                         5 V side     GND   total
-pi_report.py               18.15    2.90   21.05
-FYPA match                 17.28    2.60   19.88  (-6%)
-FYPA default               17.61    2.14   19.75  (-6%)
+pi_report.py               20.93    3.08   24.00
+FYPA match                 19.75    2.86   22.61  (-6%)
+FYPA default               19.81    2.40   22.21  (-7%)
 
 Case cap: {'J2': 2.1, 'U3': 0.35, 'D2': 0.044} A, 5.000 V at J1, F1 0.06 ohm, 20 C copper
   F1 2.49 A, 150 mV
   U2 → +3V3    4.829 V across the load
   D2           4.836 V across the load
-  J2           4.834 V across the load
+  J2           4.811 V across the load
   U3           3.296 V across the load
-  VBUS_RAW  busiest via 0.16 A at sheet (72.2, 97.3), peak 142 A/mm2 on F.Cu
-  +3V3      busiest via none, peak 22 A/mm2 on F.Cu
-  GND       busiest via 0.11 A at sheet (43.1, 98.3), peak 15 A/mm2 on B.Cu
+  VBUS_RAW  busiest via 0.15 A at sheet (72.2, 97.3), peak 142 A/mm2 on F.Cu
+  +3V3      busiest via 0.00 A at sheet (50.7, 56.5), peak 22 A/mm2 on F.Cu
+  GND       busiest via 0.19 A at sheet (95.7, 108.5), peak 18 A/mm2 on B.Cu
 
 Case max: {'J2': 2.5, 'U3': 0.35, 'D2': 0.044} A, 5.000 V at J1, F1 0.06 ohm, 20 C copper
   F1 2.89 A, 174 mV
   U2 → +3V3    4.803 V across the load
   D2           4.810 V across the load
-  J2           4.807 V across the load
+  J2           4.780 V across the load
   U3           3.296 V across the load
-  VBUS_RAW  busiest via 0.17 A at sheet (72.2, 97.3), peak 165 A/mm2 on F.Cu
-  +3V3      busiest via none, peak 22 A/mm2 on F.Cu
-  GND       busiest via 0.13 A at sheet (43.1, 98.3), peak 18 A/mm2 on B.Cu
+  VBUS_RAW  busiest via 0.16 A at sheet (72.2, 97.3), peak 165 A/mm2 on F.Cu
+  +3V3      busiest via 0.00 A at sheet (50.7, 56.5), peak 22 A/mm2 on F.Cu
+  GND       busiest via 0.22 A at sheet (95.7, 108.5), peak 21 A/mm2 on B.Cu

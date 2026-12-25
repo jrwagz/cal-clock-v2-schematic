@@ -107,7 +107,8 @@ def main():
         r = res[name]["VBUS_RAW"]
         load = r["loads"][0]
         gnd = load["return_drop_v"] * 1e3 * RHO
-        up = (load["drop_v"] - load["return_drop_v"]) * 1e3 * RHO - r["series"][0]["delta_v"] * 1e3 * RHO
+        parts = sum(q["delta_v"] for q in r["series"])  # F1 and the shunt R18, both in the path to J2
+        up = (load["drop_v"] - load["return_drop_v"] - parts) * 1e3 * RHO
         print(f"{'FYPA ' + name:22}{up:10.2f}{gnd:8.2f}{up + gnd:8.2f}  ({(up + gnd) / sum(pi) - 1:+.0%})")
 
     for name in ("cap", "max"):

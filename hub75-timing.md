@@ -77,11 +77,11 @@ the values apply to any driver.
 
 ### Current cap: 2.1 A
 
-The board cannot measure panel current, so firmware estimates it. On the
-prototype:
+Production boards cannot measure panel current, so firmware estimates it. The prototype can: GPIO8 reads 0.5 V per A
+([`docs/design-decisions.md`](docs/design-decisions.md#circuit)). On the prototype:
 
-1. Power the board from a supply that shows current. Measure with the panel black, then
-   with full white at a few low brightness steps. Stay below 2.1 A.
+1. Compare GPIO8 once with a meter in the panel lead, at about 1 A, and correct the scale. Then measure with the panel
+   black, and with full white at a few low brightness steps. Stay below 2.1 A.
 2. Fit a line: current = idle + k x brightness x average pixel level.
 3. In firmware, compute the estimate for each frame and lower brightness when
    it would pass 2.1 A.
@@ -133,7 +133,7 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 2. **Data against clock:** trigger on CLK (pin 13) and view R1 (pin 1). Data
    should be steady for at least 5 ns on both sides of the edge the panel uses.
    Repeat with G2 (pin 6) and B1 (pin 3).
-3. **Buffer or ESP32?** Compare U5 pin 7 with J4 pin 13. The delay should be about 12
+3. **Buffer or ESP32?** Compare U5 pin 7 with J4 pin 13 (or the U5 side of R17). The delay should be about 12
    ns, 28 ns at most.
 4. **5 V rail:** watch TP1 while switching between black and white. Compare with
    the voltage at the panel end of the pigtail.
@@ -141,9 +141,8 @@ ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
 ### If it is the hardware
 
 - **Ringing clock:** not expected; a simulation shows clean edges without a
-  resistor (`scripts/crosscheck/README.md`). If it does ring, add about 22 to 47 ohm in series close to U5 pin 13. The
-  trace is on the top layer for its whole 9.5 mm, so it can be cut on a
-  prototype. Make it a footprint in rev B.
+  resistor (`scripts/crosscheck/README.md`). If it does ring, change R17, the 0 ohm 0805 resistor beside U5 pin 13, to
+  10, 22, 33 or 47 ohm. Take the smallest value that gives a clean edge: a resistor also makes the edge slower.
 - **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
   pads. For rev B, consider a part with all R/G/B and CLK lines in one package.
 - **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk

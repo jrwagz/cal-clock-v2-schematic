@@ -1,7 +1,7 @@
 # Cross-checks and tool trials
 
 Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 25, 2026 for the
-two-layer board. **None of
+two-layer board with the current shunt R18 and the clock resistor R17. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -20,9 +20,9 @@ copper change.
 
 | Trial | Answer | Keep? |
 |---|---|---|
-| FYPA, DC drop | 19.9 mV against 21.1 mV from `pi_report.py` (-6%) | Keep |
+| FYPA, DC drop | 22.6 mV against 24.0 mV from `pi_report.py` (-6%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
-| ngspice, HUB75 | Rev A needs no series resistors | Keep |
+| ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
 | InteractiveHtmlBom | `renders/ibom.html` | Keep |
 | Fabrication Toolkit | Parts, numbers and quantities match `BOM.md` | Keep |
@@ -30,12 +30,12 @@ copper change.
 
 ## DC drop: FYPA
 
-At 2.5 A from J1 to J2, copper only, FYPA gives 17.3 mV on the 5 V side and
-2.6 mV on ground; `pi_report.py` gives 18.2 and 2.9. FYPA's copper is scaled to
+At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 19.8 mV on the 5 V side and
+2.9 mV on ground; `pi_report.py` gives 20.9 and 3.1. FYPA's copper is scaled to
 the same 45 C resistivity.
 
 The one larger gap has a known cause. FYPA by default lets ground current return
-through the USB shield tabs too, which lowers the ground drop by 18%.
+through the USB shield tabs too, which lowers the ground drop by 16%.
 `pi_report.py` uses only the four ground pins. The "match" row does the same.
 
 With F1 included, at 5.000 V on J1:
@@ -44,15 +44,17 @@ With F1 included, at 5.000 V on J1:
 |---|---|---|
 | Current in F1 | 2.49 A | 2.89 A |
 | Drop in F1 | 150 mV | 174 mV |
-| J2 | 4.834 V | 4.807 V |
+| Drop in R18 (10 mohm, panel only) | 21 mV | 25 mV |
+| J2 | 4.811 V | 4.780 V |
 | U2 input | 4.829 V | 4.803 V |
 | U3 | 3.296 V | 3.296 V |
 
-- **F1 causes about 90% of the drop**, so copper changes would gain nothing.
+- **F1 causes about 80% of the drop to J2**, so copper changes would gain nothing.
+- The buffers, D2 and U2 are before the shunt. Their voltage is the same as without it.
   It is modelled at 0.060 ohm: the datasheet's 0.040 maximum (one hour after
   reflow, 25 C) plus 50% for heat, which is an assumption. The minimum is 0.010.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
-- +3V3 reaches U3 on F.Cu, without vias. The busiest 5 V via carries 0.17 A.
+- +3V3 reaches U3 on F.Cu, without vias. The busiest VBUS or +5V via carries 0.16 A.
 - Peak current density is 165 A/mm2, on VBUS. Corner values
   depend on the mesh; use them only to find the spot.
 - FYPA's AC impedance and capacitor checks need its window, and were not tried.
@@ -88,16 +90,16 @@ flags. Its 4.6.1 archive is damaged on SourceForge, so 4.6.0 is used.
 
 ## HUB75 ringing: ngspice
 
-**Does rev A need series termination? No, with the 74HCT245 too.** In all 240 cases for each buffer, no edge
+**Does rev A need series termination? No, with the 74HCT245 too.** In all 300 cases for each buffer, no edge
 turned back or crossed a threshold again. That includes the clock. The 74AHCT245 is the faster part for the
 same pads, so both are run.
 
 | At the panel, no resistor | Buffer | Below ground | Margin left to 1.5 V | to 3.5 V |
 |---|---|---|---|---|
-| HUB_CLK, 9.5 mm, typical | 74HCT245 | 0.02 V | 1.49 V | 1.43 V |
-| | 74AHCT245 | 0.53 V | 1.23 V | 1.50 V |
-| HUB_CLK, 9.5 mm, strongest driver | 74HCT245 | 0.24 V | 1.38 V | 1.76 V |
-| | 74AHCT245 | 1.34 V | 0.93 V | 1.80 V |
+| HUB_CLK, 10.6 mm, typical | 74HCT245 | 0.03 V | 1.49 V | 1.45 V |
+| | 74AHCT245 | 0.55 V | 1.21 V | 1.50 V |
+| HUB_CLK, 10.6 mm, strongest driver | 74HCT245 | 0.28 V | 1.37 V | 1.73 V |
+| | 74AHCT245 | 1.38 V | 0.93 V | 1.76 V |
 | 87 mm, strongest driver | 74HCT245 | 1.11 V | 0.97 V | 1.50 V |
 | | 74AHCT245 | 1.83 V | 0.86 V | 1.60 V |
 
@@ -110,10 +112,9 @@ same pads, so both are run.
   and 30% stronger still left 0.73 V in every case and 0.92 V on HUB_CLK. That check was not repeated for two layers.
 - **This does not answer 10 or 20 MHz.** That depends on delay differences between the chips, which these
   models do not give. See the prototype test in `hub75-timing.md`.
-- If the 74AHCT245 is fitted, 33 ohm would cut its strongest-driver CLK undershoot from 1.3 to 0.6 V. That
-  is tidier, not needed. If the prototype clock rings, cut the trace as
-  `hub75-timing.md` describes, and add a footprint in rev B.
-- Only the buffer-to-J4 part (6 to 16 mm) is a trace on this board that the
+- **What R17 does**, HUB_CLK with the strongest driver, volts below ground at 0, 10, 22, 33 and 47 ohm: 74HCT245 0.28, 0.14, 0.02,
+  0 and 0; 74AHCT245 1.38, 1.15, 0.90, 0.68 and 0.29. That is tidier, not needed. All five values pass at 20 MHz.
+- Only the buffer-to-J4 part (8 to 16 mm) is a trace on this board that the
   buffer drives. The trace is about 130 ohm, because the ground is 1.51 mm away and the pour beside it is not counted.
   The 38 to 87 mm rows stand for more trace inside the panel.
 - The ngspice drivers match their own rising waveforms within 0.12 ns. "Strongest" is TI's fast corner,
@@ -148,7 +149,7 @@ estimates U2 at 66 C at 40 C ambient. The EMC score is a rough risk guide.
 
 ## Assembly files
 
-`fab_outputs.py` found 40 fitted parts, 23 part numbers and 39 placed parts. J4 is
+`fab_outputs.py` found 49 fitted parts, 28 part numbers and 48 placed parts. J4 is
 the one difference, and it is hand-soldered.
 
 `renders/ibom.html` lists one row per part number, in assembly order:
@@ -158,7 +159,7 @@ the one difference, and it is hand-soldered.
    and J4 are not fitted.
 2. **Hand:** J1's four shell legs, J2, then J4 with the board screwed to the panel.
 
-- `fab_outputs.py` leaves the 7 bare test pads out of `bom.csv`.
+- `fab_outputs.py` leaves the 11 bare test pads out of `bom.csv`.
 - The toolkit applies its own rotation fixes. Check every part's rotation in
   JLCPCB's preview, above all U1 to U6, D1, D2 and C2.
 - Fabrication Toolkit was chosen because it has a command line.
@@ -171,7 +172,8 @@ the one difference, and it is hand-soldered.
 |---|---|
 | 5 V at J1, after F1 and at J2, at 2.1 A | FYPA, `pi_report.py`, F1 resistance |
 | F1 temperature and drop after 30 minutes, thermal image of the board | The 0.060 ohm assumption |
-| CLK at J4 pin 13, with the panel fitted | `hub75_ringing.py` and its panel assumptions |
+| CLK at J4 pin 13, with the panel fitted, for the fitted R17 | `hub75_ringing.py` and its panel assumptions |
+| GPIO8 against a meter in the panel lead, at 0.5, 1 and 2.1 A | The scale and error of the current sensor |
 | 3.3 V ripple at TP2 during Wi-Fi bursts | LDO |
 | USB connects reliably on a long cable | USB pair |
 | Wi-Fi signal with the panel on and off | Via and clock noise |

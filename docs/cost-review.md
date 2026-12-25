@@ -2,7 +2,7 @@
 
 From issue #24. **On Dec 23, 2026 the owner adopted items 1, 2, 4, 5 and 6. They are in v0.1.0-alpha.2.**
 On Dec 25, 2026 the owner also adopted two layers (item 8, with HASL), with a new placement that keeps 95.8 % of the back as
-one ground area, and removed J5, R6 and R7.
+one ground area, and removed J5, R6 and R7. They came back for the prototype on the same day (`docs/design-decisions.md`).
 
 ## Result
 
