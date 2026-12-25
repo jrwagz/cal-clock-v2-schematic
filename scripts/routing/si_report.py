@@ -4,7 +4,7 @@
 Also writes the power and ground copper as JSON for pi_report.py.
 The board's zones must be filled.
 
-Usage (normally via run.py): si_report.py board.kicad_pcb copper.json
+Usage (normally via run.py): si_report.py board.kicad_pcb copper.json [--copper-only]
 """
 
 import collections
@@ -17,6 +17,9 @@ import sys
 import pcbnew
 from common import B_Cu, COPPER, F_Cu, SCREWS, T, outline, seg_dist, xy
 
+COPPER_ONLY = "--copper-only" in sys.argv
+if COPPER_ONLY:
+    sys.argv.remove("--copper-only")
 b = pcbnew.LoadBoard(sys.argv[1])
 C = COPPER
 P = xy
@@ -65,6 +68,8 @@ for z in b.Zones():
             if k in "12":
                 planes[k] = fp
 json.dump(dict(outline=outline(b), ex=ex, vias=vias, pads=pads), open(sys.argv[2], "w"))
+if COPPER_ONLY:
+    sys.exit(0)
 # ---- SI
 padpos = collections.defaultdict(list)
 for f in b.GetFootprints():
