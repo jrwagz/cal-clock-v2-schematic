@@ -19,6 +19,8 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
 | `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
 
+`uv run scripts/bom_watch.py --history FILE` reads today's stock and price of every fitted part and substitute, and adds one JSON row per part and day to `FILE`.
+
 ## The two options
 
 1. **JLCPCB assembles:** boards, assembly and parts from JLCPCB.

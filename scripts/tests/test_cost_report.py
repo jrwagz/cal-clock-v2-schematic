@@ -129,6 +129,35 @@ class CostReportTests(unittest.TestCase):
             cost_report.outline([])
         self.assertEqual(str(caught.exception), "Board outline: nothing on Edge.Cuts")
 
+    def test_shape(self):
+        part = {
+            "componentModelEn": "X", "componentSpecificationEn": "0805",
+            "componentLibraryType": "base", "preferredComponentFlag": False,
+            "stockCount": 1000, "leastPatchNumber": 20, "lossNumber": 10,
+            "componentProductType": 0,
+            "componentPrices": [
+                {"startNumber": 50, "productPrice": 0.02},
+                {"startNumber": 1, "productPrice": 0.03},
+            ],
+        }
+        shop = {
+            "minBuyNumber": 100, "split": 100, "stockNumber": 5000, "weight": 0.02,
+            "productPriceList": [
+                {"ladder": 1000, "usdPrice": 0.02},
+                {"ladder": 100, "usdPrice": 0.03},
+            ],
+        }
+        expected = {
+            "mpn": "X", "package": "0805", "class": "Basic", "stock": 1000, "min": 20, "loss": 10,
+            "prices": {1: 0.03, 50: 0.02},
+            "lcsc": {"min": 100, "step": 100, "stock": 5000, "grams": 0.02,
+                     "prices": {100: 0.03, 1000: 0.02}},
+        }
+        self.assertEqual(cost_report.shape(part, shop), expected)
+        self.assertNotIn("standard_only", cost_report.shape(part, shop))
+        part["componentProductType"] = 2
+        self.assertIs(cost_report.shape(part, shop)["standard_only"], True)
+
 
 if __name__ == "__main__":
     unittest.main()
