@@ -3,6 +3,8 @@
 
 import copy
 import datetime
+import io
+import json
 import sys
 import unittest
 from dataclasses import replace
@@ -157,6 +159,80 @@ class CostReportTests(unittest.TestCase):
         self.assertNotIn("standard_only", cost_report.shape(part, shop))
         part["componentProductType"] = 2
         self.assertIs(cost_report.shape(part, shop)["standard_only"], True)
+
+    @staticmethod
+    def raw_part(code, **overrides):
+        part = {
+            "componentCode": code, "componentModelEn": "X", "componentSpecificationEn": "0805",
+            "componentLibraryType": "base", "preferredComponentFlag": False,
+            "stockCount": 1000, "leastPatchNumber": 20, "lossNumber": 10,
+            "componentProductType": 0,
+            "componentPrices": [
+                {"startNumber": 50, "productPrice": 0.02},
+                {"startNumber": 1, "productPrice": 0.03},
+            ],
+        }  # fmt: skip
+        part.update(overrides)
+        return part
+
+    @staticmethod
+    def raw_shop():
+        return {
+            "minBuyNumber": 100, "split": 100, "stockNumber": 5000, "weight": 0.02,
+            "productPriceList": [
+                {"ladder": 1000, "usdPrice": 0.02},
+                {"ladder": 100, "usdPrice": 0.03},
+            ],
+        }  # fmt: skip
+
+    @staticmethod
+    def fake_urlopen(parts, shop=None, error=None):
+        def open_(request, timeout=None):
+            if error is not None:
+                raise error
+            if request.full_url.startswith(cost_report.PARTS_API):
+                data = {"data": {"componentPageInfo": {"list": parts}}}
+            elif request.full_url.startswith(cost_report.LCSC_API):
+                data = {"result": shop}
+            else:
+                raise AssertionError(request.full_url)
+            return io.BytesIO(json.dumps(data).encode())
+        return open_
+
+    def test_fetch_raw_picks_exact_part_number(self):
+        wanted = self.raw_part("C10", stockCount=42)
+        others = self.raw_part("C100", stockCount=99)
+        shop = self.raw_shop()
+        fake = self.fake_urlopen([others, wanted], shop)
+        with patch.object(cost_report.urllib.request, "urlopen", side_effect=fake):
+            part, got_shop = cost_report.fetch_raw("C10")
+        self.assertEqual(part["componentCode"], "C10")
+        self.assertEqual(part["stockCount"], 42)
+        self.assertEqual(got_shop, shop)
+
+    def test_fetch_raw_no_price(self):
+        fake = self.fake_urlopen([self.raw_part("C100")], self.raw_shop())
+        with patch.object(cost_report.urllib.request, "urlopen", side_effect=fake):
+            with self.assertRaises(SystemExit) as caught:
+                cost_report.fetch_raw("C10")
+        self.assertIn("lists no price", str(caught.exception))
+        self.assertIn("C10", str(caught.exception))
+
+    def test_fetch_raw_network_error(self):
+        fake = self.fake_urlopen([], error=OSError("offline"))
+        with patch.object(cost_report.urllib.request, "urlopen", side_effect=fake):
+            with self.assertRaises(SystemExit) as caught:
+                cost_report.fetch_raw("C2913201")
+        self.assertIn("gave no price", str(caught.exception))
+        self.assertIn("C2913201", str(caught.exception))
+
+    def test_fetch_part_matches_shape(self):
+        part = self.raw_part("C2", stockCount=77)
+        shop = self.raw_shop()
+        fake = self.fake_urlopen([part], shop)
+        with patch.object(cost_report.urllib.request, "urlopen", side_effect=fake):
+            got = cost_report.fetch_part("C2")
+        self.assertEqual(got, cost_report.shape(part, shop))
 
 
 if __name__ == "__main__":

@@ -79,6 +79,14 @@ class BomWatchTests(unittest.TestCase):
         self.assertEqual(got["class"], "Preferred Extended")
         self.assertEqual(got["no_buy"], "do not buy")
 
+    def test_row_cycle(self):
+        shop = copy.deepcopy(RAW_SHOP)
+        shop["productCycle"] = "nrnd"
+        self.assertEqual(bom_watch.row(datetime.date(2026, 12, 25), "C2", RAW_PART, shop)["cycle"], "nrnd")
+        shop = copy.deepcopy(RAW_SHOP)
+        del shop["productCycle"]
+        self.assertIsNone(bom_watch.row(datetime.date(2026, 12, 25), "C2", RAW_PART, shop)["cycle"])
+
     def test_row_error(self):
         self.assertEqual(
             bom_watch.row(datetime.date(2026, 12, 25), "C2", None, None, error="boom"),
@@ -118,6 +126,14 @@ class BomWatchTests(unittest.TestCase):
         self.assertEqual(by_key[("2026-12-25", "C10")]["mpn"], "fixed")
         self.assertEqual(by_key[("2026-12-24", "C2")]["mpn"], "updated")
 
+    def test_merge_error_replaces_error(self):
+        old = [{"date": "2026-12-25", "part": "C2", "error": "old error"}]
+        new = [{"date": "2026-12-25", "part": "C2", "error": "new error"}]
+        self.assertEqual(
+            bom_watch.merge(old, new),
+            [{"date": "2026-12-25", "part": "C2", "error": "new error"}],
+        )
+
     def test_read_and_write_history(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "nested" / "history.jsonl"
@@ -132,6 +148,87 @@ class BomWatchTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()), ["history.jsonl"])
             bom_watch.write_history(path, rows[:1])
             self.assertEqual(bom_watch.read_history(path), rows[:1])
+
+    def test_main_keeps_existing_rows(self):
+        earlier = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+        today = datetime.date.today().isoformat()
+
+        def fake(lcsc):
+            return RAW_PART, RAW_SHOP
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.jsonl"
+            old_rows = [
+                {"date": earlier, "part": "C2", "mpn": "yesterday"},
+                {"date": today, "part": "C3", "mpn": "other"},
+            ]
+            bom_watch.write_history(path, old_rows)
+            with patch.object(bom_watch.cr, "fetch_raw", side_effect=fake), contextlib.redirect_stdout(io.StringIO()):
+                code = bom_watch.main(["--history", str(path), "--parts", "C2"])
+            self.assertEqual(code, 0)
+            rows = bom_watch.read_history(path)
+            by_key = {(r["date"], r["part"]): r for r in rows}
+            self.assertEqual(
+                [(r["date"], r["part"]) for r in rows],
+                [(earlier, "C2"), (today, "C2"), (today, "C3")],
+            )
+            self.assertEqual(by_key[(earlier, "C2")]["mpn"], "yesterday")
+            self.assertEqual(by_key[(today, "C2")]["mpn"], "M")
+            self.assertEqual(by_key[(today, "C3")]["mpn"], "other")
+
+    def test_main_without_parts_reads_fitted_and_substitutes(self):
+        calls = []
+
+        def fake(lcsc):
+            calls.append(lcsc)
+            return RAW_PART, RAW_SHOP
+
+        with tempfile.TemporaryDirectory() as tmp:
+            requirements = Path(tmp) / "requirements.yaml"
+            requirements.write_text(
+                "lines:\n"
+                "  - id: bulk-cap\n"
+                "    refs: [C2]\n"
+                "    part: C2\n"
+                "    substitutes:\n"
+                "      - {part: C4, mpn: X, change: none, checked: datasheet, misses: [], note: Y}\n"
+            )
+            history = Path(tmp) / "history.jsonl"
+            with patch.object(bom_watch.cr, "fetch_raw", side_effect=fake), \
+                    patch.object(bom_watch, "bom_md", return_value={"R1": "C2", "R2": "C1"}), \
+                    patch.object(bom_watch, "REQUIREMENTS", requirements), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = bom_watch.main(["--history", str(history)])
+            self.assertEqual(code, 0)
+            self.assertEqual(sorted(calls, key=bom_watch.part_key), ["C1", "C2", "C4"])
+            self.assertEqual([r["part"] for r in bom_watch.read_history(history)], ["C1", "C2", "C4"])
+
+            calls.clear()
+            missing = Path(tmp) / "missing.yaml"
+            history = Path(tmp) / "history2.jsonl"
+            with patch.object(bom_watch.cr, "fetch_raw", side_effect=fake), \
+                    patch.object(bom_watch, "bom_md", return_value={"R1": "C2", "R2": "C1"}), \
+                    patch.object(bom_watch, "REQUIREMENTS", missing), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = bom_watch.main(["--history", str(history)])
+            self.assertEqual(code, 0)
+            self.assertEqual(sorted(calls, key=bom_watch.part_key), ["C1", "C2"])
+            self.assertEqual([r["part"] for r in bom_watch.read_history(history)], ["C1", "C2"])
+
+    def test_main_parts_read_once(self):
+        calls = []
+
+        def fake(lcsc):
+            calls.append(lcsc)
+            return RAW_PART, RAW_SHOP
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.jsonl"
+            with patch.object(bom_watch.cr, "fetch_raw", side_effect=fake), contextlib.redirect_stdout(io.StringIO()):
+                code = bom_watch.main(["--history", str(path), "--parts", "C10", "C2", "C2"])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(sorted(calls, key=bom_watch.part_key), ["C2", "C10"])
 
     def test_one_part_fails(self):
         def fake(lcsc):

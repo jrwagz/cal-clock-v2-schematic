@@ -206,8 +206,6 @@ def shape(part, shop):
 def fetch_part(lcsc):
     """JLCPCB's assembly price and LCSC's retail price of one part."""
     part, shop = fetch_raw(lcsc)
-    if not part or not part.get("componentPrices"):
-        raise SystemExit(f"JLCPCB lists no price for {lcsc}")
     try:
         return shape(part, shop)
     except (KeyError, ValueError, TypeError) as e:  # the site changed
