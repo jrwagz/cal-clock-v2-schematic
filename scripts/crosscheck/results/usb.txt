@@ -1,9 +1,9 @@
 USB pair, mm: w=0.3 s=0.2 h=1.51 er=4.4 t=0.035 m=0.01
 Zdiff, ohm                er 4.1   er 4.4   er 4.7   
-field                     110.9    108.1    105.5    
-atlc                      113.9    111.1    108.5    
-field, no mask            114.0    111.1    108.3    
-field, no mask, thin      122.9    119.6    116.5    
+field                     115.6    112.6    109.9    
+atlc                      119.6    116.6    113.8    
+field, no mask            118.8    115.7    112.7    
+field, no mask, thin      127.5    124.0    120.7    
 formula, no mask          125.2    121.8    118.7    
 formula, no mask, thin    129.9    126.3    123.0    
-field against atlc: 3.0 ohm apart at most, limit 5.0
+field against atlc: 4.0 ohm apart at most, limit 5.0

@@ -14,7 +14,8 @@ When a value is measured, update `docs/placement-constraints.yaml` (the limits, 
 `scripts/panel_check.py`, then run `uv run scripts/check.py` and the unit tests, which compare the two. The
 tables below repeat the assumed values only for use at the bench.
 
-If a part or the outline moves, re-route with `scripts/routing/README.md`.
+If a part or the outline moves, that area needs new routing. The scripts cannot do it for this board: see
+`scripts/routing/README.md`.
 
 Panel brand / model / revision: ____________  Measured on: ____________
 

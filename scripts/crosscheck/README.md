@@ -21,7 +21,7 @@ copper change.
 | Trial | Answer | Keep? |
 |---|---|---|
 | FYPA, DC drop | 19.9 mV against 21.1 mV from `pi_report.py` (-6%) | Keep |
-| atlc, USB pair | 111.1 ohm against 108.1 (limit 5 apart) | Keep |
+| atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
 | InteractiveHtmlBom | `renders/ibom.html` | Keep |
@@ -66,17 +66,17 @@ was not running.
 
 | Zdiff, ohm | er 4.1 | er 4.4 | er 4.7 |
 |---|---|---|---|
-| `impedance.py` | 110.9 | 108.1 | 105.5 |
-| atlc | 113.9 | 111.1 | 108.5 |
+| `impedance.py` | 115.6 | 112.6 | 109.9 |
+| atlc | 119.6 | 116.6 | 113.8 |
 
-- They agree within 3.0 ohm. Both count only the ground on the back. With the ground pour 0.2 mm beside both lines,
+- They agree within 4.0 ohm. Both count only the ground on the back. With the ground pour 0.2 mm beside both lines,
   `impedance.py --side 0.2` gives **101 ohm, the best estimate**. That is above the 90 ohm of USB, which matters
   little at full speed (12 Mbit/s).
 - Both are finite-difference solvers, though separate programs that place the
   copper edges differently. They are not fully independent.
-- **KiCad's calculator reads about 14 ohm high for this pair.** Its formulas ignore
+- **KiCad's calculator reads about 9 ohm high for this pair.** Its formulas ignore
   solder mask and undercount the facing sides of 35 um copper across a 0.2 mm
-  gap. For thin copper they agree with the solver within 7 ohm.
+  gap. For thin copper they agree with the solver within 3 ohm.
 - planex2d was not tried; its install was blocked in this session.
 
 `run.py --check` now also prints, for USB and HUB_CLK, the distance to the board

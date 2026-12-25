@@ -132,14 +132,14 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 22 mm of its copper is signal
-tracks, and the longest cut in it is 5.0 mm. The rest of F.Cu is ground too, and 147 vias join the two.
+and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 22 mm of tracks cross
+it, and the longest cut in it is 5.0 mm. The rest of F.Cu is ground too, and 147 vias join the two.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
 
-**USB.** 0.30 mm wide, 0.20 mm gap on F.Cu. The ground is now 1.51 mm away, so the pair is not 90 ohm: about 108 ohm
-differential over the back alone (a second solver gives 111), and about 101 with the ground pour 0.2 mm beside both lines. D+
+**USB.** 0.30 mm wide, 0.20 mm gap on F.Cu. The ground is now 1.51 mm away, so the pair is not 90 ohm: about 113 ohm
+differential over the back alone (a second solver gives 117), and about 101 with the ground pour 0.2 mm beside both lines. D+
 70.0 mm, D- 70.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
@@ -147,7 +147,7 @@ U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 About 21 mV of copper in total, before the PTC.
 
 **HUB75.** U3 to J4 totals 18 to 45 mm, OE 67 mm. HUB_CLK stays on F.Cu with no
-vias: 33 mm to U5 and 9.5 mm to J4. The R, G and B lines are 2 to 24 mm shorter than the clock, about 0.15 ns at most.
+vias: 33 mm to U5 and 9.5 mm to J4. The R, G and B lines are 2 to 24 mm shorter than the clock, about 0.2 ns at most.
 
 **Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 56 % of its limit.
 ALS_OUT is 49 mm long with 2 vias, and its noise is not measured: average the readings.

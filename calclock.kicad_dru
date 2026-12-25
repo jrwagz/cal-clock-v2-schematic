@@ -110,7 +110,7 @@
 
 # ---- Signals ----
 
-# 0.30 wide, 0.20 gap is about 100 to 110 ohm on two layers (layout-notes.md, "USB").
+# 0.30 wide, 0.20 gap is about 101 to 117 ohm on two layers (layout-notes.md, "USB").
 # The pair fans out at the U1 and U3 pads.
 (rule "USB pair"
 	(severity error)

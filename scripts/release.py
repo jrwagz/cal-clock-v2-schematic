@@ -107,7 +107,7 @@ def manifest(tag, commit, date):
         f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] Rotation is correct in the preview for {POLARISED}. The CPL rotations are not verified against JLCPCB's library.",
-        "- [ ] The production file shows the QR code on the white square beside C7, with the number below it.",
+        "- [ ] The production file shows the QR code on the white square beside J2, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",
         "",
     ]
