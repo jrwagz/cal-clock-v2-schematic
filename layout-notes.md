@@ -92,6 +92,9 @@ HERE is bare laminate with a white outline.
 | WHITE +SILV | yes | open | yes, in the middle | White on silver. **The fab may remove the white** |
 | WHITE +TAN | no | open | yes, in the middle | White on laminate. **The fab may remove the white** |
 
+Our order files contain the white of the last two swatches; the fab may still remove it in its own
+preparation step.
+
 Bottom row, blended shades from stripes: W25, W50 and W75 are 25, 50 and 75 % white on black.
 S25, S50 and S75 are the same in silver, on black over copper. S+W is silver and white side by side,
 25 % each. The smallest stripe and gap are 0.25 mm. Expected looks are not confirmed until boards arrive.
