@@ -355,6 +355,13 @@ class MetricsTests(unittest.TestCase):
         self.assertNear(result["clk_bare_mm"], 4.0)
         self.assertNear(result["clk_vias"], 1)
 
+    def test_supply_after_the_shunt_is_not_a_signal(self):
+        for net in ("+5V", "+5V_PANEL"):
+            with self.subTest(net=net):
+                result = metrics.measure(board(back=[(10, 18, 14, 22)], tracks=[S, track(net, "F", 5, 20, 25, 20)]))
+                self.assertNear(result["signal_mm"], 20)
+                self.assertNear(result["bare_mm"], {})
+
     def test_missing_usb_conn_track(self):
         tracks = [
             track("USB_DP", "F", 5, 5, 25, 5),

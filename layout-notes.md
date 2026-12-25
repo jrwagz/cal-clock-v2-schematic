@@ -44,8 +44,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads. U7, R19, C13 and C14 are below it, clear of
   J2's plug. PANEL_I runs from there to GPIO8 and to its pad TP15 (IO8) above J4.
 - J5 (STEMMA QT) is between SW2 and the screw at (16.6, 6.7), with its mouth up. R6 and R7 are near it. The mated plug ends at y 8.7. The wires leave at x 8 to 12:
-  about 12 mm from the antenna keep-out (x 25) and 27 mm from the module's antenna. **Lead the cable up and to the left, away
-  from the antenna, and not over U6.**
+  about 12 mm from the antenna keep-out (x 25) and 27 mm from the module's antenna. **Lead the cable straight up,
+  past the board edge, to the top wall of the case, then left along that wall, and tape it there.** Then it stays right of U6 at
+  (4.5, 4.9) and above it, clear of its window, and away from the antenna, which is on the right.
 - J1 on the left edge, then U1, F1, D1, C2, D2 and J2 in a row. U2 (LDO) is at the top, left of U3.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
 - J2 is lower than on the four-layer board, so its mated plug ends 2.6 mm past the board edge and 4.4 mm above
