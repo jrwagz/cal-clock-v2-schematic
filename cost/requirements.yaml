@@ -230,17 +230,17 @@ lines:
 
   - id: rgb-led
     refs: [D2]
-    part: C2843785
+    part: C22461793
     does: Status light, one addressable RGB LED.
     needs:
-      - {what: Pins, value: "5050, 1 VDD, 2 DOUT, 3 VSS, 4 DIN", level: hard, basis: datasheet, source: "C2843785 datasheet p.11", why: "SK6812-type parts have another order."}
+      - {what: Pins, value: "5050, 1 VDD, 2 DOUT, 3 VSS, 4 DIN", level: hard, basis: datasheet, source: "C22461793 datasheet p.11", why: "SK6812-type parts have another order."}
       - {what: Supply, value: 4.5 to 5.25 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on D2.1", why: "Powered from the panel rail."}
       - {what: Data level, value: reads 5 V logic from U5, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit", why: "Driven through the second 245 and R12."}
       - {what: Firmware timing, value: "0 bit 0.3/0.9 us, 1 bit 0.9/0.3 us, reset over 280 us", level: wish, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Otherwise the firmware changes."}
       - {what: Assembly, value: JLCPCB ticks it by default, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit (issue 28)", why: "Otherwise somebody must tick it in every order."}
     pads: "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm: 1.5x0.9 mm pads at x +/-2.45, y +/-1.65"
     substitutes:
-      - {part: C22461793, mpn: XL-5050RGBC-2812B-S, change: none, checked: datasheet, misses: [], note: "XINGLIGHT, the same maker. Same drawing, pins and supply. Dimmer; idle 0.6 mA, not 0.3."}
+      - {part: C2843785, mpn: XL-5050RGBC-2812B, change: none, checked: fitted before, misses: [], note: "XINGLIGHT, the same maker. Fitted until Dec 25, 2026, when it was out of stock. Same drawing, pins and supply. Brighter; idle 0.3 mA, not 0.6."}
       - {part: C52917433, mpn: WS2812B-V6, change: firmware, checked: fitted before, misses: [Firmware timing, Assembly], note: "Worldsemi. Low time of a 1 bit must be 0.58 to 1 us. Supply limit 5.3 V. Moisture level 5a."}
       - {part: C27636989, mpn: TX1812CWBA-F01, change: firmware, checked: datasheet, misses: [Firmware timing], note: "TCWIN. High time of a 1 bit must be 0.545 to 0.645 us. Its maker asks for low or mid temperature solder, peak 240 C: ask JLCPCB first."}
     only_source: null

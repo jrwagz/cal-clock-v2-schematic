@@ -3264,7 +3264,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "XL-5050RGBC-2812B"
+		(property "Value" "XL-5050RGBC-2812B-S"
 			(at 210.82 139.192 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3308,7 +3308,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2843785"
+		(property "LCSC" "C22461793"
 			(at 198.12 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -3319,7 +3319,7 @@
 				)
 			)
 		)
-		(property "MPN" "XL-5050RGBC-2812B"
+		(property "MPN" "XL-5050RGBC-2812B-S"
 			(at 198.12 121.92 0)
 			(hide yes)
 			(show_name no)
