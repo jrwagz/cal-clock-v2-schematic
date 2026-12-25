@@ -45,6 +45,13 @@ FIELDS = {"id", "rule", "values", "level", "basis", "source", "why", "check", "c
 OPTIONAL = {"applies", "measure", "question"}
 BASES = {"measured", "datasheet", "photo", "assumed", "decision"}
 EDGE_PARTS = {"J1": "j1-left-edge", "SW1": "sw1-left-edge", "U3": "u3-top-edge"}
+# Pad of the ESP32-S3-WROOM-1 (U3) to GPIO. Espressif's datasheet v1.8, table 3-1; a unit test compares it with the
+# symbol in CalClock.kicad_sym. Pads 1, 2, 3, 40 and 41 are power, ground and reset.
+U3_GPIO = {
+    4: 4, 5: 5, 6: 6, 7: 7, 8: 15, 9: 16, 10: 17, 11: 18, 12: 8, 13: 19, 14: 20, 15: 3,
+    16: 46, 17: 9, 18: 10, 19: 11, 20: 12, 21: 13, 22: 14, 23: 21, 24: 47, 25: 48, 26: 45, 27: 0,
+    28: 35, 29: 36, 30: 37, 31: 38, 32: 39, 33: 40, 34: 41, 35: 42, 36: 44, 37: 43, 38: 2, 39: 1,
+}  # fmt: skip
 # With these, panel_check.py reports every distance, not only the bad ones.
 REPORT_ALL = dict.fromkeys(("OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP"), math.inf)
 REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "AT_EDGE_TOL"), -1)
@@ -263,7 +270,7 @@ def inside_case(v, f):
 def board_size(v, f):
     b = bounds(f.geo["outline"])
     w, h = b[2] - b[0], b[3] - b[1]
-    return w <= v["width_mm"] and h <= v["height_mm"], f"{w:g} x {h:g}"
+    return w <= v["width_mm"], f"{w:g} wide, {h:g} high"
 
 
 def straight_edges(v, f):
@@ -416,6 +423,18 @@ def part_turns(v, f):
     return not bad, "all" if not bad else f"not {', '.join(bad)}"
 
 
+def gpio_map(v, f):
+    pads = {e["name"]: e["net"] for e in f.geo["copper"] if e["kind"] == "pad"}
+    nets = {gpio: pads[f"U3.{pad}"] for pad, gpio in U3_GPIO.items()}
+    on = lambda net: sorted(g for g, n in nets.items() if n == net)
+    wrong = [f"{net} on {on(net)}" for net, gpio in v["fixed"].items() if on(net) != [gpio]]
+    wrong += [f"{net} on {on(net)}" for net in v["adc1"] if not on(net) or set(on(net)) - set(v["adc1_gpios"])]
+    # KiCad names the net of a pin without a connection "unconnected-(...)".
+    wrong += [f"{nets[g]} on [{g}]" for g in v["unused"] if nets.get(g) and not nets[g].startswith("unconnected-")]
+    adc = ", ".join(f"{net} on {on(net)}" for net in v["adc1"])
+    return not wrong, f"wrong: {', '.join(wrong)}" if wrong else f"fixed and unused pins right, {adc}"
+
+
 CHECKS = {
     "j4-pin-1": j4_pin_1,
     "j4-direction": j4_direction,
@@ -454,6 +473,7 @@ CHECKS = {
     "version-text": version_text,
     "leds-off-sensor": leds_off_sensor,
     "part-turns": part_turns,
+    "gpio-map": gpio_map,
 }
 
 

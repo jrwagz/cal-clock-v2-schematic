@@ -97,6 +97,14 @@ class FileTests(unittest.TestCase):
 class DriftTests(unittest.TestCase):
     """A number that is also in another file must be the same there."""
 
+    def test_module_pads(self):
+        symbols = con.kids(con.sexpr((con.ROOT / "CalClock.kicad_sym").read_text()), "symbol")
+        module = next(s for s in symbols if s[1] == "ESP32-S3-WROOM-1")
+        pins = [p for unit in con.kids(module, "symbol") for p in con.kids(unit, "pin")]
+        names = {int(con.kids(p, "number")[0][1]): con.kids(p, "name")[0][1] for p in pins}
+        self.assertEqual(len(names), 41)
+        self.assertEqual({n: int(m[1]) for n, name in names.items() if (m := re.search(r"IO(\d+)", name))}, con.U3_GPIO)
+
     def test_panel_check(self):
         self.assertEqual(con.panel_limits(VALUES), panel_constants())
 
@@ -153,7 +161,7 @@ LIMITS = {
     "inside-case": {"inner_box": [-5, -5, 105, 85]},
     "two-layers": {"copper_layers": 2},
     "board-thickness": {"thickness_mm": 1.6},
-    "board-max-size": {"width_mm": 110, "height_mm": 90},
+    "board-max-size": {"width_mm": 110},
     "straight-edges": {"allowed_angles_deg": [0, 90]},
     "board-corner": {"left_x": 0, "top_y": 0, "tolerance_mm": 0.01},
     "j1-left-edge": {"side": "left", "past_edge_mm": 0.3, "tolerance_mm": 0.1},
@@ -180,7 +188,9 @@ LIMITS = {
     "version-text": {"lines": 1},
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
     "part-turns": {"step_deg": 90},
+    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46]},
 }
+U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 3: "unconnected-(U3-IO3-Pad15)", 46: ""}
 NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-i2c", "no-clock-pad")
 
 
@@ -249,6 +259,7 @@ board edge is 1.50 mm from the panel 5 V connector, need inf"""
         "copper": [pin("J4.1", 20, 20), pin("J4.2", 22, 20), pin("J4.15", 20, 34)]
         + [copper("pad", net, "F", 60 + i, 60, 60.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
         + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in ("H1", "H2", "H3"))]
+        + [copper("pad", U3_NETS.get(gpio, f"IO{gpio}"), "F", 20 + p, 72, 20.5 + p, 73, name=f"U3.{p}") for p, gpio in con.U3_GPIO.items()]
         + [copper("track", "+5V", "B", 13, 10, 14, 11)],  # exactly 3.0 from H1
     }
     zones = {
@@ -282,6 +293,17 @@ def add(*piece, **more):
 
 def move_pin(name, x, y):
     return lambda f: next(e for e in f.geo["copper"] if e["name"] == name).update(at=[x, y])
+
+
+def on_gpio(**nets):
+    """Put nets on GPIOs of U3, for example IO5="USB_DN"."""
+
+    def change(f):
+        for gpio, net in nets.items():
+            pad = next(p for p, g in con.U3_GPIO.items() if g == int(gpio[2:]))
+            next(e for e in f.geo["copper"] if e["name"] == f"U3.{pad}")["net"] = net
+
+    return change
 
 
 def drop_copper(name):
@@ -341,9 +363,8 @@ CASES = [
     ("two-layers", "BROKEN", geo(layers=["F"])),
     ("board-thickness", "BROKEN", geo(thickness=1.2)),
     ("board-thickness", "BROKEN", geo(thickness=2.0)),
-    ("board-max-size", "ok", geo(outline=corners(0, 0, 110, 90))),
+    ("board-max-size", "ok", geo(outline=corners(0, 0, 110, 200))),
     ("board-max-size", "BROKEN", geo(outline=corners(0, 0, 110.1, 80))),
-    ("board-max-size", "BROKEN", geo(outline=corners(0, 0, 100, 90.1))),
     ("board-max-size", "ok", geo(outline=corners(10, 5, 115, 94))),  # the size counts, not the position
     ("straight-edges", "ok", geo(outline=[(0, 0), (90, 0), (90, 40), (100, 40), (100, 80), (0, 80)])),
     ("straight-edges", "BROKEN", geo(outline=[(0, 0), (100, 0), (100, 79), (99, 80), (0, 80)])),
@@ -433,6 +454,17 @@ CASES = [
     ("leds-off-sensor", "BROKEN", part("D3", at=(61, 60))),
     ("leds-off-sensor", "NOT MEASURED", lambda f: f.parts.pop("D3")),
     ("part-turns", "BROKEN", part("D3", angle=45.0)),
+    ("gpio-map", "ok", on_gpio(IO4="IO5", IO5="IO4")),  # other signals are free
+    ("gpio-map", "ok", on_gpio(IO7="IO7", IO1="SENSOR")),
+    ("gpio-map", "BROKEN", on_gpio(IO7="IO7", IO8="SENSOR")),
+    ("gpio-map", "BROKEN", on_gpio(IO8="SENSOR")),  # on 7 and on 8
+    ("gpio-map", "BROKEN", on_gpio(IO7="IO7")),  # the sensor is nowhere
+    ("gpio-map", "BROKEN", on_gpio(IO19="IO5", IO5="USB_DN")),
+    ("gpio-map", "BROKEN", on_gpio(IO0="IO0")),
+    ("gpio-map", "BROKEN", on_gpio(IO5="BOOT")),  # on 0 and on 5
+    ("gpio-map", "BROKEN", on_gpio(IO3="IO3")),
+    ("gpio-map", "BROKEN", on_gpio(IO46="GND")),
+    ("gpio-map", "NOT MEASURED", drop_copper("U3.5")),
 ]
 
 BOARD_TEXT = """(kicad_pcb

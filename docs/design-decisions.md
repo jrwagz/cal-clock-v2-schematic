@@ -33,6 +33,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   I2C SDA=GPIO13 / SCL=14 (one 5.1 kΩ pull-up pair, for STEMMA QT
   only). User button GPIO21. Light sensor ALS_OUT=GPIO10 (ADC1, works
   with Wi-Fi on). RGB LED data=GPIO1. Spares GPIO11/12/38/39 labelled.
+  This is the pin map of the board on `main`. The next board may change it within `gpio-map` in
+  [placement-constraints.yaml](placement-constraints.yaml), C included (owner, Dec 25, 2026).
 - Native USB on GPIO19/20; UART pogo pads; test points
   +5V/+3V3/GND/HUB_OE/CLK/SDA/SCL.
 
@@ -76,13 +78,14 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   without crossing; the two channels are identical). USB 22 Ω series
   resistors omitted; SBU NC; shield to GND.
 - USER button SW1: **Alps SKRTLAE010** side-push SMD (C110293,
-  Extended) at the top-left board edge, pressed from the side of the case
-  (decided Dec 22, 2026). Alps specifies reflow: in a
+  Extended) at the left board edge, pressed from the side of the case
+  (decided Dec 22, 2026). It may slide along that edge (owner, Dec 25, 2026). Alps specifies reflow: in a
   hand-built batch, use solder paste with hot air or a hot plate.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
-  the pairs). They live on the rear inside the case, between the light
-  sensor and J2 (decided Dec 22, 2026).
+  the pairs). They live on the rear inside the case (decided Dec 22, 2026). Their place
+  between the light sensor and J2 is a wish since Dec 25, 2026: `boot-reset-place` in
+  [placement-constraints.yaml](placement-constraints.yaml).
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B** 5050 (C2843785,
   Extended; JLC stock 128,805 on Dec 24, 2026), chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
   leaves unticked in every order (issue #28). Powered from +5V with
