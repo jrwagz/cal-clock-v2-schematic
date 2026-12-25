@@ -56,6 +56,8 @@ solid, ruled = pours(pcbnew.ZONE_CONNECTION_FULL), pours(pcbnew.ZONE_CONNECTION_
 for p in fp["R18"].Pads():
     if solid[p.GetNetname()] == ruled[p.GetNetname()]:
         print(f"power path solid: R18 pad {p.GetNumber()}")
+# check.py, PADS: a pad set to thermal by hand
+fp["R18"].FindPadByNumber("1").SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THERMAL)
 
 # via ring, via hole spacing; also the logo keepout
 via(50, 70, d=0.5)
