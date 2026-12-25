@@ -1,0 +1,363 @@
+# What every line of the parts table in BOM.md must do, and what could replace the fitted part.
+#
+# BOM.md stays the source of truth for what is fitted. Swapping a part needs the owner's yes and a pull request.
+# This file holds no stock and no prices: they change by the day. A script reads this file and looks them up.
+# Unit tests (scripts/tests/test_requirements.py) compare it with BOM.md.
+#
+# Fields of a line
+#   id           Short and stable. Never reuse one: reports refer to it.
+#   refs         Every reference of one row of the BOM.md parts table.
+#   part         The fitted LCSC number, as in BOM.md.
+#   does         What the place on the board is for.
+#   needs        What a part must do. Each has:
+#     what       Short name. `misses` refers to it.
+#     value      The limit.
+#     level      hard: a part without it is rejected. wish: say so when a substitute misses it.
+#     basis      datasheet, decision (the owner chose it), standard, calculated, or assumed.
+#     source     Where to read it: file and section, or a datasheet and page.
+#     why        The reason. "Not written down." if nobody wrote it.
+#   pads         What the board's copper accepts today.
+#   substitutes  Only parts that JLCPCB can place and that meet every hard need. Each has:
+#     change     The heaviest work of the swap: none (other part number only), value (other value, or a
+#                footprint of the same land pattern, no routing), firmware, layout (pads or routing), schematic.
+#     checked    datasheet (pins, package, ratings and pad drawing read), listing (catalogue data only),
+#                or fitted before.
+#     misses     The wishes it does not meet, by `what`.
+#   only_source  null, or why there is no substitute and what the way out would be.
+# watch: stock is low below `low_cover` times what one build needs, or below `low_stock` pieces.
+#
+# How to change an entry: edit it, keep the rules above, run the script tests (command in AGENTS.md).
+# A new BOM.md row needs a new line; a swapped part needs a new `part`, and the old one can become a substitute.
+# Add a need only with a source. Do not copy a rating of the fitted part as a need: work out what the circuit needs.
+# Last part research: Dec 25, 2026.
+
+build: {boards: 50, basis: assumed, source: "BOM.md, Substitutes for the Extended parts"}
+watch: {low_cover: 10, low_stock: 2000, lead_days: 60}
+
+lines:
+  - id: module
+    refs: [U3]
+    part: C2913201
+    does: Runs the clock. Wi-Fi, HUB75 signals, USB, sensors and button.
+    needs:
+      - {what: Module family, value: ESP32-S3-WROOM-1 or WROOM-1U, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "The footprint and pin map are made for it. A bare chip is QFN, which the parts standards ban."}
+      - {what: Flash, value: at least 8 MB, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "4 MB-flash variants are excluded. The reason is not written down."}
+      - {what: PSRAM, value: 8 MB octal, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins; docs/cost-review.md, U3", why: "Web pages, images and TLS. The owner has not decided on 2 MB."}
+      - {what: Antenna, value: PCB antenna on the module, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "A WROOM-1U needs a separate antenna of at most 2.33 dBi."}
+    pads: "ESP32-S3-WROOM-1 land pattern, CalClock:ESP32-S3-WROOM-1_Via0.3mm"
+    substitutes:
+      - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: none, checked: datasheet, misses: [], note: "16 MB flash. Same datasheet as the fitted part."}
+      - {part: C2913204, mpn: ESP32-S3-WROOM-1-N8R2, change: firmware, checked: datasheet, misses: [PSRAM], note: "2 MB quad PSRAM, so the firmware build settings differ. Cheaper. Rated to 85 C, not 65 C."}
+    only_source: null
+
+  - id: level-shifter
+    refs: [U4, U5]
+    part: C5979
+    does: Lifts the 3.3 V HUB75 and RGB LED signals to 5 V for the panel.
+    needs:
+      - {what: Function and pins, value: "8-bit buffer, 245 pinout: 1 DIR, 2-9 A, 10 GND, 11-18 B, 19 /OE, 20 VCC", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "The board is routed for it."}
+      - {what: Input high level, value: VIH at most 2.0 V with a 5 V supply, level: hard, basis: calculated, source: "ESP32-S3 GPIO drives 3.3 V; TTL-level (HCT or AHCT) inputs accept that", why: "A CMOS-level HC or AHC part needs 3.5 V."}
+      - {what: Supply, value: 4.5 to 5.5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on U4.20 and U5.20", why: "Powered from the panel rail."}
+      - {what: Body, value: wide SOIC-20, 7.5 mm, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Narrow SOP-20 does not fit the pads."}
+      - {what: Delay for 10 MHz, value: at most 43 ns at 4.5 V up to 85 C, level: hard, basis: calculated, source: "hub75-timing.md, Board limit: 50 ns half period less 7.1 ns of other errors, with 0 as the unpublished minimum", why: "R/G/B go through U4 and CLK through U5."}
+      - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 14 MHz or more."}
+    pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
+    substitutes:
+      - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9.."}
+      - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi"}
+      - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C."}
+    only_source: null
+
+  - id: light-sensor
+    refs: [U6]
+    part: C146233
+    does: Tells the firmware how bright the room is.
+    needs:
+      - {what: Type, value: "analog phototransistor, pin 1 collector, pin 2 emitter", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Replaced an I2C sensor to save cost."}
+      - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U6.1", why: "Collector is on the 3.3 V rail."}
+      - {what: Photocurrent, value: about 15 uA at 100 lx, level: wish, basis: calculated, source: "docs/design-decisions.md, Circuit: 0.15 V at 100 lx across R16 = 10 kohm", why: "Otherwise R16 changes. R16 is open until the prototype."}
+    pads: "Two pads 1.1x0.8 mm at +/-0.9 mm, for a 1.7x0.8 mm part"
+    substitutes:
+      - {part: C47416518, mpn: DYWH-ALS-PT19-315C/4T, change: none, checked: datasheet, misses: [], note: "TONYU. Pad drawing on its page 3 fits. Check the collector mark on a sample."}
+    only_source: null
+
+  - id: ldo
+    refs: [U2]
+    part: C460314
+    does: Makes the 3.3 V rail from +5V.
+    needs:
+      - {what: Output, value: fixed 3.3 V, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Supplies the module."}
+      - {what: Pins, value: "SOT-223: 1 IN, 2 and tab GND, 3 OUT", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "A 1117-type order puts 5 V on ground."}
+      - {what: Current, value: at least 0.5 A, level: hard, basis: assumed, source: "docs/design-decisions.md, Circuit: 0.35 A Wi-Fi peak (assumed), plus LED and sensor", why: "Margin over the peak."}
+      - {what: Input voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Fed from +5V."}
+      - {what: Dropout, value: at most 1.2 V at 0.5 A, level: hard, basis: calculated, source: "4.75 V supply less 0.17 V in F1 (scripts/crosscheck/README.md) less 3.3 V", why: "3.3 V must hold."}
+      - {what: Capacitors, value: "stable with 10 uF in and 22 uF out, both ceramic", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "C3 and C4 are ceramic."}
+    pads: "SOT-223-3 with tab on pin 2"
+    substitutes:
+      - {part: C500795, mpn: AP7361C-33E-13, change: none, checked: datasheet, misses: [], note: "Diodes, the same maker, so not an independent source. Dearer. No other maker's part with this pin order and ceramic stability was found. Rejected: BL9110-330BPFB and TLV76133 (1117 pin order), MIC39100 (output capacitor ESR)."}
+    only_source: null
+
+  - id: usb-c
+    refs: [J1]
+    part: C165948
+    does: Power in, and USB to the module.
+    needs:
+      - {what: Type, value: "USB-C receptacle, 16 pin USB 2.0, with CC1 and CC2, right angle, SMD top mount", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "The plug comes in through the side of the case."}
+      - {what: Current, value: at least 3 A, level: hard, basis: calculated, source: "F1 holds 3 A at 25 C, BOM.md", why: "Carries the whole board and panel."}
+      - {what: Shell tabs, value: end inside a 1.6 mm board, level: hard, basis: calculated, source: "docs/placement-constraints.yaml, board-thickness", why: "They may sit over the panel frame."}
+    pads: "HRO TYPE-C-31-M-12 land pattern: shell slots 8.64 mm apart, pegs 5.78 mm apart"
+    substitutes:
+      - {part: C5337088, mpn: TYPE-C-31-M-12A, change: none, checked: datasheet, misses: [], note: "HRO, the same maker. Same slot and peg spacing."}
+      - {part: C53055681, mpn: TYPE-C16P0010-01, change: none, checked: datasheet, misses: [], note: "LXWCONN. Cheaper. Same slot and peg spacing, 3 A. Check body overhang at the board edge on a sample."}
+    only_source: null
+
+  - id: usb-esd
+    refs: [U1]
+    part: C7519
+    does: Protects D+, D- and VBUS from static.
+    needs:
+      - {what: Pins, value: "SOT-23-6, USBLC6-2 order: I/O on 1/6 and 3/4, 2 GND, 5 VBUS", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Data runs straight through it."}
+      - {what: Standoff, value: at least 5.25 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance, on pin 5", why: "It must not conduct in normal use."}
+      - {what: Line capacitance, value: at most 10 pF, level: hard, basis: assumed, source: "assumed for full-speed USB, 12 Mbit/s", why: "Signal quality."}
+    pads: "SOT-23-6"
+    substitutes:
+      - {part: C2687116, mpn: USBLC6-2SC6 (UMW), change: none, checked: datasheet, misses: [], note: "UMW. Cheaper."}
+    only_source: null
+
+  - id: ptc
+    refs: [F1]
+    part: C702820
+    does: Resettable fuse between USB and +5V.
+    needs:
+      - {what: Package, value: "1812", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
+      - {what: Hold at 40 C, value: at least 2.5 A, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit: panel 2.1 A, ESP32 0.35 A, LEDs 0.04 A", why: "It must not trip in use."}
+      - {what: Voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Full supply across it when tripped."}
+    pads: "Fuse_1812_4532Metric"
+    substitutes:
+      - {part: C883162, mpn: BSMD1812-300-16V, change: none, checked: datasheet, misses: [], note: "BHFUSE. Cheaper. Trips at 6 A, not 5 A."}
+    only_source: null
+
+  - id: tvs
+    refs: [D1]
+    part: C193402
+    does: Clamps surges on +5V.
+    needs:
+      - {what: Type, value: "unidirectional TVS, SOD-123FL", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint D_SMF."}
+      - {what: Standoff, value: at least 5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V", why: "It must not conduct in normal use."}
+    pads: "D_SMF (SOD-123FL)"
+    substitutes:
+      - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse"}
+    only_source: null
+
+  - id: bulk-cap
+    refs: [C2]
+    part: C5246507
+    does: Holds up +5V when the panel current jumps.
+    needs:
+      - {what: Capacitance, value: 470 to 1000 uF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Final value comes from measured droop."}
+      - {what: Starting value, value: 680 uF, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Rev A starts here."}
+      - {what: Type, value: SMD polymer, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Not written down."}
+      - {what: Rated voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance; 6.3 V is the next standard rating", why: "Sits on +5V."}
+      - {what: Height, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
+    pads: "D6.3 mm can, footprint CP_Elec_6.3x7.7"
+    substitutes:
+      - {part: C48970632, mpn: RYHV6.3V680UF6*7, change: none, checked: datasheet, misses: [], note: "Same maker, so not an independent source.."}
+      - {part: C54321567, mpn: MA6.3V470M6X8, change: value, checked: datasheet, misses: [Starting value], note: "jieerrui, 470 uF, D6.3x7.7. Cheaper. The best second source found."}
+      - {part: C5373410, mpn: 4716R30607TR, change: value, checked: datasheet, misses: [Starting value], note: "NJCON, 470 uF, D6.3x7.7. Cheaper."}
+    only_source: null
+
+  - id: hub75-socket
+    refs: [J4]
+    part: C30734
+    does: Plugs the board onto the panel's HUB75 header. Soldered by hand.
+    needs:
+      - {what: Type, value: "female socket 2x8, 2.54 mm, vertical, through hole", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "The board sits parallel to the panel."}
+      - {what: Body height, value: 8.5 mm, level: wish, basis: assumed, source: "layout-notes.md, Assumptions and open questions 1", why: "Sets the gap to the panel. Open until a panel is measured."}
+    pads: "PinSocket_2x08_P2.54mm_Vertical"
+    substitutes:
+      - {part: C22373913, mpn: HC-PM254-8.5H-2x8PZ, change: none, checked: datasheet, misses: [], note: "Hong Cheng"}
+      - {part: C54876744, mpn: PM2.54-2x8PZZ-H8.5, change: none, checked: datasheet, misses: [], note: "SHOU HAN.."}
+    only_source: null
+
+  - id: panel-power
+    refs: [J2]
+    part: C157996
+    does: Feeds 5 V to the panel's power cable.
+    needs:
+      - {what: Type, value: "VH 3.96 mm, 4 pin, header that mates a VHR housing", level: hard, basis: decision, source: "docs/design-decisions.md, Assumptions, VH-4P", why: "The panel pigtail ends in it (assumed)."}
+      - {what: Entry, value: side, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Keeps the case shallow."}
+      - {what: Current per contact, value: at least 1.25 A, level: hard, basis: calculated, source: "2.5 A over two 5 V and two ground pins", why: "Panel current."}
+      - {what: Height with plug, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
+    pads: "JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal, 1.7 mm holes"
+    substitutes:
+      - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing.. Other VH clones read have a shorter body or mating pin."}
+    only_source: null
+
+  - id: qwiic
+    refs: [J5]
+    part: C160404
+    does: Optional I2C connector. Not fitted.
+    needs:
+      - {what: Type, value: "JST SH 1.0 mm, 4 pin, side entry, SMD", level: hard, basis: standard, source: "STEMMA QT / Qwiic connector; BOM.md", why: "Takes the standard cable."}
+    pads: "JST_SH_SM04B-SRSS-TB_1x04-1MP"
+    substitutes:
+      - {part: C51940130, mpn: XY-SM04B-SRSS-TB, change: none, checked: datasheet, misses: [], note: "XYECONN. Cheaper."}
+    only_source: null
+
+  - id: user-button
+    refs: [SW1]
+    part: C110293
+    does: The one button a user presses, from the side of the case.
+    needs:
+      - {what: Type, value: "side-push momentary switch, SMD", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Pressed from the side."}
+      - {what: Tip position, value: tip 0.09 mm past the left board edge, level: hard, basis: decision, source: "docs/placement-constraints.yaml, sw1-left-edge", why: "Reached through the case."}
+    pads: "Alps SKRTLAE010 land pattern, four pads and two peg holes"
+    substitutes:
+      - {part: C19818839, mpn: SKRTLAE030, change: none, checked: datasheet, misses: [], note: "Alps, the same maker. Same land pattern."}
+      - {part: C49234144, mpn: HX-3x5-CA-1.6N right angle, change: layout, checked: datasheet, misses: [], note: "hanxia. Three pads, other pegs; place it again so the tip position holds."}
+    only_source: null
+
+  - id: boot-reset
+    refs: [SW2, SW3]
+    part: C318884
+    does: BOOT and RESET, inside the case.
+    needs:
+      - {what: Type, value: "momentary switch 5.1x5.1 mm SMD, pins 1-2 and 3-4 joined inside", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and nets."}
+    pads: "CalClock:SW_XKB_TS-1187A_4Pad"
+    substitutes:
+      - {part: C42420254, mpn: TS-1187A-S16, change: none, checked: datasheet, misses: [], note: "JXTCONN"}
+    only_source: null
+
+  - id: rgb-led
+    refs: [D2]
+    part: C2843785
+    does: Status light, one addressable RGB LED.
+    needs:
+      - {what: Pins, value: "5050, 1 VDD, 2 DOUT, 3 VSS, 4 DIN", level: hard, basis: datasheet, source: "C2843785 datasheet p.11", why: "SK6812-type parts have another order."}
+      - {what: Supply, value: 4.5 to 5.25 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on D2.1", why: "Powered from the panel rail."}
+      - {what: Data level, value: reads 5 V logic from U5, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit", why: "Driven through the second 245 and R12."}
+      - {what: Firmware timing, value: "0 bit 0.3/0.9 us, 1 bit 0.9/0.3 us, reset over 280 us", level: wish, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Otherwise the firmware changes."}
+      - {what: Assembly, value: JLCPCB ticks it by default, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit (issue 28)", why: "Otherwise somebody must tick it in every order."}
+    pads: "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm: 1.5x0.9 mm pads at x +/-2.45, y +/-1.65"
+    substitutes:
+      - {part: C22461793, mpn: XL-5050RGBC-2812B-S, change: none, checked: datasheet, misses: [], note: "XINGLIGHT, the same maker. Same drawing, pins and supply. Dimmer; idle 0.6 mA, not 0.3."}
+      - {part: C52917433, mpn: WS2812B-V6, change: firmware, checked: fitted before, misses: [Firmware timing, Assembly], note: "Worldsemi. Low time of a 1 bit must be 0.58 to 1 us. Supply limit 5.3 V. Moisture level 5a."}
+      - {part: C27636989, mpn: TX1812CWBA-F01, change: firmware, checked: datasheet, misses: [Firmware timing], note: "TCWIN. High time of a 1 bit must be 0.545 to 0.645 us. Its maker asks for low or mid temperature solder, peak 240 C: ask JLCPCB first."}
+    only_source: null
+
+  - id: power-led
+    refs: [D3, D4]
+    part: C84256
+    does: Show that +5V and +3V3 are up.
+    needs:
+      - {what: Colour, value: red, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Green or blue needs too much voltage on 3.3 V."}
+      - {what: Forward voltage, value: at most 2.6 V, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "D4 runs from 3.3 V through 1.5 kohm."}
+      - {what: Size, value: "0805, pin 1 cathode", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering; footprint."}
+    pads: "LED_0805_2012Metric hand-solder"
+    substitutes:
+      - {part: C2295, mpn: KT-0805R, change: none, checked: datasheet, misses: [], note: "KENTO. Brightness may differ."}
+    only_source: null
+
+  - id: r-5k1
+    refs: [R1, R2, R6, R7]
+    part: C27834
+    does: USB-C CC pull-downs (R1, R2) and I2C pull-ups (R6, R7).
+    needs:
+      - {what: Resistance, value: "5.1 kohm, 5 percent or better", level: hard, basis: standard, source: "USB Type-C specification, sink Rd termination; docs/design-decisions.md, Module and pins", why: "A charger reads Rd before it gives power."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C84375, mpn: RC0805FR-075K1L, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: r-10k
+    refs: [R3, R4, R5, R8, R13, R16]
+    part: C17414
+    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13) and light sensor load (R16).
+    needs:
+      - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "R16 sets the light range and may change on its own."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C84376, mpn: RC0805FR-0710KL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: r-330
+    refs: [R12]
+    part: C17630
+    does: Series resistor in the RGB LED data line.
+    needs:
+      - {what: Resistance, value: "330 ohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Not written down."}
+      - {what: Power, value: at least 0.09 W, level: hard, basis: calculated, source: "5.25 V squared over 330 ohm, if the far end is shorted", why: "Survives a fault."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C105878, mpn: RC0805FR-07330RL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: r-1k5
+    refs: [R14, R15]
+    part: C4310
+    does: Set the current of D3 and D4.
+    needs:
+      - {what: Resistance, value: "1.5 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "2.0 mA in D3 and 0.9 mA in D4."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C114555, mpn: RC0805FR-071K5L, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: c-100n
+    refs: [C1, C5, C7, C9, C10, C11, C12]
+    part: C49678
+    does: Decoupling at each chip; C11 filters the light sensor.
+    needs:
+      - {what: Capacitance, value: 100 nF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Usual decoupling value."}
+      - {what: Rated voltage, value: at least 10 V, level: hard, basis: assumed, source: "twice the 5 V rail", why: "Some sit on +5V and VBUS."}
+      - {what: Dielectric, value: X7R or X5R, level: hard, basis: assumed, source: "assumed", why: "Holds its value over temperature."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "C_0805 hand-solder"
+    substitutes:
+      - {part: C1711, mpn: CL21B104KBCNNNC, change: none, checked: datasheet, misses: [], note: "Samsung"}
+    only_source: null
+
+  - id: c-1u
+    refs: [C6]
+    part: C28323
+    does: Delays EN at power-up.
+    needs:
+      - {what: Capacitance, value: 1 uF, level: hard, basis: datasheet, source: "ESP32-S3 Hardware Design Guidelines, chip power-up and reset", why: "RC delay with R3."}
+      - {what: Rated voltage, value: at least 6.3 V, level: hard, basis: calculated, source: "netlist-check.txt, EN on a 3.3 V pull-up", why: "Sits at 3.3 V."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "C_0805 hand-solder"
+    substitutes:
+      - {part: C91186, mpn: CC0805KKX7R8BB105, change: none, checked: datasheet, misses: [], note: "YAGEO, 25 V X7R"}
+    only_source: null
+
+  - id: c-10u
+    refs: [C3, C8]
+    part: C13585
+    does: LDO input capacitor (C3) and module bulk decoupling (C8).
+    needs:
+      - {what: Capacitance, value: 10 uF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "LDO input and module supply."}
+      - {what: Rated voltage, value: at least 10 V, level: hard, basis: assumed, source: "twice the 5 V rail", why: "Ceramics lose capacitance under bias."}
+      - {what: Dielectric, value: X7R or X5R, level: hard, basis: assumed, source: "assumed", why: "Holds its value over temperature."}
+      - {what: Size, value: "1206", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "10 uF and up is 1206 or larger."}
+    pads: "C_1206 hand-solder"
+    substitutes:
+      - {part: C136195, mpn: C3216X5R1C106KT000N, change: none, checked: datasheet, misses: [], note: "TDK, 16 V"}
+    only_source: null
+
+  - id: c-22u
+    refs: [C4]
+    part: C12891
+    does: LDO output capacitor.
+    needs:
+      - {what: Capacitance, value: 22 uF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Margin in Wi-Fi peaks (docs/cost-review.md, item 10)."}
+      - {what: Rated voltage, value: at least 6.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3", why: "Sits on 3.3 V."}
+      - {what: Dielectric, value: X7R or X5R, level: hard, basis: assumed, source: "assumed", why: "Holds its value over temperature."}
+      - {what: Size, value: "1206", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "10 uF and up is 1206 or larger."}
+    pads: "C_1206 hand-solder"
+    substitutes:
+      - {part: C513771, mpn: CS3216X5R226K160NRI, change: none, checked: datasheet, misses: [], note: "Samwha, 16 V"}
+    only_source: null

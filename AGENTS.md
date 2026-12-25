@@ -25,6 +25,7 @@ Read these when the task needs them:
 - [docs/kibot-and-kigit.md](docs/kibot-and-kigit.md): before you use KiBot or make a design diff. Two unrelated tools are called `kigit`.
 - [scripts/routing/README.md](scripts/routing/README.md): before you move a part or re-route. Re-routing discards all copper on the board.
 - [cost/README.md](cost/README.md): before you change a price or read a cost change.
+- [cost/requirements.yaml](cost/requirements.yaml): before you swap a part or suggest one. What each BOM line must do, and what could replace it.
 - [hub75-timing.md](hub75-timing.md): for HUB75 clock limits, starting firmware settings and display troubleshooting.
 - [README.md](README.md): for the sheets, the version rules and the release steps.
 
