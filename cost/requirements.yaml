@@ -129,7 +129,7 @@ lines:
 
   - id: ptc
     refs: [F1]
-    part: C702820
+    part: C2982284
     does: Resettable fuse between USB and +5V.
     needs:
       - {what: Package, value: "1812", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
@@ -138,7 +138,7 @@ lines:
       - {what: Trip current, value: at most 5 A at 25 C, level: hard, basis: decision, source: "owner, Dec 25, 2026; C165948 datasheet: J1 rated 5 A", why: "J1 is rated 5 A. C883162 misses this (6 A). Its R1max is also 50 milliohm, not 40, which leaves +5V about 4.51 V against a 4.5 V minimum, not 4.56 V."}
     pads: "Fuse_1812_4532Metric"
     substitutes:
-      - {part: C2982284, mpn: ASMD1812-300-16V, change: none, checked: datasheet, misses: [], note: "JDT. Cheaper. 5 A trip, 2.55 A hold at 40 C, 16 V, R1max 40 milliohm."}
+      - {part: C702820, mpn: SMD1812P300TF/16, change: none, checked: datasheet, misses: [], note: "RUILON. Fitted until Dec 25, 2026. Dearer. 5 A trip, 2.55 A hold at 40 C, 16 V, R1max 40 milliohm."}
       - {part: C127824, mpn: 1812L300MR, change: none, checked: datasheet, misses: [], note: "Littelfuse. 5 A trip, 2.61 A hold at 40 C, R1max 40 milliohm. Rated 6 V, not 16 V."}
     only_source: null
 
