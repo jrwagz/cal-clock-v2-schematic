@@ -11,6 +11,7 @@ Usage:
 
   ERC, DRC   KiCad's own checks, errors and warnings, with schematic parity
   PANEL      panel_check.py: panel zones and board-edge gaps
+  PADS       no part of the rule "power path solid" has its own zone connection other than solid
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
@@ -34,6 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import value_check
+from sexpr import kids, props, sexpr
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -92,6 +94,33 @@ def drc(board, parity=True):
 
 def panel(board):
     return [f"panel: {l}" for l in run(KPY, HERE / "panel_check.py", board)[1].splitlines() if l]
+
+
+def pads(board):
+    """Own zone connections, other than solid, of the parts in the rule "power path solid".
+
+    A setting on a pad wins over the rule. One on the footprint does not (KiCad 10.0.9), but it is a finding too.
+    """
+    dru = re.sub(r"(?m)^\s*#.*$", "", board.with_suffix(".kicad_dru").read_text())
+    rule = re.search(r'\(rule "power path solid"\s*\(condition "([^"]*)"', dru)
+    refs = re.findall(r"memberOfFootprint\('([^']+)'\)", rule[1]) if rule else []
+    if not refs:
+        return ["pads: found no parts in the rule 'power path solid'"]
+
+    def settings(node):
+        """Every zone_connect below the node. One pad can have a setting per layer."""
+        for n in node:
+            if isinstance(n, list) and n:
+                yield from [n[1]] if n[0] == "zone_connect" else settings(n)
+
+    parts = [(props(f)["Reference"], f) for f in kids(sexpr(board.read_text()), "footprint")]
+    out = [f"pads: {ref} is in the rule 'power path solid' but not on the board" for ref in refs if ref not in dict(parts)]
+    for ref, f in parts:
+        if ref in refs:
+            own = [(ref, n[1]) for n in kids(f, "zone_connect")]
+            own += [(f"{ref} pad {p[1]}", s) for p in kids(f, "pad") for s in settings(p)]
+            out += [f"pads: {who} has its own zone connection {s}, need 2 (solid) or none" for who, s in own if s != "2"]
+    return out
 
 
 def compare(kind, found, show=False):
@@ -155,10 +184,10 @@ def rules():
         shutil.copytree(ROOT / "CalClock.pretty", tmp / "CalClock.pretty")
 
         board = tmp / "calclock.kicad_pcb"
-        run(KPY, HERE / "break_board.py", board)
+        solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join(drc(board, parity=False) + panel(board))
+        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board))
 
         # An untyped pin, as in many imported symbols.
         sheet = tmp / "hub75.kicad_sch"
@@ -168,6 +197,7 @@ def rules():
         text += "\n" + "\n".join(erc(tmp / "calclock.kicad_sch"))
 
     # Every rule in the file, except pour settings, which report nothing themselves.
+    # break_board.py measures the one for R18.
     dru = re.sub(r"(?m)^\s*#.*$", "", (ROOT / "calclock.kicad_dru").read_text())
     names = [
         n
@@ -177,6 +207,9 @@ def rules():
     # KiCad writes (rule 'name' ... or, for pair gaps, (name maximum ...
     dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
     others = [
+        "power path solid: R18 pad 1",
+        "power path solid: R18 pad 2",
+        "pads: R18 pad 1 has its own zone connection 1",
         "keepout area 'LOGO_RESERVE'",
         "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
@@ -205,6 +238,7 @@ def main():
         lambda: compare("ERC", erc(ROOT / "calclock.kicad_sch"), show),
         lambda: compare("DRC", drc(board), show),
         lambda: compare("PANEL", panel(board), show),
+        lambda: compare("PADS", pads(board), show),
         version,
         netlist,
         values,

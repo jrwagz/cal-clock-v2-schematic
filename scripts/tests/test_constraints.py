@@ -187,9 +187,9 @@ LIMITS = {
     "version-text": {"lines": 1},
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
     "part-turns": {"step_deg": 90},
-    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46]},
+    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46]},
 }
-U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 3: "unconnected-(U3-IO3-Pad15)", 46: ""}
+U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: ""}
 NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
@@ -454,6 +454,7 @@ CASES = [
     ("gpio-map", "BROKEN", on_gpio(IO7="IO7", IO8="SENSOR")),
     ("gpio-map", "BROKEN", on_gpio(IO8="SENSOR")),  # on 7 and on 8
     ("gpio-map", "BROKEN", on_gpio(IO7="IO7")),  # the sensor is nowhere
+    ("gpio-map", "BROKEN", on_gpio(IO2="IO2", IO8="CURRENT")),  # the second net counts too
     ("gpio-map", "BROKEN", on_gpio(IO19="IO5", IO5="USB_DN")),
     ("gpio-map", "BROKEN", on_gpio(IO0="IO0")),
     ("gpio-map", "BROKEN", on_gpio(IO5="BOOT")),  # on 0 and on 5

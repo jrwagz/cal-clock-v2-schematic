@@ -574,7 +574,7 @@ constraints:
         a pin of the converter ADC1, and the GPIOs under `unused` stay unconnected.
       values:
         fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44}
-        adc1: [ALS_OUT]
+        adc1: [ALS_OUT, PANEL_I]
         adc1_gpios: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         unused: [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 47, 48]
       level: hard
@@ -584,6 +584,9 @@ constraints:
         follow the pin map of the board.
       check: constraints.py, from the nets on U3's pads
       changed:
+        - date: Dec 25, 2026
+          old: only ALS_OUT under `adc1`
+          reason: The current sensor's output PANEL_I is read by the converter too.
         - date: Dec 25, 2026
           old: every signal stays on its GPIO
           reason: Other GPIOs shorten the routing. The study needed it.
