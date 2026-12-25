@@ -18,6 +18,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
 | `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
+| `requirements.yaml` | What each `BOM.md` line must do, and its substitutes; no stock or prices | Hand |
 
 `uv run scripts/bom_watch.py --history FILE` reads today's stock and price of every fitted part and substitute, and adds one JSON row per part and day to `FILE`.
 
