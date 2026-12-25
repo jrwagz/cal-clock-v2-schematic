@@ -39,17 +39,17 @@ watch: {low_cover: 10, low_stock: 2000, lead_days: 60}
 lines:
   - id: module
     refs: [U3]
-    part: C2913201
+    part: C2913204
     does: Runs the clock. Wi-Fi, HUB75 signals, USB, sensors and button.
     needs:
       - {what: Module family, value: ESP32-S3-WROOM-1 or WROOM-1U, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "The footprint and pin map are made for it. A bare chip is QFN, which the parts standards ban."}
       - {what: Flash, value: at least 8 MB, level: hard, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "4 MB-flash variants are excluded. The reason is not written down."}
-      - {what: PSRAM, value: 8 MB octal, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins; docs/cost-review.md, U3", why: "Web pages, images and TLS. The owner accepts 2 MB only after a test on a prototype (Dec 25, 2026)."}
+      - {what: PSRAM, value: 8 MB octal, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins; docs/cost-review.md, U3", why: "Web pages, images and TLS. The owner fitted 2 MB on Dec 25, 2026; a heap log on hardware can reverse it."}
       - {what: Antenna, value: PCB antenna on the module, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "A WROOM-1U needs a separate antenna of at most 2.33 dBi."}
     pads: "ESP32-S3-WROOM-1 land pattern, CalClock:ESP32-S3-WROOM-1_Via0.3mm"
     substitutes:
-      - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: none, checked: datasheet, misses: [], note: "16 MB flash. Same datasheet as the fitted part."}
-      - {part: C2913204, mpn: ESP32-S3-WROOM-1-N8R2, change: firmware, checked: datasheet, misses: [PSRAM], note: "2 MB quad PSRAM, so the firmware build settings differ. Cheaper. Rated to 85 C, not 65 C."}
+      - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
+      - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Same datasheet as the fitted part."}
     only_source: null
 
   - id: level-shifter
@@ -77,7 +77,7 @@ lines:
     needs:
       - {what: Type, value: "analog phototransistor, pin 1 collector, pin 2 emitter", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Replaced an I2C sensor to save cost."}
       - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U6.1", why: "Collector is on the 3.3 V rail."}
-      - {what: Photocurrent, value: about 15 uA at 100 lx, level: wish, basis: calculated, source: "docs/design-decisions.md, Circuit: 0.15 V at 100 lx across R16 = 10 kohm", why: "Otherwise R16 changes. R16 is open until the prototype."}
+      - {what: Photocurrent, value: about 15 uA at 100 lx, level: wish, basis: calculated, source: "docs/design-decisions.md, Circuit: 0.71 V at 100 lx across R16 = 47 kohm (owner, Dec 25, 2026)", why: "Otherwise R16 changes. R16 is confirmed on the prototype."}
     pads: "Two pads 1.1x0.8 mm at +/-0.9 mm, for a 1.7x0.8 mm part"
     substitutes:
       - {part: C47416518, mpn: DYWH-ALS-PT19-315C/4T, change: none, checked: datasheet, misses: [], note: "TONYU. Pad drawing on its page 3 fits. Check the collector mark on a sample."}
@@ -265,15 +265,27 @@ lines:
     only_source: null
 
   - id: r-10k
-    refs: [R3, R4, R5, R8, R13, R16]
+    refs: [R3, R4, R5, R8, R13]
     part: C17414
-    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13) and light sensor load (R16).
+    does: Pull-ups (EN, BOOT, HUB_OE, USER) and LED data pull-down (R13).
     needs:
-      - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "R16 sets the light range and may change on its own."}
+      - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Pull-ups and pull-down."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
     pads: "R_0805 hand-solder"
     substitutes:
       - {part: C84376, mpn: RC0805FR-0710KL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: r-47k
+    refs: [R16]
+    part: C17713
+    does: Light sensor load; sets the light range.
+    needs:
+      - {what: Resistance, value: "47 kohm, 5 percent or better", level: hard, basis: decision, source: "owner, Dec 25, 2026; docs/design-decisions.md, Circuit", why: "0.71 V at 100 lx; saturates at about 400 lx."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C126351, mpn: RC0805FR-0747KL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
     only_source: null
 
   - id: r-330

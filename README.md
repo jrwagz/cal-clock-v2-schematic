@@ -68,7 +68,7 @@ To release:
    (VBUS_RAW → +5V), TVS D1 + 680 µF polymer bulk C2 across +5V,
    AP2114HA-3.3 LDO → +3V3, VH-4P panel power out (always-on),
    red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
-2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R8, EN RC +
+2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R2, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP10,
    test points TP1–TP4 (+5V/+3V3/GND/OE).
 3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),

@@ -2871,7 +2871,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "47k"
 			(at 117.348 76.073 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2915,7 +2915,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17713"
 			(at 114.3 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -2926,7 +2926,7 @@
 				)
 			)
 		)
-		(property "MPN" "0805W8F1002T5E"
+		(property "MPN" "0805W8F4702T5E"
 			(at 114.3 74.93 0)
 			(hide yes)
 			(show_name no)

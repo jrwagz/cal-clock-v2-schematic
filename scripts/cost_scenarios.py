@@ -25,7 +25,7 @@ import cost_report as cr
 
 ALT = cr.ROOT / "cost" / "alternatives.yaml"
 QTYS = (20, 50)
-N8R2, N8, AHCT, TSSOP, LDL, AMS = "C2913204", "C2913198", "C94773", "C10910", "C435835", "C6186"
+N8R8, N8, AHCT, TSSOP, LDL, AMS = "C2913201", "C2913198", "C94773", "C10910", "C435835", "C6186"
 C_10U = "C13585"
 
 
@@ -39,12 +39,12 @@ def without(d, *refs):
     return fit(d, **dict.fromkeys(refs))
 
 
-n8r2 = lambda d: fit(d, U3=N8R2)
+n8r8 = lambda d: fit(d, U3=N8R8)
 board = lambda **kw: lambda d: replace(d, **kw)
 
 # name: (change, refs that the owner solders instead of JLCPCB)
 SCENARIOS = {
-    "U3: N8R2 module in place of N8R8": (n8r2, ()),
+    "U3: back to the N8R8 module": (n8r8, ()),
     "U3: N8 module (no PSRAM)": (lambda d: fit(d, U3=N8), ()),
     "U4, U5: back to SN74AHCT245DWR, if 20 MHz needs it": (lambda d: fit(d, U4=AHCT, U5=AHCT), ()),
     "U4, U5: 74AHCT245 in TSSOP-20": (lambda d: fit(d, U4=TSSOP, U5=TSSOP), ()),
@@ -74,7 +74,7 @@ def per_unit(d, qty, pricing, parts, option="pcba"):
 def main():
     pricing, parts = yaml.safe_load(cr.PRICING.read_text()), yaml.safe_load(cr.PARTS.read_text())
     if "--refresh-parts" in sys.argv:
-        codes = [N8R2, N8, AHCT, TSSOP, LDL, AMS]
+        codes = [N8R8, N8, AHCT, TSSOP, LDL, AMS]
         with ThreadPoolExecutor(2) as pool:  # few at a time: the site answers 429 to too many
             got = dict(zip(codes, pool.map(cr.fetch_part, codes)))
         head = "# Written by `uv run scripts/cost_scenarios.py --refresh-parts`. Keys as in parts.yaml. Not fitted: see docs/cost-review.md.\n"
@@ -120,7 +120,7 @@ def main():
 
     sweep = (20, 25, 30, 40, 50)
     print("\n| Per board | " + " | ".join(f"{q}" for q in sweep) + " |\n|---|" + "--:|" * len(sweep))
-    for name, d in (("Today", now), ("With the N8R2 module", n8r2(now))):
+    for name, d in (("Today", now), ("With the N8R8 module", n8r8(now))):
         print(f"| {name}, JLCPCB assembles | " + " | ".join(cr.money(per_unit(d, q, pricing, parts)) for q in sweep) + " |")
         print(f"| {name}, self-assembled | " + " | ".join(cr.money(per_unit(d, q, pricing, parts, "self")) for q in sweep) + " |")
     print("\n| Self-assembly breaks even at this many minutes per board | 20 boards | 50 boards |\n|---|--:|--:|")

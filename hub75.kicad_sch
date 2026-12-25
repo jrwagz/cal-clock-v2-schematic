@@ -3213,7 +3213,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HCT245D"
+		(property "MPN" "74HCT245D,653"
 			(at 196.85 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -3224,7 +3224,7 @@
 				)
 			)
 		)
-		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only"
+		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only; maker Nexperia (28 ns max to 85 C)"
 			(at 196.85 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -4311,7 +4311,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HCT245D"
+		(property "MPN" "74HCT245D,653"
 			(at 58.42 40.64 0)
 			(hide yes)
 			(show_name no)
@@ -4322,7 +4322,7 @@
 				)
 			)
 		)
-		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only"
+		(property "Note" "DIR=+5V (A->B), /OE=GND always enabled; wide SOIC DW only; maker Nexperia (28 ns max to 85 C)"
 			(at 58.42 40.64 0)
 			(hide yes)
 			(show_name no)

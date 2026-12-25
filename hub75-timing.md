@@ -19,7 +19,7 @@ clock period has to cover every timing error.
 | **Maximum clock** | **about 14 MHz** | **about 31 MHz** |
 
 - The traces are not the limit. The two buffer chips are.
-- 28 ns is the 74HCT245D's maximum delay at 4.5 V up to 85 C (12 ns typical). Its
+- 28 ns is Nexperia's 74HCT245D maximum delay (TI's CD74HCT245: 33 ns) at 4.5 V up to 85 C (12 ns typical). Its
   datasheet gives no minimum, so the worst case assumes 0. Two chips from one batch
   at the same temperature should match far better; 9 ns is an estimate.
 - At 10 MHz the half period is 50 ns, leaving about 15 ns in the worst case. At
@@ -40,7 +40,7 @@ left this question to the first prototypes.
 |---|---|
 | 20 MHz passes with margin | Keep the 74HCT245D |
 | 20 MHz fails, 10 MHz looks good | Keep the 74HCT245D and limit firmware to 10 MHz |
-| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz. Check its stock: 37 on Dec 23, 2026 (issue #28) |
+| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz. Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
 - Trace lengths: `uv run scripts/routing/run.py --check`.
 
 ## Panel limit
