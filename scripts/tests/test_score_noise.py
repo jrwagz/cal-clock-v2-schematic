@@ -32,17 +32,19 @@ def rect(x0, y0, x1, y1):
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
 
-def board(move=(), slot=None, guard=None):
-    """One straight lane per net on F, 3 mm apart, over a ground plane on B. move: {net: y in mm}.
-    slot: (y0, y1) without ground on B. guard: (y0, y1) of a ground strip on F."""
+def board(move=(), slot=None, guard=None, skip=()):
+    """One straight lane per net on F, 3 mm apart, over a ground plane on B. move: {net: y in mm}. skip: nets without a lane.
+    slot: (x0, y0, x1, y1) without ground on B. guard: (y0, y1) of a ground strip on F."""
     copper, tracks = [], []
     add = lambda kind, net, layer, box, name="", hole=False, holes=(): copper.append(
         dict(kind=kind, net=net, layer=layer, name=name, hole=hole, at=None, polys=[[rect(*box), *[rect(*h) for h in holes]]])
     )
-    add("zone", "GND", "B", (-20, -20, 30, 140), holes=[(-15, slot[0], 25, slot[1])] if slot else [])
+    add("zone", "GND", "B", (-20, -20, 30, 140), holes=[slot] if slot else [])
     if guard:
         add("track", "GND", "F", (-10, guard[0], 20, guard[1]))
     for k, (net, pins) in enumerate(PINS.items()):
+        if net in skip:
+            continue
         y = dict(move).get(net, 3.0 * k)
         tracks.append(dict(net=net, layer="F", w=0.2, pts=[[0, y], [LENGTH, y]]))
         add("track", net, "F", (-0.1, y - 0.1, LENGTH + 0.1, y + 0.1))
@@ -50,6 +52,56 @@ def board(move=(), slot=None, guard=None):
             name = pin if pin in FIXED else f"{pin.split('.')[0]}.{k + 1}"
             add("pad", net, "F", (x - 0.1, y - 0.1, x + 0.1, y + 0.1), name)
     return dict(layers=["F", "B"], thickness=1.6, copper=copper, tracks=tracks)
+
+
+def crowd(four=False):
+    """A board with what a real one has: close lines before and after the buffers, cells that do not line up, a slanted track,
+    a T-joint to a second receiver, a via beside a ground via, a pad beside a track, and ground with a hole and an end."""
+    lanes = {"HUB_OE_MCU": -10.0, "HUB_CLK_MCU": -10.53, "HUB_LAT_MCU": -11.17, "R1_MCU": -12.31, "USB_DP": -15.07, "USB_DN": -15.55, "HUB_B_MCU": -18.17}
+    lanes |= {"HUB_CLK": -30.0, "HUB_LAT": -30.47, "RGB_DIN": -31.41, "RGB_DATA": -32.33, "ALS_OUT": -34.21}
+    wires = {
+        "RGB_DATA_MCU": [("F", (0.43, -11.71), (6.59, -11.71))],
+        "HUB_A_MCU": [("F", (0.37, -12.83), (3.11, -12.83), (6.47, -14.61))],  # slanted against R1, EN and USB
+        "EN": [("F", (0.71, -13.37), (4.03, -13.37))],
+        "G1_MCU": [("F", (-0.67, -16.09), (5.93, -16.09))],
+        "HUB_G1": [("F", (0.31, -30.93), (2.17, -30.93), (2.24, -30.93), (6.83, -30.93))],  # with a very short piece
+        "HUB_R1": [("F", (0.59, -31.87), (6.21, -31.87))],
+        "HUB_OE": [("F", (0.0, -33.03), (2.87, -33.03)), ("B", (3.02, -33.03), (3.02, -31.13), (6.77, -31.13))],
+        "HUB_B1": [("F", (0.23, -33.67), (6.31, -33.67))],
+    }
+    m = board(lanes, slot=(1.63, -17.3, 4.27, -9.1), guard=(-15.33, -15.28) if four else (-29.61, -29.23), skip=wires)
+    under = [] if four else [(-20, -36, 2.21, -20), (4.87, -30.57, 30, -20), (4.87, -36, 30, -31.83)]  # more ground on B, with a gap
+    entry = lambda kind, net, layer, polygon, name="", hole=False: m["copper"].append(
+        dict(kind=kind, net=net, layer=layer, name=name, hole=hole, at=None, polys=[[list(map(list, polygon.exterior.coords))]])
+    )
+    for box in under:
+        entry("zone", "GND", "B", shapely.box(*box))
+
+    def lay(net, layer, *pts):
+        for a, b in zip(pts, pts[1:]):
+            m["tracks"].append(dict(net=net, layer=layer, w=0.2, pts=[list(a), list(b)]))
+            entry("track", net, layer, shapely.LineString([a, b]).buffer(0.1, cap_style="square"))
+
+    def pad(net, layer, name, x, y, wide=0.1, high=0.1):
+        entry("pad", net, layer, shapely.box(x - wide, y - high, x + wide, y + high), name)
+
+    for net, parts in wires.items():
+        for layer, *pts in parts:
+            lay(net, layer, *pts)
+        k = list(PINS).index(net) + 1
+        ends = (parts[0][0], parts[0][1]), (parts[-1][0], parts[-1][-1])
+        for (layer, p), pin in zip(ends, PINS[net]):
+            pad(net, layer, pin if pin in FIXED else f"{pin.split('.')[0]}.{k}", *p)
+    for net, x, y in (("HUB_OE", 3.02, -33.03), ("GND", 3.61, -34.77)):  # the front track ends 0.15 mm beside the first one
+        for layer in "FB":
+            entry("via", net, layer, shapely.box(x - 0.2, y - 0.2, x + 0.2, y + 0.2), hole=True)
+    lay("R1_MCU", "F", (3.57, -12.31), (3.57, -12.53))  # T-joint: a stub to a second receiver
+    pad("R1_MCU", "F", "U4.0", 3.57, -12.53, 0.12, 0.05)  # sorted before U4.1, which has more noise
+    pad("G1_MCU", "F", "TP1.1", 2.03, -17.77, 1.1, 0.13)  # a long pad beside HUB_B_MCU, away from any parallel track of its own
+    lay("G1_MCU", "F", (2.03, -16.09), (2.03, -17.77))
+    if four:
+        m["layers"] = ["F", "1", "2", "B"]
+    return m
 
 
 class FieldTests(unittest.TestCase):
@@ -133,7 +185,7 @@ class NetworkTests(unittest.TestCase):
         close, wide = self.peak(0.2), self.peak(1.0)
         self.assertGreater(close, 1.5 * wide)
         self.assertLess(self.peak(1.0, guard=(-5.8, -5.4)), 0.8 * wide)
-        self.assertGreater(self.peak(1.0, slot=(-9, -2)), 1.3 * wide)
+        self.assertGreater(self.peak(1.0, slot=(-15, -9, 25, -2)), 1.3 * wide)
 
     def test_coupling_adds_up_to_the_section(self):
         # two lanes, one drawn the other way round: the network holds the whole mutual C, and L with its sign
@@ -219,6 +271,44 @@ class EventTests(unittest.TestCase):
         self.assertAlmostEqual(self.worst(CLK=-0.4)["share"], 0.4 / 0.8)
 
 
+# Results in % (nominal, fast) of crowd(False) and crowd(True), recorded from the code at commit c642e63. The study's own code gives the
+# same values for these two boards, and both agreed on four real boards. Only a deliberate change of the calculation changes them.
+RECORDED = {
+    False: dict(
+        shares={
+            "HUB_CLK_MCU|in": (7.2231, 13.447), "HUB_LAT_MCU|in": (4.9102, 12.473), "RGB_DATA_MCU|in": (9.518, 18.002),
+            "R1_MCU|in": (5.4237, 10.768), "HUB_A_MCU|in": (6.8238, 13.479), "HUB_B_MCU|in": (2.2252, 4.2587),
+            "EN|in": (6.1543, 11.589), "USB_DP|in": (6.9229, 11.404), "USB|in": (6.5945, 12.207),
+            "HUB_CLK|out": (4.1254, 9.7672), "HUB_LAT|out": (4.7788, 12.741), "HUB_G1|out": (4.9231, 12.607),
+            "HUB_OE|out": (4.2122, 13.88), "RGB_DATA|out": (13.989, 28.262), "RGB_DIN|out": (22.913, 32.056),
+            "ALS_OUT|out": (11.065, 26.195),
+        },
+        groups={
+            "panel clock": (7.22, 13.45), "latch": (4.91, 12.47), "output enable": (5.2, 9.94),
+            "LED data": (9.52, 18.0), "colours R1 to B2": (5.42, 10.77), "address A to D": (6.82, 13.48),
+            "all lines at the panel": (4.92, 13.88), "buttons and boot": (6.15, 11.59), "USB": (6.92, 12.21),
+        },
+        worst=(22.91, 32.06),
+    ),
+    True: dict(
+        shares={
+            "HUB_CLK_MCU|in": (0.77025, 1.4047), "HUB_LAT_MCU|in": (0.50062, 1.0566), "RGB_DATA_MCU|in": (1.5176, 3.4247),
+            "R1_MCU|in": (0.55094, 1.3827), "HUB_A_MCU|in": (0.78256, 1.8481), "HUB_B_MCU|in": (0.10046, 0.18304),
+            "EN|in": (0.83166, 1.9749), "USB_DP|in": (0.23294, 0.37963), "USB|in": (2.3995, 4.2223),
+            "HUB_CLK|out": (1.1463, 2.5278), "HUB_LAT|out": (0.94859, 2.0704), "HUB_G1|out": (1.0734, 2.3716),
+            "HUB_OE|out": (0.33226, 0.83033), "RGB_DATA|out": (2.6962, 4.4952), "RGB_DIN|out": (7.5771, 10.874),
+            "ALS_OUT|out": (1.5884, 4.1889),
+        },
+        groups={
+            "panel clock": (0.77, 1.4), "latch": (0.5, 1.06), "output enable": (0.7, 1.45),
+            "LED data": (1.52, 3.42), "colours R1 to B2": (0.55, 1.38), "address A to D": (0.78, 1.85),
+            "all lines at the panel": (1.15, 2.53), "buttons and boot": (0.83, 1.97), "USB": (2.4, 4.22),
+        },
+        worst=(7.58, 10.87),
+    ),
+}  # fmt: skip
+
+
 class CrosstalkTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -241,6 +331,24 @@ class CrosstalkTests(unittest.TestCase):
         self.assertEqual({r["noise_at"]["net"], r["noise_at"]["neighbour"]}, {MCU["CLK"], MCU["LAT"]})
         self.assertEqual(r["noise_at"]["place"], "in")
 
+    def test_recorded_values(self):
+        at = dict(net="RGB_DIN", place="out", event="LAT up + data", neighbour="HUB_R1")
+        for four, want in RECORDED.items():
+            found, shares = [], noise.shares
+            with mock.patch.object(noise, "shares", lambda *a: found.append(shares(*a)) or found[-1]):
+                r = noise.crosstalk(crowd(four))
+            self.assertIsNone(r["noise_error"])
+            for k, name in enumerate(noise.DRIVES):
+                for key, values in want["shares"].items():
+                    with self.subTest(four=four, drive=name, signal=key):
+                        self.assertAlmostEqual(100 * found[k][key]["share"] / values[k], 1, delta=1e-3)
+                for group, values in want["groups"].items():
+                    with self.subTest(four=four, drive=name, group=group):
+                        self.assertAlmostEqual(r["noise_groups"][group][name], values[k], delta=0.011 + 1e-3 * values[k])
+            for key, worst in zip(("noise", "noise_fast"), want["worst"]):
+                self.assertAlmostEqual(r[key + "_pct"], worst, delta=0.011 + 1e-3 * worst)
+                self.assertEqual(r[key + "_at"], at)
+
     def refused(self, change, *words):
         m = copy.deepcopy(self.board)
         change(m)
@@ -259,11 +367,21 @@ class CrosstalkTests(unittest.TestCase):
         self.refused(drop("copper", pad("HUB_CLK_MCU", "U4")), "HUB_CLK_MCU", "U4 or U5")
         self.refused(drop("copper", pad("USB_DP", "U1")), "USB_DP", "U1")
         self.refused(drop("copper", pad("EN", "C6")), "C6.1 is missing")
+        self.refused(drop("copper", pad("EN", "U3")), "EN has no pin on U3")
         self.refused(drop("copper", lambda c: c["net"] == "HUB_OE"), "HUB_OE", "no pin")
         self.refused(drop("tracks", lambda t: t["net"] == "ALS_OUT"), "ALS_OUT", "no track")
         self.refused(lambda m: m.update(layers=["F"]), "1 copper layers")
         self.refused(lambda m: m["tracks"][0].update(layer="1"), "inner layer")
         self.refused(lambda m: m.pop("thickness"), "failed", "thickness")
+
+    def test_nets_that_are_not_there(self):
+        for net in ("HUB_CLK", "RGB_DIN"):
+            self.assertIn(f"The net {net} has no pin on this board", noise.crosstalk(board(skip=[net]))["noise_error"])
+
+    def test_signal_via_without_ground_via(self):
+        m = crowd()
+        m["copper"] = [c for c in m["copper"] if not (c["kind"] == "via" and c["net"] == "GND")]
+        self.assertIn("no ground via", noise.crosstalk(m)["noise_error"])
 
     def test_open_track(self):
         def shorten(m):
