@@ -2,7 +2,9 @@
 """Unit tests for fab_outputs.py BOM and order checks."""
 
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -51,6 +53,28 @@ class FabOutputsTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             fab_outputs.order_rows({"R1": "C1"}, {})
         self.assertIn("No JLCPCB model and package in cost/parts.yaml for ['C1']", str(caught.exception))
+
+    def check_silk(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "calclock.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                for name, text in files.items():
+                    z.writestr(name, text)
+            fab_outputs.check_front_silk(path)
+
+    def test_front_silk_without_erased_areas_passes(self):
+        # Only the front silkscreen counts: the back one may have erased areas.
+        self.check_silk({"b-F_Silkscreen.gto": "%LPD*%\nG36*\n", "b-B_Silkscreen.gbo": "%LPC*%\n"})
+
+    def test_front_silk_with_erased_areas_stops(self):
+        with self.assertRaises(SystemExit) as caught:
+            self.check_silk({"b-F_Silkscreen.gto": "%LPD*%\nG36*\n%LPC*%\nG36*\n"})
+        self.assertIn("b-F_Silkscreen.gto erases silkscreen (LPC, 1 times)", str(caught.exception))
+
+    def test_front_silk_must_be_in_the_zip(self):
+        with self.assertRaises(SystemExit) as caught:
+            self.check_silk({"b-F_Mask.gts": "%LPD*%\n"})
+        self.assertIn("expected one front silkscreen", str(caught.exception))
 
 
 if __name__ == "__main__":
