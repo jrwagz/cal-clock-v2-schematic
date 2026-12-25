@@ -223,7 +223,9 @@ def risk(fitted_state, substitutes):
     """Risk of a line, from the fitted part's state and its substitutes."""
     fitted_good = fitted_state == "good"
     backup = any(
-        s.get("change") == "none" and s.get("checked") != "listing" and s.get("state") == "good"
+        (s.get("change") == "none" or bool(s.get("approved")))
+        and s.get("checked") != "listing"
+        and s.get("state") == "good"
         for s in substitutes or []
     )
     if not fitted_good:
