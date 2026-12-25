@@ -48,7 +48,7 @@ export KICAD_CONFIG_HOME="$PWD/build/kicad" && mkdir -p "$KICAD_CONFIG_HOME/10.0
 Fast script tests, without KiCad:
 
 ```sh
-uv run --python 3.13 --with pyyaml==6.0.3 --with shapely==2.1.2 python -m unittest discover -s scripts/tests -v
+uv run --python 3.13 --with pyyaml==6.0.3 --with shapely==2.1.2 --with numpy==2.3.5 --with scipy==1.17.1 python -m unittest discover -s scripts/tests -v
 ```
 
 Cost report, without KiCad. It compares with `origin/main`, so fetch first:
