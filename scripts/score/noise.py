@@ -92,9 +92,14 @@ def merge(ivs):
 
 def solve_all(keys):
     """{cross section: (C, L)}. A mirrored section is the same section, so it is solved once."""
-    flip = lambda ivs: tuple((-b, -a) for a, b in ivs)
-    mirror = {k: (*map(flip, k[:4]), *k[4:]) for k in keys}  # keeps the order of the conductors
-    todo = list(dict.fromkeys(min(k, mirror[k]) for k in keys))
+
+    def mirror(k):
+        flip = lambda ivs: tuple((-b, -a) for a, b in ivs)
+        return (*map(flip, k[:4]), *k[4:6],
+                tuple((-b, -a, d) for a, b, d in k[6]), tuple((-b, -a, d) for a, b, d in k[7]))
+
+    mirrored = {k: mirror(k) for k in keys}
+    todo = list(dict.fromkeys(min(k, mirrored[k]) for k in keys))
     workers = min(4, os.cpu_count() or 1, 1 + len(todo) // 50)
     if workers == 1:
         solved = [matrices(*k) for k in todo]
@@ -104,7 +109,7 @@ def solve_all(keys):
         with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
             solved = list(pool.map(matrices, *zip(*todo), chunksize=20))
     solved = dict(zip(todo, solved))
-    return {k: solved[min(k, mirror[k])] for k in keys}
+    return {k: solved[min(k, mirrored[k])] for k in keys}
 
 
 def possible(k):
@@ -150,6 +155,21 @@ class Network:
             for i, j in self.tree[l].query([g for _, g in geo], predicate="intersects").T:
                 if geo[i][0] != geo[j][0]:
                     raise ValueError(f"The copper of {geo[i][0]} and {geo[j][0]} touches on layer {l}.")
+        self.plane = None  # index of the plane piece on B of a two-layer board
+        if not self.four:
+            areas = [(g.area, i) for i, (net, g) in enumerate(self.geo["B"]) if net == "GND"]
+            if areas:
+                self.plane = max(areas, key=lambda v: v[0])[1]
+        gnd_holes = defaultdict(list)
+        for c in m["copper"]:
+            if c["net"] != "GND" or not c["hole"] or c["layer"] not in "FB" or not c["polys"]:
+                continue
+            gnd_holes[c["layer"]].append(Point(Polygon(c["polys"][0][0]).buffer(0).centroid.coords[0]))
+        self.holes = {}
+        for l in "FB":
+            for i, (net, g) in enumerate(self.geo[l]):
+                if net == "GND":
+                    self.holes[l, i] = [pt for pt in gnd_holes[l] if g.distance(pt) < 0.15]
 
     def _graph(self, m):
         """Nodes and branches of CELL length. Ends that touch are one node; tracks split where another one joins them."""
@@ -280,8 +300,36 @@ class Network:
             return None, chip("U3")
         return None, [p for p in pins if p.startswith("U3.")] or pins[-1:]
 
+    def _return_d(self, l, g, poly, x, y, nx, ny, a, b):
+        """Length d in mm between the vias that let return current flow through piece g, or 0 if open."""
+        holes = self.holes.get((l, g), ())
+        if len(holes) < 2:
+            return 0
+        ux, uy, half = ny, -nx, 0.002  # perpendicular to the line across the cell
+        p0 = (x + nx * (a - 0.02), y + ny * (a - 0.02))
+        p1 = (x + nx * (b + 0.02), y + ny * (b + 0.02))
+        slit = Polygon([
+            (p0[0] - ux * half, p0[1] - uy * half), (p1[0] - ux * half, p1[1] - uy * half),
+            (p1[0] + ux * half, p1[1] + uy * half), (p0[0] + ux * half, p0[1] + uy * half),
+        ])
+        mid = Point(x + nx * (a + b) / 2, y + ny * (a + b) / 2)
+        cut = poly.difference(slit)
+        parts = []
+        for p in getattr(cut, "geoms", [cut]):
+            if p.geom_type != "Polygon" or p.area <= 0.001 or p.distance(slit) >= 0.01:
+                continue
+            near = [pt for pt in holes if p.distance(pt) < 0.15]
+            if not near:
+                return 0
+            parts.append(max(mid.distance(pt) for pt in near))
+        if not parts:
+            return 0
+        parts.sort(reverse=True)
+        d = 2 * parts[0] if len(parts) == 1 else parts[0] + parts[1]
+        return max(1, round(d))
+
     def _cut(self, i):
-        """What a line across cell i crosses: signals {layer: [(net, a, b)]}, grounded intervals per layer."""
+        """What a line across cell i crosses: signals {layer: [(net, a, b)]}, power {layer: [(net, a, b, d)]}."""
         _, l, (x, y), (ux, uy), *_ = self.cells[i]
         nx, ny = -uy, ux
         line = LineString([(x - nx * REACH, y - ny * REACH), (x + nx * REACH, y + ny * REACH)])
@@ -295,7 +343,9 @@ class Network:
                         continue
                     a, b = sorted((px - x) * nx + (py - y) * ny for px, py in (s.coords[0], s.coords[-1]))
                     if other in POWER:
-                        ground[k].append((a, b))
+                        plane = not self.four and k == "B" and g == self.plane
+                        d = None if plane else (0 if other != "GND" else self._return_d(k, g, poly, x, y, nx, ny, a, b))
+                        ground[k].append((other, a, b, d))
                     else:
                         signals[k].append((other, a, b))
         return signals, ground, (nx, ny)
@@ -341,9 +391,26 @@ class Network:
         # the cell's own layer is on top; four layers have a full plane under it, taken as unbroken
         order = [c for c in cond if c[0] == l] + [c for c in cond if c[0] != l]
         far = lambda v: q(v) if abs(v) < 2 else round(v, 1)  # ground edges far away: a coarse place is enough
-        iv = lambda k: merge([(far(a), far(b)) for a, b in ground[k] if far(b) > far(a)])
+        gnd, ret = {}, {}
+        for k in "FB":
+            entries = [(far(a), far(b), d) for _, a, b, d in ground[k]]
+            plane = merge([(a, b) for a, b, d in entries if d is None and b > a])
+            pieces = sorted((a, b, d) for a, b, d in entries if d is not None and b > a)
+            kept, prev = [], None
+            for a, b, d in pieces:
+                before = ([prev] if prev is not None else []) + [pb for pa, pb in plane if pa < b]
+                if before:
+                    end = max(before)
+                    if a - end < 0.05:
+                        a = end + 0.1
+                if b - a < 0.05:
+                    continue
+                kept.append((a, b, d))
+                prev = b
+            gnd[k], ret[k] = plane, tuple(kept)
         row = lambda own: tuple((a, b) for k, a, b, *_ in order if (k == l) == own)
-        return order, (row(True), row(False), iv(l), iv("B" if l == "F" else "F"), self.h, self.four)
+        other = "B" if l == "F" else "F"
+        return order, (row(True), row(False), gnd[l], gnd[other], self.h, self.four, ret[l], ret[other])
 
     def _couple(self):
         nb = len(self.cells)

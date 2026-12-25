@@ -11,6 +11,8 @@ measurement on a prototype decides.
 1. It cuts every signal track every 1.5 mm and finds the real copper within 6 mm on both outer layers.
 2. `field.py` solves each cross section for capacitance and inductance. All of them form one network of the whole board. Two tracks
    couple by the length that they really run side by side, so it does not matter into how many pieces a track is drawn.
+   A piece of ground copper carries net return current only where a via at each end closes its loop; without them it still
+   shields, but carries no net current.
 3. Each of the 13 panel lines switches in turn, before the buffers (3.3 V, `in`) and after them (5 V, `out`).
 4. The noise at each receiver is added up for lines that really switch together. The largest sum counts.
 
@@ -30,6 +32,7 @@ measurement on a prototype decides.
 | Cells of 1.5 mm against 0.75 mm, worst signal of four boards, typical / fast | -9 to +2 % / -5 to +3 % |
 | Eight coupled lines of two 2-layer candidates, same linear drivers, in ngspice | -8 to +3 % |
 | Four lines of the same two with TI's 74HCT245 model: typical / fast corner | +55 to +59 % (too high) / -8 to +6 % |
+| Mutual inductance of the panel clock to its nearest neighbours, against the 3D solver kisi 0.3.5 (five stretches of four 2-layer boards) | median 14 %, largest -41 %; largest where a track cuts a slot in the ground plane under the lines |
 
 The tests repeat the first five. Zeeff's own measurements lie 8 to 11 % below their solver. ngspice gets its inductances and
 capacitances from this network and holds all other lines at 0 V, so it checks the step from the network to the noise, not the network.
@@ -55,5 +58,6 @@ If the inductances of a few cells still cannot belong to real copper, `possible(
 
 - Noise from many outputs of one chip that switch at once, supply ripple, the panel's wiring and connector pins.
 - 3D effects at bends, and tracks that cross at more than 45 degrees (a few millivolts).
-- Gaps in the inner planes of a 4-layer board. On both kinds, every piece of ground copper counts as perfect ground.
+- Gaps in the inner planes of a 4-layer board. Slots in the plane under the lines (up to 0.65 nH per pair and slot are missing),
+  and strips much longer than the part where the lines run together, which count as too good.
 - Signals on inner layers: such a board gets null.
