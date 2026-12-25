@@ -90,7 +90,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   Extended; JLC stock 882,115 on Dec 25, 2026), chosen Dec 25, 2026 because the XL-5050RGBC-2812B (C2843785) was out of
   stock. That one was chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
   leaves unticked in every order (issue #28). The -S has the same pads, pins and firmware timing, but is about 17 to
-  25 % dimmer and idles at 0.6 mA, not 0.3 mA. Its datasheet advises 450 to 700 Ω in the data line (p. 8) but allows
+  25 % dimmer at mid-range and idles at 0.6 mA, not 0.3 mA. Its datasheet advises 450 to 700 Ω in the data line (p. 8) but allows
   20 Ω to 2 kΩ (p. 17), so R12 stays 330 Ω. Powered from +5V with
   100 nF (C12). Data path: GPIO1, second 245, 330 Ω (R12), DIN. A 10 kΩ
   pull-down (R13) on the 245 input keeps the LED dark until firmware
