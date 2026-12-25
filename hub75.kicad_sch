@@ -2278,28 +2278,6 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK"
-		(shape bidirectional)
-		(at 222.25 63.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1f92f3b9-51c7-4d0b-a2a5-68cffd7c5012")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 222.25 63.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "RGB_DATA"
 		(shape bidirectional)
 		(at 222.25 50.8 0)
@@ -5360,5 +5338,225 @@
 				)
 			)
 		)
+	)
+	(global_label "HUB_CLK_BUF"
+		(shape bidirectional)
+		(at 222.25 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "02fa8972-5e6e-479f-a248-aa54fb88c28e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 222.25 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 254 76.2 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d55d4215-1f79-4f8d-8615-0a6d440e59c4")
+		(property "Reference" "R17"
+			(at 248.92 73.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "0"
+			(at 255.6 73.6 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17477"
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0805W8F0000T5E"
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "At U5 pin 13. May become 10 to 47 ohm after the prototype tests"
+			(at 254 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4a63e0e1-d2d7-4003-ae64-80b9c0370478")
+		)
+		(pin "2"
+			(uuid "38239941-0acf-4e5a-87c1-6eef7e64d252")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/489b204c-964e-402b-af4d-4338d2b6bacc"
+					(reference "R17")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 247.65 76.2) (xy 250.19 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65c88a67-5806-4d25-a346-ab423f989b89")
+	)
+	(wire
+		(pts
+			(xy 257.81 76.2) (xy 260.35 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0b84fe7b-14f4-4e91-995c-9c41512d5819")
+	)
+	(global_label "HUB_CLK_BUF"
+		(shape bidirectional)
+		(at 247.65 76.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fd4fb5dc-a28f-47a9-81d0-4892f1704f7d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 247.65 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "HUB_CLK"
+		(shape bidirectional)
+		(at 260.35 76.2 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "5ced0207-8a28-4d07-a126-18556554c62e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 260.35 76.2 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(text "R17: clock series resistor, 0 ohm."
+		(exclude_from_sim no)
+		(at 228.6 83.82 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "8dda67a3-5760-400a-9011-af3045e24071")
+	)
+	(text "10 to 47 ohm if the clock rings."
+		(exclude_from_sim no)
+		(at 228.6 86.614 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "04f98f6b-1f75-491f-ab76-75180198313c")
 	)
 )
