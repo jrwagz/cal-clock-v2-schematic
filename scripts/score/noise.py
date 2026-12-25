@@ -98,7 +98,9 @@ def solve_all(keys):
     workers = min(4, os.cpu_count() or 1, 1 + len(todo) // 50)
     if workers == 1:
         solved = [matrices(*k) for k in todo]
-    else:  # spawn: the same start on macOS and Linux, and no fork of a process with threads
+    else:
+        os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # for the workers: one thread each, or they get in each other's way on Linux
+        # spawn: the same start on macOS and Linux, and no fork of a process with threads
         with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
             solved = list(pool.map(matrices, *zip(*todo), chunksize=20))
     solved = dict(zip(todo, solved))

@@ -81,6 +81,11 @@ class FieldTests(unittest.TestCase):
         self.near(L[0, 1], MU0 / 4 / np.pi * np.log(5), 0.03)
         self.near(L[0, 0], MU0 / 2 / np.pi * np.log(2 / 0.59 / a), 0.03)
 
+    def test_microstrip_permittivity(self):
+        # effective permittivity by Hammerstad, for w = h without mask and with thin copper
+        C, L = matrices([(-0.5, 0.5)], [], [], [], 1.0, True, mask=0, t=0.005)
+        self.near(C[0, 0] * L[0, 0] * 2.998e8**2, 2.7 + 1.7 / 13**0.5, 0.02)
+
     def test_layers_are_symmetric(self):
         # one line on each layer: turning the board over changes nothing
         C, L = matrices([(-0.1, 0.1)], [(0.5, 0.7)], [(1, 7)], [(-7, -1)], 1.51, False)
@@ -105,6 +110,16 @@ class FieldTests(unittest.TestCase):
         want = (ramp(t - delay[0], 1e-9) - ramp(t - delay[1], 1e-9)) / 4
         self.near(np.ptp(v), np.ptp(want), 0.03)
 
+    def test_loss_and_ramp_in_time(self):
+        # one node, 1 S to ground, and a branch to ground
+        def run(C, R, shape):
+            one = np.ones((1, 1))
+            return transient(C * one, 1e-12 * one, sp.csr_matrix(one), one, np.array([R]), one, shape[:, None], [0], 0.1)[:, 0, 0]
+
+        self.assertAlmostEqual(run(0.01, 0.25, np.ones(400))[-1], 1 / (1 + 4), 6)  # 1 ohm beside 0.25 ohm
+        t = np.arange(50) * 0.1
+        np.testing.assert_allclose(run(1.0, 1e9, t), t - 1 + np.exp(-t), atol=1e-3)  # RC behind a linear ramp, exact
+
 
 class NetworkTests(unittest.TestCase):
     CLK, LAT = MCU["CLK"], MCU["LAT"]
@@ -119,6 +134,17 @@ class NetworkTests(unittest.TestCase):
         self.assertGreater(close, 1.5 * wide)
         self.assertLess(self.peak(1.0, guard=(-5.8, -5.4)), 0.8 * wide)
         self.assertGreater(self.peak(1.0, slot=(-9, -2)), 1.3 * wide)
+
+    def test_coupling_adds_up_to_the_section(self):
+        # two lanes, one drawn the other way round: the network holds the whole mutual C, and L with its sign
+        m = board({self.CLK: -5.0, self.LAT: -6.0})
+        next(t for t in m["tracks"] if t["net"] == self.LAT)["pts"].reverse()
+        net = noise.Network(m)
+        C, L = matrices([(-0.1, 0.1), (0.9, 1.1)], [], [], [(-8, 8)], 1.51, False)
+        cells = [[i for i, c in enumerate(net.cells) if c[0] == n] for n in (self.CLK, self.LAT)]
+        nodes = [sorted({k for i in ids for k in net.cells[i][5:7]}) for ids in cells]
+        self.assertAlmostEqual(net.L[np.ix_(*cells)].sum() / (-L[0, 1] * LENGTH * 1e-3), 1, 2)
+        self.assertAlmostEqual(net.C[np.ix_(*nodes)].sum() / (C[0, 1] * LENGTH * 1e-3), 1, 2)
 
     def test_process_pool_gives_the_same(self):
         keys = [(((-0.1, 0.1), (0.3 + 0.02 * k, 0.5 + 0.02 * k)), (), (), (), 1.51, True) for k in range(60)]
@@ -169,6 +195,15 @@ class EventTests(unittest.TestCase):
     def worst(self, victim="EN", **peaks):
         waves = {n: np.full(noise.STEPS + 1, float(peaks.get(s, 0))) for s, n in MCU.items()}
         return noise.worst(waves, MCU, victim, (0.8, 1.3))
+
+    def test_usb_is_the_difference(self):
+        one = np.ones(noise.STEPS + 1)
+        res = {(a, v): one * (a == "HUB_OE_MCU") * k for a in (*MCU.values(), *OUT.values()) for v, k in (("USB_DP", 0.05), ("USB_DN", 0.02))}
+        net = mock.Mock(nets=["USB_DP", "USB_DN"], simulate=lambda d: res)
+        s = noise.shares(net, noise.DRIVES["nominal"])
+        self.assertAlmostEqual(s["USB|in"]["share"], 3.3 * 0.03 / 0.2)
+        self.assertAlmostEqual(s["USB_DP|in"]["share"], 3.3 * 0.05 / 0.8)
+        self.assertEqual(s["USB|out"]["share"], 0)
 
     def test_worst_event(self):
         # data adds up whatever its sign; the limit above a low line is the smaller one
@@ -223,7 +258,7 @@ class CrosstalkTests(unittest.TestCase):
         pad = lambda net, chip: lambda c: c["kind"] == "pad" and c["net"] == net and c["name"].startswith(chip)
         self.refused(drop("copper", pad("HUB_CLK_MCU", "U4")), "HUB_CLK_MCU", "U4 or U5")
         self.refused(drop("copper", pad("USB_DP", "U1")), "USB_DP", "U1")
-        self.refused(drop("copper", pad("EN", "C6")), "C6.1")
+        self.refused(drop("copper", pad("EN", "C6")), "C6.1 is missing")
         self.refused(drop("copper", lambda c: c["net"] == "HUB_OE"), "HUB_OE", "no pin")
         self.refused(drop("tracks", lambda t: t["net"] == "ALS_OUT"), "ALS_OUT", "no track")
         self.refused(lambda m: m.update(layers=["F"]), "1 copper layers")
