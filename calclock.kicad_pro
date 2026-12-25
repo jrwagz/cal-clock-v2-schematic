@@ -613,6 +613,10 @@
       },
       {
         "netclass": "5V",
+        "pattern": "+5V_PANEL"
+      },
+      {
+        "netclass": "5V",
         "pattern": "VBUS_RAW"
       },
       {

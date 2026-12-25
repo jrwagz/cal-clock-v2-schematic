@@ -50,6 +50,7 @@ lines:
     substitutes:
       - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
       - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Same datasheet as the fitted part."}
+      - {part: C2913205, mpn: ESP32-S3-WROOM-1-N16R2, change: none, checked: datasheet, misses: [], note: "16 MB flash, 2 MB quad PSRAM as fitted. Same datasheet, pins and 85 C rating. Low stock on Dec 25, 2026."}
     only_source: null
 
   - id: level-shifter
@@ -253,9 +254,9 @@ lines:
     only_source: null
 
   - id: r-5k1
-    refs: [R1, R2]
+    refs: [R1, R2, R6, R7]
     part: C27834
-    does: USB-C CC pull-downs.
+    does: USB-C CC pull-downs (R1, R2) and I2C pull-ups (R6, R7).
     needs:
       - {what: Resistance, value: "5.1 kohm, 5 percent or better", level: hard, basis: standard, source: "USB Type-C specification, sink Rd termination; docs/design-decisions.md, Module and pins", why: "A charger reads Rd before it gives power."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
@@ -265,9 +266,9 @@ lines:
     only_source: null
 
   - id: r-10k
-    refs: [R3, R4, R5, R8, R13]
+    refs: [R3, R4, R5, R8, R13, R19, R20]
     part: C17414
-    does: Pull-ups (EN, BOOT, HUB_OE, USER) and LED data pull-down (R13).
+    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13), current sensor filter (R19), light sensor range (R20, not fitted).
     needs:
       - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Pull-ups and pull-down."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
@@ -313,10 +314,60 @@ lines:
       - {part: C114555, mpn: RC0805FR-071K5L, change: none, checked: datasheet, misses: [], note: "YAGEO"}
     only_source: null
 
+  - id: r-0-clock
+    refs: [R17]
+    part: C17477
+    does: Series place in the panel clock line.
+    needs:
+      - {what: Resistance, value: "0 ohm; 10 to 47 ohm if the clock rings on the prototype", level: hard, basis: decision, source: "owner, Dec 25, 2026; hub75-timing.md", why: "Lets the edge be tuned without a new board."}
+      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
+    pads: "R_0805 hand-solder"
+    substitutes:
+      - {part: C96345, mpn: RC0805JR-070RL, change: none, checked: listing, misses: [], note: "YAGEO"}
+    only_source: null
+
+  - id: shunt
+    refs: [R18]
+    part: C188070
+    does: Prototype only. Measures the panel current. Production fits a 0 ohm 1206 jumper (BOM.md, Prototype only).
+    needs:
+      - {what: Resistance, value: "10 mohm, 1 percent", level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit: 0.5 V/A with U7", why: "2.5 A gives 1.25 V. Tolerance goes straight into the reading."}
+      - {what: Power, value: at least 0.12 W, level: hard, basis: calculated, source: "2.5 A squared x 10 mohm = 0.063 W, doubled", why: "Stays cool, so its value holds."}
+      - {what: Size, value: "1206", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "1206 or larger for power."}
+    pads: "R_1206 hand-solder"
+    substitutes:
+      - {part: C105362, mpn: FMF06FTHR010-LH, change: none, checked: listing, misses: [], note: "PSA. Same 10 mohm, 1 percent, 1 W."}
+    only_source: null
+
+  - id: current-amp
+    refs: [U7]
+    part: C2059691
+    does: Prototype only. Amplifies the voltage across R18 for the ADC.
+    needs:
+      - {what: Pins, value: "SOT-23-5, INA180 pinout A: 1 OUT, 2 GND, 3 IN+, 4 IN-, 5 VS", level: hard, basis: datasheet, source: "TI SLYS017D, Pin Configuration and Functions", why: "Pinout B swaps pins."}
+      - {what: Gain, value: 50 V/V, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit", why: "Sets 0.5 V/A."}
+      - {what: Common mode, value: "at least 0 to 5.5 V, whatever its own supply is", level: hard, basis: calculated, source: "+5V can be there before +3V3, and the panel can be shorted", why: "The inputs are on the 5 V rail, the supply is 3.3 V."}
+      - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U7.5", why: "Then the output cannot exceed the ADC pin's limit."}
+    pads: "SOT-23-5"
+    substitutes:
+      - {part: C192764, mpn: INA180A2IDBVR, change: none, checked: datasheet, misses: [], note: "TI. The same chip without the automotive grade. Cheaper, low stock on Dec 25, 2026."}
+    only_source: null
+
+  - id: stemma-qt
+    refs: [J5]
+    part: C160404
+    does: Plug for an I2C sensor or display on the prototype. Production is open.
+    needs:
+      - {what: Type, value: "JST SH, 4 pins, 1.0 mm, side entry, SMD", level: hard, basis: standard, source: "STEMMA QT and Qwiic cables", why: "Ready-made cables fit."}
+    pads: "JST_SH_SM04B-SRSS-TB"
+    substitutes:
+      - {part: C51940130, mpn: XY-SM04B-SRSS-TB, change: none, checked: listing, misses: [], note: "XYECONN copy. Cheaper. Compare its pad drawing with the JST part first."}
+    only_source: null
+
   - id: c-100n
-    refs: [C1, C5, C7, C9, C10, C11, C12]
+    refs: [C1, C5, C7, C9, C10, C11, C12, C13, C14]
     part: C49678
-    does: Decoupling at each chip; C11 filters the light sensor.
+    does: Decoupling at each chip; C11 filters the light sensor, C13 the current sensor.
     needs:
       - {what: Capacitance, value: 100 nF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Usual decoupling value."}
       - {what: Rated voltage, value: at least 10 V, level: hard, basis: assumed, source: "twice the 5 V rail", why: "Some sit on +5V and VBUS."}

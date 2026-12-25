@@ -417,13 +417,19 @@ constraints:
   labels and probe access:
     - id: test-pads
       rule: There is at least this number of test pads (TP...) on each of these nets.
-      values: {pads_per_net: {+5V: 1, +3V3: 1, GND: 2, HUB_OE_MCU: 1, UART_TX: 1, UART_RX: 1}}
+      values: {pads_per_net: {+5V: 1, +3V3: 1, GND: 2, HUB_OE_MCU: 1, UART_TX: 1, UART_RX: 1,
+        EN: 1, BOOT_IO0: 1, ALS_OUT: 1, PANEL_I: 1}}
       level: hard
       basis: decision
-      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026
-      why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads.
+      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; the last four nets
+        are from the owner, Dec 25, 2026
+      why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
+        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO8.
       check: constraints.py
-      changed: []
+      changed:
+        - date: Dec 25, 2026
+          old: no pads for EN, BOOT_IO0, ALS_OUT and PANEL_I
+          reason: The owner wants them on the prototype.
 
     - id: one-3v3-pad
       rule: There is only one 3.3 V sense pad.
@@ -436,27 +442,19 @@ constraints:
       applies: next board
       changed: []
 
-    - id: no-i2c
-      rule: J5 and all I2C copper and test points are gone.
-      values: {parts: [J5, R6, R7, TP6, TP7], nets: [I2C_SDA, I2C_SCL]}
-      level: hard
-      basis: decision
-      source: owner, Dec 24, 2026 (R6, R7, TP6 and TP7 went with J5 in the study)
-      why: Not written down.
-      check: constraints.py
-      applies: next board
-      changed: []
-
     - id: no-clock-pad
       rule: There is no test pad on the panel clock (TP5 is gone).
-      values: {nets: [HUB_CLK, HUB_CLK_MCU]}
+      values: {nets: [HUB_CLK, HUB_CLK_BUF, HUB_CLK_MCU]}
       level: hard
       basis: decision
       source: owner, Dec 24, 2026
       why: Not written down.
       check: constraints.py
       applies: next board
-      changed: []
+      changed:
+        - date: Dec 25, 2026
+          old: HUB_CLK and HUB_CLK_MCU
+          reason: The new resistor R17 splits the clock into HUB_CLK_BUF and HUB_CLK. The rule covers the same line as before.
 
     - id: clock-pin-mark
       rule: Silkscreen marks a pin that carries the panel clock, where a PCBite probe reaches it easily.

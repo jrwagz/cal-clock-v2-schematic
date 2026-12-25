@@ -89,7 +89,7 @@ const cls = (n) =>
 const icl = (n) => (/^HUB_CLK/.test(n) ? 0.3 : 0.2);
 // Track-to-track clearance of HUB_CLK and 5V nets, from calclock.kicad_dru.
 const WIDE = 0.4;
-const isWide = (n) => /^(HUB_CLK.*|\+5V|VBUS_RAW)$/.test(n);
+const isWide = (n) => /^(HUB_CLK.*|\+5V|\+5V_PANEL|VBUS_RAW)$/.test(n);
 const wideGap = (n, it) => (!it.pad && !it.hole && !it.zone && it.net && (isWide(n) || isWide(it.net)) ? WIDE : 0);
 const edgeB = new Uint8Array(N),
   edgeV = new Uint8Array(N);

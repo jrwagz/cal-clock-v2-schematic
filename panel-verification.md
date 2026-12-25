@@ -53,6 +53,10 @@ the order): ____________
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
 | [ ] | Light sensor window, centred on U6 | (4.5, 4.9) (layout), beside the USER button | Clear view through the case back, not shaded by a cable or by a hand on the button | Move or widen the window |
+| [ ] | Paperclip hole for BOOT, centred on SW2 | (1.9, 16.8) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25 | Move the hole, or lengthen the tube |
+| [ ] | Paperclip hole for RESET, centred on SW3 | (33.9, 15.45) (layout); as for BOOT | As for BOOT | As for BOOT |
+| [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
+| [ ] | STEMMA QT cable at J5 (prototypes) | Plug ends at (10.2, 8.7); wires leave upwards | Cable goes up and to the left. It stays away from the antenna (x 25 and more), from the screw at (16.6, 6.7) and from the light sensor window | Tape the cable down |
 | [ ] | J2 plug end to the case bottom wall | 4.4 (assumed case; 8.8 on the four-layer board). The plug ends 2.6 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.4 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
@@ -73,6 +77,8 @@ These need a built board, so they gate the production run, not the first order.
       module in the same place.
 - [ ] Light sensor against a reference at the front of the clock: at several
       wall distances, after warm-up, and with D2 on and off (65 mm apart).
+- [ ] Panel current: GPIO8 (TP15) against a meter in the panel lead at 0.5, 1 and 2.1 A. Expect 0.5 V per A.
+- [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`.
 - [ ] SW1 solder joints: four pads are shorter than Alps' pattern.
 
 ## Prototype batch record
@@ -81,7 +87,7 @@ One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 
 (`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
 second buffer type by hand; neither is checked. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
 
-| Board number | Buffer | R16 value | Fitted options |
+| Board number | Buffer | R16 value | Fitted options (R17 value, R20, J5) |
 |---|---|---|---|
 | | | | |
 | | | | |
@@ -90,7 +96,8 @@ second buffer type by hand; neither is checked. On Dec 25, 2026 JLCPCB had 37 of
 | | | | |
 
 Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
-breakout boards; spare ALS-PT19 (C146233); R16 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504).
+breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504);
+R17 values: 0805 in 10, 22, 33 and 47 ohm; a STEMMA QT cable.
 
 ## Hand-assembly note
 

@@ -399,12 +399,6 @@ def one_3v3_pad(v, f):
     return n == v["pads"], f"{n}"
 
 
-def no_i2c(v, f):
-    parts = [r for r in v["parts"] if r in f.parts]
-    nets = sorted({e["net"] for e in f.geo["copper"] if e["net"] in v["nets"] and e["kind"] != "pad"})
-    return not parts and not nets, "still there: " + (", ".join(parts + nets) or "none")
-
-
 def no_clock_pad(v, f):
     n = sum(pads_per_net(f)[net] for net in v["nets"])
     return n == 0, f"{n}"
@@ -468,7 +462,6 @@ CHECKS = {
     "serial-clear": keepout("SERIAL_RESERVE"),
     "test-pads": test_pads,
     "one-3v3-pad": one_3v3_pad,
-    "no-i2c": no_i2c,
     "no-clock-pad": no_clock_pad,
     "version-text": version_text,
     "leds-off-sensor": leds_off_sensor,

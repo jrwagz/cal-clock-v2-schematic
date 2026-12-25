@@ -15,8 +15,8 @@ Paths and commands are from the repo root.
   self-test that breaks a copy of the design to prove each rule fires.
   Quote its finding counts by type in the PR. See
   [Design rule checks](design-rule-checks.md).
-- The netlist compare is against `netlist-check.txt` (47 nets, 186
-  component pins, 20 intentional NC pins; its 50 components include 3
+- The netlist compare is against `netlist-check.txt` (54 nets, 219
+  component pins, 16 intentional NC pins; its 65 components include 4
   PWR_FLAGs that KiCad's netlist omits). ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
   change.

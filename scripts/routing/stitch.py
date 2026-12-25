@@ -34,7 +34,7 @@ counts, missing = [len(gnd())], []
 # Sorted, because KiCad orders items by random UUID.
 served = sorted((*xy(t.GetPosition()), t.GetNetname()) for t in B.b.GetTracks() if is_via(t))
 for x, y, net in served:
-    if net in ("GND", "+5V", "VBUS_RAW"):
+    if net in ("GND", "+5V", "+5V_PANEL", "VBUS_RAW"):
         continue
     if nearest((x, y)) < 1.6:
         continue

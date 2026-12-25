@@ -97,6 +97,12 @@ class ValueCheckTests(unittest.TestCase):
         self.assertEqual(len(findings), 1)
         self.assertTrue(findings[0].startswith("C1:"))
 
+    def test_milliohm_shunt(self):
+        parts = {"C102": "RLM12FTCMR010"}
+        for value, wrong in (("10m", 0), ("10", 1), ("100m", 1), ("10M", 1)):
+            with self.subTest(value=value):
+                self.assertEqual(len(self.check([symbol("R1", value, "RLM12FTCMR010", "C102")], parts)[1]), wrong)
+
     def test_value_ten_times_too_large_or_small(self):
         for value in ("51k", "510", "1uF", "10nF"):
             with self.subTest(value=value):

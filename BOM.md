@@ -29,17 +29,22 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
-| 2 | R1, R2 | 5.1 kohm USB-C CC Rd, 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 5 | R3, R4, R5, R8, R13 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2), I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 6 | R3, R4, R5, R8, R13, R19 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, current sensor filter (R19), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R16 | 47 kohm light sensor load, 0805 | 0805W8F4702T5E | C17713 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 1 | R17 | 0 ohm in the panel clock line, 0805 (10 to 47 ohm if the clock rings) | 0805W8F0000T5E | C17477 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 0 (DNP) | R20 | 10 kohm light sensor range, 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | not fitted |
+| 1 | R18 | 10 mohm 1 % 1 W shunt in the panel branch, 1206 | RLM12FTCMR010 | C188070 | Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder | Extended |
+| 1 | U7 | Current-sense amplifier, 50 V/V, SOT-23-5, pinout A | INA180A2QDBVRQ1 | C2059691 | Package_TO_SOT_SMD:SOT-23-5 | Extended |
+| 1 | J5 | STEMMA QT / Qwiic connector, JST SH 4P, side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 7 | C1, C5, C7, C9, C10, C11, C12 | 100 nF decoupling (C11: ALS_OUT filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
+| 9 | C1, C5, C7, C9, C10, C11, C12, C13, C14 | 100 nF decoupling (C11: ALS_OUT filter, C13: PANEL_I filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 | 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 
-Test points TP1-TP4 and UART pogo pads TP8-TP10 are bare pads, no parts.
+Test points TP1-TP4 and TP12-TP15, and UART pogo pads TP8-TP10, are bare pads, no parts.
 TP2 (+3V3) is sense/reference only; bench power enters via TP1 (+5V).
 
 Buffer maker: fit Nexperia's `74HCT245D,653` (C5979). Its maximum delay at 4.5 V up to 85 C is 28 ns, against
@@ -48,18 +53,28 @@ sells a part also called `74HCT245D` (C55073441).
 
 ## Prototype only
 
-D3, D4, R14 and R15 (power LEDs) are fitted on prototypes and left off production boards, which saves about
-$0.28 per board at 20 ($0.15 at 50), assembled by JLCPCB. The order files still contain them, because the next order is the prototype. Take them out
-of this table and the order files in the change that makes the production release.
+The next order is the prototype, so the order files contain all of these. Take them out of this table and the order
+files in the change that makes the production release.
+
+| Refs | What | Production |
+|---|---|---|
+| D3, D4, R14, R15 | Power LEDs | Left off. Saves about $0.28 per board at 20 ($0.15 at 50) |
+| R18 | Panel current shunt | **Fit a 0 ohm 1206 jumper instead**, or the panel has no power: Milliohm HoLLR1206-1W-0R-1%, C2988666, rated 70 A |
+| U7, R19, C13, C14 | Current sensor | Left off |
+| J5, R6, R7 | STEMMA QT connector and its pull-ups | Open: the owner decides |
+| R20 | Light sensor range | Not fitted on either. Fit it if the prototype needs it |
+
+An ordinary 0 ohm 1206 resistor is not enough for R18: many are rated 2 A, and the panel can draw 2.5 A.
 
 R16: keep 10 kohm (C17414) and 100 kohm (C149504) at hand on the bench. The firmware must know the fitted value.
 
 ## Extended-line count
 
-13 budgeted Extended assembled lines: U3 module, U4/U5 245 (one line),
+16 Extended lines on the prototype. 13 are budgeted: U3 module, U4/U5 245 (one line),
 U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 PTC, D1 TVS, C2 bulk cap,
 J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. D3/D4/R14/R15 are
-Basic and do not change the count. J4 is hand-soldered, so it is in neither
+Basic and do not change the count. R18, U7 and J5 add three; production drops R18 and U7,
+but its 0 ohm jumper is Extended too. J4 is hand-soldered, so it is in neither
 JLCPCB file and pays no feeder fee: order it separately from LCSC.
 
 ## Substitutes for the Extended parts
@@ -71,6 +86,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
 | U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
+| U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 1,219 (Dec 25, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C |
 | U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings; same pins |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
@@ -87,6 +103,9 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | J2 | C157996, 6,769 | None found | | | |
 | SW1 | C110293, 46,079 | Alps SKRTLAE030, C19818839 | 25,697 | Datasheet | Same land pattern |
 | D2 | C22461793, 882,115 (Dec 25, 2026) | Worldsemi WS2812B-V6, C52917433 | 241,807 (Dec 25, 2026) | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
+| U7 | C2059691, 10,115 (Dec 25, 2026) | TI INA180A2IDBVR, C192764 | 472 (Dec 25, 2026) | Datasheet | Same chip without the automotive grade; cheaper. Pinout A only: the INA180B2 has other pins |
+| R18 | C188070, 288,439 (Dec 25, 2026) | PSA FMF06FTHR010-LH, C105362 | 138,703 (Dec 25, 2026) | Listing | Same 10 mohm, 1 %, 1 W |
+| J5 | C160404, 71,461 (Dec 25, 2026) | XYECONN XY-SM04B-SRSS-TB, C51940130 | 10,434 (Dec 25, 2026) | Listing | A copy of the JST part; about $0.15 cheaper. Compare its pad drawing |
 
 ## Notes / open items
 

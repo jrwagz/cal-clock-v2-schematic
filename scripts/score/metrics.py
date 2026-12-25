@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
-POWER_NETS = {"+5V", "VBUS_RAW", "GND", "+3V3"}
+POWER_NETS = {"+5V", "+5V_PANEL", "VBUS_RAW", "GND", "+3V3"}
 TIGHT_GAP = 0.2495
 
 
@@ -281,8 +281,9 @@ def measure(m):
     clk_bare_mm = None
     clk_vias = None
     if has_tracks(clk_names):
-        clk_bare_mm = round(max(raw_bare.get(n, 0.0) for n in clk_names), 2)
-        clk_vias = max(via_counts.get(n, 0) for n in clk_names)
+        clk_all = (*clk_names, "HUB_CLK_BUF")  # HUB_CLK_BUF: from the buffer to the series resistor, if there is one
+        clk_bare_mm = round(max(raw_bare.get(n, 0.0) for n in clk_all), 2)
+        clk_vias = max(via_counts.get(n, 0) for n in clk_all)
 
     # Ground pieces.
     part_geoms = []

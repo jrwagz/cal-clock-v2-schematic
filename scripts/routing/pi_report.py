@@ -40,7 +40,8 @@ def mask(polys):
     return np.asarray(im, float).reshape(NY, SS, NX, SS).mean((1, 3)) > 0.5
 
 
-def solve(net, src, snk, name):
+def solve(net, src, snk):
+    """(drop to each sink in V, effective resistance of the first in ohm, loss in W, peak currents per layer)."""
     ls = [l for l in "F12B" if l in d["ex"][net]]
     M = [mask(d["ex"][net][l]) for l in ls]
     idx = -np.ones((len(ls), NY, NX), int)
@@ -103,12 +104,29 @@ def solve(net, src, snk, name):
         jy = np.abs(np.diff(F, axis=0)) * TH[l] / RHO / G
         J = np.nan_to_num(np.hypot(jx[:-1], jy[:, :-1]))
         pk.append(f"{l}: p99.9 {np.quantile(J[J>.01],.999) if (J>.01).any() else 0:.2f} A/mm")
-    P = V @ I
+    return [V[N] - V[N + 1 + k] for k in range(len(snk))], (V[N] - V[N + 1]) / I[N], abs(V @ I), pk
+
+
+def report(name, net, src, snk):
+    """One line for a case. The shunt R18 splits the path to J2 into +5V and +5V_PANEL: then the drop is that of the copper
+    of both nets, as it was for one net. The drop in R18 itself is not copper and is not in it."""
+    legs = [(net, src, snk)]
+    at_j2 = next((k for k, (r, _) in enumerate(snk) if r[0] == "J2.1"), None)
+    if net == "+5V" and at_j2 is not None and "+5V_PANEL" in d["ex"]:
+        amps = snk[at_j2][1]
+        legs = [(net, src, [(["R18.1"], i) if k == at_j2 else (r, i) for k, (r, i) in enumerate(snk)])]
+        legs.append(("+5V_PANEL", ["R18.2"], [(snk[at_j2][0], amps)]))
+    got = [solve(*leg) for leg in legs]
+    drops, r_eff, loss, pk = got[0]
+    if len(got) > 1:
+        drops[at_j2] += got[1][0][0]
+        r_eff, loss = r_eff + (got[1][1] if at_j2 == 0 else 0), loss + got[1][2]
+        pk = [f"{leg[0]} {p}" for leg, g in zip(legs, got) for p in g[3]]
     print(
         name,
         "|",
-        " ".join(f"{'+'.join(r[0:2])} {1e3*(V[N]-V[N+1+k]):.2f} mV" for k, (r, _) in enumerate(snk)),
-        f"| R_eff {-(V[N+1]-V[N])/I[N]*1e3:.2f} mOhm | loss {abs(P)*1e3:.1f} mW |",
+        " ".join(f"{'+'.join(r[0:2])} {1e3*v:.2f} mV" for v, (r, _) in zip(drops, snk)),
+        f"| R_eff {r_eff*1e3:.2f} mOhm | loss {loss*1e3:.1f} mW |",
         ", ".join(pk),
     )
 
@@ -125,4 +143,4 @@ CASES = {
 }
 if __name__ == "__main__":
     for name, (net, src, snk) in CASES.items():
-        solve(net, src, snk, name)
+        report(name, net, src, snk)
