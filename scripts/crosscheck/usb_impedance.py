@@ -46,8 +46,11 @@ ATLC = TOOLS / "atlc-4.6.0"
 URL = "https://downloads.sourceforge.net/project/atlc/atlc/atlc-4.6.0/atlc-4.6.0.tar.gz"
 SHA256 = "3dc1c3b40ac61a9221568a52261c2f9dbbc3765524156e28a421d8ea0255380d"
 MASK_ER = 3.5
-SPREAD = 0.3  # +/- on the prepreg's er, as in layout-notes.md
+SPREAD = 0.3  # +/- on the er of the board material
 LIMIT = 5.0
+# Grounded walls around the field, mm: half width and height. They must be far away compared with the height of the
+# pair over its plane, or they add capacitance: 2 mm is enough for 0.21 mm, not for the 1.51 mm of a 2-layer board.
+BOX = lambda h: (2.0, 2.0) if h < 0.5 else (5.0, 5.0)
 
 
 def board():
@@ -73,7 +76,7 @@ def field(g, er, mask=True):
     # The mask is one grid cell; er 1 in its place would need a new option, so
     # a very thin one stands in for none.
     m = g["m"] if mask else 1e-9
-    return 2 * z(g["w"], g["s"], h=g["h"], t=g["t"], m=m, d=0.01, W=2.0, ers=er)[0]
+    return 2 * z(g["w"], g["s"], h=g["h"], t=g["t"], m=m, d=0.01, W=BOX(g["h"])[0], H=BOX(g["h"])[1], ers=er)[0]
 
 
 def build_atlc():
@@ -97,7 +100,8 @@ def build_atlc():
 def atlc(exe, g, er, mask=True, px=0.01):
     """Draw the cross-section as a bitmap, one pixel per 10 um, and solve it."""
     n = lambda v: max(1, round(v / px))
-    W, H, h, t, w, s = 300, 200, n(g["h"]), n(g["t"]), n(g["w"]), n(g["s"])
+    half, high = BOX(g["h"])
+    W, H, h, t, w, s = n(1.5 * half), n(high), n(g["h"]), n(g["t"]), n(g["w"]), n(g["s"])
     m = n(g["m"]) if mask else 0
     rows = []
     for y in range(H):

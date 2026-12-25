@@ -325,7 +325,8 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
     for key, name, cost, note in bare(pcb, d.layers, width, d.height, qty, d.finish, d.mask):
         add("pcb", key, name, cost, note, src)
     add("pcb", "silk", "Silkscreen colour", look_up(pcb["silkscreen"], d.silk, "silkscreen colour"), d.silk, src)
-    add("pcb", "stackup", "Controlled stackup", pcb["impedance_stackup"], "7628 prepreg", src)
+    if d.layers > 2:
+        add("pcb", "stackup", "Controlled stackup", pcb["impedance_stackup"], "7628 prepreg", src)
     note = f"single boards; {rails} mm of edge rails with fiducials, in the size above" if rails else "single boards, no rails"
     add("pcb", "panel", "Panel, routing and tooling", 0, note, src)
     add("pcb", "serial", "Serial number and QR code", pcb["serial_qr"]["price"], "issue #14", pcb["serial_qr"]["source"])

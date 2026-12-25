@@ -8,13 +8,13 @@
 # do not repeat: track and space 0.2, hole size 0.3, copper to edge 0.5,
 # hole to copper 0.25. The logo reserve and the antenna area are keepouts on the
 # board and in the U3 footprint. The fab limits from a plated hole to a track
-# (0.35) and to inner copper (0.3) always hold with 0.15 ring + 0.2 clearance.
+# (0.35) always holds with 0.15 ring + 0.2 clearance.
 #
 # One syntax error disables this whole file without a message. scripts/check.py
 # breaks each rule on purpose to prove that it still fires.
 #
 # Rule layout follows kicad-druid (MIT, https://github.com/Cimos/kicad-druid).
-# Fab values were read on Dec 23, 2026, for 4 layers and 1 oz, from
+# Fab values were read on Dec 25, 2026, for 2 layers and 1 oz, from
 #   https://jlcpcb.com/capabilities/pcb-capabilities
 #   https://www.pcbway.com/capabilities.html
 
@@ -110,7 +110,8 @@
 
 # ---- Signals ----
 
-# 0.30 wide, 0.20 gap is 89 ohm. The pair fans out at the U1 and U3 pads.
+# 0.30 wide, 0.20 gap is about 101 to 117 ohm on two layers (layout-notes.md, "USB").
+# The pair fans out at the U1 and U3 pads.
 (rule "USB pair"
 	(severity error)
 	(condition "A.inDiffPair('USB_D')")

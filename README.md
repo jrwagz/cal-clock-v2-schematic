@@ -10,8 +10,8 @@ Click the render for full size. More: [front](renders/front.png),
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 `uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
 ERC, DRC and panel checks: 0 findings, and none waived in
-`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 53 nets, 204
-component pins, 14 NC pins.
+`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 47 nets, 186
+component pins, 20 NC pins.
 
 ## Claude Code setup
 
@@ -69,29 +69,28 @@ To release:
    AP2114HA-3.3 LDO → +3V3, VH-4P panel power out (always-on),
    red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R8, EN RC +
-   RESET/BOOT populated switches, decoupling, UART pogo TP8–TP11,
-   test points TP1–TP7 (+5V/+3V3/GND/OE/CLK/SDA/SCL).
+   RESET/BOOT populated switches, decoupling, UART pogo TP8–TP10,
+   test points TP1–TP4 (+5V/+3V3/GND/OE).
 3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
-   (analog, ALS_OUT), 5.1k I2C pull-up pair, STEMMA QT J5 **DNP**, user button
-   SW1 (GPIO21), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
+   (analog, ALS_OUT), user button SW1 (GPIO7), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
    GPIO1 through U5.
 
 ## Locked decisions embodied
 
-- Pins: R1=GPIO4 G1=5 B1=6 R2=7 G2=15 B2=16 A=18 B=8 C=17 D=42
-  LAT=40 OE=2 CLK=41; SDA=13 SCL=14; button=21; RGB LED data=1;
-  light sensor ALS_OUT=10 (ADC1).
+- Pins: R1=GPIO8 G1=21 B1=14 R2=13 G2=38 B2=39 A=40 B=41 C=12 D=11
+  LAT=9 OE=2 CLK=10; button=7; RGB LED data=1;
+  light sensor ALS_OUT=6 (ADC1).
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; spares IO11/12/38/39 labelled, each
+  BOOT on IO0 with pull-up; free IO4/5/15/16/17/18/42, each
   with a no-connect flag. Remove the flag when you use the pin.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
 - Standards: 0805 min passives, 1206 power/big caps, SOIC over
   TSSOP, hand-solder footprints, one-sided assembly intent,
-  4-layer 1.6 mm HASL black mask at layout.
+  2-layer 1.6 mm HASL black mask.
 - Every symbol carries `LCSC` and `MPN` fields (BOM:
   `BOM.md`, updated in the same PR as any part change); `Note` field carries
   per-part flags. Test points/pogo have LCSC `-`.
@@ -150,8 +149,7 @@ names.
 back, isometric, edge-on, and isometric with the panel. Regenerate them and
 `calclock-placement.pdf` with `uv run scripts/render-3d.py` (needs KiCad 10
 with its 3D models, and [uv](https://docs.astral.sh/uv/)). The STEP origin is
-the panel's top-left corner seen from behind, at the board's underside. J5
-(DNP) is left out. See `3dmodels/README.md` for simplified parts.
+the panel's top-left corner seen from behind, at the board's underside. See `3dmodels/README.md` for simplified parts.
 The STEP board body is 1.51 mm thick because KiCad leaves out the outer copper
 and mask; the real board is 1.6 mm. Output files differ slightly on every run
 even if the board has not changed, so commit them only with a board change.

@@ -78,8 +78,8 @@ constraints:
       level: hard
       basis: photo
       source: owner, Dec 25, 2026 (the 1.4); panel-verification.md, "Panel fit" (the opening)
-      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 57.02 today,
-        so the opening must end at y 58.42 or lower.
+      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 61.45 today,
+        so the opening must end at y 62.85 or lower.
       check: panel_check.py
       measure: Frame opening
       changed: []
@@ -154,7 +154,7 @@ constraints:
 
   board outline:
     - id: two-layers
-      rule: The next board has two copper layers.
+      rule: The board has two copper layers.
       values: {copper_layers: 2}
       level: hard
       basis: decision
@@ -291,8 +291,9 @@ constraints:
       values: {plug_box_from_pin_1: [-1.96, 7.23, 13.85, 20.53], plug_height_mm: 10.5}   # J2 not turned
       level: hard
       basis: datasheet
-      source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate)
-      why: No source gives a number for the room. Today the plug ends 8.8 mm above the assumed case bottom.
+      source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate); owner, Dec 25, 2026 (the case depth)
+      why: No source gives a number for the room. Today the plug ends 4.4 mm above the assumed case bottom, 2.6 mm past the board edge.
+        The owner decided on Dec 25, 2026 to keep J2 there and to make the case about 5 mm deeper at the bottom.
       check: by eye
       measure: J2 plug outline when mated
       changed: []
@@ -512,7 +513,7 @@ constraints:
   light:
     - id: sensor-window
       rule: The light sensor U6 looks out of the back of the case through a window. It is not behind the diffuser.
-      values: {today: [61.05, 7.2]}
+      values: {today: [4.5, 4.9]}
       level: hard
       basis: decision
       source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
@@ -528,7 +529,7 @@ constraints:
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
-      why: A shaded sensor reads too low. No source gives a distance; U6 is about 4 mm from U3 today.
+      why: A shaded sensor reads too low. No source gives a distance; U6 is about 35 mm from U3 today.
       check: by eye
       changed: []
 
@@ -551,8 +552,8 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Moving both on a study board cut the reset line from 75 to 16 mm and freed the right side for
-        signals.
+      why: Not written down. Today's layout breaks it. Moving both cut the reset line from 75 to 16 mm and freed the right
+        side for signals.
       check: by eye
       changed:
         - date: Dec 25, 2026

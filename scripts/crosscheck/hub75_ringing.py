@@ -48,12 +48,13 @@ DRIVERS = {
 CORNER = {"typ": (1, 5.0), "weak": (2, 4.5), "strong": (3, 5.5)}
 # Nexperia 74HCT245D datasheet, typical, 4.5 V: transition time into 50 pF; drop at 6 mA low and high
 NEXPERIA = dict(tt=5e-9, low=0.15, high=0.18)
-LENGTHS = (14.2, 24.6, 38, 60, 87)  # mm. HUB_CLK is 14.2, the longest buffer-to-J4 trace 24.6;
+LENGTHS = (9.5, 15.7, 38, 60, 87)  # mm. HUB_CLK is 9.5, the longest buffer-to-J4 trace 15.7;
 LOADS = (5, 10, 20, 40)  # pF.        more stands for trace inside the panel
 SERIES = (0, 22, 33, 47)  # ohm
 VIL, VIH = 1.5, 3.5
 HALF = 25e-9  # 20 MHz
-WIDTH = 0.25  # mm, HUB_CLK
+WIDTH = 0.2  # mm, HUB_CLK
+HEIGHT = 1.51  # mm to the ground on the back; no pour beside the trace is counted, which is the worse case
 
 
 def ibis(name):
@@ -259,7 +260,7 @@ def main():
     for name, m in models.items():
         validate(name, m)
     against_nexperia(models["74HCT245"])
-    z0, eeff = z(WIDTH)
+    z0, eeff = z(WIDTH, h=HEIGHT, W=8.0, H=6.0, d=0.025)
     print(f"Trace {WIDTH} mm: {z0:.0f} ohm, {eeff**0.5 / 0.2998:.1f} ps/mm")
     keys = list(product(DRIVERS, CORNER, LENGTHS, LOADS, SERIES))
     with ThreadPoolExecutor(6) as pool:

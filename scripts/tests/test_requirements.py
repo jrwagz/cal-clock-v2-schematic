@@ -15,7 +15,7 @@ CHECKED = {"datasheet", "listing", "fitted before"}
 
 
 def bom_parts():
-    """{ref: LCSC number} of every row of the parts table, J5 (not fitted) included."""
+    """{ref: LCSC number} of every row of the parts table."""
     parts = {}
     for refs, lcsc in re.findall(r"^\| \d+[^|]*\| ([^|]+) \|[^|]*\|[^|]*\| (C\d+) \|", (ROOT / "BOM.md").read_text(), re.M):
         parts |= dict.fromkeys((r.strip() for r in refs.split(",")), lcsc)
