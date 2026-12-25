@@ -160,6 +160,12 @@ ALS_OUT is 49 mm long with 2 vias, and its noise is not measured: average the re
 (rear-facing sensor accepted Dec 22, 2026). The sensor needs a rear
 window. The LED is not visible from the front.
 
+**Light sensor reading.** R16 is 47 kohm: about 0.71 V at 100 lx, saturating at about 400 lx. The case needs an
+opaque wall between the panel cavity and the sensor window, or the sensor reads the panel's own light.
+
+**Paperclip holes.** The case back needs one over BOOT (SW2) at (4.2, 16.8) and one over RESET (SW3) at
+(33.9, 15.45), in the panel rear-view coordinates above. Provisional: the layout changes next.
+
 ## Assumptions and open questions, by rework risk
 
 Measurements and limits: `panel-verification.md`. Its panel-fit and

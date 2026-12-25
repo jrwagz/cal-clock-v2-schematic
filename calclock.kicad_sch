@@ -45,7 +45,7 @@
 		)
 		(uuid "b0ca17d0-ecc4-4400-a3dc-0430bdb48e26")
 	)
-	(text "ESP32-S3-WROOM-1-N8R8 + 2x 74HCT245 + ALS-PT19, P2.5 64x32 panel, USB-C 5V."
+	(text "ESP32-S3-WROOM-1-N8R2 + 2x 74HCT245 + ALS-PT19, P2.5 64x32 panel, USB-C 5V."
 		(exclude_from_sim no)
 		(at 15.24 24.384 0)
 		(effects

@@ -60,7 +60,7 @@
 					)
 				)
 			)
-			(property "Description" "ESP32-S3-WROOM-1-N8R8 module, dual-antenna footprint intent (WROOM-1/1U)"
+			(property "Description" "ESP32-S3-WROOM-1-N8R2 module, dual-antenna footprint intent (WROOM-1/1U)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2036,7 +2036,7 @@
 		)
 		(uuid "5794643a-e593-4ffa-8484-695becc3e226")
 	)
-	(text "MCU: ESP32-S3-WROOM-1-N8R8, reset/boot, test points"
+	(text "MCU: ESP32-S3-WROOM-1-N8R2, reset/boot, test points"
 		(exclude_from_sim no)
 		(at 15.24 16.51 0)
 		(effects
@@ -5757,7 +5757,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "ESP32-S3-WROOM-1-N8R8"
+		(property "Value" "ESP32-S3-WROOM-1-N8R2"
 			(at 145.288 111.252 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5801,7 +5801,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2913201"
+		(property "LCSC" "C2913204"
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -5812,7 +5812,7 @@
 				)
 			)
 		)
-		(property "MPN" "ESP32-S3-WROOM-1-N8R8"
+		(property "MPN" "ESP32-S3-WROOM-1-N8R2"
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -5823,7 +5823,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO35-37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
+		(property "Note" "GPIO35-37 NC (so octal-PSRAM variants fit), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)

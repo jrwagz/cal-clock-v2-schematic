@@ -616,7 +616,7 @@
 				)
 			)
 		)
-		(property "Description" "ESP32-S3-WROOM-1-N8R8 module, dual-antenna footprint intent (WROOM-1/1U)"
+		(property "Description" "ESP32-S3-WROOM-1-N8R2 module, dual-antenna footprint intent (WROOM-1/1U)"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
