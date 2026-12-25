@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import sys
+import zipfile
 
 from check import KPY, ROOT, run
 
@@ -85,6 +86,22 @@ def ordered(footprints, config):
 ibom.generate_bom = ordered
 runpy.run_path(script, run_name="__main__")
 """
+# Fabrication Toolkit erases silkscreen at mask openings and has no option for it. That removes the white from
+# two swatches of the logo sample, so plot the front silkscreen without it. Other layers stay as the tool makes them.
+GERBERS = """
+import runpy, sys
+import pcbnew
+plot = pcbnew.PLOT_CONTROLLER.PlotLayer
+def plot_layer(self):
+    options = self.GetPlotOptions()
+    subtract = options.GetSubtractMaskFromSilk()
+    options.SetSubtractMaskFromSilk(subtract and self.GetLayer() != pcbnew.F_SilkS)
+    done = plot(self)
+    options.SetSubtractMaskFromSilk(subtract)
+    return done
+pcbnew.PLOT_CONTROLLER.PlotLayer = plot_layer
+runpy.run_module("plugins.cli", run_name="__main__")
+"""
 BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 
 
@@ -140,6 +157,18 @@ def order_rows(want, names):
     return [[names[c][0], ", ".join(refs), names[c][1], c, len(refs)] for c, refs in groups.items()]
 
 
+def check_front_silk(path):
+    """Stop if the front silkscreen in the Gerber zip is missing or has erased areas (clear polarity, LPC)."""
+    with zipfile.ZipFile(path) as z:
+        names = [n for n in z.namelist() if n.endswith(".gto")]
+        if len(names) != 1:
+            sys.exit(f"{path.name}: expected one front silkscreen (.gto), found {names}")
+        erased = len(re.findall(r"%LPC\*%", z.read(names[0]).decode()))
+    if erased:
+        sys.exit(f"{path.name}: {names[0]} erases silkscreen (LPC, {erased} times). Fabrication Toolkit"
+                 " subtracted the mask openings, so the boards would lose artwork. See GERBERS in scripts/fab_outputs.py.")  # fmt: skip
+
+
 def self_check():
     rows = [{"Designator": "R1, R2", "LCSC Part #": "C1"}, {"Designator": "TP1", "LCSC Part #": "-"}]
     assert compare({"R1": "C1", "R2": "C1"}, rows, {"R1", "R2"}) == ([], {"TP1"})
@@ -168,8 +197,9 @@ def main():
     for ext in ("kicad_pcb", "kicad_pro", "kicad_dru"):
         shutil.copy(ROOT / f"calclock.{ext}", FAB)
     os.chdir(tool("Fabrication-Toolkit"))
-    run(KPY, "-m", "plugins.cli", "-p", FAB / "calclock.kicad_pcb", "-t", "-e", "-nI", "-nB", check=False)
+    run(KPY, "-c", GERBERS, "-p", FAB / "calclock.kicad_pcb", "-t", "-e", "-nI", "-nB", check=False)
     out = FAB / "production"
+    check_front_silk(out / "calclock.zip")
     rows = lambda name: list(csv.DictReader((out / name).open(encoding="utf-8-sig")))
     bom, pos = rows("bom.csv"), rows("positions.csv")
     want = bom_md()

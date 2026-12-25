@@ -72,6 +72,8 @@ Paths and commands are from the repo root.
   - JLCPCB leaves off parts whose BOM row it unticks: a part number in two rows, a model or package
     name that is not its own, or a part it marks as difficult processing (the WS2812B-V6). So `bom.csv` has one row per part number, with the names from `cost/parts.yaml`,
     and no J4 (issue #28). Do not go back to KiCad values there.
+  - The order files no longer trim the front silkscreen at mask openings, so keep silkscreen off
+    openings unless the overlap is on purpose. The script stops if the final zip has erased areas.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 
 ## Versions

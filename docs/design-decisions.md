@@ -165,6 +165,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   Single-color layers separated for copper/mask/silkscreen if
   possible (suggestion, not a hard requirement). Artwork needed
   before PCB layout freeze; no fixed date.
+- Until then the area holds sample artwork, "YOUR LOGO HERE" with finish swatches
+  (requested Dec 24, 2026). Its extra shades are a test of the process: the three-tone
+  palette for the real logo stays as decided. See `layout-notes.md`, "Sample artwork".
 
 ## Assumptions baked into schematic v1 — verify before layout
 

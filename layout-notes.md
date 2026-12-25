@@ -72,6 +72,34 @@ board + 10.5 mated VH plug + 1 clearance + 3 back = 42.1.
 - Pads of different parts are at least 1.5 mm apart, for hand soldering. Test
   pads are not counted. DRC checks this.
 
+## Sample artwork in the logo reserve
+
+The reserve holds "YOUR LOGO HERE" and finish swatches, to show on the first boards which looks
+the process gives. Everything is in one KiCad group, `LOGO_SAMPLE`: delete the group
+when the real logo comes. The copper has no net.
+
+Lettering: YOUR is white with a silver outline, LOGO is black over copper in a silver plate, and
+HERE is bare laminate with a white outline.
+
+| Swatch label | Copper | Mask | Silkscreen | Expected look |
+|---|---|---|---|---|
+| BLACK (white frame) | no | yes | no | Black over laminate |
+| BLACK +CU (white frame) | yes | yes | no | Black over copper: slightly different shade, raised |
+| WHITE | no | yes | yes | White |
+| WHITE +CU | yes | yes | yes | White, raised |
+| SILVER | yes | open | no | Silver HASL |
+| TAN | no | open | no | Bare laminate |
+| WHITE +SILV | yes | open | yes, in the middle | White on silver. **The fab may remove the white** |
+| WHITE +TAN | no | open | yes, in the middle | White on laminate. **The fab may remove the white** |
+
+Our order files contain the white of the last two swatches; the fab may still remove it in its own
+preparation step.
+
+Bottom row, blended shades from stripes: W25, W50 and W75 are 25, 50 and 75 % white on black.
+S25, S50 and S75 are the same in silver, on black over copper. S+W is silver and white side by side,
+25 % each. The smallest stripe and gap are 0.25 mm. Expected looks are not confirmed until boards arrive.
+The 3D renders draw bare laminate almost black, so HERE, TAN and WHITE +TAN look wrong there.
+
 ## Version text and serial number area
 
 - **Version:** two silkscreen lines, "CalClock V2" and the version, above the
