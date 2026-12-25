@@ -9,13 +9,14 @@ measurement on a prototype decides.
 ## What it calculates
 
 1. It cuts every signal track every 1.5 mm and finds the real copper within 6 mm on both outer layers.
-2. `field.py` solves each cross section for capacitance and inductance. All of them form one network of the whole board.
+2. `field.py` solves each cross section for capacitance and inductance. All of them form one network of the whole board. Two tracks
+   couple by the length that they really run side by side, so it does not matter into how many pieces a track is drawn.
 3. Each of the 13 panel lines switches in turn, before the buffers (3.3 V, `in`) and after them (5 V, `out`).
 4. The noise at each receiver is added up for lines that really switch together. The largest sum counts.
 
 `noise_pct` uses typical edges and `noise_fast_pct` fast ones. Both cover every signal, so they can be larger than every value in
 `noise_groups`; a comment in `noise.py` lists what is in no group. If any signal cannot be calculated, every value is null and
-`noise_error` says why.
+`noise_error` says why. Two nets that touch in copper are such a case.
 
 ## Error on known cases
 
@@ -25,11 +26,15 @@ measurement on a prototype decides.
 | Coupled microstrip, mutual inductance (Zeeff et al. 1999, table 1, their field solver), 3 spacings | -0.1 to -2.2 % |
 | Two wires over a plane (exact) | -1.2 and -2.2 % |
 | Far-end noise of a matched pair in time (exact) | +1.6 % |
-| Six coupled lines of a 2-layer candidate, same linear drivers, in ngspice | -3 % |
-| The same lines with TI's 74HCT245 model: typical / fast corner | +58 % (too high) / -14 % |
+| One track drawn as three pieces, the middle one 0.05 mm: against one piece, beside it and far away | below 0.1 % |
+| Cells of 1.5 mm against 0.75 mm, worst signal of four boards, typical / fast | -9 to +2 % / -5 to +3 % |
+| Eight coupled lines of two 2-layer candidates, same linear drivers, in ngspice | -8 to +3 % |
+| Four lines of the same two with TI's 74HCT245 model: typical / fast corner | +55 to +59 % (too high) / -8 to +6 % |
 
-The tests repeat the first four. Zeeff's own measurements lie 8 to 11 % below their solver. Cells of 0.7 mm instead of 1.5 mm
-change the worst noise by 4 % or less.
+The tests repeat the first five. Zeeff's own measurements lie 8 to 11 % below their solver. ngspice gets its inductances and
+capacitances from this network and holds all other lines at 0 V, so it checks the step from the network to the noise, not the network.
+
+If the inductances of a few cells still cannot belong to real copper, `possible()` corrects only those. None of the four boards needs it.
 
 ## Assumptions
 

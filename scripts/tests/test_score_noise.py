@@ -62,7 +62,7 @@ def crowd(four=False):
     wires = {
         "RGB_DATA_MCU": [("F", (0.43, -11.71), (6.59, -11.71))],
         "HUB_A_MCU": [("F", (0.37, -12.83), (3.11, -12.83), (6.47, -14.61))],  # slanted against R1, EN and USB
-        "EN": [("F", (0.71, -13.37), (4.03, -13.37))],
+        "EN": [("F", (0.71, -13.37), (2.97, -13.37))],
         "G1_MCU": [("F", (-0.67, -16.09), (5.93, -16.09))],
         "HUB_G1": [("F", (0.31, -30.93), (2.17, -30.93), (2.24, -30.93), (6.83, -30.93))],  # with a very short piece
         "HUB_R1": [("F", (0.59, -31.87), (6.21, -31.87))],
@@ -198,6 +198,80 @@ class NetworkTests(unittest.TestCase):
         self.assertAlmostEqual(net.L[np.ix_(*cells)].sum() / (-L[0, 1] * LENGTH * 1e-3), 1, 2)
         self.assertAlmostEqual(net.C[np.ix_(*nodes)].sum() / (C[0, 1] * LENGTH * 1e-3), 1, 2)
 
+    def test_only_the_shared_length_couples(self):
+        # LAT starts 2.35 mm further to the right, so the cells do not line up and only 3.65 mm run side by side
+        m = board({self.CLK: -5.0, self.LAT: -6.0})
+        for t in m["tracks"]:
+            if t["net"] == self.LAT:
+                t["pts"] = [[x + 2.35, y] for x, y in t["pts"]]
+        for c in m["copper"]:
+            if c["net"] == self.LAT:
+                c["polys"] = [[[[x + 2.35, y] for x, y in ring] for ring in poly] for poly in c["polys"]]
+        net = noise.Network(m)
+        C, L = matrices([(-0.1, 0.1), (0.9, 1.1)], [], [], [(-8, 8)], 1.51, False)
+        cells = [[i for i, c in enumerate(net.cells) if c[0] == n] for n in (self.CLK, self.LAT)]
+        nodes = [sorted({k for i in ids for k in net.cells[i][5:7]}) for ids in cells]
+        self.assertAlmostEqual(net.L[np.ix_(*cells)].sum() / (L[0, 1] * 3.65e-3), 1, 2)
+        self.assertAlmostEqual(net.C[np.ix_(*nodes)].sum() / (C[0, 1] * 3.65e-3), 1, 2)
+        # what is not beside LAT couples to ground instead: the total capacitance of the lane stays
+        self.assertAlmostEqual(net.C[np.ix_(nodes[0], nodes[0])].sum() / (C[0, 0] * LENGTH * 1e-3), 1, 1)
+
+    def test_splitting_a_track_changes_nothing(self):
+        # the same copper, with LAT described as two pieces and a very short one between them
+        pairs = {self.CLK: -5.0, self.LAT: -5.4, OUT["CLK"]: -20.0, OUT["LAT"]: -20.4}
+        whole, split = board(pairs), board(pairs)
+        lane = next(t for t in split["tracks"] if t["net"] == self.LAT)
+        y = lane["pts"][0][1]
+        split["tracks"].remove(lane)
+        split["tracks"] += [{**lane, "pts": [[a, y], [b, y]]} for a, b in ((0, 2.2), (2.2, 2.25), (2.25, LENGTH))]
+        a, b = (noise.shares(noise.Network(m), noise.DRIVES["fast"]) for m in (whole, split))
+        for key in ("HUB_CLK_MCU|in", "HUB_LAT_MCU|in", "HUB_CLK|out", "HUB_LAT|out"):  # beside the split, and far away
+            with self.subTest(key):
+                self.assertGreater(a[key]["share"], 0.05)
+                self.assertAlmostEqual(b[key]["share"] / a[key]["share"], 1, delta=1e-3)
+
+    def test_a_correction_stays_local(self):
+        # tracks 0 and 1 couple more than any copper could; 2 and 3 are fine, and 4 couples to 1
+        k = np.eye(5)
+        for i, j, v in ((0, 1, 1.19), (2, 3, 0.6), (1, 4, 0.1)):
+            k[i, j] = k[j, i] = v
+        good = noise.possible(k)
+        np.testing.assert_allclose(good, good.T)
+        np.testing.assert_allclose(np.diag(good), 1)
+        self.assertGreater(np.linalg.eigvalsh(good)[0], 0.005)
+        self.assertGreater(good[0, 1], 0.95)
+        np.testing.assert_allclose(good[2:4, 2:4], k[2:4, 2:4], atol=1e-9)
+        fine = k[2:4, 2:4]
+        np.testing.assert_array_equal(noise.possible(fine), fine)
+
+    def test_network_uses_the_correction(self):
+        m = board({self.CLK: -5.0, self.LAT: -5.4})
+        with mock.patch.object(noise, "possible", lambda k: np.eye(len(k))):
+            net = noise.Network(m)
+        self.assertEqual(np.count_nonzero(net.L), len(net.L))
+
+    def test_which_cells_run_beside(self):
+        # cell 0 is 2 mm long and points right. The other net crosses the line across it twice, 0.5 mm above and 1.5 mm above.
+        def beside(*cells):
+            net = noise.Network.__new__(noise.Network)
+            net.cells = [("A", "F", (0.0, 0.0), (1.0, 0.0), 2.0)]
+            mid, way, size = (np.array(v, float) for v in zip(*cells))
+            tracks = list(range(1, len(cells) + 1)), mid, way / np.hypot(*way.T)[:, None], size / 2
+            return [{j: round(v, 6) for j, v in found.items()} for found in net._beside(0, tracks, [(0.4, 0.6), (1.4, 1.6)])]
+
+        self.assertEqual(beside(((0.2, 0.5), (1, 0), 1.0), ((0, 1.5), (-1, 0), 3.0)), [{1: 1.0}, {2: -2.0}])
+        self.assertEqual(beside(((0.8, 0.5), (1, 0), 1.0), ((2.0, 0.5), (1, 0), 1.0)), [{1: 0.7}, {}])  # partly, and not at all
+        self.assertEqual(beside(((0, 0.5), (1, 2), 1.0), ((0.5, 2.9), (1, 0), 1.0)), [{}, {}])  # too steep; another track, too far up
+        # 30 degrees up to the right: at the end of cell 0 it is 0.5 mm above, though its middle is 1.2 mm above
+        slope = 3**-0.5
+        (low, high) = beside(((0.75 + 0.7 / slope, 1.2), (1, slope), 2.8))
+        self.assertEqual((list(low), high), ([1], {}))
+
+    def test_own_net_on_the_other_side(self):
+        m = board({self.CLK: -5.0}, slot=(-3, -7, 9, -3))
+        m["copper"].append(dict(kind="track", net=self.CLK, layer="B", name="", hole=False, at=None, polys=[[rect(0, -5.1, 6, -4.9)]]))
+        self.assertIsNone(noise.crosstalk(m)["noise_error"])
+
     def test_process_pool_gives_the_same(self):
         keys = [(((-0.1, 0.1), (0.3 + 0.02 * k, 0.5 + 0.02 * k)), (), (), (), 1.51, True) for k in range(60)]
         with mock.patch("os.cpu_count", return_value=1):
@@ -271,40 +345,43 @@ class EventTests(unittest.TestCase):
         self.assertAlmostEqual(self.worst(CLK=-0.4)["share"], 0.4 / 0.8)
 
 
-# Results in % (nominal, fast) of crowd(False) and crowd(True), recorded from the code at commit c642e63. The study's own code gives the
-# same values for these two boards, and both agreed on four real boards. Only a deliberate change of the calculation changes them.
+# Results in % (nominal, fast) of crowd(False) and crowd(True), recorded from the code that couples tracks by the length they share.
+# They hold the calculation where it is; the known answers above, not these values, say that it is right. The values before that change
+# came from the study's code, which let one very short piece of track lower the noise of the whole board: crowd() has such a piece.
 RECORDED = {
     False: dict(
         shares={
-            "HUB_CLK_MCU|in": (7.2231, 13.447), "HUB_LAT_MCU|in": (4.9102, 12.473), "RGB_DATA_MCU|in": (9.518, 18.002),
-            "R1_MCU|in": (5.4237, 10.768), "HUB_A_MCU|in": (6.8238, 13.479), "HUB_B_MCU|in": (2.2252, 4.2587),
-            "EN|in": (6.1543, 11.589), "USB_DP|in": (6.9229, 11.404), "USB|in": (6.5945, 12.207),
-            "HUB_CLK|out": (4.1254, 9.7672), "HUB_LAT|out": (4.7788, 12.741), "HUB_G1|out": (4.9231, 12.607),
-            "HUB_OE|out": (4.2122, 13.88), "RGB_DATA|out": (13.989, 28.262), "RGB_DIN|out": (22.913, 32.056),
-            "ALS_OUT|out": (11.065, 26.195),
+            "HUB_CLK_MCU|in": (14.735, 27.72), "HUB_LAT_MCU|in": (10.522, 28.098), "RGB_DATA_MCU|in": (17.961, 32.593),
+            "R1_MCU|in": (11.006, 20.697), "HUB_A_MCU|in": (14.345, 27.754), "HUB_B_MCU|in": (4.7207, 8.6076),
+            "EN|in": (7.2889, 14.671), "USB_DP|in": (13.91, 22.176), "USB|in": (10.687, 16.507),
+            "HUB_CLK|out": (8.3967, 22.127), "HUB_LAT|out": (9.7816, 28.523), "HUB_G1|out": (9.8506, 26.638),
+            "HUB_OE|out": (8.3245, 27.62), "RGB_DATA|out": (26.971, 63.62), "RGB_DIN|out": (31.114, 42.476),
+            "ALS_OUT|out": (21.849, 51.077),
         },
         groups={
-            "panel clock": (7.22, 13.45), "latch": (4.91, 12.47), "output enable": (5.2, 9.94),
-            "LED data": (9.52, 18.0), "colours R1 to B2": (5.42, 10.77), "address A to D": (6.82, 13.48),
-            "all lines at the panel": (4.92, 13.88), "buttons and boot": (6.15, 11.59), "USB": (6.92, 12.21),
+            "panel clock": (14.74, 27.72), "latch": (10.52, 28.1), "output enable": (11.33, 22.31),
+            "LED data": (17.96, 32.59), "colours R1 to B2": (11.01, 20.7), "address A to D": (14.35, 27.75),
+            "all lines at the panel": (9.85, 28.52), "buttons and boot": (7.29, 14.67), "USB": (13.91, 22.18),
         },
-        worst=(22.91, 32.06),
+        worst=(31.11, 63.62),
+        at=(("RGB_DIN", "out", "LAT up + data", "HUB_R1"), ("RGB_DATA", "out", "OE + data", "HUB_R1")),
     ),
     True: dict(
         shares={
-            "HUB_CLK_MCU|in": (0.77025, 1.4047), "HUB_LAT_MCU|in": (0.50062, 1.0566), "RGB_DATA_MCU|in": (1.5176, 3.4247),
-            "R1_MCU|in": (0.55094, 1.3827), "HUB_A_MCU|in": (0.78256, 1.8481), "HUB_B_MCU|in": (0.10046, 0.18304),
-            "EN|in": (0.83166, 1.9749), "USB_DP|in": (0.23294, 0.37963), "USB|in": (2.3995, 4.2223),
-            "HUB_CLK|out": (1.1463, 2.5278), "HUB_LAT|out": (0.94859, 2.0704), "HUB_G1|out": (1.0734, 2.3716),
-            "HUB_OE|out": (0.33226, 0.83033), "RGB_DATA|out": (2.6962, 4.4952), "RGB_DIN|out": (7.5771, 10.874),
-            "ALS_OUT|out": (1.5884, 4.1889),
+            "HUB_CLK_MCU|in": (0.76998, 1.4124), "HUB_LAT_MCU|in": (0.5001, 1.0557), "RGB_DATA_MCU|in": (1.4135, 3.1917),
+            "R1_MCU|in": (0.53978, 1.3465), "HUB_A_MCU|in": (0.76732, 1.8197), "HUB_B_MCU|in": (0.10109, 0.18399),
+            "EN|in": (0.41525, 0.91943), "USB_DP|in": (0.22349, 0.36388), "USB|in": (2.2571, 3.972),
+            "HUB_CLK|out": (1.1413, 2.5149), "HUB_LAT|out": (0.93941, 2.0435), "HUB_G1|out": (1.054, 2.3215),
+            "HUB_OE|out": (0.31254, 0.77692), "RGB_DATA|out": (2.5571, 4.2627), "RGB_DIN|out": (7.3044, 10.493),
+            "ALS_OUT|out": (1.5239, 4.0087),
         },
         groups={
-            "panel clock": (0.77, 1.4), "latch": (0.5, 1.06), "output enable": (0.7, 1.45),
-            "LED data": (1.52, 3.42), "colours R1 to B2": (0.55, 1.38), "address A to D": (0.78, 1.85),
-            "all lines at the panel": (1.15, 2.53), "buttons and boot": (0.83, 1.97), "USB": (2.4, 4.22),
+            "panel clock": (0.77, 1.41), "latch": (0.5, 1.06), "output enable": (0.7, 1.45),
+            "LED data": (1.41, 3.19), "colours R1 to B2": (0.54, 1.35), "address A to D": (0.77, 1.82),
+            "all lines at the panel": (1.14, 2.51), "buttons and boot": (0.42, 0.92), "USB": (2.26, 3.97),
         },
-        worst=(7.58, 10.87),
+        worst=(7.3, 10.49),
+        at=(("RGB_DIN", "out", "LAT up + data", "HUB_R1"), ("RGB_DIN", "out", "LAT up + data", "HUB_R1")),
     ),
 }  # fmt: skip
 
@@ -332,7 +409,6 @@ class CrosstalkTests(unittest.TestCase):
         self.assertEqual(r["noise_at"]["place"], "in")
 
     def test_recorded_values(self):
-        at = dict(net="RGB_DIN", place="out", event="LAT up + data", neighbour="HUB_R1")
         for four, want in RECORDED.items():
             found, shares = [], noise.shares
             with mock.patch.object(noise, "shares", lambda *a: found.append(shares(*a)) or found[-1]):
@@ -345,9 +421,9 @@ class CrosstalkTests(unittest.TestCase):
                 for group, values in want["groups"].items():
                     with self.subTest(four=four, drive=name, group=group):
                         self.assertAlmostEqual(r["noise_groups"][group][name], values[k], delta=0.011 + 1e-3 * values[k])
-            for key, worst in zip(("noise", "noise_fast"), want["worst"]):
+            for key, worst, at in zip(("noise", "noise_fast"), want["worst"], want["at"]):
                 self.assertAlmostEqual(r[key + "_pct"], worst, delta=0.011 + 1e-3 * worst)
-                self.assertEqual(r[key + "_at"], at)
+                self.assertEqual(tuple(r[key + "_at"][k] for k in ("net", "place", "event", "neighbour")), at)
 
     def refused(self, change, *words):
         m = copy.deepcopy(self.board)
@@ -382,6 +458,11 @@ class CrosstalkTests(unittest.TestCase):
         m = crowd()
         m["copper"] = [c for c in m["copper"] if not (c["kind"] == "via" and c["net"] == "GND")]
         self.assertIn("no ground via", noise.crosstalk(m)["noise_error"])
+
+    def test_two_nets_that_touch(self):
+        r = noise.crosstalk(board({"HUB_A": -5.0, "HUB_B": -5.15}))
+        self.assertIsNone(r["noise_pct"])
+        self.assertRegex(r["noise_error"], "^The copper of HUB_[AB] and HUB_[AB] touches on layer F.$")
 
     def test_open_track(self):
         def shorten(m):
