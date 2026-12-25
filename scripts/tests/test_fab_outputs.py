@@ -49,6 +49,10 @@ class FabOutputsTests(unittest.TestCase):
             fab_outputs.bom_md("nothing")
         self.assertEqual(str(caught.exception), "BOM.md: no part rows found")
 
+    def test_jlc_names_decodes_a_quoted_name(self):
+        text = '  C1:\n    mpn: A-B(C)\n    package: "SMD,P=1mm,Surface Mount\\uFF0CRight Angle"\n    class: Extended\n'
+        self.assertEqual(fab_outputs.jlc_names(text), {"C1": ("A-B(C)", "SMD,P=1mm,Surface Mount\uff0cRight Angle")})
+
     def test_order_rows_requires_part_names(self):
         with self.assertRaises(SystemExit) as caught:
             fab_outputs.order_rows({"R1": "C1"}, {})

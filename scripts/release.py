@@ -27,7 +27,7 @@ PCB = ROOT / "calclock.kicad_pcb"
 SCH = ROOT / "calclock.kicad_sch"
 FAB = ROOT / "build" / "fab" / "production"
 # Parts that JLCPCB can place turned the wrong way.
-POLARISED = "C2, D1, D2, D3, D4, J1, J2, SW1, SW2, SW3, U1, U2, U3, U4, U5, U6"
+POLARISED = "C2, D1, D2, D3, D4, J1, J2, J5, SW1, SW2, SW3, U1, U2, U3, U4, U5, U6, U7"
 
 
 def stamp(tag):
@@ -94,7 +94,7 @@ def manifest(tag, commit, date):
         "|---|---|",
         "| Type | Standard, top side only (JLCPCB takes U3 and D2 in Standard only) |",
         f"| BOM / CPL | `{f}-bom.csv` / `{f}-cpl.csv` |",
-        "| Not placed | J4 (hand-soldered on the bottom): in neither file. There is no J3 or J5 |",
+        "| Not placed | J4 (hand-soldered on the bottom): in neither file. There is no J3 |",
         "| Confirm parts placement | Yes |",
         "",
         "## Ordering checklist",
