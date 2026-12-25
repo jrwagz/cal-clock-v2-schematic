@@ -1,0 +1,343 @@
+#!/usr/bin/env -S uv run --script
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# /// script
+# requires-python = ">=3.10,<3.15"
+# dependencies = ["shapely==2.1.2"]
+# ///
+"""Measure the board, compare it with fixed limits and with another commit.
+
+Usage:
+  uv run scripts/score/report.py [--base REF] [--board FILE] [--out DIR]
+
+The default board is calclock.kicad_pcb in the repository and the default
+output folder is build/score. With --base, the calclock.kicad_pcb, .kicad_pro
+and .kicad_dru files of that commit are taken with git show and measured with
+the scripts in the working tree. Writes score.json and comment.md, prints
+comment.md, and exits 0 even when a limit is missed. Needs KiCad 10.0.9 or
+later. Exits 1 only when a board cannot be measured or REF does not exist.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SCRIPTS = HERE.parent
+sys.path.insert(0, str(SCRIPTS))
+
+from check import KPY, run  # noqa: E402
+
+# The checks, in report order. A rule is (kind, number), or None for no rule.
+CHECKS = (
+    {"label": "Signals without facing ground", "key": "bare_pct", "limit": ("at most", 5), "goal": ("at most", 1.5), "unit": "%"},
+    {"label": "Longest cut in the ground", "key": "cut_mm", "limit": ("at most", 15), "goal": ("at most", 7), "unit": "mm"},
+    {"label": "Longest run with a gap below 0.25 mm", "key": "tight_mm", "limit": None, "goal": ("at most", 3), "unit": "mm"},
+    {"label": "Largest piece of the ground plane", "key": "plane_pct", "limit": ("at least", 90), "goal": None, "unit": "%"},
+    {"label": "Separate pieces of ground", "key": "ground_pieces", "limit": ("exactly", 1), "goal": None, "unit": ""},
+    {"label": "Ground under the radio module", "key": "module_pct", "limit": ("at least", 90), "goal": None, "unit": "%"},
+    {"label": "USB without facing ground", "key": "usb_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
+    {"label": "USB vias", "key": "usb_vias", "limit": ("at most", 0), "goal": None, "unit": ""},
+    {"label": "Panel clock without facing ground", "key": "clk_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
+    {"label": "Panel clock vias", "key": "clk_vias", "limit": ("at most", 1), "goal": None, "unit": ""},
+    {"label": "Ground drop, J2 to J1", "key": "GND J2 to J1", "limit": ("at most", 10), "goal": None, "unit": "mV"},
+    {"label": "+5V drop, F1 to J2", "key": "+5V F1 to J2", "limit": ("at most", 10), "goal": None, "unit": "mV"},
+    {"label": "+3V3 drop, U2 to U3", "key": "+3V3 U2 to U3", "limit": ("at most", 35), "goal": None, "unit": "mV"},
+    {"label": "Topmost copper, y (antenna)", "key": "top_y", "limit": ("at least", 3), "goal": None, "unit": "mm"},
+)
+BY_LABEL = {c["label"]: c for c in CHECKS}
+DROP_CASES = ("GND J2 to J1", "+5V F1 to J2", "+3V3 U2 to U3")
+FACTS = (
+    ("Copper layers", "layers"),
+    ("Board size", "board_mm"),
+    ("Logo space", "logo_mm"),
+    ("Vias", "vias"),
+    ("Signal length", "signal_mm"),
+    ("Track on the back without ground", "back_mm"),
+)
+FOOTER = (
+    'Report only: it blocks nothing. ERC, DRC, netlist and panel checks are in the check "checks".'
+)
+
+
+def drops(text):
+    """The three voltage-drop cases in mV from pi_report.py, None if a line is missing."""
+    out = {name: None for name in DROP_CASES}
+    for line in text.splitlines():
+        if "|" not in line or " mV" not in line:
+            continue
+        name = line.split("|", 1)[0].strip()
+        if name not in out:
+            continue
+        try:
+            out[name] = float(line.split(" mV", 1)[0].split()[-1])
+        except (ValueError, IndexError):
+            pass
+    return out
+
+
+def met(value, rule):
+    if value is None:
+        return False
+    kind, bound = rule
+    if kind == "at most":
+        return value <= bound
+    if kind == "at least":
+        return value >= bound
+    if kind == "exactly":
+        return value == bound
+    raise ValueError(f"unknown limit kind: {kind}")
+
+
+def judge(values):
+    """One result dict for each check, in table order."""
+    out = []
+    for spec in CHECKS:
+        value = values.get(spec["key"])
+        limit = spec["limit"]
+        goal = spec["goal"]
+        out.append(
+            {
+                "label": spec["label"],
+                "value": value,
+                "limit": limit[1] if limit else None,
+                "goal": goal[1] if goal else None,
+                "unit": spec["unit"],
+                "limit_met": met(value, limit) if limit else None,
+                "goal_met": met(value, goal) if goal else None,
+            }
+        )
+    return out
+
+
+def _spec(check):
+    label = check if isinstance(check, str) else check["label"]
+    if label in BY_LABEL:
+        return BY_LABEL[label]
+    return next(c for c in CHECKS if c["key"] == label)
+
+
+def change(check, now, base):
+    """How the value changed: same, new, lost, or a signed difference and better/worse."""
+    if now is None and base is None:
+        return "same"
+    if base is None:
+        return "new"
+    if now is None:
+        return "lost"
+    if round(now, 1) == round(base, 1):
+        return "same"
+    spec = _spec(check)
+    if spec["key"] == "ground_pieces":
+        better = abs(now - 1) < abs(base - 1)
+    elif any(rule and rule[0] == "at least" for rule in (spec["limit"], spec["goal"])):
+        better = now > base
+    else:
+        better = now < base
+    diff = round(now - base, 1)
+    return f"{diff:+.1f} {'better' if better else 'worse'}"
+
+
+def _fmt_value(value, unit):
+    if value is None:
+        return "not measured"
+    if not unit:
+        return f"{value:.0f}"
+    return f"{value:.1f} {unit}"
+
+
+def _fmt_rule(rule, unit):
+    if rule is None:
+        return ""
+    kind, bound = rule
+    return f"{kind} {bound:g}" + (f" {unit}" if unit else "")
+
+
+def _result(row):
+    if row["value"] is None:
+        return "**not measured**"
+    if row["limit"] is not None and not row["limit_met"]:
+        return "**over the limit**"
+    if row["goal"] is not None and not row["goal_met"]:
+        return "goal missed"
+    return "met"
+
+
+def _fact(value, key):
+    if key == "board_mm" or key == "logo_mm":
+        if value is None:
+            return "none" if key == "logo_mm" else "not measured"
+        return f"{value[0]:g} x {value[1]:g} mm"
+    if value is None:
+        return "not measured"
+    if key == "layers" or key == "vias":
+        return str(value)
+    if key == "signal_mm":
+        return f"{value:.0f} mm"
+    if key == "back_mm":
+        return f"{value:.1f} mm"
+    return str(value)
+
+
+def _where(values):
+    parts = []
+    cut_at = values.get("cut_at")
+    cut_nets = values.get("cut_nets") or []
+    if cut_at is not None:
+        text = f"cut at {cut_at[0]:g}, {cut_at[1]:g} mm"
+        if cut_nets:
+            text += f" ({', '.join(cut_nets)})"
+        parts.append(text)
+    elif cut_nets:
+        parts.append(f"cut nets {', '.join(cut_nets)}")
+    tight = values.get("tight_nets")
+    if tight:
+        parts.append(f"tight run {' and '.join(tight)}")
+    bare = values.get("bare_mm") or {}
+    top = sorted(bare.items(), key=lambda item: -item[1])[:5]
+    if top:
+        parts.append("bare " + ", ".join(f"{net} {length:.1f} mm" for net, length in top))
+    return "Where: " + "; ".join(parts) if parts else None
+
+
+def markdown(now, base=None, base_name=""):
+    """The text of comment.md."""
+    rows = judge(now)
+    limits = [r for r in rows if r["limit"] is not None]
+    goals = [r for r in rows if r["goal"] is not None]
+    limits_met = sum(1 for r in limits if r["limit_met"])
+    goals_met = sum(1 for r in goals if r["goal_met"])
+    summary = f"**{limits_met} of {len(limits)} limits met, {goals_met} of {len(goals)} goals met.**"
+    changes = []
+    if base is not None:
+        name = base_name or "base"
+        for row in rows:
+            key = BY_LABEL[row["label"]]["key"]
+            changes.append(change(row, now.get(key), base.get(key)))
+        better = sum(1 for c in changes if c.endswith(" better"))
+        worse = sum(1 for c in changes if c.endswith(" worse"))
+        lost = sum(1 for c in changes if c == "lost")
+        new = sum(1 for c in changes if c == "new")
+        bits = [
+            f"{n} {label}"
+            for label, n in (("better", better), ("worse", worse), ("lost", lost), ("new", new))
+            if n
+        ]
+        summary += f" Against {name}: {', '.join(bits) if bits else 'no change'}."
+
+    cols = ["Check", "Now", "Limit", "Goal", "Result"] + (["Change"] if base is not None else [])
+    lines = ["### Layout score", "", summary, "", "| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
+    for i, row in enumerate(rows):
+        spec = BY_LABEL[row["label"]]
+        cells = [
+            row["label"],
+            _fmt_value(row["value"], row["unit"]),
+            _fmt_rule(spec["limit"], row["unit"]),
+            _fmt_rule(spec["goal"], row["unit"]),
+            _result(row),
+        ]
+        if base is not None:
+            cells.append(changes[i])
+        lines.append("| " + " | ".join(cells) + " |")
+
+    where = _where(now)
+    if where:
+        lines += ["", where]
+
+    fact_cols = ["Board fact", "Now"] + (["Base"] if base is not None else [])
+    lines += [
+        "",
+        "<details><summary>Board facts</summary>",
+        "",
+        "| " + " | ".join(fact_cols) + " |",
+        "|" + "|".join(["---"] * len(fact_cols)) + "|",
+    ]
+    base_cells = [_fact(base.get(key), key) for _, key in FACTS] if base is not None else None
+    for i, (label, key) in enumerate(FACTS):
+        cells = [label, _fact(now.get(key), key)]
+        if base_cells is not None:
+            cells.append(base_cells[i])
+        lines.append("| " + " | ".join(cells) + " |")
+    lines += ["", "</details>", "", FOOTER]
+    return "\n".join(lines) + "\n"
+
+
+def measure_board(board, work_dir):
+    """Run geometry, si_report and pi_report on one board, then measure it."""
+    board = Path(board)
+    work_dir = Path(work_dir)
+    for src in (board, board.with_suffix(".kicad_pro"), board.with_suffix(".kicad_dru")):
+        if not src.is_file():
+            raise SystemExit(f"Cannot measure board: missing {src}")
+    work_dir.mkdir(parents=True, exist_ok=True)
+    run(KPY, HERE / "geometry.py", board, work_dir)
+    filled = work_dir / "board.kicad_pcb"
+    copper = work_dir / "copper.json"
+    run(KPY, SCRIPTS / "routing" / "si_report.py", filled, copper, "--copper-only")
+    _, pi_text = run("uv", "run", "-q", SCRIPTS / "routing" / "pi_report.py", copper, check=False)
+    import metrics
+
+    with open(work_dir / "geometry.json") as f:
+        values = metrics.measure(json.load(f))
+    values.update(drops(pi_text))
+    return values
+
+
+def _git(*args, check=True):
+    p = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    if check and p.returncode:
+        raise SystemExit(f"git {' '.join(args)} failed: {p.stderr.strip()}")
+    return p
+
+
+def read_base(ref, dest):
+    """Write the three board files of ref into dest."""
+    if _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False).returncode:
+        raise SystemExit(f"Unknown commit: {ref}")
+    dest.mkdir(parents=True, exist_ok=True)
+    for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
+        name = "calclock" + suffix
+        p = _git("show", f"{ref}:{name}", check=False)
+        if p.returncode:
+            raise SystemExit(f"Cannot read {name} from {ref}: {p.stderr.strip()}")
+        (dest / ("board" + suffix)).write_text(p.stdout)
+    return dest / "board.kicad_pcb"
+
+
+def base_name(ref):
+    return "main" if ref in ("HEAD^1", "origin/main") else ref
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base", help="git ref to compare with")
+    ap.add_argument("--board", help="board file (default: calclock.kicad_pcb)")
+    ap.add_argument("--out", help="output folder (default: build/score)")
+    args = ap.parse_args()
+
+    board = Path(args.board) if args.board else ROOT / "calclock.kicad_pcb"
+    out = Path(args.out) if args.out else ROOT / "build" / "score"
+    with tempfile.TemporaryDirectory(prefix="score-") as tmp:
+        tmp = Path(tmp)
+        base_board = read_base(args.base, tmp / "base_src") if args.base else None
+        with ThreadPoolExecutor(2 if base_board else 1) as pool:
+            now_job = pool.submit(measure_board, board, tmp / "now")
+            base_job = pool.submit(measure_board, base_board, tmp / "base") if base_board else None
+            now = now_job.result()
+            base = base_job.result() if base_job else None
+
+    out.mkdir(parents=True, exist_ok=True)
+    text = markdown(now, base, base_name(args.base) if args.base else "")
+    (out / "comment.md").write_text(text)
+    (out / "score.json").write_text(
+        json.dumps({"now": now, "base": base, "checks": judge(now)}, indent=1) + "\n"
+    )
+    print(text)
+
+
+if __name__ == "__main__":
+    main()

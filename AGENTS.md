@@ -56,6 +56,12 @@ Cost report, without KiCad. It compares with `origin/main`, so fetch first:
 uv run scripts/cost_report.py
 ```
 
+Layout score, needs KiCad. Add `--base REF` to compare with another commit:
+
+```sh
+uv run scripts/score/report.py
+```
+
 ## Deploy
 
 Merging a changed `VERSION` to `main` publishes a GitHub release with the order files
