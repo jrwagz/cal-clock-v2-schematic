@@ -42,7 +42,7 @@ def changed(entry, key):
     """The values with one of them changed: a number is raised, a list loses its last item."""
     c = copy.deepcopy(VALUES)
     old = c[entry][key]
-    c[entry][key] = old[:-1] if isinstance(old, list) else old + 0.1
+    c[entry][key] = old[:-1] if isinstance(old, list) else {} if isinstance(old, dict) else old + 0.1
     return c
 
 
@@ -131,6 +131,8 @@ class DriftTests(unittest.TestCase):
             ("edge-off-5v-connector", "connector_box"),
             ("edge-off-5v-connector", "gap_mm"),
             ("body-to-edge", "gap_mm"),
+            ("body-to-edge", "jlc_gap_mm"),
+            ("body-to-edge", "near"),
             ("j1-left-edge", "past_edge_mm"),
             ("sw1-left-edge", "past_edge_mm"),
             ("u3-top-edge", "past_edge_mm"),
@@ -173,7 +175,7 @@ LIMITS = {
     "pad-gap": {"pad_gap_mm": 1.5},
     "body-gap": {"courtyard_gap_mm": 0.5},
     "body-gap-tall": {"courtyard_gap_mm": 1.5, "parts": ["J2"]},
-    "body-to-edge": {"gap_mm": 1.0},
+    "body-to-edge": {"gap_mm": 1.0, "jlc_gap_mm": 2.5, "near": {"C1": "why"}},
     "screw-keepout": {"radius_mm": 3.0},
     "logo-size": {"size_mm": [30, 20], "tolerance_mm": 0.05},
     "logo-orientation": {"long_side": "horizontal"},
@@ -399,6 +401,8 @@ CASES = [
     ("body-gap-tall", "BROKEN", finding(GAP.format("body gap, tall or hot-air parts"))),
     ("body-gap-tall", "ok", finding(GAP.format("body gap"))),
     ("body-to-edge", "BROKEN", line("C1 body is 1.00", "C1 body is 0.99")),
+    ("body-to-edge", "BROKEN", line("C2 body is 14.25", "C2 body is 2.49")),
+    ("body-to-edge", "BROKEN", line("C2 body is 14.25 mm from the board edge, need inf", "C1: end-on to a board edge 1.00 mm away")),
     ("body-to-edge", "NOT MEASURED", line("C2 body is 14.25 mm from", "C2 has no Fab outline")),
     ("screw-keepout", "BROKEN", add("track", "+3V3", "F", 12.9, 10, 14, 11)),
     ("screw-keepout", "BROKEN", add("track", "+3V3", "1", 10, 66, 11, 67.1)),

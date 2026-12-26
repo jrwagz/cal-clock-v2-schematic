@@ -22,7 +22,20 @@ OPENING_GAP = 1.4  # pin tails to frame
 SHROUD = (32.9, 25.4, 45.9, 57.8)  # panel HUB75 header
 SHROUD_GAP = 1.1  # J2 tails to shroud: its right edge may reach x 47.0
 PLUG_5V, PLUG_GAP = (67.4, 30, 89, 52), 0.5  # panel 5 V connector to board edge
-EDGE_GAP = 1.0  # part body (Fab outline) to board edge
+EDGE_GAP = 1.0  # part body (Fab outline) to board edge: our floor
+# JLCPCB's assembly terms, "Notes on DFM" 3 (read Dec 26, 2026): body to board edge at least 2.5.
+# A part nearer than that is listed here with the reason why it stays.
+JLC_EDGE_GAP = 2.5
+NEAR_EDGE = {
+    "SW1": "USER button at the corner, pressed from the side",
+    "SW2": "BOOT: the notch, R4 and R5 leave no room",
+    "SW3": "RESET: the paperclip hole in the case is there",
+    "U6": "light sensor window",
+    "C7": "at U3's supply pin; C11 is below",
+    "C8": "at the regulator; C4 and C5 are below",
+    "R3": "C4 is below",
+    "R15": "R4 is beside it",
+}
 # Plated holes with nothing below the board. U3: thermal vias. J1: HRO's drawing (LCSC
 # C165948) gives the shell tabs as 1.01 +/-0.10, so they end inside the 1.6 board.
 NO_TAILS = ("U3", "J1")
@@ -97,6 +110,14 @@ def check(b):
         m = min(gap(body, e) for e in near)
         if m < EDGE_GAP:
             out.append(f"{ref} body is {m:.2f} mm from the board edge, need {EDGE_GAP}")
+        elif m < JLC_EDGE_GAP and ref not in NEAR_EDGE:
+            out.append(f"{ref}: {m:.2f} mm to the board edge, JLCPCB asks for {JLC_EDGE_GAP}; move it or give a reason in NEAR_EDGE")
+        if ref[0] == "C" and len(f.Pads()) == 2:  # board flex cracks a ceramic capacitor that stands end-on to the edge
+            (ax, ay), (bx, by) = (pos(q.GetPosition()) for q in f.Pads())
+            flat = abs(ax - bx) > abs(ay - by)
+            for e in near:
+                if gap(body, e) < JLC_EDGE_GAP and flat != (e[1] == e[3]):
+                    out.append(f"{ref}: end-on to a board edge {gap(body, e):.2f} mm away; turn it to lie along the edge")
     m = min(gap(PLUG_5V, e) for e in edges)
     if m < PLUG_GAP - 0.001:
         out.append(f"board edge is {m:.2f} mm from the panel 5 V connector, need {PLUG_GAP}")

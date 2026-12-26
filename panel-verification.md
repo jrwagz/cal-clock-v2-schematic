@@ -103,7 +103,7 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
 | [ ] | BOOT_IO0 | TP13 | J2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
-| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts. Not in download mode: see "Programming" | R5; a short beside U5.3 |
+| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U5.3 |
 | [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U5 solder and supply |
 | [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud | U3 solder |
 | [ ] | UART_RX | TP9 | TP10 | 3.3 V, from the chip's own pull-up | U3 solder |
@@ -129,8 +129,8 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
 
 ## Programming
 
-Load the firmware **before J4 is soldered and before the board goes on a panel**. In USB download mode the chip can drive some pins itself, and one of them is
-GPIO39, panel OE on this pin map (ESP32-S3 reference manual v1.8, table 33.4-2). It goes low, so a connected panel can light up without the firmware's current cap.
+Load the firmware **before J4 is soldered and before the board goes on a panel**. In USB download mode the chip drives some pins itself. It holds
+GPIO40, panel OE on this pin map, high, so the panel should stay dark (ESP32-S3 reference manual v1.8, table 33.4-2). That is not tested yet: see the tests below.
 
 1. Hold BOOT, plug in USB, release BOOT. The first load needs this. Later loads need it only if the computer does not find the board.
 2. Load the firmware with esptool. Then press RESET, or unplug USB and plug it in again: after a start with BOOT, esptool's normal reset does not leave download mode.
@@ -145,7 +145,7 @@ GPIO39, panel OE on this pin map (ESP32-S3 reference manual v1.8, table 33.4-2).
 Tests, on one prototype:
 
 - [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one paperclip. If it fails: check the BOOT hole and tube.
-- [ ] Panel in download mode: note whether it lights, and the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
+- [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
 - [ ] Start in medium light: set the light until TP14 reads 1.4 to 2.0 V (about 200 to 280 lx with R16 = 47 kohm). 20 resets and 20 power-ups all start. Espressif asks that an ADC pin stays
       out of that range for the first 5 ms ([hardware guide, ADC](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)). If a start fails: tell the owner; a smaller R16 moves the range to brighter light.
 

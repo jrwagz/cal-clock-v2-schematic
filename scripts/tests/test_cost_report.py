@@ -312,7 +312,7 @@ class ReleaseSummaryTests(unittest.TestCase):
         self.assertAlmostEqual(saving, 3.05)
 
     def test_release_summary_quoted(self):
-        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        quote = {"version": "9", "read": datetime.date(2026, 12, 24), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
         runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
         got = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
         expected = """## What an order costs
@@ -321,15 +321,16 @@ class ReleaseSummaryTests(unittest.TestCase):
 |--:|--:|--:|--:|--:|--:|
 | 20 | $256.00 | -$20.00 | $127.86 | $363.86 | $18.19 |
 
-- Boards and assembly: JLCPCB's order page on 2026-12-26, with the files of this version.
+- Boards and assembly: JLCPCB's order page on 2026-12-24, with the files of this version.
 - Coupon: Assembly coupon ($20 from $100). One coupon per order; claim it just before the order. Coupons read on 2026-12-26.
 - An order in the JLCONE app takes off another $1 to $20, by chance, until 2026-12-31. Not counted above.
 - Not included: J4 (hand-soldered, bought apart), sales tax and card fees. Duty is on the price before the coupon.
 """
         self.assertEqual(got, expected)
+        self.assertNotIn("baking", got)
 
     def test_release_summary_estimated(self):
-        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        quote = {"version": "9", "read": datetime.date(2026, 12, 24), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
         runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
         got = cost_report.release_summary(runs, quote, sample_coupons(), "8", datetime.date(2026, 12, 26))
         self.assertIn("| 20 | $2.00 (estimate) |", got)
@@ -338,6 +339,40 @@ class ReleaseSummaryTests(unittest.TestCase):
             got,
         )
         self.assertNotIn("order page on", got)
+        self.assertNotIn("baking", got)
+
+    def test_release_summary_baking_quoted(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $263.94 | -$20.00 | $127.86 | $371.80 | $18.59 |", got)
+        self.assertIn(
+            "- Boards and assembly: JLCPCB's order page on 2026-12-26, with the files of this version.\n"
+            "- The price includes $7.94 for baking D2, which JLCPCB adds when the order is saved to the cart.",
+            got,
+        )
+
+    def test_release_summary_baking_estimated(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 2, "landed": 1}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "8", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $10.94 (estimate) |", got)
+        self.assertIn(
+            "- **No test order at JLCPCB with the files of this version for 20 boards:** the price is our estimate.\n"
+            "- The price includes $7.94 for baking D2, which JLCPCB adds when the order is saved to the cart.",
+            got,
+        )
+        self.assertNotIn("order page on", got)
+
+    def test_release_summary_baking_not_counted_for_coupon_minimum(self):
+        coupons = sample_coupons([
+            {"name": "Just above", "covers": "pcba", "saves": 20, "minimum": 101, "app": False, "until": None, "confirmed": True, "source": "x"},
+        ])
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 1, "pcba": 100}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 1}})
+        got = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $108.94 | none | $1.00 | $109.94 | $5.50 |", got)
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26.", got)
 
     def test_release_summary_mixed_and_dedupes_coupons(self):
         coupons = sample_coupons([
@@ -379,14 +414,17 @@ class ReleaseSummaryTests(unittest.TestCase):
     def test_release_summary_stale_and_fractional_dollars(self):
         coupons = sample_coupons([
             {"name": "Odd coupon", "covers": "pcba", "saves": 2.5, "minimum": 1.25, "app": False, "until": None, "confirmed": True, "source": "x"},
-        ])
+        ], stale_days=3)
         quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 1, "pcba": 2}}}
         runs = sample_runs({20: {"pcb": 1, "pcba": 2, "landed": 1}})
-        fresh = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2027, 1, 2))
+        fresh = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 29))
         self.assertIn("- Coupon: Odd coupon ($2.50 from $1.25).", fresh)
         self.assertNotIn("Older than", fresh)
-        stale = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2027, 1, 3))
-        self.assertIn("Coupons read on 2026-12-26. **Older than 7 days: read them again.**", stale)
+        stale = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 30))
+        self.assertIn("Coupons read on 2026-12-26. **Older than 3 days: read them again.**", stale)
+        none = sample_coupons([], stale_days=3)
+        no_coupon = cost_report.release_summary(runs, quote, none, "9", datetime.date(2026, 12, 30))
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26. **Older than 3 days: read them again.**", no_coupon)
 
     def test_release_summary_estimate_without_j4_and_quote_fallback(self):
         # J4 is in the pcba bucket but not in JLCPCB's price, so the estimate leaves it out before choosing a coupon.

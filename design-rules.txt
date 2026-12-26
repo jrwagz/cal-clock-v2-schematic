@@ -184,6 +184,7 @@ custom rule body gap (severity warning) (condition A.Reference != 'TP*' && B.Ref
 custom rule body gap, tall or hot-air parts (severity warning) (condition (A.Reference == 'J2' || A.Reference == 'C2' || A.Reference == 'U3' || A.Reference == 'U4' || A.Reference == 'U5') && B.Reference != 'TP*') (constraint courtyard_clearance (min 1.5mm))
 custom rule USB pair (severity error) (condition A.inDiffPair('USB_D')) (constraint diff_pair_gap (min 0.19mm) (max 0.21mm)) (constraint diff_pair_uncoupled (max 12mm)) (constraint skew (max 1mm))
 custom rule HUB_CLK and 5V track spacing (severity error) (condition (A.hasNetclass('HUB_CLK') || A.hasNetclass('5V')) && A.Type == 'Track' && B.Type == 'Track' && A.Net != B.Net) (constraint clearance (min 0.4mm))
+custom rule screw head (severity error) (condition A.Type == 'Pad' && A.memberOfFootprint('H*') && B.NetName != 'GND') (constraint hole_clearance (min 1.7mm))
 override R18 pad 1 zone_connect 2
 override R18 pad 2 zone_connect 2
 override U3 pad 41 zone_connect 2

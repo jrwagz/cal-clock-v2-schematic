@@ -31,7 +31,7 @@ OWNER_FILES = {
 }
 CHECKS = (
     "scripts/check.py", "scripts/panel_check.py", "scripts/break_board.py",
-    "scripts/routing/netcheck.py", "scripts/owner_check.py", "scripts/pad_copper.py", "scripts/rule_check.py",
+    "scripts/routing/netcheck.py", "scripts/owner_check.py", "scripts/pad_copper.py", "scripts/copper_paths.py", "scripts/fab_check.py", "scripts/rule_check.py",
     "scripts/value_check.py", "scripts/constraints.py", "scripts/sexpr.py", "docs/placement-constraints.yaml",
 )
 

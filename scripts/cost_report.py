@@ -601,6 +601,7 @@ def release_summary(runs, quote, coupons, version, day):
     """The Markdown for the release notes: what an order costs at each quantity, with the best coupon."""
     table, quoted_q, estimated_q, used = [], [], [], []
     boards_quote = (quote.get("boards") or {}) if quote.get("version") == version else {}
+    baking = quote.get("baking") or 0
     for q in sorted(runs):
         items = runs[q]["pcba"]["items"]
         if q in boards_quote:
@@ -612,7 +613,7 @@ def release_summary(runs, quote, coupons, version, day):
             pcba = sum(i.cost for i in items if i.bucket == "pcba" and not i.name.startswith("Hand-solder part"))
             estimated_q.append(q)
             estimate = True
-        goods = pcb + pcba
+        goods = pcb + pcba + baking
         coupon, saving = best_coupon(coupons, pcb, pcba, day)
         if coupon and all(c["name"] != coupon["name"] for c in used):
             used.append(coupon)
@@ -628,6 +629,8 @@ def release_summary(runs, quote, coupons, version, day):
         notes.append(f"- **No test order at JLCPCB with the files of this version for {qtys} boards:** the price is our estimate.")
     if quoted_q:
         notes.append(f"- Boards and assembly: JLCPCB's order page on {_date_text(quote['read'])}, with the files of this version.")
+    if baking:
+        notes.append(f"- The price includes {_dollars(baking)} for baking D2, which JLCPCB adds when the order is saved to the cart.")
     read = coupons["read"]
     stale = (day - read).days > coupons["stale_days"]
     older = f" **Older than {coupons['stale_days']} days: read them again.**" if stale else ""

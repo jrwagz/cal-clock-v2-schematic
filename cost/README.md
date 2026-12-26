@@ -111,7 +111,7 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 Set `read` for each source that you read, run the report, and commit both files. Say in the
 PR which prices moved.
 
-### 4. Coupons and the test order (by hand, about 5 minutes)
+### 5. Coupons and the test order (by hand, about 5 minutes)
 
 `release.md` uses `coupons.yaml` and `quote.yaml`. Before an order, or when the report says coupons are
 older than 7 days, read the coupon page and update the confirmed coupons, `app_discount` and `read` in

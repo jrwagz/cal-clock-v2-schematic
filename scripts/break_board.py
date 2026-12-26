@@ -9,6 +9,7 @@ you add a rule to calclock.kicad_dru, add a break here if check.py reports it de
 
 import sys
 
+import copper_paths
 import pcbnew
 from pcbnew import FromMM as F
 from pcbnew import ToMM as T
@@ -29,13 +30,17 @@ def track(name, layer, x0, y0, x1, y1, w=0.25):
     b.Add(t)
 
 
-def via(x, y, d=0.6):
+def via(x, y, d=0.6, name="GND"):
     v = pcbnew.PCB_VIA(b)
-    v.SetNet(net("GND"))
+    v.SetNet(net(name))
     v.SetPosition(V(x, y))
     v.SetDrill(F(0.3))
     v.SetWidth(F(d))
     b.Add(v)
+
+
+def spot(item):
+    return round(T(item.GetPosition().x), 3), round(T(item.GetPosition().y), 3)
 
 
 def pad(ref, num):
@@ -62,6 +67,12 @@ fp["R18"].FindPadByNumber("1").SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THE
 for ref, num, connection in (("J4", "4", "FULL"), ("C5", "2", "FULL"), ("F1", "2", "NONE")):
     fp[ref].FindPadByNumber(num).SetLocalZoneConnection(getattr(pcbnew, f"ZONE_CONNECTION_{connection}"))
 fp["D1"].FindPadByNumber("1").SetNumber("9")  # and a pad of its list that is gone
+
+# copper_paths.py: one +5V via left where there were two. Before the breaks below, which open the whole path.
+twin = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and spot(t) == (87.58, 58.645))
+b.Remove(twin)
+print("\n".join(copper_paths.supply(b)))
+b.Add(twin)
 
 # via ring, via hole spacing; also the logo keepout
 via(50, 70, d=0.5)
@@ -99,6 +110,9 @@ for i in range(int(abs(y1 - y0) / 2)):
     y = min(y0, y1) + 2 * i + 0.5
     for dx in (-0.55, 0.55):
         track("UART_RX", pcbnew.F_Cu, x0 + dx, y, x0 + dx, y + 0.5)
+# screw head, on each layer: +3V3 2.4 from the centre of H3
+for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+    track("+3V3", layer, 109.5, 112.9, 109.5, 113.7)
 # missing courtyard
 for g in list(fp["R2"].GraphicalItems()):
     if g.GetLayer() == pcbnew.F_CrtYd:
@@ -109,5 +123,19 @@ fp["J2"].FindPadByNumber("4").SetPosition(V(100.3, 105.5))
 fp["H1"].Move(V(0.5, 0))
 fp["R8"].Flip(fp["R8"].GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
 fp["R12"].SetPosition(V(47.6, 117))
+fp["C1"].Move(V(0, 5.2))  # within JLCPCB's 2.5 mm, and not in NEAR_EDGE
+fp["C8"].SetOrientationDegrees(90)  # end-on to the top edge
+
+# copper_paths.py: a duplicate, a second way, a loose ground track, a thin 3.3 V path. DRC: a stub, a via on one layer
+b.Add(clk.Duplicate())
+for a, c in (((96.4, 65), (96.9, 65)), ((96.9, 65), (96.9, 68)), ((96.9, 68), (96.4, 68))):
+    track("HUB_LAT_MCU", pcbnew.F_Cu, *a, *c, 0.2)
+track("GND", pcbnew.F_Cu, 45, 53, 48, 53)
+track("BOOT_IO0", pcbnew.F_Cu, 105.3, 77.1, 104.7, 77.1, 0.2)
+via(105.3, 85, name="BOOT_IO0")
+for t in list(b.GetTracks()):
+    name = t.GetNetname().lstrip("/")
+    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 15:
+        t.SetWidth(F(0.3))
 
 b.Save(sys.argv[1])
