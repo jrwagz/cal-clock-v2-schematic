@@ -77,7 +77,7 @@ fp["R1"].Reference().SetTextSize(pcbnew.VECTOR2I(F(0.8), F(0.8)))
 x, y = T(fp["R3"].GetPosition().x), T(fp["R3"].GetPosition().y)
 fp["R5"].SetPosition(V(x, y + 4))
 # body gap, tall or hot-air parts
-fp["C9"].Move(V(0, 0.5))
+fp["C9"].Move(V(0, -0.5))
 # USB pair skew and uncoupled length: a long detour on one side
 for t in list(b.GetTracks()):
     if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 25:
