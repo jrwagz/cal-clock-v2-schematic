@@ -40,6 +40,8 @@ class BringUpTests(unittest.TestCase):
             ("| J2.2 |", "| R18.1 |", "+5V_PANEL: R18.1 is not on it"),
             ("| D4.1 |", "| D4.2 |", "+3V3: D4.2 is not ground"),
             ("| EN | TP12 |", "| EN2 | TP12 |", "EN: no row"),
+            ("| VBUS_RAW | C1.1 |", "| VBUS | C1.1 |", "VBUS_RAW: no row"),
+            ("| R1.1, R2.1 |", "| R1.1 |", "['CC1', 'CC2']: 1 probes"),
         ):
             with self.subTest(want):
                 self.assertIn(want, problems(self.doc.replace(old, new), self.netlist))
