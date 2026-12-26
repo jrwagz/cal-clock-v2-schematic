@@ -25,6 +25,8 @@
 #     misses     The wishes it does not meet, by `what`.
 #     approved   optional: who accepted the substitute as a backup, and when. It then counts as one
 #                although it changes something. A swap still needs the owner's yes.
+#   combine      Only for a line with chips (U references), one entry per chip: which other chip could do its job
+#                too, and why it stays separate. Answer before layout starts, while a merge costs only schematic work.
 #   only_source  null, or why there is no substitute and what the way out would be.
 # watch: stock is low below `low_cover` times what one build needs, or below `low_stock` pieces.
 #
@@ -51,6 +53,8 @@ lines:
       - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
       - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Same datasheet as the fitted part."}
       - {part: C2913205, mpn: ESP32-S3-WROOM-1-N16R2, change: none, checked: datasheet, misses: [], note: "16 MB flash, 2 MB quad PSRAM as fitted. Same datasheet, pins and 85 C rating. Low stock on Dec 25, 2026."}
+    combine:
+      U3: "It already holds the processor, Wi-Fi, antenna, USB, RAM and ADC. It cannot take the job of U4 and U5: its pins drive 3.3 V, not 5 V."
     only_source: null
 
   - id: level-shifter
@@ -69,6 +73,9 @@ lines:
       - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}
       - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi"}
       - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C."}
+    combine:
+      U4: "One 16-bit chip could do the job of U4 and U5, which carry 14 signals. With leads, those come with 0.635 mm pin pitch or less, below the parts standard, and are hard to solder by hand."
+      U5: "See U4. The RGB LED already shares it."
     only_source: null
 
   - id: light-sensor
@@ -82,6 +89,8 @@ lines:
     pads: "Two pads 1.1x0.8 mm at +/-0.9 mm, for a 1.7x0.8 mm part"
     substitutes:
       - {part: C47416518, mpn: DYWH-ALS-PT19-315C/4T, change: none, checked: datasheet, misses: [], note: "TONYU. Pad drawing on its page 3 fits. Check the collector mark on a sample."}
+    combine:
+      U6: "No other chip senses light. It is read by the ADC of U3."
     only_source: null
 
   - id: ldo
@@ -98,6 +107,8 @@ lines:
     pads: "SOT-223-3 with tab on pin 2"
     substitutes:
       - {part: C500795, mpn: AP7361C-33E-13, change: none, checked: datasheet, misses: [], note: "Diodes, the same maker, so not an independent source. Dearer. No other maker's part with this pin order and ceramic stability was found. Rejected: BL9110-330BPFB and TLV76133 (1117 pin order), MIC39100 (output capacitor ESR)."}
+    combine:
+      U2: "No other chip can supply 3.3 V. The module has no 5 V input."
     only_source: null
 
   - id: usb-c
@@ -126,6 +137,8 @@ lines:
     substitutes:
       - {part: C465736, mpn: TPD4E001DBVR, change: none, checked: datasheet, misses: [], note: "TI. Stand-off 5.5 V, 1.5 pF, VCC up to 5.5 V. Dearer. Order the DBV, not the R version: its pins differ. I/O on 1, 3, 4 and 6 are separate channels, so each data line uses two, joined by the board copper. Rejected: UMW USBLC6-2SC6 and DT1042-04SO (5 V stand-off on VBUS), IP4220CZ6 (no stand-off given for VBUS), TPD4E1U06 (pin 5 not connected)."}
       - {part: C260431, mpn: NUP4114HMR6T1G, change: none, checked: datasheet, misses: [], note: "onsemi, TSOP-6 with the same pins and pitch. Stand-off 5.5 V, 0.6 pF. Dearer. Same two channels per data line."}
+    combine:
+      U1: "D1 also clamps the supply, but after the fuse, and not the data lines. U1 must sit at the connector."
     only_source: null
 
   - id: ptc
@@ -351,6 +364,8 @@ lines:
     pads: "SOT-23-5"
     substitutes:
       - {part: C192764, mpn: INA180A2IDBVR, change: none, checked: datasheet, misses: [], note: "TI. The same chip without the automotive grade. Cheaper, low stock on Dec 25, 2026."}
+    combine:
+      U7: "Prototype only. R18 gives about 25 mV at 2.5 A, too little for the ADC of U3 on its own."
     only_source: null
 
   - id: stemma-qt

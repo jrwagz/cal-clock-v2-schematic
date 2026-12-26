@@ -12,9 +12,11 @@ Usage:
   ERC, DRC   KiCad's own checks, errors and warnings, with schematic parity
   PANEL      panel_check.py: panel zones and board-edge gaps
   PADS       no part of the rule "power path solid" has its own zone connection other than solid
+  COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
+  DESIGN RULES  rule_check.py: rules, severities, net classes, pours and pad overrides against design-rules.txt
   RULES      breaks a copy of the design on purpose; each rule must fire
 
 Accepted findings are in known-violations.txt. A finding that is not there
@@ -34,6 +36,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import rule_check
 import value_check
 from sexpr import kids, props, sexpr
 
@@ -94,6 +97,10 @@ def drc(board, parity=True):
 
 def panel(board):
     return [f"panel: {l}" for l in run(KPY, HERE / "panel_check.py", board)[1].splitlines() if l]
+
+
+def copper(board):
+    return [f"copper: {l}" for l in run(KPY, HERE / "pad_copper.py", board)[1].splitlines() if l]
 
 
 def pads(board):
@@ -174,6 +181,10 @@ def values():
     return value_check.report(ROOT)
 
 
+def approved():
+    return rule_check.report(ROOT)
+
+
 def rules():
     """Break a copy of the design and check that every rule reports it."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -187,7 +198,7 @@ def rules():
         solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board))
+        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board) + copper(board))
 
         # An untyped pin, as in many imported symbols.
         sheet = tmp / "hub75.kicad_sch"
@@ -210,6 +221,11 @@ def rules():
         "power path solid: R18 pad 1",
         "power path solid: R18 pad 2",
         "pads: R18 pad 1 has its own zone connection 1",
+        "copper: R18.1 has a thermal relief in 5V on F.Cu",
+        "copper: F1.2 touches no pour",
+        "copper: D1.1 is not on the board",
+        "copper: J4.4 is solid in GND_B on B.Cu",
+        "copper: C5 has one solid pad",
         "keepout area 'LOGO_RESERVE'",
         "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
@@ -239,9 +255,11 @@ def main():
         lambda: compare("DRC", drc(board), show),
         lambda: compare("PANEL", panel(board), show),
         lambda: compare("PADS", pads(board), show),
+        lambda: compare("COPPER", copper(board), show),
         version,
         netlist,
         values,
+        approved,
         rules,
     )
     failed = False

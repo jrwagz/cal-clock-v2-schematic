@@ -14,11 +14,13 @@ import math
 import sys
 from collections import Counter, defaultdict
 
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LinearRing, LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 POWER_NETS = {"+5V", "+5V_PANEL", "VBUS_RAW", "GND", "+3V3"}
 TIGHT_GAP = 0.2495
+# Board edge: a ground via counts up to EDGE_VIA mm from it, and both outer layers need ground within EDGE_POUR mm.
+EDGE_VIA, EDGE_POUR, EDGE_STEP = 5.0, 2.0, 0.25
 
 
 def polygon_parts(geom):
@@ -148,6 +150,26 @@ def line_runs(parts):
     for i, component in enumerate(components):
         groups[find(i)] += component.length
     return list(groups.values())
+
+
+def edge_without_via(outline, ground, holes):
+    """[mm, where it ends]: the longest board edge without a ground via, on edge where every layer in ground has copper.
+
+    Elsewhere a via has nothing to join. Measured in steps along the outline, so notches count too.
+    """
+    ring = LinearRing(outline)
+    count = int(ring.length / EDGE_STEP)
+    vias = {int(ring.project(Point(h)) / EDGE_STEP) % count for h in holes if ring.distance(Point(h)) <= EDGE_VIA}
+    points = [ring.interpolate(i * EDGE_STEP) for i in range(count)]
+    joined = [all(g.distance(p) <= EDGE_POUR for g in ground) for p in points]
+    best = run = 0
+    end = None
+    for i in range(2 * count):  # twice round, because the outline has no start
+        k = i % count
+        run = run + 1 if joined[k] and k not in vias else 0
+        if best < run <= count:
+            best, end = run, [round(points[k].x, 1), round(points[k].y, 1)]
+    return [round(best * EDGE_STEP, 1), end]
 
 
 def measure(m):
@@ -340,6 +362,10 @@ def measure(m):
             for idx in touched_parts(e["layer"], e["_shape"]):
                 marked.add(idx)
     ground_pieces = len({find(idx) for idx in marked})
+
+    edge_mm, edge_at = edge_without_via(
+        outline, [ground[layer] for layer in facing], {tuple(e["at"]) for e in entries if e["net"] == "GND" and e.get("hole")}
+    )
 
     # Plane coverage.
     plane = facing["F"]
@@ -568,6 +594,8 @@ def measure(m):
         "cut_mm": cut_mm,
         "cut_at": cut_at,
         "cut_nets": cut_nets,
+        "edge_mm": edge_mm,
+        "edge_at": edge_at,
         "top_y": top_y,
         "tight_mm": tight_mm,
         "tight_nets": tight_nets,

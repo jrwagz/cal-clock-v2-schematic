@@ -58,6 +58,10 @@ for p in fp["R18"].Pads():
         print(f"power path solid: R18 pad {p.GetNumber()}")
 # check.py, PADS: a pad set to thermal by hand
 fp["R18"].FindPadByNumber("1").SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+# pad_copper.py: a hand-soldered pin and one end of a chip capacitor without a relief, a power pad without its pour
+for ref, num, connection in (("J4", "4", "FULL"), ("C5", "2", "FULL"), ("F1", "2", "NONE")):
+    fp[ref].FindPadByNumber(num).SetLocalZoneConnection(getattr(pcbnew, f"ZONE_CONNECTION_{connection}"))
+fp["D1"].FindPadByNumber("1").SetNumber("9")  # and a pad of its list that is gone
 
 # via ring, via hole spacing; also the logo keepout
 via(50, 70, d=0.5)
