@@ -1,0 +1,13 @@
+# JLCPCB coupons that the owner can redeem, for build/cost/release.md. Only confirmed ones count: seen on a page of
+# JLCPCB, not only on a coupon site. covers: pcb (boards) or pcba (assembly and parts). minimum: of what it covers.
+# app: only for an order in the JLCONE desktop app. until: last day, null if none is given.
+read: 2026-12-26
+stale_days: 7
+coupons:
+  - {name: Assembly coupon, covers: pcba, saves: 20, minimum: 100, app: false, until: null, confirmed: true, source: "https://jlcpcb.com/coupon-center"}
+  - {name: JLCONE assembly coupon, covers: pcba, saves: 15, minimum: 1, app: true, until: 2027-01-24, confirmed: true, source: "https://jlcpcb.com/coupon-center"}
+  - {name: Assembly special offer, covers: pcba, saves: 9, minimum: 1, app: false, until: 2026-12-30, confirmed: true, source: "https://jlcpcb.com/coupon-center"}
+  - {name: JLCONE board coupon, covers: pcb, saves: 7, minimum: 1, app: true, until: 2027-01-24, confirmed: true, source: "https://jlcpcb.com/coupon-center"}
+  - {name: Batch assembly coupon, covers: pcba, saves: 30, minimum: 1000, app: false, until: null, confirmed: true, source: "https://jlcpcb.com/coupon-center"}
+  - {name: Code JLCPCB9SKY, covers: pcba, saves: 9, minimum: 1, app: false, until: null, confirmed: false, source: "https://www.wethrift.com/codes/jlcpcb.com"}
+app_discount: {least: 1, most: 20, until: 2026-12-31, source: "https://jlcpcb.com/news/jlcpcb-jlcone-desktop-app"}
