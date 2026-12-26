@@ -143,6 +143,20 @@ class FabOutputsTests(unittest.TestCase):
         self.assertNotIn("\n\n\n", text)
         self.assertIn("\n\n## JLCPCB board settings", text)
 
+    def test_manifest_asks_for_no_automatic_confirmation(self):
+        text = release.manifest("v0", "commit", "date")
+        production = '| Confirm production file | Yes, and tick "Do not confirm automatically": else production starts by itself after 48 hours |\n'
+        placement = '| Confirm parts placement | Yes, and tick "Do not confirm automatically": else production starts by itself after 72 hours |\n'
+        self.assertEqual(text.count(production), 1)
+        self.assertEqual(text.count(placement), 1)
+        self.assertLess(
+            text.index("## JLCPCB board settings"),
+            text.index(production),
+        )
+        self.assertLess(text.index(production), text.index("## JLCPCB assembly settings"))
+        self.assertLess(text.index("## JLCPCB assembly settings"), text.index(placement))
+        self.assertLess(text.index(placement), text.index("## Ordering checklist"))
+
     def test_manifest_checklist_asks_for_fresh_blind_review(self):
         text = release.manifest("v0", "commit", "date")
         self.assertIn(

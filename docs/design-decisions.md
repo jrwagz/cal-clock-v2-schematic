@@ -128,7 +128,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **No series diode after the 3.3 V LDO** (decided Dec 22, 2026): the
   drop would put the rail near the ESP32-S3 3.0 V minimum at Wi-Fi peaks
   and defeat regulation. Bench/programmer power goes in at the +5V test
-  point (TP1) so the LDO runs normally. The +3V3 test point (TP2) is
+  point (TP1) so the LDO runs normally, **never with USB plugged in**:
+  [`panel-verification.md`](../panel-verification.md#never-two-5-v-supplies-never-a-live-plug). The +3V3 test point (TP2) is
   **sense/reference only, do not drive**: LDO reverse-current behavior is unspecified in the datasheet.
 - USB-C: **HRO TYPE-C-31-M-12** 16-pin top-mount (LCSC C165948) +
   **USBLC6-2SC6** ESD (C7519) flow-through on D+/D−:
