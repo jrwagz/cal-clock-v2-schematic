@@ -11,7 +11,9 @@ Usage:
 
 The package is made from the files on disk. It stops if check.py fails (which
 includes VERSION against the silkscreen), if the parts or their rotations differ from the
-recorded ones, if the order files miss a fab limit (fab_check.py), or if a render fails. It also regenerates renders/ and calclock-placement.pdf. It never
+recorded ones, if the order files miss a fab limit (fab_check.py), if a render fails, or if
+the cost report fails. The release notes have a cost part, from `scripts/cost_report.py`:
+what an order costs, with the best coupon. It also regenerates renders/ and calclock-placement.pdf. It never
 publishes: .github/workflows/release.yml does that.
 """
 
@@ -66,7 +68,7 @@ def faces(parts):
     return ", ".join([*out, FACES])
 
 
-def manifest(tag, commit, date):
+def manifest(tag, commit, date, cost=""):
     board = PCB.read_text()
     get = lambda pattern: re.search(pattern, board)[1]
     layers = len(re.findall(r'(?m)^\t\t\(\d+ "[^"]+\.Cu" ', board))
@@ -93,6 +95,7 @@ def manifest(tag, commit, date):
         "",
         *(f"- {name}: {todo} of {total} open" for name, todo, total in status),
         "",
+        *([cost.rstrip("\n"), ""] if cost else []),
         "## JLCPCB board settings",
         "",
         "| Setting | Value |",
@@ -119,6 +122,7 @@ def manifest(tag, commit, date):
         "## Ordering checklist",
         "",
         "- [ ] The gates above are closed.",
+        '- [ ] Somebody who has not seen the board\'s history has reviewed this version ("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.',
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
         "- [ ] The production file shows the edge rails on the left and right sides only, with slots beside J1 and SW1. JLCPCB accepts U3, J1 and SW1 past the edge, and the parts closer than 2.5 mm that `NEAR_EDGE` in `scripts/panel_check.py` lists.",
         "- [ ] Ask whether fiducials are needed. The board has none.",
@@ -145,7 +149,9 @@ def main():
     date = run("git", "-C", ROOT, "log", "-1", "--format=%cI")[1]
     if run("git", "-C", ROOT, "status", "--porcelain")[1]:
         commit += " plus uncommitted changes"
-    notes = manifest(tag, commit, date)
+    run("uv", "run", ROOT / "scripts/cost_report.py", "--base", "HEAD")
+    cost = (ROOT / "build" / "cost" / "release.md").read_text()
+    notes = manifest(tag, commit, date, cost)
 
     out = ROOT / "build" / "release" / tag
     shutil.rmtree(out, ignore_errors=True)
