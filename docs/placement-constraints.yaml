@@ -582,17 +582,20 @@ constraints:
 
     - id: gpio-map
       rule: Signals may move to other GPIOs of U3, but the nets under `fixed` stay on theirs, the nets under `adc1` are on
-        a pin of the converter ADC1, and the GPIOs under `unused` stay unconnected.
+        a pin of the converter ADC1, the GPIOs under `unused` stay unconnected, and the nets under `never` are on U3,
+        but not on one of the GPIOs listed for them.
       values:
         fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44}
         adc1: [ALS_OUT, PANEL_I]
         adc1_gpios: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         unused: [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 47, 48]
+        never: {HUB_OE_MCU: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 38, 39]}
       level: hard
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Module and pins"
       why: These pins have one job in the module, or decide how it starts. ADC1 works while Wi-Fi is on. The firmware must
-        follow the pin map of the board.
+        follow the pin map of the board. OE low lights the panel, and the chip holds these GPIOs low in USB download
+        mode or for a moment at power-up.
       check: constraints.py, from the nets on U3's pads
       changed:
         - date: Dec 25, 2026
@@ -601,6 +604,9 @@ constraints:
         - date: Dec 25, 2026
           old: every signal stays on its GPIO
           reason: Other GPIOs shorten the routing. The study needed it.
+        - date: Dec 26, 2026
+          old: OE could be on any GPIO
+          reason: On GPIO39 the panel lights during a USB download (pull request 95).
 
 # What an explorer may change. Everything here must still keep the constraints above.
 free:

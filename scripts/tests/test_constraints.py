@@ -189,9 +189,9 @@ LIMITS = {
     "version-text": {"lines": 1},
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
     "part-turns": {"step_deg": 90},
-    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46]},
+    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46], "never": {"ENABLE": [5, 6]}},
 }
-U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: ""}
+U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE"}
 NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
@@ -464,6 +464,10 @@ CASES = [
     ("gpio-map", "BROKEN", on_gpio(IO5="BOOT")),  # on 0 and on 5
     ("gpio-map", "BROKEN", on_gpio(IO3="IO3")),
     ("gpio-map", "BROKEN", on_gpio(IO46="GND")),
+    ("gpio-map", "BROKEN", on_gpio(IO9="IO9", IO5="ENABLE")),  # on a forbidden GPIO
+    ("gpio-map", "BROKEN", on_gpio(IO5="ENABLE")),  # on permitted 9 and forbidden 5 at once
+    ("gpio-map", "BROKEN", on_gpio(IO9="IO9")),  # ENABLE is nowhere
+    ("gpio-map", "ok", on_gpio(IO9="IO9", IO10="ENABLE")),  # on another permitted GPIO
     ("gpio-map", "NOT MEASURED", drop_copper("U3.5")),
 ]
 
