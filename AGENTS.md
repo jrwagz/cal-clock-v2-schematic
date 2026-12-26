@@ -23,6 +23,7 @@ Read these when the task needs them:
 - [docs/board-changes.md](docs/board-changes.md): before a pull request that changes the schematic, parts, placement, routing or cost. Renders, pictures, fabrication files, version, cost.
 - [docs/design-rule-checks.md](docs/design-rule-checks.md): before you edit the board, a rule, a severity, a waiver or a check script.
 - [docs/kibot-and-kigit.md](docs/kibot-and-kigit.md): before you use KiBot or make a design diff. Two unrelated tools are called `kigit`.
+- [docs/kicad-agent-setup.md](docs/kicad-agent-setup.md): on a new machine, and before you edit with the KiCad MCP server. Install, write mode, a safe place to play, traps.
 - [scripts/routing/README.md](scripts/routing/README.md): before you move a part or re-route. Re-routing discards all copper on the board.
 - [cost/README.md](cost/README.md): before you change a price or read a cost change.
 - [cost/requirements.yaml](cost/requirements.yaml): before you swap a part or suggest one. What each BOM line must do, and what could replace it.
