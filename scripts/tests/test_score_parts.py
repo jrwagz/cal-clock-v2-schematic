@@ -86,6 +86,24 @@ def geometry(copper=(), layers=("F", "B"), thickness=1.6, outline=None, names=()
 
 
 class CapacitorPathTests(unittest.TestCase):
+    def test_cap_pins(self):
+        self.assertEqual(
+            parts.CAP_PINS,
+            (
+                ("C1", "J1.A9", "J1.A12", "U1.2"),
+                ("C2", "R18.1", "J2.3"),
+                ("C3", "U2.1", "U2.2"),
+                ("C4", "U2.3", "U2.2"),
+                ("C5", "U2.3", "U2.2"),
+                ("C7", "U3.2", "U3.1"),
+                ("C8", "U3.2", "U3.1"),
+                ("C9", "U4.20", "U4.10"),
+                ("C10", "U5.20", "U5.10"),
+                ("C12", "D2.1", "D2.3"),
+                ("C14", "U7.5", "U7.2"),
+            ),
+        )
+
     def test_every_capacitor_is_listed_or_an_exception(self):
         root = Path(__file__).resolve().parents[2]
         refs = set(re.findall(r'"Reference" "(C\d+)"', (root / "calclock.kicad_pcb").read_text()))

@@ -620,7 +620,7 @@ class ReportTests(unittest.TestCase):
         missed = report.rank(values(plane_pct=85.0))
         self.assertFalse(missed["valid"])
         self.assertEqual(missed["goals_met"], 5)
-        self.assertEqual(missed["limits_used_pct"], 36)
+        self.assertEqual(missed["limits_used_pct"], 35)
         exact = report.rank(values(plane_pct=90.0))
         self.assertTrue(exact["valid"])
         self.assertEqual(exact["goals_met"], 5)

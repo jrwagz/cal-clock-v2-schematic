@@ -584,8 +584,8 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(metrics.measure(board())["edge_mm"], 139.8)
         self.assertEqual(metrics.measure(board(items=via("SIG", 5, 25)))["edge_mm"], 139.8)
         self.assertLess(metrics.measure(board(items=via("GND", 5, 25)))["edge_mm"], 100)
-        front = metrics.measure(board(front=[(0.6, 5, 39.4, 29.4)]))
-        self.assertLess(front["edge_mm"], 139.8)
+        for side in ("front", "back"):  # ground on one layer only, below y 5
+            self.assertLess(metrics.measure(board(**{side: [(0.5, 5, 39.5, 29.5)]}))["edge_mm"], 100)
 
 
 if __name__ == "__main__":

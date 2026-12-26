@@ -223,6 +223,7 @@ def rules():
         "pads: R18 pad 1 has its own zone connection 1",
         "copper: R18.1 has a thermal relief in 5V on F.Cu",
         "copper: F1.2 touches no pour",
+        "copper: D1.1 is not on the board",
         "copper: J4.4 is solid in GND_B on B.Cu",
         "copper: C5 has one solid pad",
         "keepout area 'LOGO_RESERVE'",
