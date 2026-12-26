@@ -165,7 +165,7 @@ the LDO has more than 1 V to spare. **+3V3.** 11.8 mV from U2 to U3 at 0.5 A.
 **HUB75.** U3 to J4 totals 14 to 46 mm, OE 61 mm. All 13 lines stay on F.Cu with no
 vias. The LED data line crosses under OE beside U3, 2.0 mm on B.Cu, with a ground via within 1.0 mm of each of its two vias. HUB_CLK is 32 mm to U5 and 9.5 mm to J4, including R17. The R, G and B lines are 6 to 27 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 34 % of its limit.
+**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise on a fast line is 34 % of its limit.
 ALS_OUT is 52 mm long without vias, and its noise is not measured: average the readings.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
