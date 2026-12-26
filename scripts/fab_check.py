@@ -128,17 +128,23 @@ def around(solid):
     return box(*solid.bounds).buffer(1).difference(solid)
 
 
+def read(files):
+    """The files that check() judges, as shapes and slots. files: {name after the last dash: text}."""
+    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs")}
+    return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")}
+
+
 def check(files):
-    """[(rule, limit, source, [finding])]. files: {name after the last dash: text}."""
+    """[(rule, limit, source, [finding])]. files: what read() returns. This part does not need gerbonara."""
     place = lambda hits: [f"{k} {f'{w:.3f} wide' if w else f'{size:.2f} deep'} at ({x:.2f}, {-y:.2f})" for k, w, size, x, y in hits]
     out = []
     for name, copper, mask in (("F", "F_Cu.gtl", "F_Mask.gts"), ("B", "B_Cu.gbl", "B_Mask.gbs")):
-        cu = layer(files[copper])
+        cu = files[copper]
         out.append((f"{name}.Cu space inside one net", COPPER, JLC, place(bad(narrow(cu, COPPER)))))
         out.append((f"{name}.Cu copper bridge or speck", COPPER, JLC, place(bad(narrow(around(cu), COPPER), True))))
-        webs = [h for h in narrow(layer(files[mask]), MASK_WEB) if h[0] == "gap"]
+        webs = [h for h in narrow(files[mask], MASK_WEB) if h[0] == "gap"]
         out.append((f"{name}.Mask web between openings", MASK_WEB, JLC, place(webs)))
-    plated, cut = slots(files["PTH.drl"]), slots(files["NPTH.drl"])
+    plated, cut = files["PTH.drl"], files["NPTH.drl"]
     where = lambda s: f"{s[0]:g} x {s[1]:g} at ({s[2]:.2f}, {-s[3]:.2f})"
     return out + [
         ("plated slot width", SLOT_WIDTH, JLC, [where(s) for s in plated if s[0] < SLOT_WIDTH - EPS]),
@@ -149,7 +155,7 @@ def check(files):
 
 def main():
     with zipfile.ZipFile(sys.argv[1]) as z:
-        rows = check({n.rsplit("-", 1)[1]: z.read(n).decode() for n in z.namelist() if "drl_map" not in n})
+        rows = check(read({n.rsplit("-", 1)[1]: z.read(n).decode() for n in z.namelist() if "drl_map" not in n}))
     for rule, limit, source, found in rows:
         print(f"{'FAIL' if found else 'ok':5}{rule:32} at least {limit:g}  ({source})")
         print("".join(f"       {f}\n" for f in found), end="")
