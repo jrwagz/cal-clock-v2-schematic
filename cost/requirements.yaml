@@ -355,14 +355,13 @@ lines:
 
   - id: stemma-qt
     refs: [J5]
-    part: C160404
-    does: Plug for an I2C sensor or display on the prototype. Production is open.
+    part: C160390
+    does: Plug for an I2C sensor or display on the prototype, for debugging. Production is open.
     needs:
-      - {what: Type, value: "JST SH, 4 pins, 1.0 mm, side entry, SMD", level: hard, basis: standard, source: "STEMMA QT and Qwiic cables", why: "Ready-made cables fit."}
-    pads: "JST_SH_SM04B-SRSS-TB"
-    substitutes:
-      - {part: C51940130, mpn: XY-SM04B-SRSS-TB, change: none, checked: listing, misses: [], note: "XYECONN copy. Cheaper. Compare its pad drawing with the JST part first."}
-    only_source: null
+      - {what: Type, value: "JST SH, 4 pins, 1.0 mm, vertical (top entry), SMD", level: hard, basis: standard, source: "STEMMA QT and Qwiic cables", why: "Ready-made cables fit."}
+    pads: "JST_SH_BM04B-SRSS-TB"
+    substitutes: []
+    only_source: "No other vertical part was checked. If it is out of stock, J5 stays empty and is soldered by hand later. The side-entry SM04B-SRSS-TB (C160404) needs other pads."
 
   - id: c-100n
     refs: [C1, C5, C7, C9, C10, C11, C12, C13, C14]

@@ -37,7 +37,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 0 (DNP) | R20 | 10 kohm light sensor range, 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | not fitted |
 | 1 | R18 | 10 mohm 1 % 1 W shunt in the panel branch, 1206 | RLM12FTCMR010 | C188070 | Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder | Extended |
 | 1 | U7 | Current-sense amplifier, 50 V/V, SOT-23-5, pinout A | INA180A2QDBVRQ1 | C2059691 | Package_TO_SOT_SMD:SOT-23-5 | Extended |
-| 1 | J5 | STEMMA QT / Qwiic connector, JST SH 4P, side-entry | SM04B-SRSS-TB(LF)(SN) | C160404 | Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal | Extended |
+| 1 | J5 | STEMMA QT / Qwiic connector, JST SH 4P, vertical, for debugging | BM04B-SRSS-TB(LF)(SN) | C160390 | Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical | Extended |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 9 | C1, C5, C7, C9, C10, C11, C12, C13, C14 | 100 nF decoupling (C11: ALS_OUT filter, C13: PANEL_I filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
@@ -105,7 +105,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | D2 | C22461793, 882,115 (Dec 25, 2026) | Worldsemi WS2812B-V6, C52917433 | 241,807 (Dec 25, 2026) | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
 | U7 | C2059691, 10,115 (Dec 25, 2026) | TI INA180A2IDBVR, C192764 | 472 (Dec 25, 2026) | Datasheet | Same chip without the automotive grade; cheaper. Pinout A only: the INA180B2 has other pins |
 | R18 | C188070, 288,439 (Dec 25, 2026) | PSA FMF06FTHR010-LH, C105362 | 138,703 (Dec 25, 2026) | Listing | Same 10 mohm, 1 %, 1 W |
-| J5 | C160404, 71,461 (Dec 25, 2026) | XYECONN XY-SM04B-SRSS-TB, C51940130 | 10,434 (Dec 25, 2026) | Listing | A copy of the JST part; about $0.15 cheaper. Compare its pad drawing |
+| J5 | C160390, 2,622 (Dec 25, 2026) | None known | | | If it is out of stock at assembly, leave J5 empty and solder it by hand later, with hot air. LCSC had none that day, so buy spares elsewhere. The side-entry SM04B-SRSS-TB (C160404) has other pads |
 
 ## Notes / open items
 
