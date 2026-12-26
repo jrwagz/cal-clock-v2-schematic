@@ -330,24 +330,36 @@ constraints:
       changed: []
 
     - id: body-to-edge
-      rule: Every part body is at least this far from the board edge. J1, SW1 and U3 are exempt at the edge that they cross.
-      values: {gap_mm: 1.0}
+      rule: Every part body is at least gap_mm from the board edge, and jlc_gap_mm unless near gives a reason. J1, SW1 and U3 are
+        exempt at the edge that they cross. A capacitor within jlc_gap_mm lies along the edge.
+      values:
+        gap_mm: 1.0
+        jlc_gap_mm: 2.5
+        near:
+          SW1: "USER button at the corner, pressed from the side"
+          SW2: "BOOT: the notch, R4 and R5 leave no room"
+          SW3: "RESET: the paperclip hole in the case is there"
+          U6: "light sensor window"
+          C7: "at U3's supply pin; C11 is below"
+          C8: "at the regulator; C4 and C5 are below"
+          R3: "C4 is below"
+          R15: "R4 is beside it"
       level: hard
       basis: decision
-      source: issue 11 (owner, Dec 23, 2026); scripts/panel_check.py
-      why: Not written down.
+      source: gap_mm from issue 11 (owner, Dec 23, 2026), which names no source; jlc_gap_mm from JLCPCB's assembly terms, Notes on DFM 3, read Dec 26, 2026
+      why: Snapping off the edge rails bends the board, and that can crack a ceramic capacitor, most of all one that stands end-on to the edge.
       check: panel_check.py
       changed: []
 
     - id: screw-keepout
       rule: No copper except GND within this radius of the centre of H1, H2 and H3, on any layer. The router keeps its own margin.
-      values: {radius_mm: 3.0, router_radius_mm: 3.3}
+      values: {radius_mm: 3.3, router_radius_mm: 3.3}
       level: hard
       basis: decision
-      source: owner, Dec 25, 2026; pull request 9 and scripts/routing/si_report.py (3.0);
-        SCREW_KEEPOUT in scripts/routing/common.py (3.3)
-      why: The screw head lies on the board there. DRC does not know about it.
-      check: constraints.py, against 3.0
+      source: owner, Dec 25, 2026 (3.0) and Dec 26, 2026 (3.3); SCREW_KEEPOUT in scripts/routing/common.py;
+        rule "screw head" in calclock.kicad_dru
+      why: The screw head lies on the board there. An M3 head without a washer reaches 3.15 in the worst case.
+      check: constraints.py, and the DRC rule "screw head"
       changed: []
 
   reserved areas:

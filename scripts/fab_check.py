@@ -1,0 +1,161 @@
+#!/usr/bin/env -S uv run --script
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["gerbonara==1.6.3", "shapely==2.1.2"]
+# ///
+"""Measure the order's Gerber zip against the board houses' limits, where DRC is blind. Exits 1 on a FAIL.
+
+Usage: uv run scripts/fab_check.py build/fab/production/calclock.zip
+
+DRC compares copper of different nets. This sees shapes, not nets, so it finds narrow gaps inside one net, thin
+copper bridges, short slots and thin solder mask webs. Everything else in the limits is DRC's: calclock.kicad_dru
+and Board Setup. Positions are KiCad sheet mm; panel coordinates are 40 less.
+
+How a gap is told from a harmless corner: close the shape by the limit. Each patch that this fills is a place where a
+disc of that size does not fit. Shape on two separate sides of the patch: a gap. All around it: a pinhole. On one side
+only: a corner, for example where a track enters a round pad. A blind slit also has one side; it counts from DEEP.
+"""
+
+import math
+import re
+import sys
+import warnings
+import zipfile
+
+from shapely import LineString, Point, Polygon, box, make_valid, maximum_inscribed_circle, unary_union
+
+# Read on Dec 26, 2026, for 2 layers, 1 oz, black mask. The stricter house counts.
+JLC, WAY = "jlcpcb.com/capabilities/pcb-capabilities", "pcbway.com/capabilities.html"
+COPPER = 0.10  # space and track. JLC "Min. track width and spacing (1 oz)"; WAY "Min Spacing" 4 mil
+SLOT_WIDTH = 0.50  # JLC "Min. Plated Slots Width", 2-layer; WAY "Plated slot"
+SLOT_RATIO = 2.0  # JLC "The length of the slot should be at least 2 times of the width"; WAY "Length to width"
+CUT_WIDTH = 1.0  # JLC "Min. Non-Plated Slots"; WAY 0.8
+MASK_WEB = 0.13  # JLC "Soldermask bridge", 1 oz, black; WAY 4.5 mil = 0.114
+# No fab publishes these two. A shorter pinhole or slit changes nothing, etched or filled.
+DEEP = 0.3  # length from which a blind slit or a pinhole fails
+SMALL = 0.02  # width below which a pinhole never reaches the board
+EPS = 1e-3  # arcs are drawn as polygons, so allow 1 um
+
+warnings.filterwarnings("ignore", ".*oriented_envelope", RuntimeWarning)  # shapely, on axis-aligned shapes
+
+
+def polygons(g):
+    return [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and p.area > 0]
+
+
+def shape(p):
+    kind = type(p).__name__
+    if kind == "Circle":
+        return Point(p.x, p.y).buffer(p.r, quad_segs=64)
+    if kind == "Line":
+        return LineString([(p.x1, p.y1), (p.x2, p.y2)]).buffer(p.width / 2, quad_segs=32)
+    if kind == "Rectangle":
+        c, s = math.cos(p.rotation) / 2, math.sin(p.rotation) / 2
+        return Polygon([(p.x + c * i * p.w - s * j * p.h, p.y + s * i * p.w + c * j * p.h) for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+    if kind == "ArcPoly" and not any(p.arc_centers or []):
+        return make_valid(Polygon(p.outline))
+    raise SystemExit(f"fab_check.py cannot draw {p}")
+
+
+def layer(text):
+    """The merged layer, with clear (LPC) objects cut out in file order."""
+    from gerbonara import GerberFile
+    from gerbonara.utils import MM
+
+    merged, run, dark = Polygon(), [], True
+    for o in [*GerberFile.from_string(text).objects, None]:
+        if o is None or o.polarity_dark != dark:
+            merged = merged.union(unary_union(run)) if dark else merged.difference(unary_union(run))
+            run, dark = [], o is None or o.polarity_dark
+        if o is not None:
+            run += [shape(p) for p in o.to_primitives(unit=MM)]
+    return merged
+
+
+def slots(text):
+    """[(width, length, x, y)] of each slot in a KiCad Excellon file. Length is end to end."""
+    tools, tool, at, out = {}, None, None, []
+    for line in text.splitlines():
+        if m := re.fullmatch(r"T(\d+)C([\d.]+)", line):
+            tools[m[1]] = float(m[2])
+        elif m := re.fullmatch(r"T(\d+)", line):
+            tool = tools.get(m[1])
+        elif m := re.fullmatch(r"(G0[01])?X([-\d.]+)Y([-\d.]+)", line):
+            p = (float(m[2]), float(m[3]))
+            if m[1] == "G01":
+                out.append((tool, math.dist(at, p) + tool, *at))
+            at = p
+        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC$", line):
+            raise SystemExit(f"fab_check.py does not know this drill line: {line}")
+    return out
+
+
+def narrow(solid, limit):
+    """Places where the space around `solid` is narrower than limit: [(kind, width, length, x, y)]."""
+    near = solid.buffer(2 * EPS)
+    r = limit / 2 - EPS / 2
+    out = []
+    for patch in polygons(solid.buffer(r, quad_segs=32).buffer(-r - 1e-4, quad_segs=32).difference(solid)):
+        if patch.area < 1e-5:
+            continue
+        mouths = patch.boundary.difference(near)
+        sides = polygons(patch.boundary.intersection(near).buffer(3 * EPS))
+        at = patch.representative_point()
+        if len(sides) > 1:
+            width = min(a.distance(b) for i, a in enumerate(sides) for b in sides[:i]) + 6 * EPS
+            out.append(("gap", width, 0, at.x, at.y))
+        elif mouths.length < EPS:
+            corners = list(patch.minimum_rotated_rectangle.exterior.coords)
+            length = max(math.dist(*corners[:2]), math.dist(*corners[1:3]))
+            out.append(("pinhole", 2 * maximum_inscribed_circle(patch, tolerance=EPS).length, length, at.x, at.y))
+        else:
+            depth = max(Point(c).distance(mouths) for c in patch.exterior.coords)
+            # A wedge between two tracks is a triangle: it fills half of mouth x depth. A parallel slit fills it all.
+            out.append(("slit" if patch.area > 0.75 * mouths.length * depth else "corner", 0, depth, at.x, at.y))
+    return out
+
+
+def bad(hits, any_pinhole=False):
+    """The hits that fail. In a copper bridge every pinhole of the background is a loose speck, so it counts."""
+    long = lambda kind, size: kind == "slit" and size >= DEEP or kind == "pinhole" and (size >= DEEP or any_pinhole)
+    return [h for h in hits if h[0] == "gap" or long(h[0], h[2]) and (h[0] == "slit" or h[1] >= SMALL)]
+
+
+def around(solid):
+    """What is not solid, so that narrow() measures the solid itself."""
+    return box(*solid.bounds).buffer(1).difference(solid)
+
+
+def check(files):
+    """[(rule, limit, source, [finding])]. files: {name after the last dash: text}."""
+    place = lambda hits: [f"{k} {f'{w:.3f} wide' if w else f'{size:.2f} deep'} at ({x:.2f}, {-y:.2f})" for k, w, size, x, y in hits]
+    out = []
+    for name, copper, mask in (("F", "F_Cu.gtl", "F_Mask.gts"), ("B", "B_Cu.gbl", "B_Mask.gbs")):
+        cu = layer(files[copper])
+        out.append((f"{name}.Cu space inside one net", COPPER, JLC, place(bad(narrow(cu, COPPER)))))
+        out.append((f"{name}.Cu copper bridge or speck", COPPER, JLC, place(bad(narrow(around(cu), COPPER), True))))
+        webs = [h for h in narrow(layer(files[mask]), MASK_WEB) if h[0] == "gap"]
+        out.append((f"{name}.Mask web between openings", MASK_WEB, JLC, place(webs)))
+    plated, cut = slots(files["PTH.drl"]), slots(files["NPTH.drl"])
+    where = lambda s: f"{s[0]:g} x {s[1]:g} at ({s[2]:.2f}, {-s[3]:.2f})"
+    return out + [
+        ("plated slot width", SLOT_WIDTH, JLC, [where(s) for s in plated if s[0] < SLOT_WIDTH - EPS]),
+        ("plated slot length / width", SLOT_RATIO, JLC, [where(s) for s in plated if s[1] / s[0] < SLOT_RATIO - EPS]),
+        ("unplated slot width", CUT_WIDTH, JLC, [where(s) for s in cut if s[0] < CUT_WIDTH - EPS]),
+    ]
+
+
+def main():
+    with zipfile.ZipFile(sys.argv[1]) as z:
+        rows = check({n.rsplit("-", 1)[1]: z.read(n).decode() for n in z.namelist() if "drl_map" not in n})
+    for rule, limit, source, found in rows:
+        print(f"{'FAIL' if found else 'ok':5}{rule:32} at least {limit:g}  ({source})")
+        print("".join(f"       {f}\n" for f in found), end="")
+    if any(found for *_, found in rows):
+        sys.exit("FAB CHECK FAILED")
+    print("FAB CHECK: the order files pass")
+
+
+if __name__ == "__main__":
+    main()
