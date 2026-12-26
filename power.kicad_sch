@@ -7199,7 +7199,7 @@
 				)
 			)
 		)
-		(property "Note" "+3V3 rail LED, always on, about 1.9mA; pin 1 = K"
+		(property "Note" "+3V3 rail LED, always on, about 0.9mA; pin 1 = K"
 			(at 147.32 181.61 0)
 			(hide yes)
 			(show_name no)
