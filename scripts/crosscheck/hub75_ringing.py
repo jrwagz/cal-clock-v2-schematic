@@ -48,7 +48,7 @@ DRIVERS = {
 CORNER = {"typ": (1, 5.0), "weak": (2, 4.5), "strong": (3, 5.5)}
 # Nexperia 74HCT245D datasheet, typical, 4.5 V: transition time into 50 pF; drop at 6 mA low and high
 NEXPERIA = dict(tt=5e-9, low=0.15, high=0.18)
-LENGTHS = (10.6, 15.7, 38, 60, 87)  # mm. HUB_CLK is 10.6, the longest buffer-to-J4 trace 15.7;
+LENGTHS = (9.5, 13.5, 38, 60, 87)  # mm. HUB_CLK is 9.5, the longest buffer-to-J4 trace 13.5;
 LOADS = (5, 10, 20, 40)  # pF.        more stands for trace inside the panel
 SERIES = (0, 10, 22, 33, 47)  # ohm, at the buffer: R17 for HUB_CLK
 VIL, VIH = 1.5, 3.5
