@@ -136,29 +136,19 @@ def path(net, a, z):
 
 row = []
 print("| HUB75 mm (vias) | U3 to buffer | buffer to J4 | Total |\n|---|---|---|---|")
-for s, u, i, o, j in [
-    ("R1", "U4", "9", "11", "1"),
-    ("G1", "U4", "8", "12", "2"),
-    ("B1", "U4", "7", "13", "3"),
-    ("R2", "U4", "6", "14", "5"),
-    ("G2", "U4", "5", "15", "6"),
-    ("B2", "U4", "4", "16", "7"),
-    ("A", "U4", "3", "17", "9"),
-    ("B", "U4", "2", "18", "10"),
-    ("C", "U5", "9", "11", "11"),
-    ("D", "U5", "8", "12", "12"),
-    ("CLK", "U5", "7", "13", "13"),
-    ("LAT", "U5", "6", "14", "14"),
-    ("OE", "U5", "3", "17", "15"),
-]:
+def pin(net, *refs):
+    """The pad of that net on the first of these parts that has one."""
+    return next(p for ref in refs for p, _ in padpos[net] if p.startswith(ref + "."))
+
+
+for s, j in dict(R1=1, G1=2, B1=3, R2=5, G2=6, B2=7, A=9, B=10, C=11, D=12, CLK=13, LAT=14, OE=15).items():
     mn = s + "_MCU" if s in ("R1", "G1", "B1", "R2", "G2", "B2") else "HUB_" + s + "_MCU"
-    m = [r for r, _ in padpos[mn] if r.startswith("U3")][0]
-    a, va = path(mn, m, u + "." + i)
+    a, va = path(mn, pin(mn, "U3"), pin(mn, "U4", "U5"))
     if s == "CLK" and padpos["HUB_CLK_BUF"]:  # R17 splits this net: count both parts
-        parts = path("HUB_CLK_BUF", "U5.13", "R17.1"), path("HUB_CLK", "R17.2", "J4.13")
+        parts = path("HUB_CLK_BUF", pin("HUB_CLK_BUF", "U4", "U5"), "R17.1"), path("HUB_CLK", "R17.2", "J4.13")
         c, vc = (sum(v) for v in zip(*parts))
     else:
-        c, vc = path("HUB_" + s, u + "." + o, "J4." + j)
+        c, vc = path("HUB_" + s, pin("HUB_" + s, "U4", "U5"), f"J4.{j}")
     row.append((s, a, va, c, vc, a + c))
     print(f"| {s} | {a:.1f} ({va}) | {c:.1f} ({vc}) | {a+c:.1f} |")
 clk = [r for r in row if r[0] == "CLK"][0][5]
@@ -168,11 +158,11 @@ for n, a, z in [
     ("USB_DN", "U1.6", "U3.13"),
     ("USB_DP_CONN", "J1.A6", "U1.3"),
     ("USB_DN_CONN", "J1.B7", "U1.1"),
-    ("HUB_OE_MCU", "U3.38", "TP4.1"),
-    ("RGB_DATA_MCU", "U3.39", "U5.2"),
-    ("RGB_DATA", "U5.18", "R12.1"),
+    ("HUB_OE_MCU", pin("HUB_OE_MCU", "U3"), "TP4.1"),
+    ("RGB_DATA_MCU", pin("RGB_DATA_MCU", "U3"), pin("RGB_DATA_MCU", "U4", "U5")),
+    ("RGB_DATA", pin("RGB_DATA", "U4", "U5"), "R12.1"),
     ("RGB_DIN", "R12.2", "D2.4"),
-    ("ALS_OUT", "U3.6", "U6.2"),
+    ("ALS_OUT", pin("ALS_OUT", "U3"), "U6.2"),
     ("EN", "U3.3", "C6.1"),
     ("+5V", "C12.1", "D2.1"),
     ("+3V3", "C7.1", "U3.2"),

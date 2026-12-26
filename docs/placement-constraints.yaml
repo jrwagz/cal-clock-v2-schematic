@@ -424,7 +424,7 @@ constraints:
       source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; the last four nets
         are from the owner, Dec 25, 2026
       why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
-        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO8.
+        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO1.
       check: constraints.py
       changed:
         - date: Dec 25, 2026
@@ -527,7 +527,7 @@ constraints:
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
-      why: A shaded sensor reads too low. No source gives a distance; U6 is about 35 mm from U3 today.
+      why: A shaded sensor reads too low. No source gives a distance; U6 is about 45 mm from U3 today.
       check: by eye
       changed: []
 
@@ -550,8 +550,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. Moving both cut the reset line from 75 to 16 mm and freed the right
-        side for signals.
+      why: Not written down. Today's layout breaks it. RESET is left of U3, and BOOT is in the corner right of J2.
       check: by eye
       changed:
         - date: Dec 25, 2026

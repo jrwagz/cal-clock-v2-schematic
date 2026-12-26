@@ -71,21 +71,21 @@ To release:
    red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R2, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP10,
-   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP15 (EN/IO0/ALS/IO8).
+   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP15 (EN/IO0/ALS/IO1).
 3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
-   (analog, ALS_OUT), user button SW1 (GPIO15), STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
-   GPIO1 through U5.
+   (analog, ALS_OUT), user button SW1 (GPIO6), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
+   GPIO40 through U5.
 
 ## Locked decisions embodied
 
-- Pins: R1=GPIO18 G1=21 B1=14 R2=13 G2=38 B2=39 A=40 B=41 C=12 D=11
-  LAT=9 OE=2 CLK=10; button=15; RGB LED data=1; SDA=4 SCL=5;
-  light sensor ALS_OUT=6 (ADC1) and ALS_RANGE=7; panel current PANEL_I=8 (ADC1).
+- Pins: R1=GPIO16 G1=18 B1=17 R2=15 G2=8 B2=7 A=21 B=38 C=14 D=13
+  LAT=11 OE=39 CLK=12; button=6; RGB LED data=40; SDA=9 SCL=10;
+  light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=5; panel current PANEL_I=1 (ADC1).
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; free IO16/17/42, each
+  BOOT on IO0 with pull-up; free IO2/41/42, each
   with a no-connect flag. Remove the flag when you use the pin.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
