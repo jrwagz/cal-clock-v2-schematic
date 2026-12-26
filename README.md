@@ -18,6 +18,8 @@ component pins, 16 NC pins.
 Rules for every coding agent are in [`AGENTS.md`](AGENTS.md); design decisions are in
 [`docs/design-decisions.md`](docs/design-decisions.md).
 
+New Mac, or new to KiCad with agents: start with [`docs/kicad-agent-setup.md`](docs/kicad-agent-setup.md).
+
 Start `claude` in the repo root, trust the folder, and accept the prompts. This gives you the
 read-only KiCad MCP server (`.mcp.json`) and the kicad-happy plugin
 (`.claude/settings.json`). You need KiCad 10 and [uv](https://docs.astral.sh/uv/).
