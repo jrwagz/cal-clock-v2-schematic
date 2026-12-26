@@ -12,7 +12,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 - `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
   assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
 - `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
-- `release.md`: for the release notes, what an order costs at each quantity, with the best coupon.
+- `release.md`: what an order costs at each quantity, with the best coupon. `scripts/release.py` puts it into the release notes.
 
 | File | Holds | Updated by |
 |---|---|---|

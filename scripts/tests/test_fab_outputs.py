@@ -128,6 +128,30 @@ class FabOutputsTests(unittest.TestCase):
             del fab_outputs.TURN["C5246507"]
             self.assertIn("Rotation not confirmed for C2 (C5246507)", release.manifest("v0", "commit", "date"))
 
+    def test_manifest_cost_part_is_between_gates_and_board_settings(self):
+        cost = "## What an order costs\n\n| 20 | $1.00 |\n"
+        text = release.manifest("v0", "commit", "date", cost)
+        self.assertEqual(text.count(cost), 1)
+        self.assertLess(text.index("## Open gates"), text.index(cost))
+        self.assertLess(text.index(cost), text.index("## JLCPCB board settings"))
+        self.assertIn("\n\n" + cost + "\n## JLCPCB board settings", text)
+        self.assertNotIn("\n\n\n", text)
+
+    def test_manifest_without_cost_has_no_cost_part_or_double_blank_line(self):
+        text = release.manifest("v0", "commit", "date")
+        self.assertNotIn("What an order costs", text)
+        self.assertNotIn("\n\n\n", text)
+        self.assertIn("\n\n## JLCPCB board settings", text)
+
+    def test_manifest_checklist_asks_for_fresh_blind_review(self):
+        text = release.manifest("v0", "commit", "date")
+        self.assertIn(
+            "- [ ] The gates above are closed.\n"
+            '- [ ] Somebody who has not seen the board\'s history has reviewed this version '
+            '("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.\n',
+            text,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
