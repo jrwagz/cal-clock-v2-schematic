@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import fab_outputs  # noqa: E402
+import release  # noqa: E402
 
 ROWS = [{"Designator": "R1, R2", "LCSC Part #": "C1"}, {"Designator": "TP1", "LCSC Part #": "-"}]
 
@@ -79,6 +80,28 @@ class FabOutputsTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             self.check_silk({"b-F_Mask.gts": "%LPD*%\n"})
         self.assertIn("expected one front silkscreen", str(caught.exception))
+
+    def test_rotations(self):
+        parts = fab_outputs.board_parts()
+        right = {r: (parts[r][0] + fab_outputs.TURN.get(parts[r][1], 0)) % 360 for r in fab_outputs.POLARISED}
+        self.assertEqual(fab_outputs.turned(parts, right), [])
+        for ref in fab_outputs.POLARISED:
+            for turn in (90, 180, 270):
+                found = fab_outputs.turned(parts, right | {ref: right[ref] + turn})
+                self.assertEqual(len(found), int(parts[ref][1] in fab_outputs.TURN), ref)
+        self.assertEqual(right["U1"], 270)
+        # A new part number is not confirmed: no failure, but a line in the order checklist.
+        other = parts | {"U7": (parts["U7"][0], "C1", {})}
+        self.assertEqual(set(fab_outputs.unconfirmed(other)) - set(fab_outputs.unconfirmed(parts)), {"U7 (C1)"})
+
+    def test_checklist_says_how_parts_face(self):
+        parts = fab_outputs.board_parts()
+        text = release.faces(parts)
+        # Read from the silkscreen marks on the board of Dec 26, 2026.
+        for want in ("C2 + left", "D1 band top", "D3 band bottom", "D4 band left", "U1 pin 1 top left", "U4 pin 1 top right", "U5 pin 1 bottom right"):
+            self.assertIn(want, text)
+        self.assertEqual({r for r in fab_outputs.POLARISED if r not in text}, {"SW2", "SW3"})
+        self.assertIn("C2 (C5246507)", release.manifest("v0", "commit", "date"))
 
 
 if __name__ == "__main__":

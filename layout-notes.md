@@ -146,8 +146,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 29 mm of tracks cross
-it, and the longest cut in it is 4.9 mm. The rest of F.Cu is ground too, and 302 vias are on the board.
+and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 32 mm of tracks cross
+it, and the longest cut in it is 5.5 mm. The rest of F.Cu is ground too, and 306 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
@@ -159,13 +159,13 @@ U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
 **+5V.** At 2.5 A: 12.1 mV J1 to F1, 5.2 mV F1 to J2, 3.1 mV ground return.
 About 20 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
-end of the USB pair in one track on B.Cu, 0.2 mm wide and 3.0 mm long. It costs the LDO input about 25 mV at 0.5 A, which is harmless:
+end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 21 mV at 0.5 A, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 11.8 mV from U2 to U3 at 0.5 A.
 
-**HUB75.** U3 to J4 totals 14 to 46 mm, OE 59 mm. All 13 lines stay on F.Cu with no
-vias. HUB_CLK is 32 mm to U5 and 9.5 mm to J4, including R17. The R, G and B lines are 6 to 27 mm shorter than the clock, about 0.2 ns at most.
+**HUB75.** U3 to J4 totals 14 to 46 mm, OE 61 mm. All 13 lines stay on F.Cu with no
+vias. The LED data line crosses under OE beside U3, 2.0 mm on B.Cu, with a ground via within 1.0 mm of each of its two vias. HUB_CLK is 32 mm to U5 and 9.5 mm to J4, including R17. The R, G and B lines are 6 to 27 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 37 % of its limit.
+**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 34 % of its limit.
 ALS_OUT is 52 mm long without vias, and its noise is not measured: average the readings.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
@@ -257,7 +257,7 @@ No findings are waived; any would be in `known-violations.txt`. Run
   of each value.
 
 DRC does not check the panel connector and frame zones on Dwgs.User.
-`scripts/panel_check.py` does, and also the gap from each part to the board edge.
+`scripts/panel_check.py` does, and also the gap from each part to the board edge. Parts closer than JLCPCB's 2.5 mm are listed there with a reason.
 J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 
 ## Sources

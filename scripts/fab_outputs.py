@@ -12,13 +12,14 @@ Usage: uv run scripts/fab_outputs.py
   build/fab/production/   Fabrication Toolkit: Gerber zip, bom.csv, positions.csv
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
-number, quantity or placed part differs from it, or if cost/parts.yaml lacks a
-part. The tools are downloaded to
+number, quantity or placed part differs from it, if cost/parts.yaml lacks a part, or if
+the placement file turns a polarised part in another way than TURN says. The tools are downloaded to
 build/tools/ on the first run.
 """
 
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -26,6 +27,7 @@ import sys
 import zipfile
 
 from check import KPY, ROOT, run
+from sexpr import kids, props, sexpr
 
 TOOLS = ROOT / "build" / "tools"
 FAB = ROOT / "build" / "fab"
@@ -103,6 +105,16 @@ pcbnew.PLOT_CONTROLLER.PlotLayer = plot_layer
 runpy.run_module("plugins.cli", run_name="__main__")
 """
 BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
+# Parts that JLCPCB can place turned the wrong way.
+POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7")
+# {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
+# package differently. From copies of EasyEDA's drawings, compared pad by pad on Dec 26, 2026; JLCPCB's preview decides.
+# Fabrication Toolkit adds 180 to each SOT-23. Its field "FT Rotation Offset" (90 on U1 and U7) adds the rest.
+# A part number that is not here is not confirmed: C5246507 (C2, copies disagree) and C157996 (J2, no copy found).
+TURN = {
+    "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C146233": 0,
+    "C7519": 270, "C2059691": 270, "C5979": 270, "C460314": 180,
+}  # fmt: skip
 
 
 def tool(name):
@@ -138,6 +150,32 @@ def compare(want, bom, placed):
     bad += [f"{r}: placed but not in BOM.md" for r in sorted(placed - set(want))]
     bad += [f"{r}: in BOM.md but not placed" for r in sorted(set(want) - placed - BY_HAND)]
     return bad, pads
+
+
+def board_parts(text=None):
+    """{ref: (rotation on the board, LCSC number, {pad: (x, y) from the part's origin, as seen on the board})}"""
+    out = {}
+    for f in kids(sexpr(text or (ROOT / "calclock.kicad_pcb").read_text()), "footprint"):
+        turn = float((kids(f, "at")[0][3:] or [0])[0])
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        local = [(p[1], *(float(v) for v in kids(p, "at")[0][1:3])) for p in kids(f, "pad")]
+        out[props(f)["Reference"]] = turn, props(f).get("LCSC"), {n: (x * c + y * s, y * c - x * s) for n, x, y in local}
+    return out
+
+
+def turned(parts, placed):
+    """Polarised parts that the placement file turns in another way than TURN says. placed: {ref: rotation}"""
+    out = []
+    for ref in POLARISED:
+        turn, lcsc, _ = parts[ref]
+        if ref in placed and lcsc in TURN and round(placed[ref] - turn - TURN[lcsc]) % 360:
+            out.append(f"{ref} ({lcsc}): rotation {placed[ref]:g} in the placement file, needs {(turn + TURN[lcsc]) % 360:g}")
+    return out
+
+
+def unconfirmed(parts):
+    """Polarised parts whose part number is not in TURN. A line for the order checklist."""
+    return [f"{ref} ({parts[ref][1]})" for ref in POLARISED if parts[ref][1] not in TURN]
 
 
 def jlc_names(text):
@@ -206,6 +244,9 @@ def main():
     bom, pos = rows("bom.csv"), rows("positions.csv")
     want = bom_md()
     bad, pads = compare(want, bom, {r["Designator"] for r in pos})
+    parts = board_parts()
+    wrong = turned(parts, {r["Designator"]: float(r["Rotation"]) for r in pos})
+    print(f"Rotations: {len(POLARISED)} polarised parts, {len(wrong)} wrong, not confirmed: {', '.join(unconfirmed(parts)) or 'none'}")
     print(f"BOM.md: {len(want)} fitted parts, {len(set(want.values()))} part numbers. Placement file: {len(pos)} parts.")
     order = order_rows(want, jlc_names((ROOT / "cost" / "parts.yaml").read_text()))
     with (out / "bom.csv").open("w", newline="", encoding="utf-8") as f:
@@ -214,8 +255,9 @@ def main():
         w.writerows(order)
     print(f"bom.csv: {len(order)} rows. Left out {len(pads)} bare test pads and {', '.join(sorted(BY_HAND))} (soldered by hand).")
     print("\n".join(bad) or "No differences from BOM.md.")
+    print("\n".join(wrong), end="\n" if wrong else "")
     print(f"Wrote renders/ibom.html and {out.relative_to(ROOT)}/")
-    sys.exit(int(bool(bad)))
+    sys.exit(int(bool(bad or wrong)))
 
 
 if __name__ == "__main__":

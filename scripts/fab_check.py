@@ -111,8 +111,9 @@ def narrow(solid, limit):
             out.append(("pinhole", 2 * maximum_inscribed_circle(patch, tolerance=EPS).length, length, at.x, at.y))
         else:
             depth = max(Point(c).distance(mouths) for c in patch.exterior.coords)
-            # A wedge between two tracks is a triangle: it fills half of mouth x depth. A parallel slit fills it all.
-            out.append(("slit" if patch.area > 0.75 * mouths.length * depth else "corner", 0, depth, at.x, at.y))
+            # A wedge between two tracks ends in a point: its deeper half has at most a quarter of the area. A slit's has half.
+            deeper = patch.difference(mouths.buffer(depth / 2)).area / patch.area
+            out.append(("slit" if deeper > 0.35 else "corner", 0, depth, at.x, at.y))
     return out
 
 

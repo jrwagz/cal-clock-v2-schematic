@@ -42,7 +42,7 @@ def changed(entry, key):
     """The values with one of them changed: a number is raised, a list loses its last item."""
     c = copy.deepcopy(VALUES)
     old = c[entry][key]
-    c[entry][key] = old[:-1] if isinstance(old, list) else old + 0.1
+    c[entry][key] = old[:-1] if isinstance(old, list) else {} if isinstance(old, dict) else old + 0.1
     return c
 
 
