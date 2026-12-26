@@ -10,6 +10,8 @@ import sys
 import unittest
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -77,6 +79,11 @@ class OutputEnableTests(unittest.TestCase):
         for pad, want in ((32, "OE is on GPIO39, low in USB download mode"), (38, "OE is on GPIO2, low for 60 us at power-up")):
             self.assertEqual(oe_low(re.sub(r"(?m)^(HUB_OE_MCU: .*?)U3\.\d+", rf"\g<1>U3.{pad}", self.netlist)), [want])
         self.assertEqual(oe_low("HUB_OE_MCU: TP4.1, U5.3"), ["OE is not on U3"])
+
+    def test_constraints_never_list_matches_low(self):
+        doc = yaml.safe_load((ROOT / "docs" / "placement-constraints.yaml").read_text())
+        entry = next(e for group in doc["constraints"].values() for e in group if e["id"] == "gpio-map")
+        self.assertEqual(sorted(entry["values"]["never"]["HUB_OE_MCU"]), sorted(LOW))
 
 
 if __name__ == "__main__":

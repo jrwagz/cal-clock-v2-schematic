@@ -429,6 +429,11 @@ def gpio_map(v, f):
     on = lambda net: sorted(g for g, n in nets.items() if n == net)
     wrong = [f"{net} on {on(net)}" for net, gpio in v["fixed"].items() if on(net) != [gpio]]
     wrong += [f"{net} on {on(net)}" for net in v["adc1"] if not on(net) or set(on(net)) - set(v["adc1_gpios"])]
+    wrong += [
+        f"{net} on {on(net)}"
+        for net, gpios in v["never"].items()
+        if not on(net) or set(on(net)) & set(gpios)
+    ]
     # KiCad names the net of a pin without a connection "unconnected-(...)".
     wrong += [f"{nets[g]} on [{g}]" for g in v["unused"] if nets.get(g) and not nets[g].startswith("unconnected-")]
     adc = ", ".join(f"{net} on {on(net)}" for net in v["adc1"])
