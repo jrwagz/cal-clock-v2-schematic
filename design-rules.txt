@@ -1,0 +1,200 @@
+# Approved design rules, written by scripts/rule_check.py --write. A changed line needs the owner's yes.
+board setup max_error 0.005
+board setup min_clearance 0.0
+board setup min_connection 0.0
+board setup min_copper_edge_clearance 0.5
+board setup min_groove_width 0.0
+board setup min_hole_clearance 0.25
+board setup min_hole_to_hole 0.25
+board setup min_microvia_diameter 0.2
+board setup min_microvia_drill 0.1
+board setup min_resolved_spokes 2
+board setup min_silk_clearance 0.0
+board setup min_text_height 0.8
+board setup min_text_thickness 0.08
+board setup min_through_hole_diameter 0.3
+board setup min_track_width 0.2
+board setup min_via_annular_width 0.1
+board setup min_via_diameter 0.5
+board setup solder_mask_to_copper_clearance 0.0
+board setup use_height_for_length_calcs True
+board setup pad_to_mask_clearance 0
+board setup allow_soldermask_bridges_in_footprints no
+board setup tenting (front yes) (back yes)
+DRC severity annular_width error
+DRC severity clearance error
+DRC severity connection_width warning
+DRC severity copper_edge_clearance error
+DRC severity copper_sliver warning
+DRC severity courtyards_overlap error
+DRC severity creepage error
+DRC severity diff_pair_gap_out_of_range error
+DRC severity diff_pair_uncoupled_length_too_long error
+DRC severity drill_out_of_range error
+DRC severity duplicate_footprints warning
+DRC severity extra_footprint warning
+DRC severity footprint error
+DRC severity footprint_filters_mismatch ignore
+DRC severity footprint_symbol_field_mismatch warning
+DRC severity footprint_symbol_mismatch warning
+DRC severity footprint_type_mismatch ignore
+DRC severity hole_clearance error
+DRC severity hole_to_hole warning
+DRC severity holes_co_located warning
+DRC severity invalid_outline error
+DRC severity isolated_copper warning
+DRC severity item_on_disabled_layer error
+DRC severity items_not_allowed error
+DRC severity length_out_of_range error
+DRC severity lib_footprint_issues warning
+DRC severity lib_footprint_mismatch warning
+DRC severity malformed_courtyard error
+DRC severity microvia_drill_out_of_range error
+DRC severity mirrored_text_on_front_layer warning
+DRC severity missing_courtyard error
+DRC severity missing_footprint warning
+DRC severity missing_tuning_profile warning
+DRC severity net_conflict warning
+DRC severity nonmirrored_text_on_back_layer warning
+DRC severity npth_inside_courtyard error
+DRC severity padstack warning
+DRC severity pth_inside_courtyard error
+DRC severity shorting_items error
+DRC severity silk_edge_clearance warning
+DRC severity silk_over_copper warning
+DRC severity silk_overlap warning
+DRC severity skew_out_of_range error
+DRC severity solder_mask_bridge error
+DRC severity starved_thermal error
+DRC severity text_height warning
+DRC severity text_on_edge_cuts error
+DRC severity text_thickness warning
+DRC severity through_hole_pad_without_hole error
+DRC severity too_many_vias error
+DRC severity track_angle error
+DRC severity track_dangling warning
+DRC severity track_not_centered_on_via ignore
+DRC severity track_on_post_machined_layer error
+DRC severity track_segment_length error
+DRC severity track_width error
+DRC severity tracks_crossing error
+DRC severity tuning_profile_track_geometries ignore
+DRC severity unconnected_items error
+DRC severity unresolved_variable error
+DRC severity via_dangling warning
+DRC severity zones_intersect error
+ERC severity bus_definition_conflict error
+ERC severity bus_entry_needed error
+ERC severity bus_to_bus_conflict error
+ERC severity bus_to_net_conflict error
+ERC severity different_unit_footprint error
+ERC severity different_unit_net error
+ERC severity duplicate_reference error
+ERC severity duplicate_sheet_names error
+ERC severity endpoint_off_grid warning
+ERC severity extra_units error
+ERC severity field_name_whitespace warning
+ERC severity footprint_filter ignore
+ERC severity footprint_link_issues error
+ERC severity four_way_junction ignore
+ERC severity ground_pin_not_ground error
+ERC severity hier_label_mismatch error
+ERC severity isolated_pin_label warning
+ERC severity label_dangling error
+ERC severity label_multiple_wires error
+ERC severity lib_symbol_issues error
+ERC severity lib_symbol_mismatch error
+ERC severity missing_bidi_pin error
+ERC severity missing_input_pin error
+ERC severity missing_power_pin error
+ERC severity missing_unit error
+ERC severity multiple_net_names error
+ERC severity net_not_bus_member error
+ERC severity no_connect_connected error
+ERC severity no_connect_dangling error
+ERC severity pin_not_connected error
+ERC severity pin_not_driven error
+ERC severity pin_to_pin error
+ERC severity power_pin_not_driven error
+ERC severity same_local_global_label error
+ERC severity same_local_global_power error
+ERC severity similar_label_and_power error
+ERC severity similar_labels error
+ERC severity similar_power error
+ERC severity simulation_model_issue ignore
+ERC severity single_global_label ignore
+ERC severity stacked_pin_name warning
+ERC severity unannotated error
+ERC severity unconnected_wire_endpoint error
+ERC severity undefined_netclass error
+ERC severity unit_value_mismatch error
+ERC severity unresolved_variable error
+ERC severity wire_dangling error
+ERC pin map row 0 [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2]
+ERC pin map row 1 [0, 2, 0, 1, 0, 0, 2, 0, 2, 2, 2, 2]
+ERC pin map row 2 [0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 1, 2]
+ERC pin map row 3 [0, 1, 0, 0, 0, 0, 2, 1, 2, 1, 1, 2]
+ERC pin map row 4 [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2]
+ERC pin map row 5 [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2]
+ERC pin map row 6 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+ERC pin map row 7 [0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 2]
+ERC pin map row 8 [0, 2, 1, 2, 0, 0, 2, 0, 2, 2, 2, 2]
+ERC pin map row 9 [0, 2, 0, 1, 0, 0, 2, 0, 2, 0, 0, 2]
+ERC pin map row 10 [0, 2, 1, 1, 0, 0, 2, 0, 2, 0, 0, 2]
+ERC pin map row 11 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+net class Default: clearance 0.2 track_width 0.25 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.2 diff_pair_gap 0.25 priority 2147483647
+net class Default: narrowest track on the board 0.2
+net class USB: clearance 0.2 track_width 0.3 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.3 diff_pair_gap 0.2 priority 0
+net class USB: narrowest track on the board 0.3
+net class USB: net USB_DN
+net class USB: net USB_DP
+net class HUB_CLK: clearance 0.3 track_width 0.25 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.2 diff_pair_gap 0.25 priority 1
+net class HUB_CLK: narrowest track on the board 0.2
+net class HUB_CLK: net HUB_CLK
+net class HUB_CLK: net HUB_CLK_BUF
+net class HUB_CLK: net HUB_CLK_MCU
+net class 5V: clearance 0.2 track_width 0.6 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.2 diff_pair_gap 0.25 priority 2
+net class 5V: narrowest track on the board 0.2
+net class 5V: net +5V
+net class 5V: net +5V_PANEL
+net class 5V: net VBUS_RAW
+net class 3V3: clearance 0.2 track_width 0.4 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.2 diff_pair_gap 0.25 priority 3
+net class 3V3: narrowest track on the board 0.2
+net class 3V3: net +3V3
+net class pattern USB_D? USB
+net class pattern HUB_CLK* HUB_CLK
+net class pattern +5V 5V
+net class pattern +5V_PANEL 5V
+net class pattern VBUS_RAW 5V
+net class pattern +3V3 3V3
+custom version 1
+custom rule power path solid (condition (A.Name == '5V*' || A.Name == 'VBUS*') && (B.memberOfFootprint('J1') || B.memberOfFootprint('F1') || B.memberOfFootprint('D1') || B.memberOfFootprint('C2') || B.memberOfFootprint('U2') || B.memberOfFootprint('C1') || B.memberOfFootprint('R18'))) (constraint zone_connection solid)
+custom rule USB-C ground pads solid (condition A.NetName == 'GND' && B.memberOfFootprint('J1') && B.Pad_Type == 'SMD') (constraint zone_connection solid)
+custom rule LDO heat spreading (condition A.NetName == 'GND' && B.memberOfFootprint('U2')) (constraint zone_connection solid)
+custom rule one thermal spoke (constraint min_resolved_spokes 1)
+custom rule via ring (severity error) (condition A.Type == 'Via') (constraint annular_width (min 0.15mm))
+custom rule via hole spacing (severity error) (condition A.Type == 'Via' && B.Type == 'Via') (constraint hole_to_hole (min 0.28mm))
+custom rule component hole spacing (severity error) (condition A.Type == 'Pad' && B.Type == 'Pad') (constraint hole_to_hole (min 0.45mm))
+custom rule silkscreen text (severity error) (layer ?.SilkS) (constraint text_height (min 1mm)) (constraint text_thickness (min 0.15mm))
+custom rule silkscreen to pad (severity warning) (condition A.Type == 'Pad' || B.Type == 'Pad') (constraint silk_clearance (min 0.15mm))
+custom rule component hole ring (severity warning) (condition A.Type == 'Pad' && A.Pad_Type == 'Through-hole') (constraint annular_width (min 0.25mm))
+custom rule solder mask dam (severity warning) (condition A.Type == 'Pad' && B.Type == 'Pad' && A.Parent == B.Parent && A.Net != B.Net && A.existsOnLayer('F.Mask') && B.existsOnLayer('F.Mask')) (constraint physical_clearance (min 0.22mm))
+custom rule hand-solder pad gap (severity warning) (condition A.Type == 'Pad' && B.Type == 'Pad' && A.Parent != B.Parent && !A.memberOfFootprint('TP*') && !B.memberOfFootprint('TP*')) (constraint physical_clearance (min 1.5mm))
+custom rule body gap (severity warning) (condition A.Reference != 'TP*' && B.Reference != 'TP*') (constraint courtyard_clearance (min 0.5mm))
+custom rule body gap, tall or hot-air parts (severity warning) (condition (A.Reference == 'J2' || A.Reference == 'C2' || A.Reference == 'U3' || A.Reference == 'U4' || A.Reference == 'U5') && B.Reference != 'TP*') (constraint courtyard_clearance (min 1.5mm))
+custom rule USB pair (severity error) (condition A.inDiffPair('USB_D')) (constraint diff_pair_gap (min 0.19mm) (max 0.21mm)) (constraint diff_pair_uncoupled (max 12mm)) (constraint skew (max 1mm))
+custom rule HUB_CLK and 5V track spacing (severity error) (condition (A.hasNetclass('HUB_CLK') || A.hasNetclass('5V')) && A.Type == 'Track' && B.Type == 'Track' && A.Net != B.Net) (constraint clearance (min 0.4mm))
+custom rule screw head (severity error) (condition A.Type == 'Pad' && A.memberOfFootprint('H*') && B.NetName != 'GND') (constraint hole_clearance (min 1.7mm))
+override R18 pad 1 zone_connect 2
+override R18 pad 2 zone_connect 2
+override U3 pad 41 zone_connect 2
+zone 5V on F.Cu: net +5V clearance 0.25 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 4
+zone 5V_NORTH on F.Cu: net +5V clearance 0.25 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 4
+zone 5V_PANEL on F.Cu: net +5V_PANEL clearance 0.25 pads thermal spoke 1 gap 0.3 min width 0.25 priority 4
+zone GND_B on B.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.2 priority 0
+zone GND_F on F.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.2 priority 0
+zone LOGO_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) box [36.6, 61.6, 72.9, 94.7] area 1201.5
+zone SERIAL_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour allowed) (footprints not_allowed) box [64.2, 104.8, 76.2, 117.8] area 156.0
+zone VBUS on F.Cu: net VBUS_RAW clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 5
+zone in SW1 SKRT_NO_TRACKS on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed) size [1.2, 2.0] area 2.4
+zone in U3 - on F.Cu B.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) size [21.0, 48.0] area 1008.0

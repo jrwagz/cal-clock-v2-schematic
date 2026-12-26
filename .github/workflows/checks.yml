@@ -17,12 +17,16 @@ jobs:
       KICAD_PYTHON: /usr/bin/python3
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
       - name: Set up the stock KiCad libraries
         run: |
           mkdir -p "$HOME/.config/kicad/10.0"
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - name: ERC, DRC, panel, netlist and rule self-test
         run: python3 scripts/check.py --list
+      - name: Placement constraints
+        if: ${{ !cancelled() }}
+        run: uv run scripts/constraints.py
   scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 5

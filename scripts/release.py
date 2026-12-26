@@ -10,8 +10,10 @@ Usage:
   uv run scripts/release.py --stamp   copy VERSION to the board silkscreen
 
 The package is made from the files on disk. It stops if check.py fails (which
-includes VERSION against the silkscreen), if the parts differ from BOM.md, or if a
-render fails. It also regenerates renders/ and calclock-placement.pdf. It never
+includes VERSION against the silkscreen), if the parts or their rotations differ from the
+recorded ones, if the order files miss a fab limit (fab_check.py), if a render fails, or if
+the cost report fails. The release notes have a cost part, from `scripts/cost_report.py`:
+what an order costs, with the best coupon. It also regenerates renders/ and calclock-placement.pdf. It never
 publishes: .github/workflows/release.yml does that.
 """
 
@@ -21,13 +23,18 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from check import CLI, KNOWN, ROOT, SILK_VERSION, read_version, run
-from fab_outputs import BY_HAND, bom_md
+from fab_outputs import BY_HAND, board_parts, bom_md, unconfirmed
 
 PCB = ROOT / "calclock.kicad_pcb"
 SCH = ROOT / "calclock.kicad_sch"
 FAB = ROOT / "build" / "fab" / "production"
-# Parts that JLCPCB can place turned the wrong way.
-POLARISED = "C2, D1, D2, D3, D4, J1, J2, J5, SW1, SW2, SW3, U1, U2, U3, U4, U5, U6, U7"
+# What the preview shows at pad 1 of these parts. The place of pad 1 comes from the board.
+PAD_1 = {
+    "C2": "+", "D1": "band", "D2": "pin 1", "D3": "band", "D4": "band", "J5": "pin 1", "U1": "pin 1", "U2": "pin 1",
+    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U6": "pin 1", "U7": "pin 1",
+}  # fmt: skip
+# Not at pad 1. SW2 and SW3 work the same turned by 180.
+FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left"
 
 
 def stamp(tag):
@@ -49,7 +56,19 @@ def gates():
     return out
 
 
-def manifest(tag, commit, date):
+def faces(parts):
+    """Which way each polarised part faces in JLCPCB's preview, seen from the front."""
+    out = []
+    for ref, mark in PAD_1.items():
+        pads = parts[ref][2]
+        middle = [(min(v) + max(v)) / 2 for v in zip(*pads.values())]
+        x, y = (a - b for a, b in zip(pads["1"], middle))
+        side = ("top " if y < 0 else "bottom ") * (abs(y) > 0.2) + ("left" if x < 0 else "right") * (abs(x) > 0.2)
+        out.append(f"{ref} {mark} {side.strip()}")
+    return ", ".join([*out, FACES])
+
+
+def manifest(tag, commit, date, cost=""):
     board = PCB.read_text()
     get = lambda pattern: re.search(pattern, board)[1]
     layers = len(re.findall(r'(?m)^\t\t\(\d+ "[^"]+\.Cu" ', board))
@@ -59,6 +78,8 @@ def manifest(tag, commit, date):
     blocked = any(todo for name, todo, _ in status if name in ("Panel fit", "Case fit"))
     waived = [l for l in KNOWN.read_text().splitlines() if l.strip() and not l.startswith("#")]
     rows = len({c for r, c in bom_md().items() if r not in BY_HAND})
+    parts = board_parts()
+    turns = unconfirmed(parts)
     f = f"calclock-{tag}"
     lines = [
         f"# CalClock V2 {tag}",
@@ -74,6 +95,7 @@ def manifest(tag, commit, date):
         "",
         *(f"- {name}: {todo} of {total} open" for name, todo, total in status),
         "",
+        *([cost.rstrip("\n"), ""] if cost else []),
         "## JLCPCB board settings",
         "",
         "| Setting | Value |",
@@ -100,13 +122,15 @@ def manifest(tag, commit, date):
         "## Ordering checklist",
         "",
         "- [ ] The gates above are closed.",
+        '- [ ] Somebody who has not seen the board\'s history has reviewed this version ("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.',
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
-        "- [ ] Assembly accepts parts past the board edge (U3, J1).",
+        "- [ ] The production file shows the edge rails on the left and right sides only, with slots beside J1 and SW1. JLCPCB accepts U3, J1 and SW1 past the edge, and the parts closer than 2.5 mm that `NEAR_EDGE` in `scripts/panel_check.py` lists.",
         "- [ ] Ask whether fiducials are needed. The board has none.",
         "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
         f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
-        f"- [ ] Rotation is correct in the preview for {POLARISED}. The CPL rotations are not verified against JLCPCB's library.",
+        f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations.",
+        *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),
         "- [ ] The production file shows the QR code on the white square between D3 and U7, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",
         "",
@@ -125,7 +149,9 @@ def main():
     date = run("git", "-C", ROOT, "log", "-1", "--format=%cI")[1]
     if run("git", "-C", ROOT, "status", "--porcelain")[1]:
         commit += " plus uncommitted changes"
-    notes = manifest(tag, commit, date)
+    run("uv", "run", ROOT / "scripts/cost_report.py", "--base", "HEAD")
+    cost = (ROOT / "build" / "cost" / "release.md").read_text()
+    notes = manifest(tag, commit, date, cost)
 
     out = ROOT / "build" / "release" / tag
     shutil.rmtree(out, ignore_errors=True)
@@ -143,6 +169,7 @@ def main():
     with ThreadPoolExecutor(3) as pool:
         for _, text in pool.map(lambda job: run(*job), jobs):  # run() stops the release on a failure
             print(text, flush=True)
+    print(run("uv", "run", ROOT / "scripts/fab_check.py", FAB / "calclock.zip")[1], flush=True)
 
     for src, name in (
         (FAB / "calclock.zip", "gerbers.zip"),

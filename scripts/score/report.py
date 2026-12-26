@@ -44,6 +44,10 @@ CHECKS = (
     {"label": "Largest piece of the ground plane", "key": "plane_pct", "limit": ("at least", 90), "goal": None, "unit": "%"},
     {"label": "Separate pieces of ground", "key": "ground_pieces", "limit": ("exactly", 1), "goal": None, "unit": ""},
     {"label": "Ground under the radio module", "key": "module_pct", "limit": ("at least", 90), "goal": None, "unit": "%"},
+    # 20 mm is a proposal: 1/20 of a wavelength in FR-4 near 360 MHz, about the highest frequency in a 1 ns edge.
+    {"label": "Longest board edge without a ground via", "key": "edge_mm", "limit": None, "goal": ("at most", 20), "unit": "mm"},
+    # 1.0 mm is a proposal: Espressif's layout guide says "close" and gives no number.
+    {"label": "Farthest ground via from a supply capacitor or its chip", "key": "cap_gnd_mm", "limit": ("at most", 1), "goal": None, "unit": "mm"},
     {"label": "USB without facing ground", "key": "usb_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
     {"label": "USB vias", "key": "usb_vias", "limit": ("at most", 0), "goal": None, "unit": ""},
     {"label": "Panel clock without facing ground", "key": "clk_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
@@ -246,6 +250,10 @@ def _where(values):
     tight = values.get("tight_nets")
     if tight:
         parts.append(f"tight run {' and '.join(tight)}")
+    if values.get("edge_at"):
+        parts.append("edge without a via ends at {:g}, {:g} mm".format(*values["edge_at"]))
+    if values.get("cap_gnd_at"):
+        parts.append(f"farthest ground via at {values['cap_gnd_at']}")
     bare = values.get("bare_mm") or {}
     top = sorted(bare.items(), key=lambda item: -item[1])[:5]
     if top:
@@ -345,7 +353,7 @@ def markdown(now, base=None, base_name=""):
         ]
         now_paths = now.get("cap_paths") or {}
         base_paths = ((base.get("cap_paths") or {}) if base is not None else {})
-        for cap, pin in parts.CAP_PINS:
+        for cap, pin, *_ in parts.CAP_PINS:
             cells = [cap, pin, _fmt_value(now_paths.get(cap), "mm")]
             if base is not None:
                 cells.append(_fmt_value(base_paths.get(cap), "mm"))
@@ -415,6 +423,7 @@ def measure_board(board, work_dir):
     values = metrics.measure(geometry)
     values.update(drops(pi_text))
     values["cap_paths"] = parts.capacitor_paths(geometry)
+    values["cap_gnd_mm"], values["cap_gnd_at"] = parts.ground_via(geometry) or (None, None)
     places = parts.name_places(geometry)
     values["name_far"] = places["name_far"]
     values["names_off"] = places["names_off"]

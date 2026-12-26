@@ -25,13 +25,14 @@ ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = "docs/design-decisions.md"
 OWNER_DIRS = ("CalClock.pretty/", "3dmodels/", "renders/", ".github/", ".claude/")
 OWNER_FILES = {
-    "fp-lib-table", "sym-lib-table", "netlist-check.txt", "BOM.md", "VERSION",
+    "fp-lib-table", "sym-lib-table", "netlist-check.txt", "design-rules.txt", "BOM.md", "VERSION",
     ".mcp.json", "calclock.kibot.yaml", "scripts/release.py",
     "calclock-placement.pdf", "LICENSE.txt",
 }
 CHECKS = (
     "scripts/check.py", "scripts/panel_check.py", "scripts/break_board.py",
-    "scripts/routing/netcheck.py", "scripts/owner_check.py",
+    "scripts/routing/netcheck.py", "scripts/owner_check.py", "scripts/pad_copper.py", "scripts/copper_paths.py", "scripts/fab_check.py", "scripts/rule_check.py",
+    "scripts/value_check.py", "scripts/constraints.py", "scripts/sexpr.py", "docs/placement-constraints.yaml",
 )
 
 

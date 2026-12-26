@@ -1992,7 +1992,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=6. RGB LED data=40. Light sensor (ADC1)=4, its range resistor=5. Panel current (ADC1)=1. SDA=9 SCL=10. Not connected, free: 2, 41, 42."
+	(text "User button=6. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=5. Panel current (ADC1)=1. SDA=9 SCL=10. Not connected, free: 2, 41, 42."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -2014,7 +2014,7 @@
 		)
 		(uuid "4da244f5-7f12-4261-a3c3-7abbd858f8ae")
 	)
-	(text "HUB75: R1=16 G1=18 B1=17 R2=15 G2=8 B2=7 A=21 B=38 C=14 D=13 LAT=11 OE=39 CLK=12."
+	(text "HUB75: R1=16 G1=18 B1=17 R2=15 G2=8 B2=7 A=21 B=38 C=14 D=13 LAT=11 OE=40 CLK=12."
 		(exclude_from_sim no)
 		(at 83.82 139.192 0)
 		(effects
@@ -3126,7 +3126,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE_MCU"
+	(global_label "RGB_DATA_MCU"
 		(shape bidirectional)
 		(at 114.3 93.98 180)
 		(effects
@@ -3368,7 +3368,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA_MCU"
+	(global_label "HUB_OE_MCU"
 		(shape bidirectional)
 		(at 165.1 73.66 0)
 		(effects
@@ -6457,6 +6457,17 @@
 			)
 		)
 		(property "Note" "GPIO35-37 NC (so octal-PSRAM variants fit), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
+			(at 119.38 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "FT Origin" "Center"
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)

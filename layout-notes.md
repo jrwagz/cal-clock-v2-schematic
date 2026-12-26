@@ -64,9 +64,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   button may shade it. R16 and R20 (switched range, not fitted) are left of U2. C11 is
   3.4 mm from the ADC pin, GPIO4.
 - BOOT (SW2) is in the corner right of J2, below the notch. RESET (SW3) is between U2 and U3.
-- Test pads are where they route shortest: TP1 and TP3 (bench 5 V) left of D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
+- Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) left of D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
   above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) beside RESET, TP13 (IO0) and TP15 (IO1) beside BOOT, TP14 (ALS) left of
-  R20. An arrow beside U5 marks pin 5 (CLK) for a probe. The nearest ground is pin 10, at the upper end of the same row.
+  R20. An arrow beside U5 marks pin 5 (CLK) for a probe. The nearest ground is R13 pin 2, 4.4 mm away; pin 10, at the upper end of the same row, is 6.4 mm away.
 - J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
   The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
   pinout; check the pigtail against it (`panel-verification.md`).
@@ -118,8 +118,8 @@ The 3D renders draw bare laminate almost black, so HERE, TAN and WHITE +TAN look
   git commit is in the release notes; a file cannot contain its own commit hash.
 - **Serial number area:** x 24.2 to 36.2, y 64.8 to 77.8, between D3 and U7, on F.Cu so
   it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
-  parts there. The GND pour stays, because JLCPCB prefers large copper under the
-  code. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
+  parts there. The pours stay, because JLCPCB prefers large copper under the
+  code: on F.Cu +5V under most of it and GND along the lower edge, on B.Cu GND. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
   the serial number goes below it. Without that service it is a blank to write on.
   The owner chose the 10 mm code on Dec 23, 2026.
 
@@ -146,8 +146,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 29 mm of tracks cross
-it, and the longest cut in it is 4.9 mm. The rest of F.Cu is ground too, and 302 vias are on the board.
+and most tracks. B.Cu is the ground plane: 95.8 % of its ground is one piece, only 32 mm of tracks cross
+it, and the longest cut in it is 5.5 mm. The rest of F.Cu is ground too, and 306 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
@@ -159,13 +159,13 @@ U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
 **+5V.** At 2.5 A: 12.1 mV J1 to F1, 5.2 mV F1 to J2, 3.1 mV ground return.
 About 20 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
-end of the USB pair in one track on B.Cu, 0.2 mm wide and 3.0 mm long. It costs the LDO input about 25 mV at 0.5 A, which is harmless:
+end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 21 mV at 0.5 A, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 11.8 mV from U2 to U3 at 0.5 A.
 
-**HUB75.** U3 to J4 totals 14 to 46 mm, OE 59 mm. All 13 lines stay on F.Cu with no
-vias. HUB_CLK is 32 mm to U5 and 9.5 mm to J4, including R17. The R, G and B lines are 6 to 27 mm shorter than the clock, about 0.2 ns at most.
+**HUB75.** U3 to J4 totals 14 to 46 mm, OE 61 mm. All 13 lines stay on F.Cu with no
+vias. The LED data line crosses under OE beside U3, 2.0 mm on B.Cu, with a ground via within 1.0 mm of each of its two vias. HUB_CLK is 32 mm to U5 and 9.5 mm to J4, including R17. The R, G and B lines are 6 to 27 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 16 limits. The worst simulated noise on a fast line is 37 % of its limit.
+**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise on a fast line is 34 % of its limit.
 ALS_OUT is 52 mm long without vias, and its noise is not measured: average the readings.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
@@ -229,7 +229,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    is too close to the peg holes for the 0.25 mm rule. Check solder joints on
    the first boards.
 
-Solder J4 last, with the board screwed to the panel and the socket already
+Load the firmware first (`panel-verification.md`, "Programming"). Solder J4 last, with the board screwed to the panel and the socket already
 plugged in. That sets its position and height from the real parts.
 
 Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.
@@ -257,7 +257,7 @@ No findings are waived; any would be in `known-violations.txt`. Run
   of each value.
 
 DRC does not check the panel connector and frame zones on Dwgs.User.
-`scripts/panel_check.py` does, and also the gap from each part to the board edge.
+`scripts/panel_check.py` does, and also the gap from each part to the board edge. Parts closer than JLCPCB's 2.5 mm are listed there with a reason.
 J1, SW1 and U3 cross the edge on purpose, so it checks how far they do.
 
 ## Sources

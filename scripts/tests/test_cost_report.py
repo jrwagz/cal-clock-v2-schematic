@@ -235,5 +235,221 @@ class CostReportTests(unittest.TestCase):
         self.assertEqual(got, cost_report.shape(part, shop))
 
 
+def six_coupons():
+    return [
+        {"name": "Assembly coupon", "covers": "pcba", "saves": 20, "minimum": 100, "app": False, "until": None, "confirmed": True, "source": "https://example.test/coupons"},
+        {"name": "JLCONE assembly coupon", "covers": "pcba", "saves": 15, "minimum": 1, "app": True, "until": datetime.date(2027, 1, 24), "confirmed": True, "source": "https://example.test/coupons"},
+        {"name": "Assembly special offer", "covers": "pcba", "saves": 9, "minimum": 1, "app": False, "until": datetime.date(2026, 12, 30), "confirmed": True, "source": "https://example.test/coupons"},
+        {"name": "JLCONE board coupon", "covers": "pcb", "saves": 7, "minimum": 1, "app": True, "until": datetime.date(2027, 1, 24), "confirmed": True, "source": "https://example.test/coupons"},
+        {"name": "Batch assembly coupon", "covers": "pcba", "saves": 30, "minimum": 1000, "app": False, "until": None, "confirmed": True, "source": "https://example.test/coupons"},
+        {"name": "Code JLCPCB9SKY", "covers": "pcba", "saves": 9, "minimum": 1, "app": False, "until": None, "confirmed": False, "source": "https://example.test/codes"},
+    ]  # fmt: skip
+
+
+def sample_coupons(coupons=None, read=None, stale_days=7, app_discount=True):
+    data = {
+        "read": read or datetime.date(2026, 12, 26),
+        "stale_days": stale_days,
+        "coupons": six_coupons() if coupons is None else coupons,
+    }
+    if app_discount is True:
+        data["app_discount"] = {"least": 1, "most": 20, "until": datetime.date(2026, 12, 31), "source": "https://example.test/app"}
+    elif app_discount is not False:
+        data["app_discount"] = app_discount
+    return data
+
+
+def sample_runs(rows):
+    runs = {}
+    for q, r in rows.items():
+        items = [
+            cost_report.Item("pcb", "pcb", "Boards", r.get("pcb", 0), "", "", ""),
+            cost_report.Item("pcba", "pcba", "Parts", r.get("pcba", 0), "", "", ""),
+            cost_report.Item("landed", "landed", "Shipping", r.get("landed", 0), "", "", ""),
+        ]
+        if r.get("hand"):
+            items.append(cost_report.Item("pcba", "j4", "Hand-solder part, not assembled: J4", r["hand"], "", "", ""))
+        runs[q] = {"pcba": {"items": items}, "self": {"items": items}}
+    return runs
+
+
+class ReleaseSummaryTests(unittest.TestCase):
+    def test_best_coupon_vectors(self):
+        coupons = sample_coupons()
+        cases = [
+            (17.55, 238.45, (2026, 12, 26), "Assembly coupon", 20),
+            (17.55, 100, (2026, 12, 26), "Assembly coupon", 20),
+            (17.55, 99.99, (2026, 12, 26), "JLCONE assembly coupon", 15),
+            (17.55, 99.99, (2027, 1, 24), "JLCONE assembly coupon", 15),
+            (17.55, 99.99, (2027, 1, 25), None, 0),
+            (17.55, 1000, (2027, 2, 1), "Batch assembly coupon", 30),
+            (3.05, 0, (2026, 12, 26), "JLCONE board coupon", 3.05),
+        ]
+        for pcb, pcba, date, name, saving in cases:
+            with self.subTest(pcb=pcb, pcba=pcba, date=date):
+                got, value = cost_report.best_coupon(coupons, pcb, pcba, datetime.date(*date))
+                self.assertEqual((got or {}).get("name"), name)
+                self.assertAlmostEqual(value, saving)
+
+    def test_best_coupon_ties(self):
+        def coupon(name, app):
+            return {"name": name, "covers": "pcba", "saves": 5, "minimum": 1, "app": app, "until": None, "confirmed": True, "source": "x"}
+        day = datetime.date(2026, 12, 26)
+        no_app_later = sample_coupons([coupon("app first", True), coupon("plain second", False)])
+        self.assertEqual(cost_report.best_coupon(no_app_later, 0, 10, day)[0]["name"], "plain second")
+        same_app = sample_coupons([coupon("first", False), coupon("second", False)])
+        self.assertEqual(cost_report.best_coupon(same_app, 0, 10, day)[0]["name"], "first")
+        plain_first = sample_coupons([coupon("plain first", False), coupon("app second", True)])
+        self.assertEqual(cost_report.best_coupon(plain_first, 0, 10, day)[0]["name"], "plain first")
+
+    def test_best_coupon_skips_unconfirmed_and_caps_saving(self):
+        coupons = sample_coupons()
+        # Only the unconfirmed code would beat the confirmed coupons at this price, so it must not count.
+        self.assertEqual(cost_report.best_coupon(sample_coupons([six_coupons()[-1]]), 0, 99.99, datetime.date(2026, 12, 26)), (None, 0))
+        board = next(c for c in coupons["coupons"] if c["covers"] == "pcb")
+        got, saving = cost_report.best_coupon(coupons, 3.05, 0, datetime.date(2026, 12, 26))
+        self.assertEqual(got, board)
+        self.assertAlmostEqual(saving, 3.05)
+
+    def test_release_summary_quoted(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 24), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
+        expected = """## What an order costs
+
+| Boards | Boards and assembly | Best coupon | Shipping and duty, estimate | Total | Per board |
+|--:|--:|--:|--:|--:|--:|
+| 20 | $256.00 | -$20.00 | $127.86 | $363.86 | $18.19 |
+
+- Boards and assembly: JLCPCB's order page on 2026-12-24, with the files of this version.
+- Coupon: Assembly coupon ($20 from $100). One coupon per order; claim it just before the order. Coupons read on 2026-12-26.
+- An order in the JLCONE app takes off another $1 to $20, by chance, until 2026-12-31. Not counted above.
+- Not included: J4 (hand-soldered, bought apart), sales tax and card fees. Duty is on the price before the coupon.
+"""
+        self.assertEqual(got, expected)
+        self.assertNotIn("baking", got)
+
+    def test_release_summary_estimated(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 24), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "8", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $2.00 (estimate) |", got)
+        self.assertIn(
+            "- **No test order at JLCPCB with the files of this version for 20 boards:** the price is our estimate.",
+            got,
+        )
+        self.assertNotIn("order page on", got)
+        self.assertNotIn("baking", got)
+
+    def test_release_summary_baking_quoted(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 127.86}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $263.94 | -$20.00 | $127.86 | $371.80 | $18.59 |", got)
+        self.assertIn(
+            "- Boards and assembly: JLCPCB's order page on 2026-12-26, with the files of this version.\n"
+            "- The price includes $7.94 for baking D2, which JLCPCB adds when the order is saved to the cart.",
+            got,
+        )
+
+    def test_release_summary_baking_estimated(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 2, "landed": 1}})
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "8", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $10.94 (estimate) |", got)
+        self.assertIn(
+            "- **No test order at JLCPCB with the files of this version for 20 boards:** the price is our estimate.\n"
+            "- The price includes $7.94 for baking D2, which JLCPCB adds when the order is saved to the cart.",
+            got,
+        )
+        self.assertNotIn("order page on", got)
+
+    def test_release_summary_baking_not_counted_for_coupon_minimum(self):
+        coupons = sample_coupons([
+            {"name": "Just above", "covers": "pcba", "saves": 20, "minimum": 101, "app": False, "until": None, "confirmed": True, "source": "x"},
+        ])
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 1, "pcba": 100}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 1}})
+        got = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $108.94 | none | $1.00 | $109.94 | $5.50 |", got)
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26.", got)
+
+    def test_release_summary_mixed_and_dedupes_coupons(self):
+        coupons = sample_coupons([
+            {"name": "Small coupon", "covers": "pcba", "saves": 3, "minimum": 1, "app": False, "until": None, "confirmed": True, "source": "x"},
+            {"name": "Big coupon", "covers": "pcba", "saves": 20, "minimum": 100, "app": True, "until": None, "confirmed": True, "source": "x"},
+        ])
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 20, "pcba": 100}}}
+        rows = {
+            5: {"pcb": 1, "pcba": 10, "landed": 1},
+            20: {"pcb": 1, "pcba": 1, "landed": 1},
+            50: {"pcb": 1, "pcba": 10, "landed": 1},
+        }
+        got = cost_report.release_summary(sample_runs(rows), quote, coupons, "9", datetime.date(2026, 12, 26))
+        self.assertIn("for 5, 50 boards:** the price is our estimate.", got)
+        self.assertIn("- Boards and assembly: JLCPCB's order page on 2026-12-26, with the files of this version.", got)
+        self.assertLess(got.index("No test order"), got.index("order page on"))
+        self.assertIn("| 5 | $11.00 (estimate) | -$3.00 |", got)
+        self.assertIn("| 20 | $120.00 | -$20.00 |", got)
+        self.assertIn(
+            "- Coupon: Small coupon ($3 from $1); Big coupon ($20 from $100, only in the JLCONE app).",
+            got,
+        )
+
+    def test_release_summary_no_coupon_and_app_line(self):
+        coupons = sample_coupons([], app_discount=False)
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 1, "pcba": 1}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "landed": 2}})
+        got = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $2.00 | none | $2.00 | $4.00 | $0.20 |", got)
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26.", got)
+        self.assertNotIn("JLCONE app", got)
+
+        expired = sample_coupons([], app_discount={"least": 1, "most": 20, "until": datetime.date(2026, 12, 31), "source": "x"})
+        run = cost_report.release_summary(runs, quote, expired, "9", datetime.date(2027, 1, 1))
+        self.assertNotIn("JLCONE app", run)
+        until_day = cost_report.release_summary(runs, quote, expired, "9", datetime.date(2026, 12, 31))
+        self.assertIn("takes off another $1 to $20, by chance, until 2026-12-31.", until_day)
+
+    def test_release_summary_stale_and_fractional_dollars(self):
+        coupons = sample_coupons([
+            {"name": "Odd coupon", "covers": "pcba", "saves": 2.5, "minimum": 1.25, "app": False, "until": None, "confirmed": True, "source": "x"},
+        ], stale_days=3)
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 1, "pcba": 2}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 2, "landed": 1}})
+        fresh = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 29))
+        self.assertIn("- Coupon: Odd coupon ($2.50 from $1.25).", fresh)
+        self.assertNotIn("Older than", fresh)
+        stale = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 30))
+        self.assertIn("Coupons read on 2026-12-26. **Older than 3 days: read them again.**", stale)
+        none = sample_coupons([], stale_days=3)
+        no_coupon = cost_report.release_summary(runs, quote, none, "9", datetime.date(2026, 12, 30))
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26. **Older than 3 days: read them again.**", no_coupon)
+
+    def test_release_summary_estimate_without_j4_and_quote_fallback(self):
+        # J4 is in the pcba bucket but not in JLCPCB's price, so the estimate leaves it out before choosing a coupon.
+        runs = sample_runs({
+            5: {"pcb": 1, "pcba": 99.99, "hand": 50, "landed": 1},
+            20: {"pcb": 1, "pcba": 1, "landed": 1},
+        })
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        got = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 5 | $100.99 (estimate) | -$15.00 |", got)
+        self.assertNotIn("for 5, 20 boards", got)
+        self.assertIn("for 5 boards:**", got)
+
+    def test_real_cost_files(self):
+        root = Path(__file__).resolve().parents[2]
+        coupons = yaml.safe_load((root / "cost" / "coupons.yaml").read_text())
+        quote = yaml.safe_load((root / "cost" / "quote.yaml").read_text())
+        keys = {"name", "covers", "saves", "minimum", "app", "until", "confirmed", "source"}
+        for c in coupons["coupons"]:
+            self.assertTrue(keys <= set(c), c)
+            self.assertIn(c["covers"], ("pcb", "pcba"))
+        runs = sample_runs({q: {"pcb": 1, "pcba": 1, "landed": 1} for q in (5, 20, 50)})
+        got = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 26))
+        self.assertIn("## What an order costs", got)
+
+
 if __name__ == "__main__":
     unittest.main()

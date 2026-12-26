@@ -77,12 +77,12 @@ To release:
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
    (analog, ALS_OUT), user button SW1 (GPIO6), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
-   GPIO40 through U5.
+   GPIO39 through U5.
 
 ## Locked decisions embodied
 
 - Pins: R1=GPIO16 G1=18 B1=17 R2=15 G2=8 B2=7 A=21 B=38 C=14 D=13
-  LAT=11 OE=39 CLK=12; button=6; RGB LED data=40; SDA=9 SCL=10;
+  LAT=11 OE=40 CLK=12; button=6; RGB LED data=39; SDA=9 SCL=10;
   light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=5; panel current PANEL_I=1 (ADC1).
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
   BOOT on IO0 with pull-up; free IO2/41/42, each

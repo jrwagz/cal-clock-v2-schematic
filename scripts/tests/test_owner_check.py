@@ -45,6 +45,7 @@ class OwnerRulesTests(unittest.TestCase):
             "fp-lib-table",
             "sym-lib-table",
             "netlist-check.txt",
+            "design-rules.txt",
             "BOM.md",
             "VERSION",
             ".mcp.json",
@@ -90,6 +91,12 @@ class CheckRulesTests(unittest.TestCase):
             "scripts/break_board.py",
             "scripts/routing/netcheck.py",
             "scripts/owner_check.py",
+            "scripts/pad_copper.py",
+            "scripts/rule_check.py",
+            "scripts/value_check.py",
+            "scripts/constraints.py",
+            "scripts/sexpr.py",
+            "docs/placement-constraints.yaml",
         ):
             with self.subTest(path=path):
                 _, check = judge((path, 1, 0, False))

@@ -74,7 +74,30 @@ Paths and commands are from the repo root.
     and no J4 (issue #28). Do not go back to KiCad values there.
   - The order files no longer trim the front silkscreen at mask openings, so keep silkscreen off
     openings unless the overlap is on purpose. The script stops if the final zip has erased areas.
+  - It also compares the rotation of each polarised part with `TURN`, by part number. A new part number is not confirmed: the release checklist then
+    asks for a look at JLCPCB's part page. Only JLCPCB's preview proves a rotation.
+  - JLCPCB places a part by the centre of its pads. The script fails if a position is more than 0.2 mm from it. Then set the part's field `FT Origin` to
+    `Center`, in the schematic and on the board.
+- `uv run scripts/fab_check.py build/fab/production/calclock.zip` measures the order files. Run it after `fab_outputs.py` in a PR that changes copper, slots or mask.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
+
+## Fresh blind review
+
+Before boards are ordered, someone who did not work on the design reviews the whole board. Do it on the pull request that raises `VERSION` for the
+order. Repeat it if nets, parts, footprints, copper or the outline change after that. Text and silkscreen do not need it.
+
+- **Reviewer:** a new session, if possible with a model from another family than the one that did the design.
+- **Gets:** the order package without `RELEASE-NOTES.md`, and a copy of the design files, moved out of the repository:
+  `mkdir -p build/blind && git archive HEAD '*.kicad_*' CalClock.pretty 3dmodels fp-lib-table sym-lib-table | tar -x -C build/blind`.
+  Datasheets and the fab's web pages are allowed.
+- **Does not see:** the repository, `BOM.md`, any document, issue or pull request, or earlier findings.
+- **Task:** "You did not design this board, and you pay for it. Check pinouts and limits against the datasheets, and drills and slots against the
+  fab's live page. What happens when firmware drives a wrong pin, a cable is pulled, the panel is shorted, or two supplies are connected?
+  What must change before we order?" Each finding names part, pin, net, number and source.
+- **Then**, with the repository open, give each finding one result in the pull request: false, decided, known or new.
+- **Close a new finding** with a check that is proved to fire, a row in `panel-verification.md` if it needs hardware, or the owner's decision in
+  [design-decisions.md](design-decisions.md). Prefer the check.
+- No order while a "must fix" is open.
 
 ## Versions
 
