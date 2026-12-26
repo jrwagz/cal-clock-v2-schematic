@@ -158,8 +158,8 @@ differential over the back alone (a second solver gives 117), and about 101 with
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
 **+5V.** At 2.5 A: 12.1 mV J1 to F1, 5.2 mV F1 to J2, 3.1 mV ground return.
-About 20 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 passes under the
-end of the USB pair in one track on B.Cu, 0.2 mm wide and 2.9 mm long. It costs the LDO input about 25 mV at 0.5 A, which is harmless:
+About 20 mV of copper in total. The PTC, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
+end of the USB pair in one track on B.Cu, 0.2 mm wide and 3.0 mm long. It costs the LDO input about 25 mV at 0.5 A, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 11.8 mV from U2 to U3 at 0.5 A.
 
 **HUB75.** U3 to J4 totals 14 to 46 mm, OE 59 mm. All 13 lines stay on F.Cu with no
@@ -186,10 +186,10 @@ opaque wall between the panel cavity and the sensor window, or the sensor reads 
   about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
   button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
-- Near BOOT, the tall part is J2: its body and plug (10.5 mm high) start 6.0 mm left of the centre, so the tube fits. The panel's own 5 V plug
+- Near BOOT, the tall part is J2: its body and plug (10.5 mm high) start 6 mm left of the centre, so the tube fits. The panel's own 5 V plug
   ends about 6 mm above the centre, and **the pigtail to J2 passes near: keep it out of the way of the hole**. Near RESET, everything within 7 mm is low;
   U3's can (3.1 mm high) is 14 mm away.
-- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: J2 pin 2 is 16 mm from BOOT, and U2 pin 1 is 12 mm from RESET. A
+- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: U5 pin 1 is 10 mm from BOOT, and U2 pin 1 is 12 mm from RESET. A
   tube keeps the wire off all of them.
 
 ## Assumptions and open questions, by rework risk

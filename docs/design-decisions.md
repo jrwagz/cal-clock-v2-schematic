@@ -33,7 +33,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- **Pin map** (owner, Dec 25, 2026; the firmware must use this one). "Before" is the map of v0.1.0-alpha.7. E is unused.
+- **Pin map** (owner, Dec 25, 2026; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.7. E is unused.
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
@@ -63,7 +63,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
   a strapping pin. BTN_USER on GPIO6 can wake the chip from deep sleep (RTC_GPIO6), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
-  until v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
+  in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),

@@ -54,7 +54,7 @@ With F1 included, at 5.000 V on J1:
   reflow, 25 C) plus 50% for heat, which is an assumption. The minimum is 0.010.
 - The buffers, D2 and U2 are before the shunt. Their voltage is the same as without it.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
-- +3V3 reaches U3 on F.Cu, without vias. The busiest VBUS or +5V via carries 0.35 A: it is one of the two on the way to U2 and U4.
+- +3V3 reaches U3 on F.Cu, without vias. The busiest VBUS or +5V via carries 0.35 A: it is one of the two on the way to U2.
 - Peak current density is 165 A/mm2, on VBUS. Corner values
   depend on the mesh; use them only to find the spot.
 - FYPA's AC impedance and capacitor checks need its window, and were not tried.
