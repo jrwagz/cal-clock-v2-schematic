@@ -64,9 +64,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   button may shade it. R16 and R20 (switched range, not fitted) are left of U2. C11 is
   3.4 mm from the ADC pin, GPIO4.
 - BOOT (SW2) is in the corner right of J2, below the notch. RESET (SW3) is between U2 and U3.
-- Test pads are where they route shortest: TP1 and TP3 (bench 5 V) left of D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
+- Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) left of D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
   above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) beside RESET, TP13 (IO0) and TP15 (IO1) beside BOOT, TP14 (ALS) left of
-  R20. An arrow beside U5 marks pin 5 (CLK) for a probe. The nearest ground is pin 10, at the upper end of the same row.
+  R20. An arrow beside U5 marks pin 5 (CLK) for a probe. The nearest ground is R13 pin 2, 4.4 mm away; pin 10, at the upper end of the same row, is 6.4 mm away.
 - J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
   The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
   pinout; check the pigtail against it (`panel-verification.md`).
@@ -118,8 +118,8 @@ The 3D renders draw bare laminate almost black, so HERE, TAN and WHITE +TAN look
   git commit is in the release notes; a file cannot contain its own commit hash.
 - **Serial number area:** x 24.2 to 36.2, y 64.8 to 77.8, between D3 and U7, on F.Cu so
   it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
-  parts there. The GND pour stays, because JLCPCB prefers large copper under the
-  code. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
+  parts there. The pours stay, because JLCPCB prefers large copper under the
+  code: on F.Cu +5V under most of it and GND along the lower edge, on B.Cu GND. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
   the serial number goes below it. Without that service it is a blank to write on.
   The owner chose the 10 mm code on Dec 23, 2026.
 
@@ -229,7 +229,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    is too close to the peg holes for the 0.25 mm rule. Check solder joints on
    the first boards.
 
-Solder J4 last, with the board screwed to the panel and the socket already
+Load the firmware first (`panel-verification.md`, "Programming"). Solder J4 last, with the board screwed to the panel and the socket already
 plugged in. That sets its position and height from the real parts.
 
 Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.

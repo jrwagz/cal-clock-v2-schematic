@@ -35,6 +35,9 @@ the order): ____________
 | [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 62.85 or more | Move J2 or J4 so no tail is over the frame |
 | [ ] | Three screw insert centres | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (photo) | +/-0.1 mm for the 3.2 mm holes | Move or enlarge the holes and check nearby parts |
 | [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Change the hole size, screw length or spacers |
+| [ ] | Studs or pins that stand above the frame, under the board (x -4 to 71.5, y 2.5 to 78) | Possibly one at (6.7, 55.8), about 2.9 high. **Seen only in photos: measure it.** The side photo shows one like it on the opposite side of the panel | None higher than the board-to-frame gap | Cut it flush, or ask for a hole in the board. Otherwise the board does not sit flat and J4 does not seat |
+| [ ] | Tallest panel part under the board. Look at the capacitor cans near (51, 26), (28, 42) and (69, 55) | Height not known; positions from the photo | At least 1 mm below the lowest pin tail or solder on the board's back (our choice) | Taller socket and spacers |
+| [ ] | Screws for the three holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H1 (top left) a 7 mm washer reaches over a +3V3 track, and only solder mask is between them | Other screws, or a nylon washer |
 | [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | Inside x 66.4 or more, y 29.0 to 53.0: at least 0.5 to the notch (x 65.9, y 28.5 to 53.5). The gap is 1.5 on all three sides if the photo is right, so **an error of 1 mm still fits, more does not** | Move the notch or board edge |
 | [ ] | J2 plug outline when mated | x 45.9-61.7, y 67.3-80.6 (drawing estimate) | Clear of the bottom-right screw head, with room to pull the plug down | Move J2 up or left |
 | [ ] | Panel 5 V connector orientation and polarity | Not known | Pigtail reaches J2 without a sharp bend | Reroute or replace the pigtail |
@@ -69,6 +72,83 @@ the order): ____________
 - [ ] If any answer is no: compare PCBWay before changing the
       layout.
 
+## Bring-up
+
+This needs a built board, so it does not gate the first order. Do it on every new board, in this order. Tick the rows for the first board, and record the others in the batch table.
+All pads are on the side with the parts, so they can be reached on the panel with the case open. With the case closed, only USB, BOOT and RESET can.
+Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it runs over the pins. **If a reading is wrong, switch off and find the cause before the next step.**
+
+### Never two 5 V supplies, never a live plug
+
+- **Never have a bench supply on TP1 and a USB cable in J1 at the same time.** F1 joins them and there is no diode, so
+  the bench supply feeds back through the fuse into the computer. To use a computer without USB power, connect a 3.3 V serial adapter to TP8 to TP10, without its supply wire.
+- Never feed TP2 (+3V3).
+- **Remove USB and bench power before you plug or unplug J2 or J4, and never power the board with J4 on the panel and J2 unplugged.** The buffers
+  would feed the panel through its signal inputs.
+
+### Power-up order
+
+1. No power, no panel. Measure resistance to ground on VBUS_RAW, +5V, +5V_PANEL and +3V3. No short; the reading climbs while the capacitors charge.
+2. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
+   short or a turned part. +3V3 always comes up together with +5V.
+3. Bench supply off and **disconnected**. Then USB: first the bundled supply, then a computer. Load the firmware: see "Programming".
+4. Power off. Solder J4, fit the board on the panel and plug in J2. Power on, and repeat the supply rows.
+
+| Done | Net | Probe | Ground | Expect | If it is wrong |
+|---|---|---|---|---|---|
+| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply |
+| [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
+| [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.17 V lower at 2.1 A. Never below 4.5 V, the minimum of U4 and U5 | F1 tripped or its solder; D1 or C2 turned |
+| [ ] | +5V_PANEL | J2.2 | J2.3 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
+| [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
+| [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
+| [ ] | BOOT_IO0 | TP13 | J2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
+| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts. Not in download mode: see "Programming" | R5; a short beside U5.3 |
+| [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U5 solder and supply |
+| [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud | U3 solder |
+| [ ] | UART_RX | TP9 | TP10 | 3.3 V, from the chip's own pull-up | U3 solder |
+| [ ] | USB_DP | U1.4 | U1.2 | The computer finds a "USB JTAG/serial" device. Only if it does not: about 3 V here | Hold BOOT while plugging in. Then U1, J1, the cable |
+| [ ] | HUB_CLK | J4.13 | J4.16 | With firmware running, a clean 0 to 5 V square wave; no fixed level before | `hub75-timing.md` |
+| [ ] | RGB_DIN | R12.2 | D2.3 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
+| [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle | R6, R7 |
+| [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
+| [ ] | PANEL_I | TP15 | J2.4 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
+
+The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
+
+### Supply tests
+
+From the validation gates in `docs/design-decisions.md`. One board is enough.
+
+- [ ] Attach: scope on C1.1 and TP1, with the bundled supply and with a laptop. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
+- [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V. If it is lower: larger C2, up to 1000 uF.
+- [ ] Fuse F1 in the closed case: 30 minutes at the 2.1 A cap, with a thermocouple in the air beside F1. It does not trip. Then compare the air temperature with F1's hold
+      current: 2.55 A at 40 C, 2.28 A at 50 C, 2.01 A at 60 C (JDT datasheet). The board plans for 2.49 A at a Wi-Fi peak, 0.39 A of it beside the panel, so **above about 42 C ask the
+      owner for a lower cap**: hold current minus 0.39 A, for example 1.9 A at 50 C.
+- [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
+
+## Programming
+
+Load the firmware **before J4 is soldered and before the board goes on a panel**. In USB download mode the chip can drive some pins itself, and one of them is
+GPIO39, panel OE on this pin map (ESP32-S3 reference manual v1.8, table 33.4-2). It goes low, so a connected panel can light up without the firmware's current cap.
+
+1. Hold BOOT, plug in USB, release BOOT. The first load needs this. Later loads need it only if the computer does not find the board.
+2. Load the firmware with esptool. Then press RESET, or unplug USB and plug it in again: after a start with BOOT, esptool's normal reset does not leave download mode.
+3. Read the module's MAC with `esptool read-mac` (`read_mac` before version 5).
+4. Write the board number, the MAC, the firmware version and the result in the batch table.
+
+- **Recovery** from any bad firmware: steps 1 and 2. In the closed case, hold BOOT with one paperclip, and unplug and plug USB instead of RESET.
+- USB broken: 3.3 V serial adapter on TP8 (TX), TP9 (RX) and TP10 (GND), then hold BOOT and press RESET.
+- Only one 5 V supply: see [the warning](#never-two-5-v-supplies-never-a-live-plug).
+- Never burn the eFuse `DIS_DOWNLOAD_MODE`. It removes every way to recover.
+
+Tests, on one prototype:
+
+- [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one paperclip. If it fails: check the BOOT hole and tube.
+- [ ] Panel in download mode: note whether it lights, and the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
+- [ ] Start in medium light: set the light until TP14 reads 1.4 to 2.0 V (about 200 to 280 lx with R16 = 47 kohm). 20 resets and 20 power-ups all start. Espressif asks that an ADC pin stays
+      out of that range for the first 5 ms ([hardware guide, ADC](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)). If a start fails: tell the owner; a smaller R16 moves the range to brighter light.
+
 ## Prototype tests
 
 These need a built board, so they gate the production run, not the first order.
@@ -82,21 +162,29 @@ These need a built board, so they gate the production run, not the first order.
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V. The 10 uF capacitor C8 is
       25 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again.
+- [ ] +5V ripple at the buffers while the panel shows a changing picture. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
+      the ripple; never below 4.5 V, and no extra clock edges at J4 pin 13. If it is worse: solder 100 nF across pins 19 and 20.
+- [ ] Radio noise on the cables, before a production order. Wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a
+      spectrum analyzer (30 to 300 MHz, 30 kHz bandwidth). Closed case, all cables fitted, one-pixel checkerboard at the final clock speed.
+      - First sweep with the clock unplugged: those lines are radio stations. Then with the clock on. Look closer at every new line above -82 dBm between 30 and 110 MHz.
+      - If there are any: try 10 MHz, then a clip-on ferrite on the USB cable. If the ferrite takes off 6 dB or more, ship one with each clock. Repeat on the J2 and J5 cables.
+      - -76 dBm is about 3.6 uA. By calculation, a 1 m cable with that current reaches 150 uV/m at 3 m near 100 MHz, the limit in
+        [47 CFR 15.109](https://www.ecfr.gov/current/title-47/section-15.109). The probe is not calibrated: this is a warning, not a pass. The 6 dB margin is our choice.
 - [ ] SW1 solder joints: four pads are shorter than Alps' pattern.
 
 ## Prototype batch record
 
 One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 74HCT245, for an A/B test
 (`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
-second buffer type by hand; neither is checked. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
+second buffer type by hand; neither is checked. The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
 
-| Board number | Buffer | R16 value | Fitted options (R17 value, R20, J5) |
-|---|---|---|---|
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
+| Board number | Module MAC | Firmware version | Bring-up result | Buffer | R16 value | Fitted options (R17 value, R20, J5) |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
+| | | | | | | |
 
 Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
 breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504);

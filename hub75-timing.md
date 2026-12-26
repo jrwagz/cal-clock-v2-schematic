@@ -89,6 +89,13 @@ Production boards cannot measure panel current, so firmware estimates it. The pr
 
 Until that is done, use a fixed low brightness.
 
+Two more jobs for the firmware:
+
+- **Start dim** and stay dim until the supply is known to be strong enough. The board cannot read what the USB port offers, and a computer
+  port may give only 0.5 A. For example: raise the brightness in steps, and only after a setting confirms the bundled supply.
+- **Use a watchdog that resets the chip** when the panel refresh stops. After a crash with OE low, one row pair stays lit at full current; a
+  reset releases OE, and R5 turns the panel off.
+
 ## Troubleshooting
 
 **First, change one thing at a time and see what the fault follows:**
@@ -118,15 +125,16 @@ on data timing.
 ### Where to measure
 
 J4's pins can be probed from the side facing away from the panel. Use a short
-ground spring on J4 pin 16, not a long clip lead, which adds ringing of its own.
+ground spring, not a long clip lead, which adds ringing of its own. **Ground at J4 pin 4 for the data lines R1, G1, B1, R2 and
+G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 for CLK, LAT and OE. With two probes, give each its own ground.
 
 | Signal | Before the buffer (3.3 V) | At the panel connector (5 V) |
 |---|---|---|
-| CLK | U5 pin 5, marked CLK beside U5; ground at pin 10, at the end of the same row | J4 pin 13 |
+| CLK | U5 pin 5, marked CLK beside U5; ground at R13 pin 2, or at pin 10, at the end of the same row | J4 pin 13 |
 | OE | TP4 | J4 pin 15 |
 | R1, for data timing | - | J4 pin 1 |
 | LAT | - | J4 pin 14 |
-| +5V | TP1 | J2 pins 1 and 2 |
+| +5V | TP1 ([no bench supply together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) | J2 pins 1 and 2 |
 
 1. **Clock shape at J4 pin 13:** clean edges between about 0 and 5 V. Ringing
    that swings back through the 1 to 3.5 V range can clock the panel twice.
