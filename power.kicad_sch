@@ -2481,6 +2481,17 @@
 				)
 			)
 		)
+		(property "FT Origin" "Center"
+			(at 27.94 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "A1"
 			(uuid "6c92b2b7-74e8-49cc-98b3-55e82cb41075")
 		)
@@ -4103,6 +4114,17 @@
 			)
 		)
 		(property "Note" "Footprint CP_Elec_6.3x7.7 verified vs Honor HV drawing; 7.7mm tall, tallest part; value 470-1000uF from droop"
+			(at 101.6 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "FT Rotation Offset" "180"
 			(at 101.6 133.35 0)
 			(hide yes)
 			(show_name no)

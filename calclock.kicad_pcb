@@ -2264,6 +2264,17 @@
 				)
 			)
 		)
+		(property "FT Origin" "Center"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "26cd74bc-a1ca-479e-a5df-1d8d728cbe90")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(path "/ff636339-5180-4d9c-9e6b-9c57ec958d67/ee6ac17b-d456-41ac-9d43-7a10729cd4c9")
 		(sheetname "/MCU/")
 		(sheetfile "mcu.kicad_sch")
@@ -10248,6 +10259,17 @@
 				)
 			)
 		)
+		(property "FT Rotation Offset" "180"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a753abc7-a0ea-4de2-a012-6e5ba88d56a7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(path "/c85998af-9c67-419c-87dc-20861ba5d1ee/857aff79-73e1-452b-9e28-afeba2eb69c8")
 		(sheetname "/Power/")
 		(sheetfile "power.kicad_sch")
@@ -13372,7 +13394,7 @@
 				)
 			)
 		)
-		(property "FT Rotation Offset" "90"
+		(property "FT Rotation Offset" "180"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -14526,6 +14548,17 @@
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "204d5065-f40c-43c0-83f3-95e3b0f45646")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "FT Origin" "Center"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7d31e7ac-c142-4a13-b3da-822156bf3e1c")
 			(effects
 				(font
 					(size 1.27 1.27)

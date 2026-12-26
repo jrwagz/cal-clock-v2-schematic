@@ -12,8 +12,9 @@ Usage: uv run scripts/fab_outputs.py
   build/fab/production/   Fabrication Toolkit: Gerber zip, bom.csv, positions.csv
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
-number, quantity or placed part differs from it, if cost/parts.yaml lacks a part, or if
-the placement file turns a polarised part in another way than TURN says. The tools are downloaded to
+number, quantity or placed part differs from it, if cost/parts.yaml lacks a part, if
+the placement file turns a polarised part in another way than TURN says, or if it puts a
+part away from the centre of its pads. The tools are downloaded to
 build/tools/ on the first run.
 """
 
@@ -108,13 +109,15 @@ BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 # Parts that JLCPCB can place turned the wrong way.
 POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7")
 # {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
-# package differently. From copies of EasyEDA's drawings, compared pad by pad on Dec 26, 2026; JLCPCB's preview decides.
-# Fabrication Toolkit adds 180 to each SOT-23. Its field "FT Rotation Offset" (90 on U1 and U7) adds the rest.
-# A part number that is not here is not confirmed: C5246507 (C2, copies disagree) and C157996 (J2, no copy found).
+# package differently. Source: JLCPCB's part preview of Dec 26, 2026.
+# Fabrication Toolkit adds 180 to each SOT-23 and CP_Elec. Its field "FT Rotation Offset" (90 on U1, 180 on C2 and U7) adds the rest.
 TURN = {
     "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C146233": 0,
-    "C7519": 270, "C2059691": 270, "C5979": 270, "C460314": 180,
+    "C5246507": 0, "C157996": 0, "C2059691": 0, "C7519": 270, "C5979": 270, "C460314": 180,
 }  # fmt: skip
+# JLCPCB places a part by the centre of the box around its pads. Fabrication Toolkit gives the footprint's origin for an
+# SMD part, unless its field "FT Origin" is "Center" (J1, U3). SW1 is 0.15 mm off, and the preview shows it in place.
+OFF_CENTRE = 0.2  # mm
 
 
 def tool(name):
@@ -153,13 +156,34 @@ def compare(want, bom, placed):
 
 
 def board_parts(text=None):
-    """{ref: (rotation on the board, LCSC number, {pad: (x, y) from the part's origin, as seen on the board})}"""
+    """{ref: (rotation on the board, LCSC number, {pad: (x, y) from the part's origin, as seen on the board},
+    centre of the box around the pads, on the sheet)}"""
     out = {}
     for f in kids(sexpr(text or (ROOT / "calclock.kicad_pcb").read_text()), "footprint"):
-        turn = float((kids(f, "at")[0][3:] or [0])[0])
+        x0, y0, turn = (*(float(v) for v in kids(f, "at")[0][1:]), 0)[:3]
         c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-        local = [(p[1], *(float(v) for v in kids(p, "at")[0][1:3])) for p in kids(f, "pad")]
-        out[props(f)["Reference"]] = turn, props(f).get("LCSC"), {n: (x * c + y * s, y * c - x * s) for n, x, y in local}
+        seen = lambda x, y: (x * c + y * s, y * c - x * s)
+        pads, xs, ys = {}, [], []
+        for p in kids(f, "pad"):
+            x, y, angle = (*(float(v) for v in kids(p, "at")[0][1:]), 0)[:3]
+            w, h = (float(v) / 2 for v in kids(p, "size")[0][1:3])
+            a = math.radians(angle - turn)  # the file gives a pad's angle on the board
+            dx, dy = abs(w * math.cos(a)) + abs(h * math.sin(a)), abs(w * math.sin(a)) + abs(h * math.cos(a))
+            pads[p[1]] = seen(x, y)
+            xs += [x - dx, x + dx]
+            ys += [y - dy, y + dy]
+        x, y = seen((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2) if pads else (0, 0)
+        out[props(f)["Reference"]] = turn, props(f).get("LCSC"), pads, (x0 + x, y0 + y)
+    return out
+
+
+def off_centre(parts, placed):
+    """Parts that the placement file puts away from the centre of their pads. placed: {ref: (x, y) on the sheet}"""
+    out = []
+    for ref, at in placed.items():
+        centre = parts[ref][3]
+        if (off := math.dist(at, centre)) > OFF_CENTRE:
+            out.append(f"{ref}: placed at X {at[0]:g} Y {-at[1]:g}, {off:.2f} mm from the centre of its pads, X {centre[0]:.3f} Y {-centre[1]:.3f}")
     return out
 
 
@@ -167,7 +191,7 @@ def turned(parts, placed):
     """Polarised parts that the placement file turns in another way than TURN says. placed: {ref: rotation}"""
     out = []
     for ref in POLARISED:
-        turn, lcsc, _ = parts[ref]
+        turn, lcsc = parts[ref][:2]
         if ref in placed and lcsc in TURN and round(placed[ref] - turn - TURN[lcsc]) % 360:
             out.append(f"{ref} ({lcsc}): rotation {placed[ref]:g} in the placement file, needs {(turn + TURN[lcsc]) % 360:g}")
     return out
@@ -247,6 +271,8 @@ def main():
     parts = board_parts()
     wrong = turned(parts, {r["Designator"]: float(r["Rotation"]) for r in pos})
     print(f"Rotations: {len(POLARISED)} polarised parts, {len(wrong)} wrong, not confirmed: {', '.join(unconfirmed(parts)) or 'none'}")
+    moved = off_centre(parts, {r["Designator"]: (float(r["Mid X"]), -float(r["Mid Y"])) for r in pos})
+    print(f"Positions: {len(pos)} parts, {len(moved)} more than {OFF_CENTRE} mm from the centre of their pads")
     print(f"BOM.md: {len(want)} fitted parts, {len(set(want.values()))} part numbers. Placement file: {len(pos)} parts.")
     order = order_rows(want, jlc_names((ROOT / "cost" / "parts.yaml").read_text()))
     with (out / "bom.csv").open("w", newline="", encoding="utf-8") as f:
@@ -255,9 +281,9 @@ def main():
         w.writerows(order)
     print(f"bom.csv: {len(order)} rows. Left out {len(pads)} bare test pads and {', '.join(sorted(BY_HAND))} (soldered by hand).")
     print("\n".join(bad) or "No differences from BOM.md.")
-    print("\n".join(wrong), end="\n" if wrong else "")
+    print("".join(f"{line}\n" for line in wrong + moved), end="")
     print(f"Wrote renders/ibom.html and {out.relative_to(ROOT)}/")
-    sys.exit(int(bool(bad or wrong)))
+    sys.exit(int(bool(bad or wrong or moved)))
 
 
 if __name__ == "__main__":

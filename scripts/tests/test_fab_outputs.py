@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -89,10 +90,31 @@ class FabOutputsTests(unittest.TestCase):
             for turn in (90, 180, 270):
                 found = fab_outputs.turned(parts, right | {ref: right[ref] + turn})
                 self.assertEqual(len(found), int(parts[ref][1] in fab_outputs.TURN), ref)
-        self.assertEqual(right["U1"], 270)
+        # As JLCPCB's preview of Dec 26, 2026 needs them.
+        self.assertEqual({r: right[r] for r in ("C2", "J2", "U1", "U7")}, {"C2": 0, "J2": 0, "U1": 270, "U7": 0})
         # A new part number is not confirmed: no failure, but a line in the order checklist.
-        other = parts | {"U7": (parts["U7"][0], "C1", {})}
-        self.assertEqual(set(fab_outputs.unconfirmed(other)) - set(fab_outputs.unconfirmed(parts)), {"U7 (C1)"})
+        other = parts | {"U7": (parts["U7"][0], "C1")}
+        self.assertEqual(fab_outputs.unconfirmed(parts), [])
+        self.assertEqual(fab_outputs.unconfirmed(other), ["U7 (C1)"])
+
+    def test_positions(self):
+        # Three pads whose box is centred 3 mm right of and 1 mm below the origin at 0 degrees. Pad 3 is long and turned by 90.
+        pads = [("1", 1, 0, 0, 1, 1), ("2", 1, 2, 0, 1, 1), ("3", 4.5, 1, 90, 1, 2)]
+        for turn, want in ((0, (13, 21)), (90, (11, 17)), (180, (7, 19)), (30, (10 + 3 * 0.866025 + 0.5, 20 + 0.866025 - 1.5))):
+            text = "".join(f'(pad "{n}" smd rect (at {x} {y} {(a + turn) % 360}) (size {w} {h}))' for n, x, y, a, w, h in pads)
+            parts = fab_outputs.board_parts(f'(kicad_pcb (footprint "F" (at 10 20 {turn}) (property "Reference" "U9") {text}))')
+            for axis in (0, 1):
+                for off, bad in ((0.19, 0), (-0.19, 0), (0.21, 1), (-0.21, 1)):
+                    at = [want[0], want[1]]
+                    at[axis] += off
+                    with self.subTest(turn=turn, axis="XY"[axis], off=off):
+                        self.assertEqual(len(fab_outputs.off_centre(parts, {"U9": at})), bad)
+
+    def test_position_of_the_parts_that_the_preview_showed_wrong(self):
+        parts = fab_outputs.board_parts()
+        # Origin of the footprint: wrong. Centre of the pads: right.
+        self.assertEqual(len(fab_outputs.off_centre(parts, {"U3": (98.6, 49.3), "J1": (39.4, 102.6)})), 2)
+        self.assertEqual(fab_outputs.off_centre(parts, {"U3": (98.6, 53.07), "J1": (40.835, 102.6), "SW1": (38.0, 46.5)}), [])
 
     def test_checklist_says_how_parts_face(self):
         parts = fab_outputs.board_parts()
@@ -101,7 +123,10 @@ class FabOutputsTests(unittest.TestCase):
         for want in ("C2 + left", "D1 band top", "D3 band bottom", "D4 band left", "U1 pin 1 top left", "U4 pin 1 top right", "U5 pin 1 bottom right"):
             self.assertIn(want, text)
         self.assertEqual({r for r in fab_outputs.POLARISED if r not in text}, {"SW2", "SW3"})
-        self.assertIn("C2 (C5246507)", release.manifest("v0", "commit", "date"))
+        self.assertNotIn("Rotation not confirmed", release.manifest("v0", "commit", "date"))
+        with mock.patch.dict(fab_outputs.TURN):
+            del fab_outputs.TURN["C5246507"]
+            self.assertIn("Rotation not confirmed for C2 (C5246507)", release.manifest("v0", "commit", "date"))
 
 
 if __name__ == "__main__":

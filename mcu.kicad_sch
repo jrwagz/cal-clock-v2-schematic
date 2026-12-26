@@ -6467,6 +6467,17 @@
 				)
 			)
 		)
+		(property "FT Origin" "Center"
+			(at 119.38 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "040ea273-8903-449e-9cdb-536d15edf998")
 		)
