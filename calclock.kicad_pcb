@@ -349,7 +349,7 @@
 				)
 			)
 		)
-		(property "Note" "+3V3 rail LED, always on, about 1.9mA; pin 1 = K"
+		(property "Note" "+3V3 rail LED, always on, about 0.9mA; pin 1 = K"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -18672,7 +18672,7 @@
 			)
 		)
 	)
-	(gr_text "v0.1.0-alpha.7"
+	(gr_text "v0.1.0-alpha.8"
 		(at 45.2 115.6 0)
 		(layer "F.SilkS")
 		(uuid "89c85703-4868-4d86-b29a-55e8b0e30f7f")
