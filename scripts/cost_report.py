@@ -13,9 +13,11 @@ Usage:
   uv run scripts/cost_report.py --refresh-parts    read every part price again
 
 Writes build/cost/comment.md (the short PR comment), cost.html (the breakdown page, from
-cost/page.html), cost.json and cost.csv. Reads the board, the schematics, BOM.md,
-cost/pricing.yaml and cost/parts.yaml. Both sides of a delta use today's price files, so
-it shows the design change; a change of the price files is a separate line. Report only: findings do not change the exit code. Exits 1 if it cannot
+cost/page.html), cost.json, cost.csv and release.md (what an order costs, with the best
+coupon, for the release notes). Reads the board, the schematics, BOM.md,
+cost/pricing.yaml, cost/parts.yaml, cost/coupons.yaml and cost/quote.yaml. Both sides of a
+delta use today's price files, so it shows the design change; a change of the price files
+is a separate line. Report only: findings do not change the exit code. Exits 1 if it cannot
 make a number, for example for a part without a price. Needs no KiCad.
 See cost/README.md for how to refresh prices and read the result.
 """
@@ -39,6 +41,8 @@ from sexpr import kids, props, sexpr
 
 PRICING = ROOT / "cost" / "pricing.yaml"
 PARTS = ROOT / "cost" / "parts.yaml"
+COUPONS = ROOT / "cost" / "coupons.yaml"
+QUOTE = ROOT / "cost" / "quote.yaml"
 PAGE = ROOT / "cost" / "page.html"
 OUT = ROOT / "build" / "cost"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode="
@@ -557,6 +561,101 @@ def markdown(same, runs, notes):
     return "\n".join(lines)
 
 
+# --- Release summary ------------------------------------------------------
+
+
+def best_coupon(coupons, pcb, pcba, day):
+    """(coupon, saving): the confirmed coupon with the largest saving, or (None, 0).
+    On equal savings, one that needs no app wins, then the first in the file."""
+    best, saving = None, 0
+    for c in coupons.get("coupons", []):
+        if not c.get("confirmed"):
+            continue
+        until = c.get("until")
+        if until is not None and until < day:
+            continue
+        covered = pcb if c["covers"] == "pcb" else pcba
+        if covered < c["minimum"]:
+            continue
+        save = min(c["saves"], covered)
+        if best is None or save > saving or (save == saving and best["app"] and not c["app"]):
+            best, saving = c, save
+    return best, saving
+
+
+def _date_text(day):
+    return day.isoformat() if isinstance(day, datetime.date) else str(day)
+
+
+def _dollars(x):
+    x = round(x, 2)
+    return f"${x:,.0f}" if x == int(x) else f"${x:,.2f}"
+
+
+def _coupon_text(c):
+    app = ", only in the JLCONE app" if c["app"] else ""
+    return f"{c['name']} ({_dollars(c['saves'])} from {_dollars(c['minimum'])}{app})"
+
+
+def release_summary(runs, quote, coupons, version, day):
+    """The Markdown for the release notes: what an order costs at each quantity, with the best coupon."""
+    table, quoted_q, estimated_q, used = [], [], [], []
+    boards_quote = (quote.get("boards") or {}) if quote.get("version") == version else {}
+    for q in sorted(runs):
+        items = runs[q]["pcba"]["items"]
+        if q in boards_quote:
+            pcb, pcba = boards_quote[q]["pcb"], boards_quote[q]["pcba"]
+            quoted_q.append(q)
+            estimate = False
+        else:
+            pcb = subtotal(items, "pcb")
+            pcba = sum(i.cost for i in items if i.bucket == "pcba" and not i.name.startswith("Hand-solder part"))
+            estimated_q.append(q)
+            estimate = True
+        goods = pcb + pcba
+        coupon, saving = best_coupon(coupons, pcb, pcba, day)
+        if coupon and all(c["name"] != coupon["name"] for c in used):
+            used.append(coupon)
+        landed = subtotal(items, "landed")
+        total = goods - saving + landed
+        table.append(
+            f"| {q} | {money(goods)}{' (estimate)' if estimate else ''} | "
+            f"{money(-saving) if coupon else 'none'} | {money(landed)} | {money(total)} | {money(total / q)} |"
+        )
+    notes = []
+    if estimated_q:
+        qtys = ", ".join(str(q) for q in estimated_q)
+        notes.append(f"- **No test order at JLCPCB with the files of this version for {qtys} boards:** the price is our estimate.")
+    if quoted_q:
+        notes.append(f"- Boards and assembly: JLCPCB's order page on {_date_text(quote['read'])}, with the files of this version.")
+    read = coupons["read"]
+    stale = (day - read).days > coupons["stale_days"]
+    older = f" **Older than {coupons['stale_days']} days: read them again.**" if stale else ""
+    if used:
+        listed = "; ".join(_coupon_text(c) for c in used)
+        notes.append(f"- Coupon: {listed}. One coupon per order; claim it just before the order. Coupons read on {_date_text(read)}.{older}")
+    else:
+        notes.append(f"- Coupon: none that fits. Coupons read on {_date_text(read)}.{older}")
+    app = coupons.get("app_discount")
+    if app and (app.get("until") is None or app["until"] >= day):
+        until = f", until {_date_text(app['until'])}" if app.get("until") is not None else ""
+        notes.append(
+            f"- An order in the JLCONE app takes off another {_dollars(app['least'])} to {_dollars(app['most'])}, "
+            f"by chance{until}. Not counted above."
+        )
+    notes.append("- Not included: J4 (hand-soldered, bought apart), sales tax and card fees. Duty is on the price before the coupon.")
+    lines = [
+        "## What an order costs",
+        "",
+        "| Boards | Boards and assembly | Best coupon | Shipping and duty, estimate | Total | Per board |",
+        "|--:|--:|--:|--:|--:|--:|",
+        *table,
+        "",
+        *notes,
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def assumptions(pricing, parts):
     fees = min(s["read"] for s in pricing["sources"].values())
     return [
@@ -570,7 +669,7 @@ def assumptions(pricing, parts):
         "One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
         "Self-assembled leaves out your time, solder paste and spoiled boards. It buys the parts at LCSC in its minimum quantities, without other spares, "
         "and ships them in one box with the boards. LCSC does not collect duty itself, so its parts carry JLCPCB's rate here.",
-        "No sales tax, coupons, card fees or PCBWay price.",
+        "No sales tax, card fees or PCBWay price. Coupons count only in release.md.",
     ]
 
 
@@ -623,6 +722,8 @@ def main():
     if args.refresh_parts or args.add_parts:
         return refresh_parts(only_new=not args.refresh_parts)
     pricing, parts = yaml.safe_load(PRICING.read_text()), yaml.safe_load(PARTS.read_text())
+    coupons, quote = yaml.safe_load(COUPONS.read_text()), yaml.safe_load(QUOTE.read_text())
+    version = (ROOT / "VERSION").read_text().strip()
     self_check(pricing)
     ref = args.base or subprocess.run(
         ["git", "-C", ROOT, "merge-base", "origin/main", "HEAD"], check=True, capture_output=True, text=True
@@ -681,8 +782,9 @@ def main():
     (OUT / "cost.json").write_text(json.dumps(data, indent=1) + "\n")
     # No "<" in the data, so no text from the design can end the script element.
     (OUT / "cost.html").write_text(PAGE.read_text().replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c")))
+    (OUT / "release.md").write_text(release_summary(runs, quote, coupons, version, datetime.date.today()))
     print(text)
-    print(f"Wrote comment.md, cost.html, cost.json and cost.csv in {OUT.relative_to(ROOT)}/", file=sys.stderr)
+    print(f"Wrote comment.md, cost.html, cost.json, cost.csv and release.md in {OUT.relative_to(ROOT)}/", file=sys.stderr)
 
 
 if __name__ == "__main__":

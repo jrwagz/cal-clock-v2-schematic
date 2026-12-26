@@ -12,11 +12,14 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 - `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
   assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
 - `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
+- `release.md`: for the release notes, what an order costs at each quantity, with the best coupon.
 
 | File | Holds | Updated by |
 |---|---|---|
 | `pricing.yaml` | Fees, shipping, duty, assembly rules; each source has a URL and a date | Hand |
 | `parts.yaml` | Price steps, class and stock of every part in `BOM.md` | `--add-parts`, `--refresh-parts` |
+| `coupons.yaml` | JLCPCB coupons that the owner can redeem, with dates and sources, and the JLCONE app discount | Hand |
+| `quote.yaml` | Boards and assembly prices that JLCPCB's order page showed for a version's files, without J4 | Hand |
 | `alternatives.yaml` | The same for parts that are only proposed, in `docs/cost-review.md` | `cost_scenarios.py --refresh-parts` |
 | `requirements.yaml` | What each `BOM.md` line must do, its substitutes, and why each chip stays separate; no stock or prices | Hand |
 
@@ -108,6 +111,13 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 Set `read` for each source that you read, run the report, and commit both files. Say in the
 PR which prices moved.
 
+### 4. Coupons and the test order (by hand, about 5 minutes)
+
+`release.md` uses `coupons.yaml` and `quote.yaml`. Before an order, or when the report says coupons are
+older than 7 days, read the coupon page and update the confirmed coupons, `app_discount` and `read` in
+`coupons.yaml`. After uploading the files of a version to JLCPCB's order page, put the `pcb` and `pcba`
+prices for 5, 20 and 50 boards without J4 in `quote.yaml`, set `version` to that `VERSION`, and set `read`.
+
 ## Check against real quotes
 
 Bare boards: 36 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
@@ -173,4 +183,4 @@ probably include other lines. The prices stay as they are.
 
 - 5 boards, or 20 to 50; 1.6 mm, one-sided. Other values stop the script instead of giving a guess.
 - No PCBWay price: it has no price list that can be kept up to date by hand.
-- Labour for J4, sales tax and coupons are left out.
+- Labour for J4, sales tax and card fees are left out; coupons are only in `release.md`.

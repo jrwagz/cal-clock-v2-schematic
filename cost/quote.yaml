@@ -1,0 +1,9 @@
+# Prices that JLCPCB's order page showed in the last test order, before shipping and duty, without J4.
+# version: the VERSION whose release files were uploaded. A test order of other files has null and does not count.
+version: null
+files: pull request 95, commit 71e72c7
+read: 2026-12-26
+boards:
+  5: {pcb: 3.05, pcba: 126.35}
+  20: {pcb: 17.55, pcba: 238.45}
+  50: {pcb: 54.25, pcba: 421.32}
