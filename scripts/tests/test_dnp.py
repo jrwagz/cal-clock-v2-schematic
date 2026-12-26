@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""Which parts are fitted: BOM.md, the schematic and the board must agree. Needs no KiCad.
+
+bom.csv comes from BOM.md and the placement file from the board's DNP flag. fab_outputs.py compares them too,
+but it runs only for a release.
+"""
+
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fab_outputs import ROOT, bom_md  # noqa: E402
+from sexpr import kids, props, sexpr  # noqa: E402
+
+BOM = (ROOT / "BOM.md").read_text()
+SHEETS = [sexpr(p.read_text()) for p in sorted(ROOT.glob("*.kicad_sch"))]
+BOARD = sexpr((ROOT / "calclock.kicad_pcb").read_text())
+
+
+def bom_parts(text):
+    """(fitted, not fitted) references."""
+    rows = re.findall(r"^\| 0 \(DNP\) \| ([^|]+) \|", text, re.M)
+    return set(bom_md(text)), {r.strip() for row in rows for r in row.split(",")}
+
+
+def drawn_parts(nodes, dnp):
+    """The same for symbols or footprints. Only parts that we buy: test pads, power symbols and holes have no C number."""
+    out = set(), set()
+    for n in nodes:
+        p = props(n)
+        if re.fullmatch(r"C\d+", p.get("LCSC", "")):
+            out[dnp(n)].add(p["Reference"])
+    return out
+
+
+def schematic_parts(sheets):
+    return drawn_parts([s for sheet in sheets for s in kids(sheet, "symbol")], lambda s: kids(s, "dnp")[0][1] == "yes")
+
+
+def board_parts(board):
+    return drawn_parts(kids(board, "footprint"), lambda f: any("dnp" in a for a in kids(f, "attr")))
+
+
+class FittedParts(unittest.TestCase):
+    maxDiff = None
+
+    def test_bom_schematic_and_board_agree(self):
+        self.assertEqual(schematic_parts(SHEETS), bom_parts(BOM), "schematic against BOM.md: (fitted, DNP)")
+        self.assertEqual(board_parts(BOARD), bom_parts(BOM), "board against BOM.md: (fitted, DNP)")
+
+    def test_a_flipped_part_moves_to_the_other_list(self):
+        fitted, dnp = bom_parts(BOM)
+        self.assertIn("R17", fitted)  # without it the panel has no clock
+        flipped = fitted - {"R17"}, dnp | {"R17"}
+        text = "\n".join(p.read_text() for p in sorted(ROOT.glob("*.kicad_sch")))
+        block = next(b for b in re.findall(r"\n\t\(symbol\n.*?\n\t\)", text, re.S) if '"Reference" "R17"' in b)
+        sheet = sexpr(f"(x {text.replace(block, block.replace('(dnp no)', '(dnp yes)'))})")
+        self.assertEqual(schematic_parts(kids(sheet, "kicad_sch")), flipped)
+
+        text = (ROOT / "calclock.kicad_pcb").read_text()
+        block = next(b for b in re.findall(r"\n\t\(footprint .*?\n\t\)", text, re.S) if '"Reference" "R17"' in b)
+        self.assertEqual(board_parts(sexpr(text.replace(block, block.replace("(attr smd", "(attr smd dnp")))), flipped)
+
+        row = next(l for l in BOM.splitlines() if re.match(r"\| \d+ \| R17 \|", l))
+        self.assertEqual(bom_parts(BOM.replace(row, row.replace("| 1 |", "| 0 (DNP) |", 1))), flipped)
+
+
+if __name__ == "__main__":
+    unittest.main()

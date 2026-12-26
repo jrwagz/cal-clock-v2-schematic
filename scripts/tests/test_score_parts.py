@@ -2,9 +2,11 @@
 """Unit tests for score/parts.py."""
 
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import numpy  # noqa: F401
@@ -84,26 +86,28 @@ def geometry(copper=(), layers=("F", "B"), thickness=1.6, outline=None, names=()
 
 
 class CapacitorPathTests(unittest.TestCase):
-    def test_cap_pins(self):
-        self.assertEqual(
-            parts.CAP_PINS,
-            (
-                ("C3", "U2.1"),
-                ("C4", "U2.3"),
-                ("C5", "U2.3"),
-                ("C7", "U3.2"),
-                ("C8", "U3.2"),
-                ("C9", "U4.20"),
-                ("C10", "U5.20"),
-                ("C12", "D2.1"),
-            ),
-        )
+    def test_every_capacitor_is_listed_or_an_exception(self):
+        root = Path(__file__).resolve().parents[2]
+        refs = set(re.findall(r'"Reference" "(C\d+)"', (root / "calclock.kicad_pcb").read_text()))
+        listed = [cap for cap, *_ in parts.CAP_PINS]
+        self.assertEqual(sorted(listed + list(parts.NOT_SUPPLY)), sorted(refs))
+
+    def test_listed_pads_match_the_netlist(self):
+        """Each capacitor sits between the net of its pin and GND, and each ground pad is on GND."""
+        root = Path(__file__).resolve().parents[2]
+        lines = [l.split(": ", 1) for l in (root / "netlist-check.txt").read_text().splitlines() if ": " in l]
+        net = {pin.strip(): name for name, pins in lines for pin in pins.split(",")}
+        for cap, pin, *grounds in parts.CAP_PINS:
+            with self.subTest(cap):
+                self.assertTrue(grounds)
+                self.assertEqual({net[f"{cap}.1"], net[f"{cap}.2"]}, {net[pin], "GND"})
+                self.assertEqual({net[g] for g in grounds}, {"GND"})
 
     def path(self, copper, layers=("F", "B"), thickness=1.6):
         result = parts.capacitor_paths(
             geometry(copper, layers=layers, thickness=thickness)
         )
-        self.assertEqual(list(result), [cap for cap, _ in parts.CAP_PINS])
+        self.assertEqual(list(result), [cap for cap, *_ in parts.CAP_PINS])
         return result["C9"]
 
     def test_straight_path(self):
@@ -292,8 +296,29 @@ class CapacitorPathTests(unittest.TestCase):
 
     def test_no_copper_gives_all_none(self):
         result = parts.capacitor_paths(geometry([]))
-        self.assertEqual(list(result), [cap for cap, _ in parts.CAP_PINS])
+        self.assertEqual(list(result), [cap for cap, *_ in parts.CAP_PINS])
         self.assertTrue(all(value is None for value in result.values()))
+
+
+class GroundViaTests(unittest.TestCase):
+    def far(self, *copper):
+        with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
+            return parts.ground_via(geometry([*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), *copper]))
+
+    def test_farthest_pad_from_its_edge_to_the_middle_of_the_nearest_via(self):
+        self.assertEqual(self.far(*via("GND", 1.5, 3.5), *via("GND", 7.8, 3.5)), [0.8, "U4.10"])
+        self.assertEqual(self.far(*via("GND", 1.9, 3.5), *via("GND", 7.8, 3.5)), [0.9, "C9.2"])
+
+    def test_other_nets_other_layers_and_pads_without_a_hole_do_not_count(self):
+        near = [entry("via", "GND", "B", (1.2, 3.2, 1.8, 3.8), at=[1.5, 3.5]), *via("+5V", 1.5, 3.5), entry("pad", "GND", "F", (1, 3, 2, 4), name="R1.2")]
+        self.assertEqual(self.far(*near, *via("GND", 3, 3.5), *via("GND", 7.8, 3.5)), [2.0, "C9.2"])
+
+    def test_nothing_to_measure(self):
+        self.assertIsNone(self.far())  # no via
+        for lost in ("C9.2", "U4.10"):
+            copper = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), *via("GND", 1.5, 3.5)]
+            with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
+                self.assertIsNone(parts.ground_via(geometry([e for e in copper if e["name"] != lost])))
 
 
 class NamePlaceTests(unittest.TestCase):

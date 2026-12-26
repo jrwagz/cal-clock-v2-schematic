@@ -6,17 +6,23 @@ import math
 CELL = 0.1
 DIAG = CELL * math.sqrt(2)
 
-# The decoupling capacitor and the pin it serves, in report order.
+# Each supply capacitor, the pin it serves, and the ground pads that carry the return current of that pin, in report
+# order. Two for C1: the USB-C connector and the ESD chip U1, which has no capacitor of its own.
 CAP_PINS = (
-    ("C3", "U2.1"),
-    ("C4", "U2.3"),
-    ("C5", "U2.3"),
-    ("C7", "U3.2"),
-    ("C8", "U3.2"),
-    ("C9", "U4.20"),
-    ("C10", "U5.20"),
-    ("C12", "D2.1"),
+    ("C1", "J1.A9", "J1.A12", "U1.2"),
+    ("C2", "R18.1", "J2.3"),
+    ("C3", "U2.1", "U2.2"),
+    ("C4", "U2.3", "U2.2"),
+    ("C5", "U2.3", "U2.2"),
+    ("C7", "U3.2", "U3.1"),
+    ("C8", "U3.2", "U3.1"),
+    ("C9", "U4.20", "U4.10"),
+    ("C10", "U5.20", "U5.10"),
+    ("C12", "D2.1", "D2.3"),
+    ("C14", "U7.5", "U7.2"),
 )
+# Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
+NOT_SUPPLY = {"C6": "reset delay", "C11": "light sensor filter", "C13": "current sensor filter"}
 
 
 def _build_net(geometry, net):
@@ -209,7 +215,7 @@ def capacitor_paths(geometry):
 
     graphs = {}
     result = {}
-    for cap, pin in CAP_PINS:
+    for cap, pin, *_ in CAP_PINS:
         result[cap] = None
         pin_entries = pins_by_name.get(pin) or []
         cap_entries = pads_by_ref.get(cap) or []
@@ -249,6 +255,30 @@ def capacitor_paths(geometry):
             continue
         result[cap] = round(best, 1)
     return result
+
+
+def ground_via(geometry):
+    """[mm, pad]: the ground pad of CAP_PINS that is farthest from a ground via. None if a pad has no via or is missing.
+
+    From the pad's edge to the middle of the via, in a straight line. A plated ground hole counts as a via.
+    """
+    from metrics import entry_shape
+    from shapely.geometry import MultiPoint
+
+    ground = [e for e in geometry["copper"] if e["net"] == "GND"]
+    pads = {}
+    for e in ground:
+        if e["kind"] == "pad":
+            pads.setdefault(e["name"], []).append(e)
+    far = [0.0, None]
+    for cap, _, *pins in CAP_PINS:
+        for name in ([n for n in pads if n.startswith(f"{cap}.")] or [cap]) + pins:
+            for e in pads.get(name) or [None]:
+                vias = MultiPoint([h["at"] for h in ground if e and h["hole"] and h["layer"] == e["layer"]])
+                if vias.is_empty:
+                    return None
+                far = max(far, [round(entry_shape(e).distance(vias), 2), name], key=lambda f: f[0])
+    return far
 
 
 def name_places(geometry):

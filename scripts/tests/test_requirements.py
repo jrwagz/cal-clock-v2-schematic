@@ -37,6 +37,14 @@ class Requirements(unittest.TestCase):
         self.assertIn(self.build["basis"], BASIS)
         self.assertTrue(self.build["source"])
 
+    def test_every_chip_says_why_it_is_separate(self):
+        for line in self.lines:
+            with self.subTest(line["id"]):
+                answers = line.get("combine", {})
+                chips = {r for r in line["refs"] if r.startswith("U")}
+                self.assertEqual(set(answers), chips, "Can another chip do the job of this one? Answer under combine, before layout.")
+                self.assertTrue(all(answers.values()), "an empty answer under combine")
+
     def test_form(self):
         ids = [line["id"] for line in self.lines]
         self.assertEqual(len(ids), len(set(ids)))

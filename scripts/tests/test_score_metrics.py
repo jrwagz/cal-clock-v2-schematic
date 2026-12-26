@@ -558,5 +558,35 @@ class MetricsTests(unittest.TestCase):
         self.assertNear(result["bare_mm"], {"SIG": 0.2})
 
 
+class EdgeTests(unittest.TestCase):
+    """A 40 x 30 mm board: the outline is 140 mm long and starts at the top left corner, clockwise."""
+
+    def edge(self, *holes, pours=((0.5, 0.5, 39.5, 29.5),) * 2):
+        return metrics.edge_without_via(rect(0, 0, 40, 30), [metrics.box(*p) for p in pours], set(holes))
+
+    def test_longest_stretch(self):
+        self.assertEqual(self.edge(), [140.0, [0.0, 0.2]])
+        # Vias at 20 mm on the top edge and 20 mm on the bottom edge: 70 mm each way, less the step with the via.
+        self.assertEqual(self.edge((20, 1), (20, 29))[0], 69.8)
+        # The stretch over the start of the outline counts as one.
+        self.assertEqual(self.edge((20, 1), (39, 15), (20, 29), (10, 29))[0], 59.8)
+
+    def test_a_via_far_from_the_edge_does_not_count(self):
+        self.assertEqual(self.edge((20, 5))[0], 139.8)
+        self.assertEqual(self.edge((20, 5.1))[0], 140.0)
+
+    def test_only_edge_with_ground_on_both_layers(self):
+        whole = (0.5, 0.5, 39.5, 29.5)
+        for pours in ((whole, (0.5, 0.5, 39.5, 10)), ((0.5, 0.5, 39.5, 10), whole)):
+            self.assertAlmostEqual(self.edge(pours=pours)[0], 40 + 2 * 12, delta=0.5)
+
+    def test_measure_uses_ground_holes_only(self):
+        self.assertEqual(metrics.measure(board())["edge_mm"], 139.8)
+        self.assertEqual(metrics.measure(board(items=via("SIG", 5, 25)))["edge_mm"], 139.8)
+        self.assertLess(metrics.measure(board(items=via("GND", 5, 25)))["edge_mm"], 100)
+        front = metrics.measure(board(front=[(0.6, 5, 39.4, 29.4)]))
+        self.assertLess(front["edge_mm"], 139.8)
+
+
 if __name__ == "__main__":
     unittest.main()
