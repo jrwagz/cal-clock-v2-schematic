@@ -33,12 +33,12 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- **Pin map** (owner, Dec 25, 2026; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.7. E is unused.
+- **Pin map** (owner, Dec 25, 2026; OE and LED data swapped on Dec 26, 2026; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.7. E is unused.
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
   | HUB75 R1 | 16 | 18 | HUB75 LAT | 11 | 9 |
-  | HUB75 G1 | 18 | 21 | HUB75 OE | 39 | 2 |
+  | HUB75 G1 | 18 | 21 | HUB75 OE | 40 | 2 |
   | HUB75 B1 | 17 | 14 | HUB75 CLK | 12 | 10 |
   | HUB75 R2 | 15 | 13 | User button BTN_USER | 6 | 15 |
   | HUB75 G2 | 8 | 38 | Light sensor ALS_OUT (ADC1) | 4 | 6 |
@@ -46,7 +46,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | HUB75 A | 21 | 40 | Panel current PANEL_I (ADC1) | 1 | 8 |
   | HUB75 B | 38 | 41 | I2C SDA | 9 | 4 |
   | HUB75 C | 14 | 12 | I2C SCL | 10 | 5 |
-  | HUB75 D | 13 | 11 | RGB LED data | 40 | 1 |
+  | HUB75 D | 13 | 11 | RGB LED data | 39 | 1 |
 
   Unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO2, 41, 42. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
@@ -54,11 +54,15 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
   | Signals | Why it is harmless |
   |---|---|
-  | R1, G1, B1, R2, G2, B2, C, D, LAT, CLK | OE keeps the panel dark: GPIO39 has no such glitch, and R5 holds it high |
+  | R1, G1, B1, R2, G2, B2, C, D, LAT, CLK | OE keeps the panel dark: GPIO40 has no such glitch, and R5 holds it high |
   | BTN_USER | Pulls 0.33 mA through R8 |
   | SDA, SCL | Open-drain bus, 0.65 mA through R6 and R7. A sensor needs a full address to react |
   | ALS_OUT, ALS_RANGE | Only the first reading is lower |
   | PANEL_I | R19 limits the current to 0.33 mA |
+
+  **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. So OE is on GPIO40: high = panel
+  dark. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
+  After a reset GPIO39 has a weak pull-up (45 kΩ typical), so with R13 the U5 input is near 0.6 V, below the 0.8 V limit for low.
 
   GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
   a strapping pin. BTN_USER on GPIO6 can wake the chip from deep sleep (RTC_GPIO6), with the external pull-up R8.
@@ -147,9 +151,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   leaves unticked in every order (issue #28). The -S has the same pads, pins and firmware timing, but is about 17 to
   25 % dimmer at mid-range and idles at 0.6 mA, not 0.3 mA. Its datasheet advises 450 to 700 Ω in the data line (p. 8) but allows
   20 Ω to 2 kΩ (p. 17), so R12 stays 330 Ω. Powered from +5V with
-  100 nF (C12). Data path: GPIO40, second 245, 330 Ω (R12), DIN. A 10 kΩ
+  100 nF (C12). Data path: GPIO39, second 245, 330 Ω (R12), DIN. A 10 kΩ
   pull-down (R13) on the 245 input keeps the LED dark until firmware
-  drives GPIO40. Replaced the discrete common-anode LED on Dec 22, 2026
+  drives GPIO39. Replaced the discrete common-anode LED on Dec 22, 2026
   (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs, 0 bit 0.3 µs high / 0.9 µs low, 1 bit 0.9 / 0.3 µs,
   cap the brightness. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split

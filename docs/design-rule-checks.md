@@ -21,6 +21,10 @@ script. Paths and commands are from the repo root.
 - Check fab values against the live JLCPCB and PCBWay pages, not from memory.
 - `scripts/panel_check.py` holds the panel zones and edge gaps. A unit test compares them with
   [placement-constraints.yaml](placement-constraints.yaml), the place to look up any placement limit.
+- `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are too thin or hang on one via. A new load
+  from 0.3 A needs a line in its `PATHS` table.
+- `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
+  mask webs. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
   treats that as an error. Give imported symbols real pin types.
 

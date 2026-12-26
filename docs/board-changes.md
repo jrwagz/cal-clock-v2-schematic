@@ -74,6 +74,11 @@ Paths and commands are from the repo root.
     and no J4 (issue #28). Do not go back to KiCad values there.
   - The order files no longer trim the front silkscreen at mask openings, so keep silkscreen off
     openings unless the overlap is on purpose. The script stops if the final zip has erased areas.
+  - It also compares the rotation of each polarised part with `TURN`, by part number. A new part number is not confirmed: the release checklist then
+    asks for a look at JLCPCB's part page. Only JLCPCB's preview proves a rotation.
+  - JLCPCB places a part by the centre of its pads. The script fails if a position is more than 0.2 mm from it. Then set the part's field `FT Origin` to
+    `Center`, in the schematic and on the board.
+- `uv run scripts/fab_check.py build/fab/production/calclock.zip` measures the order files. Run it after `fab_outputs.py` in a PR that changes copper, slots or mask.
 - `uv run scripts/release.py` builds the order package in `build/release/`.
 
 ## Fresh blind review

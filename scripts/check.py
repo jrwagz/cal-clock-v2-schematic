@@ -13,6 +13,7 @@ Usage:
   PANEL      panel_check.py: panel zones and board-edge gaps
   PADS       no part of the rule "power path solid" has its own zone connection other than solid
   COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief
+  PATHS      copper_paths.py: no leftover copper, and each 5 V and 3.3 V path is wide enough without one via alone
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
@@ -101,6 +102,10 @@ def panel(board):
 
 def copper(board):
     return [f"copper: {l}" for l in run(KPY, HERE / "pad_copper.py", board)[1].splitlines() if l]
+
+
+def paths(board):
+    return [f"paths: {l}" for l in run(KPY, HERE / "copper_paths.py", board)[1].splitlines() if l]
 
 
 def pads(board):
@@ -198,7 +203,10 @@ def rules():
         solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board) + copper(board))
+        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board) + copper(board) + paths(board))
+
+        for l in re.findall(r"rule 'screw head'.*?Track \[\+3V3\] on (\S+),", text):  # one break on each layer
+            text += f"\nscrew head {l}"
 
         # An untyped pin, as in many imported symbols.
         sheet = tmp / "hub75.kicad_sch"
@@ -226,10 +234,19 @@ def rules():
         "copper: D1.1 is not on the board",
         "copper: J4.4 is solid in GND_B on B.Cu",
         "copper: C5 has one solid pad",
+        "warning track_dangling",
+        "warning via_dangling",
+        "paths: HUB_CLK_MCU: track F.Cu (54.75, 32.72) to (54.75, 48.04) is there 2 times",
+        "paths: HUB_LAT_MCU: track F.Cu (56.90, 25.00) to (56.90, 28.00) is not needed",
+        "paths: GND: track F.Cu (5.00, 13.00) to (8.00, 13.00) ends in nothing at (8.00, 13.00)",
+        "paths: +3V3, U2.3 to U3.2: only 0.3 wide, need 0.5",
+        "+5V, F1.2 to U2.1: all current goes through one via (48.18, 18.64)",
         "keepout area 'LOGO_RESERVE'",
         "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna
         "error missing_courtyard",
+        "screw head F.Cu",
+        "screw head B.Cu",
         "error skew_out_of_range",
         "error diff_pair_uncoupled_length_too_long",
         "error pin_to_pin: Pins of type Unspecified",
@@ -237,6 +254,8 @@ def rules():
         "panel: H1 is",
         "panel: R8 is on the panel side",
         "panel: R12 body",
+        "panel: C1: 2.22 mm to the board edge",
+        "panel: C8: end-on",
         "panel: SW1 is",
         "pin tail is over",
     ]
@@ -256,6 +275,7 @@ def main():
         lambda: compare("PANEL", panel(board), show),
         lambda: compare("PADS", pads(board), show),
         lambda: compare("COPPER", copper(board), show),
+        lambda: compare("PATHS", paths(board), show),
         version,
         netlist,
         values,

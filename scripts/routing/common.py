@@ -15,7 +15,7 @@ from pcbnew import ToMM as T
 COPPER = {"F": F_Cu, "1": In1_Cu, "2": In2_Cu, "B": B_Cu}
 VIA_D, VIA_H = 0.6, 0.3  # standard via: pad and drill diameter
 SCREWS = ("H1", "H2", "H3")
-SCREW_KEEPOUT = 3.3  # mm radius; DRC does not know about the screw heads
+SCREW_KEEPOUT = 3.3  # mm radius; the same as the DRC rule "screw head"
 
 
 def V(x, y):

@@ -105,6 +105,8 @@ def panel_limits(c):
         "PLUG_5V": c["edge-off-5v-connector"]["connector_box"],
         "PLUG_GAP": c["edge-off-5v-connector"]["gap_mm"],
         "EDGE_GAP": c["body-to-edge"]["gap_mm"],
+        "JLC_EDGE_GAP": c["body-to-edge"]["jlc_gap_mm"],
+        "NEAR_EDGE": c["body-to-edge"]["near"],
         "AT_EDGE": {r: [c[i]["side"], c[i]["past_edge_mm"]] for r, i in EDGE_PARTS.items()},
         "AT_EDGE_TOL": tolerances[0] if len(tolerances) == 1 else tolerances,
     }
@@ -250,7 +252,11 @@ def off_connector(v, f):
 def body_to_edge(v, f):
     if bare := [l.split()[0] for l in f.panel or () if "no Fab outline" in l]:
         raise ValueError(f"no Fab outline: {', '.join(bare)}")
-    return smallest(panel(f, r"^(\S+) body is ([\d.]+) mm from the board edge"), v["gap_mm"])
+    gaps = panel(f, r"^(\S+) body is ([\d.]+) mm from the board edge")
+    ok, text = smallest(gaps, v["gap_mm"])
+    bad = [f"{r} {d} without a reason" for r, d in sorted(gaps.items()) if d < v["jlc_gap_mm"] and r not in v["near"]]
+    bad += sorted({l.split(":")[0] + " end-on" for l in f.panel if "end-on to a board edge" in l})
+    return ok and not bad, ", ".join([text, *bad])
 
 
 def past_edge(ref):
