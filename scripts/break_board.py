@@ -128,14 +128,14 @@ fp["C8"].SetOrientationDegrees(90)  # end-on to the top edge
 
 # copper_paths.py: a duplicate, a second way, a loose ground track, a thin 3.3 V path. DRC: a stub, a via on one layer
 b.Add(clk.Duplicate())
-for a, c in (((96.4, 65), (96.9, 65)), ((96.9, 65), (96.9, 68)), ((96.9, 68), (96.4, 68))):
+for a, c in (((97.7, 65), (98.2, 65)), ((98.2, 65), (98.2, 68)), ((98.2, 68), (97.7, 68))):
     track("HUB_LAT_MCU", pcbnew.F_Cu, *a, *c, 0.2)
 track("GND", pcbnew.F_Cu, 45, 53, 48, 53)
 track("BOOT_IO0", pcbnew.F_Cu, 105.3, 77.1, 104.7, 77.1, 0.2)
 via(105.3, 85, name="BOOT_IO0")
 for t in list(b.GetTracks()):
     name = t.GetNetname().lstrip("/")
-    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 15:
+    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 7:
         t.SetWidth(F(0.3))
 
 b.Save(sys.argv[1])
