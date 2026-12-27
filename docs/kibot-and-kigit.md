@@ -33,4 +33,8 @@ Read this before you touch KiBot or compare two versions of the design. Paths an
   - **kigit-visual** (v0.3.1, github.com/KhalidOwlWalid/kigit) draws the board and
     schematic with changes coloured, in one HTML file. It has no macOS release, so
     it runs only in CI. Do not commit the HTML. Its text summary leaves out
-    silkscreen changes; look at the picture.
+    silkscreen changes; look at the picture. The comment also links the 3D diff of
+    the board (beta, report only): CI exports the old and new models with
+    `kigit --3d`, writes the changes with `kigit --json`, and packs kigit's GUI
+    page and those files into one self-contained HTML file with
+    `scripts/kigit_3d_page.py`.
