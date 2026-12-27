@@ -103,7 +103,7 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
 | [ ] | BOOT_IO0 | TP13 | J2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
-| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U5.3 |
+| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U5.2 |
 | [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U5 solder and supply |
 | [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud | U3 solder |
 | [ ] | UART_RX | TP9 | TP10 | 3.3 V, from the chip's own pull-up | U3 solder |
@@ -157,7 +157,7 @@ These need a built board, so they gate the production run, not the first order.
       module in the same place.
 - [ ] Light sensor against a reference at the front of the clock: at several
       wall distances, after warm-up, and with D2 on and off (65 mm apart).
-- [ ] Panel current: GPIO1 (TP15) against a meter in the panel lead at 0.5, 1 and 2.1 A. Expect 0.5 V per A.
+- [ ] Panel current: GPIO2 (TP15) against a meter in the panel lead at 0.5, 1 and 2.1 A. Expect 0.5 V per A.
 - [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`.
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V. The 10 uF capacitor C8 is

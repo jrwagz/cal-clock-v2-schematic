@@ -33,28 +33,28 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- **Pin map** (owner, Dec 25, 2026; OE and LED data swapped on Dec 26, 2026; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.7. E is unused.
+- **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.8. E is unused.
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
-  | HUB75 R1 | 16 | 18 | HUB75 LAT | 11 | 9 |
-  | HUB75 G1 | 18 | 21 | HUB75 OE | 40 | 2 |
-  | HUB75 B1 | 17 | 14 | HUB75 CLK | 12 | 10 |
-  | HUB75 R2 | 15 | 13 | User button BTN_USER | 6 | 15 |
-  | HUB75 G2 | 8 | 38 | Light sensor ALS_OUT (ADC1) | 4 | 6 |
-  | HUB75 B2 | 7 | 39 | Light sensor range ALS_RANGE | 5 | 7 |
-  | HUB75 A | 21 | 40 | Panel current PANEL_I (ADC1) | 1 | 8 |
-  | HUB75 B | 38 | 41 | I2C SDA | 9 | 4 |
-  | HUB75 C | 14 | 12 | I2C SCL | 10 | 5 |
-  | HUB75 D | 13 | 11 | RGB LED data | 39 | 1 |
+  | HUB75 R1 | 16 | 16 | HUB75 LAT | 11 | 11 |
+  | HUB75 G1 | 18 | 18 | HUB75 OE | 40 | 40 |
+  | HUB75 B1 | 17 | 17 | HUB75 CLK | 10 | 12 |
+  | HUB75 R2 | 15 | 15 | User button BTN_USER | 5 | 6 |
+  | HUB75 G2 | 8 | 8 | Light sensor ALS_OUT (ADC1) | 4 | 4 |
+  | HUB75 B2 | 7 | 7 | Light sensor range ALS_RANGE | 6 | 5 |
+  | HUB75 A | 14 | 21 | Panel current PANEL_I (ADC1) | 2 | 1 |
+  | HUB75 B | 21 | 38 | I2C SDA | 1 | 9 |
+  | HUB75 C | 13 | 14 | I2C SCL | 9 | 10 |
+  | HUB75 D | 12 | 13 | RGB LED data | 39 | 39 |
 
-  Unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO2, 41, 42. ADC1 works with
+  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO38, 41, 42. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
 - **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;
   removed signals leave their GPIO unconnected. See `production-pin-map` in
   [placement-constraints.yaml](placement-constraints.yaml). How firmware knows what is fitted (calculated;
-  test on the prototype): without U7 and R19, GPIO1 floats. With the internal pull-up on (45 kΩ typical), wait
+  test on the prototype): without U7 and R19, GPIO2 floats. With the internal pull-up on (45 kΩ typical), wait
   50 ms: about 3.3 V means no sensor; with the sensor the pin stays below 1.7 V, because R19 (10 kΩ) pulls it
   to U7's output of at most 1.25 V. Then switch the pull-up off. I2C without R6 and R7: switch on the internal
   pull-ups; no address answers.
@@ -62,24 +62,26 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
   | Signals | Why it is harmless |
   |---|---|
-  | R1, G1, B1, R2, G2, B2, C, D, LAT, CLK | OE keeps the panel dark: GPIO40 has no such glitch, and R5 holds it high |
+  | R1, G1, B1, R2, G2, B2, A, C, D, LAT, CLK | OE keeps the panel dark: GPIO40 has no such glitch, and R5 holds it high |
   | BTN_USER | Pulls 0.33 mA through R8 |
   | SDA, SCL | Open-drain bus, 0.65 mA through R6 and R7. A sensor needs a full address to react |
   | ALS_OUT, ALS_RANGE | Only the first reading is lower |
   | PANEL_I | R19 limits the current to 0.33 mA |
 
+  B is on GPIO21, which has no such glitch.
+
   **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. So OE is on GPIO40: high = panel
-  dark. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
+  dark. GPIO38 is not connected. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
   After a reset GPIO39 has a weak pull-up (45 kΩ typical), so with R13 the U5 input is near 0.6 V, below the 0.8 V limit for low.
 
   GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
-  a strapping pin. BTN_USER on GPIO6 can wake the chip from deep sleep (RTC_GPIO6), with the external pull-up R8.
+  a strapping pin. BTN_USER on GPIO5 can wake the chip from deep sleep (RTC_GPIO5), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
-  and IO1 (TP15), which is the ADC1 pin of the current sensor. The clock has no test pad: probe it at U5 pin 5, marked CLK.
+  and IO2 (TP15), which is the ADC1 pin of the current sensor. The clock has no test pad: probe it at U5 pin 4, marked CLK.
 
 ### Circuit
 
@@ -90,7 +92,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
   U4 carries the six color lines; its two unused inputs are tied to GND, and their outputs are NC.
-  U5 carries A to D, LAT, OE, CLK and the RGB LED data (pin 2 to pin 18).
+  U5 carries A to D, LAT, OE, CLK and the RGB LED data (pin 3 to pin 17).
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
 - **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
@@ -99,7 +101,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   measure panel current: firmware must estimate it from pixel data and
   brightness, calibrated on the prototype with its current sensor.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
-  U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO1 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
+  U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO2 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
   - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
   - Error: typical about ±15 mA. At worst, all errors added, about ±90 mA (18 %) at 0.5 A and ±130 mA (6 %) at 2.1 A.
 
@@ -115,12 +117,12 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     the readings: Wi-Fi adds noise. With a negative offset, up to about 60 mA can read as zero.
   - The pin stays inside its limit: U7 runs from the module's own 3.3 V, so its output cannot be higher. Its inputs take
     -0.3 to 28 V whatever its supply is, so 5 V before 3.3 V and a shorted panel are safe. R19 limits the current to
-    0.33 mA if firmware drives GPIO1 by mistake.
+    0.33 mA if firmware drives GPIO2 by mistake.
   - The shunt costs the panel 25 mV at 2.5 A. The buffers, D2 and the LDO are before it and lose nothing.
   - C2 stays before the shunt. There it supports the buffers, D2 and the LDO directly, and its charging current does not
     go through R18. The panel's fast current peaks go through R18, and the filter averages them.
   - Production: a 0 Ω 1206 jumper for at least 3 A in place of R18 (C2988666), without U7, R19, C13 and C14.
-- **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series at U5 pin 15. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
+- **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series at U5 pin 16. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
 - Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
   PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
@@ -183,8 +185,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
   confirmed on the prototype: typical reading 0.71 V at 100 lx, saturates at about 400 lx (white LED light).
   Keep 10 kΩ and 100 kΩ at hand on the bench; the firmware must know the fitted value.
-  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO5, is not fitted. With it, firmware drives
-  GPIO5 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
+  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO6, is not fitted. With it, firmware drives
+  GPIO6 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
   Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
   (decided Dec 22, 2026); the case needs a rear window. It is in the top left corner, seen from
   behind, beside the USER button. Not behind the diffuser

@@ -173,7 +173,7 @@ the one difference, and it is hand-soldered.
 | 5 V at J1, after F1 and at J2, at 2.1 A | FYPA, `pi_report.py`, F1 resistance |
 | F1 temperature and drop after 30 minutes, thermal image of the board | The 0.060 ohm assumption |
 | CLK at J4 pin 13, with the panel fitted, for the fitted R17 | `hub75_ringing.py` and its panel assumptions |
-| GPIO1 against a meter in the panel lead, at 0.5, 1 and 2.1 A | The scale and error of the current sensor |
+| GPIO2 against a meter in the panel lead, at 0.5, 1 and 2.1 A | The scale and error of the current sensor |
 | 3.3 V at C7, beside U3, during Wi-Fi bursts | LDO, and the distance of C8: `panel-verification.md` |
 | USB connects reliably on a long cable | USB pair |
 | Wi-Fi signal with the panel on and off | Via and clock noise |

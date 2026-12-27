@@ -41,11 +41,11 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
   F.Fab only.
 - U4 (colors) lies above J4, beside U3. U5 (A to D, LAT, OE, CLK and LED data) is right of J4, below J5. The pin map follows this
-  placement, so no HUB75 line needs a via. R17, the clock resistor, is between U5 pin 15 and J4
+  placement, so no HUB75 line needs a via. R17, the clock resistor, is between U5 pin 16 and J4
   pin 13. Strips of ground with vias run between many of the lines from U3 to the buffers.
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads.
-  U7, R19 and C14 are below it, clear of J2's plug. PANEL_I runs from there to GPIO1. C13 is on that line below U3, 24 mm from the pin, and
-  the test pad TP15 (IO1) is left of BOOT.
+  U7, R19 and C14 are below it, clear of J2's plug. PANEL_I runs from there to GPIO2. C13 is on that line below U3, 24 mm from the pin, and
+  the test pad TP15 (IO2) is left of BOOT.
 - J5 (STEMMA QT) is between J4 and U3's signals, above U5. R6 and R7 are beside it. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the upper one. **The wires leave straight away from the board. Bend them left, lead them over J4 and
   the logo to the left wall of the case, and tape them there.** Then they stay clear of the antenna (top right), the light sensor window at (4.5, 4.9), and
@@ -65,8 +65,8 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   3.4 mm from the ADC pin, GPIO4.
 - BOOT (SW2) is in the corner right of J2, below the notch. RESET (SW3) is between U2 and U3.
 - Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) left of D1, TP2 (3.3 V sense) right of J2, TP4 (OE)
-  above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) beside RESET, TP13 (IO0) and TP15 (IO1) beside BOOT, TP14 (ALS) left of
-  R20. An arrow beside U5 marks pin 5 (CLK) for a probe. The nearest ground is R13 pin 2, 4.4 mm away; pin 10, at the upper end of the same row, is 6.4 mm away.
+  above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) beside RESET, TP13 (IO0) and TP15 (IO2) beside BOOT, TP14 (ALS) left of
+  R20. An arrow beside U5 marks pin 4 (CLK) for a probe. The nearest ground is R13 pin 2, 4.4 mm away; pin 10, at the upper end of the same row, is 6.4 mm away.
 - J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
   The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
   pinout; check the pigtail against it (`panel-verification.md`).

@@ -436,7 +436,7 @@ constraints:
       source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; the last four nets
         are from the owner, Dec 25, 2026
       why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
-        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO1.
+        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO2.
       check: constraints.py
       changed:
         - date: Dec 25, 2026
