@@ -1541,7 +1541,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Device:Polyfuse"
+		(symbol "Device:Fuse"
 			(pin_numbers
 				(hide yes)
 			)
@@ -1554,7 +1554,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "F"
-				(at -2.54 0 90)
+				(at 2.032 0 90)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1563,8 +1563,8 @@
 					)
 				)
 			)
-			(property "Value" "Polyfuse"
-				(at 2.54 0 90)
+			(property "Value" "Fuse"
+				(at -1.905 0 90)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -1574,7 +1574,7 @@
 				)
 			)
 			(property "Footprint" ""
-				(at 1.27 -5.08 0)
+				(at -1.778 0 90)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -1582,7 +1582,6 @@
 					(font
 						(size 1.27 1.27)
 					)
-					(justify left)
 				)
 			)
 			(property "Datasheet" ""
@@ -1596,7 +1595,7 @@
 					)
 				)
 			)
-			(property "Description" "Resettable fuse, polymeric positive temperature coefficient"
+			(property "Description" "Fuse"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1607,7 +1606,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "resettable fuse PTC PPTC polyfuse polyswitch"
+			(property "ki_keywords" "fuse"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1618,7 +1617,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "*polyfuse* *PTC*"
+			(property "ki_fp_filters" "*Fuse*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1629,20 +1628,10 @@
 					)
 				)
 			)
-			(symbol "Polyfuse_0_1"
-				(polyline
-					(pts (xy -1.524 2.54) (xy -1.524 1.524) (xy 1.524 -1.524) (xy 1.524 -2.54))
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
+			(symbol "Fuse_0_1"
 				(rectangle
-					(start -0.762 2.54)
-					(end 0.762 -2.54)
+					(start -0.762 -2.54)
+					(end 0.762 2.54)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -1652,7 +1641,9 @@
 					)
 				)
 				(polyline
-					(pts (xy 0 2.54) (xy 0 -2.54))
+					(pts
+						(xy 0 2.54) (xy 0 -2.54)
+					)
 					(stroke
 						(width 0)
 						(type default)
@@ -1662,7 +1653,7 @@
 					)
 				)
 			)
-			(symbol "Polyfuse_1_1"
+			(symbol "Fuse_1_1"
 				(pin passive line
 					(at 0 3.81 270)
 					(length 1.27)
@@ -3594,7 +3585,7 @@
 		)
 		(uuid "9ab5bb16-1186-4e94-9626-3c0da2243c27")
 	)
-	(text "VBUS_RAW through PTC F1 to +5V (panel, 245s, LDO). Panel output is always on."
+	(text "VBUS_RAW through one-time fuse F1 to +5V (panel, 245s, LDO). Panel output is always on."
 		(exclude_from_sim no)
 		(at 15.24 113.538 0)
 		(effects
@@ -3650,7 +3641,7 @@
 		(uuid "b76232ba-d70e-4782-bf38-602ae43b2ea1")
 	)
 	(symbol
-		(lib_id "Device:Polyfuse")
+		(lib_id "Device:Fuse")
 		(at 49.53 127 90)
 		(unit 1)
 		(body_style 1)
@@ -3670,7 +3661,7 @@
 				)
 			)
 		)
-		(property "Value" "PTC 3A hold"
+		(property "Value" "Fuse 4A fast"
 			(at 49.53 130.302 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3680,7 +3671,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Fuse:Fuse_1812_4532Metric"
+		(property "Footprint" "Fuse:Fuse_1206_3216Metric"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
@@ -3713,7 +3704,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2982284"
+		(property "LCSC" "C136349"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
@@ -3724,7 +3715,7 @@
 				)
 			)
 		)
-		(property "MPN" "ASMD1812-300-16V"
+		(property "MPN" "JFC1206-1400FS"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
@@ -3735,7 +3726,7 @@
 				)
 			)
 		)
-		(property "Note" "Hold 3A@25C derates ~2.55A@40C - verify"
+		(property "Note" "One-time fuse. If it opens, find the short before you replace it"
 			(at 49.53 127 0)
 			(hide yes)
 			(show_name no)
