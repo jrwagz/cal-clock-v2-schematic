@@ -47,17 +47,11 @@ def pack(page, files, modules):
 
     packed = page
     for address in sorted(modules):
-        quoted_double = '"%s"' % address
-        quoted_single = "'%s'" % address
-        if quoted_double in packed:
-            quote = '"'
-        elif quoted_single in packed:
-            quote = "'"
-        else:
+        quoted = '"%s"' % address
+        if quoted not in packed:
             raise ValueError("module address %r is not in the page" % address)
-        replacement = "%s%s%s" % (quote, _data_url(modules[address]), quote)
-        packed = packed.replace(quoted_double, replacement)
-        packed = packed.replace(quoted_single, replacement)
+        replacement = '"%s"' % _data_url(modules[address])
+        packed = packed.replace(quoted, replacement)
 
     if "/kigit-three/" in packed:
         raise ValueError(

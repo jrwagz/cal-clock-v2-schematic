@@ -82,6 +82,14 @@ class PackTests(unittest.TestCase):
             kigit_3d_page.pack(PAGE, FILES, MODULES),
         )
 
+    def test_embedded_gzip_timestamp_is_zero(self):
+        packed = kigit_3d_page.pack(PAGE, FILES, MODULES)
+        match = re.search(r"const FILES = (\{.*?\});", packed)
+        self.assertIsNotNone(match)
+        embedded = json.loads(match.group(1))
+        gz = base64.b64decode(embedded["new.glb"])
+        self.assertEqual(gz[4:8], b"\x00\x00\x00\x00")
+
     def test_module_address_not_in_page_raises(self):
         modules = dict(MODULES, **{"/kigit-three/missing.js": b"x"})
         with self.assertRaises(ValueError) as context:
