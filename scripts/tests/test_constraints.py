@@ -548,6 +548,49 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(self.results(turned, part("U3", angle=90.0))["antenna-keepout"], "ok")
         self.assertEqual(self.results(turned, part("U3", angle=270.0))["antenna-keepout"], "BROKEN")
 
+    def test_production_pin_map_results(self):
+        v = {"parts": ["J9", "R9"], "signals": ["SCL", "SDA"]}
+
+        def board(*items):
+            copper = []
+            for item in items:
+                if isinstance(item, tuple):
+                    name, net = item
+                    copper.append({"kind": "pad", "name": name, "net": net})
+                else:
+                    copper.append(item)
+            return SimpleNamespace(geo={"copper": copper})
+
+        base = (("U3.1", "SDA"), ("J9.1", "SDA"), ("U3.2", "A"), ("R1.1", "A"), ("R9.1", "A"))
+        good = (True, "SDA serve only prototype parts")
+        self.assertEqual(con.production_pin_map(v, board(*base)), good)
+        self.assertEqual(
+            con.production_pin_map(v, board(*base, {"kind": "track", "name": "", "net": "SDA"})), good
+        )
+        self.assertEqual(con.production_pin_map(v, board(*base, ("J9.2", "X"), ("R9.2", "X"))), good)
+        unconnected = "unconnected-(U3-IO3-Pad15)"
+        self.assertEqual(
+            con.production_pin_map(
+                v,
+                board(
+                    *base,
+                    ("U3.5", unconnected),
+                    ("R9.3", unconnected),
+                    ("U3.6", ""),
+                    ("R9.4", ""),
+                ),
+            ),
+            good,
+        )
+        self.assertEqual(
+            con.production_pin_map(v, board(("U3.1", "SDA"), ("J9.1", "SDA"), ("R2.1", "SDA"), ("R1.1", "SDA"))),
+            (False, "wrong: SDA also on R1, R2"),
+        )
+        self.assertEqual(
+            con.production_pin_map(v, board(("U3.1", "X"), ("R9.1", "X"), ("R9.2", "X"))),
+            (False, "wrong: X only on R9, not under signals"),
+        )
+
 
 class ProgramTests(unittest.TestCase):
     def run_main(self, doc, measure):
