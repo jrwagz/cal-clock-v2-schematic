@@ -30,11 +30,13 @@ Read this before you touch KiBot or compare two versions of the design. Paths an
     `PATH="$PATH:/Applications/KiCad/KiCad.app/Contents/MacOS" uvx --from kigit==1.0.0 kigit diff -c1 "$(git merge-base origin/main HEAD)" -v`
     It does not see tracks, vias or silkscreen; those show at most as a copper area
     change. Its "drill holes" counts kinds of hole, not holes.
-  - **kigit-visual** (v0.3.1, github.com/KhalidOwlWalid/kigit) draws the board and
-    schematic with changes coloured, in one HTML file. It has no macOS release, so
-    it runs only in CI. Do not commit the HTML. Its text summary leaves out
-    silkscreen changes; look at the picture. The comment also links the 3D diff of
-    the board (beta, report only): CI exports the old and new models with
-    `kigit --3d`, writes the changes with `kigit --json`, and packs kigit's GUI
-    page and those files into one self-contained HTML file with
-    `scripts/kigit_3d_page.py`.
+  - **kigit-visual** (github.com/KhalidOwlWalid/kigit) draws the board and
+    schematic with changes coloured, in one HTML file. CI builds it from the branch
+    `mac-os-working` of the fork github.com/jrwagz/kigit, at its newest commit, to
+    test fixes that are not released yet; the PR comment names the commit. It runs
+    only in CI. Do not commit the HTML. Its text summary leaves out silkscreen
+    changes; look at the picture. To go back to a release, use its Linux tarball in
+    place of the `build-kigit` job. The comment also links the 3D diff of the board
+    (beta, report only): CI exports the old and new models with `kigit --3d`, writes
+    the changes with `kigit --json`, and packs kigit's GUI page and those files into
+    one self-contained HTML file with `scripts/kigit_3d_page.py`.
