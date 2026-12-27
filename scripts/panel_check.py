@@ -29,11 +29,8 @@ JLC_EDGE_GAP = 2.5
 NEAR_EDGE = {
     "SW1": "USER button at the corner, pressed from the side",
     "SW2": "BOOT: the notch, R4 and R5 leave no room",
-    "SW3": "RESET: the paperclip hole in the case is there",
     "U6": "light sensor window",
     "C7": "at U3's supply pin; C11 is below",
-    "C8": "at the regulator; C4 and C5 are below",
-    "R3": "C4 is below",
     "R15": "R4 is beside it",
 }
 # Plated holes with nothing below the board. U3: thermal vias. J1: HRO's drawing (LCSC

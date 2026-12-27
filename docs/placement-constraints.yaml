@@ -338,18 +338,18 @@ constraints:
         near:
           SW1: "USER button at the corner, pressed from the side"
           SW2: "BOOT: the notch, R4 and R5 leave no room"
-          SW3: "RESET: the paperclip hole in the case is there"
           U6: "light sensor window"
           C7: "at U3's supply pin; C11 is below"
-          C8: "at the regulator; C4 and C5 are below"
-          R3: "C4 is below"
           R15: "R4 is beside it"
       level: hard
       basis: decision
       source: gap_mm from issue 11 (owner, Dec 23, 2026), which names no source; jlc_gap_mm from JLCPCB's assembly terms, Notes on DFM 3, read Dec 26, 2026
       why: Snapping off the edge rails bends the board, and that can crack a ceramic capacitor, most of all one that stands end-on to the edge.
       check: panel_check.py
-      changed: []
+      changed:
+        - date: Dec 27, 2026
+          old: SW3, C8 and R3 were also listed under near
+          reason: The owner removed them. In the layout of v0.1.0-alpha.9 they are at least 2.5 from the edge.
 
     - id: screw-keepout
       rule: No copper except GND within this radius of the centre of H1, H2 and H3, on any layer. The router keeps its own margin.
