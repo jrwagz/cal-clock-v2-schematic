@@ -66,7 +66,7 @@ To release:
 ## Sheets
 
 1. **Power** (`power.kicad_sch`) — USB-C TYPE-C-31-M-12, CC 5.1k Rd
-   (5 V sink only), USBLC6-2SC6 ESD flow-through on D+/D−, PTC F1
+   (5 V sink only), USBLC6-2SC6 ESD flow-through on D+/D−, one-time 4 A fuse F1
    (VBUS_RAW → +5V), TVS D1 + 680 µF polymer bulk C2 across +5V,
    AP2114HA-3.3 LDO → +3V3, VH-4P panel power out (always-on) through the
    current shunt R18 with amplifier U7 (prototypes only),
@@ -113,9 +113,9 @@ To release:
    DIR tied to +5V.
 5. **AP2114HA** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not the
    plain AP2114H or an AMS1117. LDO caps 10 µF in / 22 µF out (1206 Basic).
-6. **PTC** 3 A hold derates to ~2.55 A at 40 °C vs ~2.5 A panel
-   draw, so firmware caps the panel at 2.1 A. Nuisance-trip check on
-   prototype.
+6. **Fuse F1** is a one-time 4 A part: 2.74 A continuous at 55 °C
+   against 2.49 A at a Wi-Fi peak, with the panel capped at 2.1 A in
+   firmware. Check it in the closed case on the prototype.
 7. No `_PLACEHOLDER` footprints remain. J4 is still provisional until
    checked against the actual panel.
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);

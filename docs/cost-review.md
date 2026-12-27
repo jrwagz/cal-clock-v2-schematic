@@ -148,7 +148,7 @@ rerun DRC, `si_report.py` and `pi_report.py`. A higher B.Cu cost keeps more of t
 
 - **No variant passes DRC.** Where the report gives a place, the ground splits near U4 and at J4 pin 4. Hand layout might fix that; this test
   does not prove it impossible.
-- **Power is not the problem.** 16 mV is small beside the 150 mV in F1.
+- **Power is not the problem.** 16 mV is small beside the 150 mV in the F1 of that day, a resettable fuse. The one-time fuse of Dec 27, 2026 drops about 125 mV.
 - **USB impedance rises from 89 to about 113 ohm** at the present 0.30 mm width and 0.20 mm gap over 1.5 mm of FR-4
   (`impedance.py`, without ground beside the pair, which would lower it). At 12 Mbit/s over 72 mm that
   probably works. It is a loss of margin, not a blocker.
@@ -170,7 +170,7 @@ What each line costs per board, landed, and so the most that removing it could s
 | U2 LDO | Extended | $1.45 | $1.24 | AP2114HA, above |
 | J2 VH connector | Extended | $0.64 | $0.43 | $0.33 and $0.19 of this is JLCPCB soldering it; it is their only through-hole part |
 | J1 USB-C | Extended | $0.40 | $0.29 | Keep |
-| F1 PTC | Extended | $0.40 | $0.26 | Keep: the 3 A rating has no spare margin |
+| F1 PTC | Extended | $0.40 | $0.26 | Replaced on Dec 27, 2026 by a one-time 4 A fuse (C136349): about $0.21 and $0.14 |
 | C2 bulk capacitor | Extended | $0.37 | $0.25 | Keep: locked, and a smaller one saves only cents |
 | U1 USB ESD | Extended | $0.36 | $0.23 | Keep |
 | SW1 USER button | Extended | $0.34 | $0.22 | Keep: locked |

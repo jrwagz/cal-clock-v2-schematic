@@ -95,9 +95,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   U5 carries A to D, LAT, OE, CLK and the RGB LED data (pin 3 to pin 17).
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
-- **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). The PTC holds
-  about 2.55 A at 40 °C and also feeds the ESP32 (0.35 A Wi-Fi peak, assumed)
-  and LEDs (about 0.04 A), so the total stays near 2.5 A. Production boards cannot
+- **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). F1 also
+  feeds the ESP32 (0.35 A Wi-Fi peak, assumed) and LEDs (about 0.04 A), so the total stays near 2.5 A:
+  inside the 3 A supply, and below the 2.74 A that F1 may carry continuously at 55 °C. Production boards cannot
   measure panel current: firmware must estimate it from pixel data and
   brightness, calibrated on the prototype with its current sensor.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
@@ -123,13 +123,20 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     go through R18. The panel's fast current peaks go through R18, and the filter averages them.
   - Production: a 0 Ω 1206 jumper for at least 3 A in place of R18 (C2988666), without U7, R19, C13 and C14.
 - **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series at U5 pin 16. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
-- Input protection: PTC fuse (hold ~3 A, 1812) + TVS + 680 µF polymer
+- Input protection: one-time fuse F1 + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
-  PTC derates to ~2.55 A at 40 °C vs ~2.5 A panel draw — nuisance-trip
-  check on prototype.
+- **F1 is a one-time 4 A fast fuse, 1206** (owner, Dec 27, 2026, for prototypes and production): JDT JFC1206-1400FS (C136349).
+  It replaced a resettable 3 A fuse (PTC). It is there for the worst case, such as a short behind the USB connector,
+  and must never open in normal use. If it opens, find the short before you replace it.
+  - **It hardly protects against a partial short.** It opens within 5 s only from 10 A, and the datasheet promises no
+    time between 4 and 10 A. A 3 A supply never gives 10 A for that long, so the supply's own current limit is the protection there.
+  - Why 4 A and not 5 A: J1 is rated 5 A.
+  - Continuous current: 4 A x 0.915 (derating curve at 55 °C) x 0.75 = 2.74 A, against 2.49 A at a Wi-Fi peak. The 0.75 for
+    continuous use is the common rule; JDT gives none. With the stricter 0.70 of two other makers it is 2.56 A.
+  - Plug-in pulse of C2 (680 µF, 5 V): at most 0.24 A²s, if F1's own 35 mΩ is the only resistance. The fuse melts at 1.73 A²s (typical).
 - **680 µF bulk cap stays for rev A** (decided Dec 22, 2026) even though
   it exceeds the USB 10 µF attach limit: units use a dedicated 5 V/3 A
-  brick, and the PTC is in series. Test attach/inrush on the prototype
+  brick, and F1 is in series. Test attach/inrush on the prototype
   with both the bundled supply and a laptop port. If the supply hiccups or
   the port trips, the rev B fix is an eFuse with soft-start.
 - LDO: **AP2114HA-3.3TRG1** (C460314, chosen Dec 23, 2026), 1 A, SOT-223, pinout
@@ -170,7 +177,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   pending prototype (fallback rear debug-only) — a deliberately split
   decision; do not force it closed. Do not substitute an SK6812 or
   another WS2812B-type part without checking its pin order.
-- Diagnostic power LEDs (issue #3): **D3 on +5V** (after the PTC) and
+- Diagnostic power LEDs (issue #3): **D3 on +5V** (after F1) and
   **D4 on +3V3**, each with a series resistor to GND. Always on, no GPIO
   or firmware; separate from the status LED D2. Both are red **NationStar
   NCD0805R1** (C84256, Basic; JLC stock 1,299,956 on Dec 22, 2026).
@@ -210,7 +217,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   decided against Dec 22). A hand-assembly batch from bare boards plus an LCSC parts order
   stays a pure ordering decision; the size standards below keep that
   possible.
-- **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, PTC).
+- **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, F1).
   SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
   footprints, pitch floor ~0.65 mm except USB-C, the light sensor, and module
   castellations. The board must stay assemblable by hand. Hot air and a hot
@@ -224,7 +231,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
-  LDO, USB-C, ESD, PTC, TVS, bulk cap, RGB, HUB75 socket, VH
+  LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
   connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 25, 2026 model gives $19.17 per prototype board at 20
   and $14.21 at 50, landed, assembled by JLCPCB. Production without the prototype parts: $17.73 and $13.17, or $18.26 and $13.56 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
@@ -279,4 +286,4 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
   IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
   attach/inrush (bundled supply and laptop port),
-  OE quiescent, case fit/RSSI/heat, PTC nuisance-trip check.
+  OE quiescent, case fit/RSSI/heat, F1 temperature and drop in the closed case.

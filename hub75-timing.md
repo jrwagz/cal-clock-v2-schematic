@@ -115,7 +115,7 @@ Two more jobs for the firmware:
 | Green and blue swapped | Panel colour order | Swap in firmware |
 | Flicker | Refresh too low | Lower colour depth or raise the speed |
 | Dimming, colour shift or resets on white | 5 V droop | Scope 5 V at TP1 and at the panel |
-| Panel cuts out after minutes, returns after cooling | PTC F1 tripping | Measure total current; lower the cap |
+| Panel cuts out after minutes, returns after cooling | The supply's own current or heat limit. Not F1: a one-time fuse stays open | Measure total current; try another supply; lower the cap |
 | Wi-Fi drops when the panel runs | Clock noise at the antenna | Compare RSSI at 8, 10, 16 and 20 MHz and with the panel off |
 
 Useful test images: solid red, green, blue and white; one lit row stepping down;
