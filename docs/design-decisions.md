@@ -71,7 +71,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   B is on GPIO21, which has no such glitch.
 
   **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. So OE is on GPIO40: high = panel
-  dark. GPIO38 is not connected. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
+  dark. GPIO38 is not connected. GPIO21 (B) is an input then, which is harmless while OE is high. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
   After a reset GPIO39 has a weak pull-up (45 kΩ typical), so with R13 the U5 input is near 0.6 V, below the 0.8 V limit for low.
 
   GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
