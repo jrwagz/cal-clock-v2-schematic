@@ -53,12 +53,6 @@ save("JST_VH_B4PS-VH",
      (box(-1.95, 13.83, 4, 7.2, 0, 8.5).union(box(-.9, 12.78, 4, 13.4, 6.8, 8.5)).cut(posts), WHITE),
      (posts, BRASS))
 
-# F1. 4.55 x 3.24 nominal; height is the 1.50 maximum.
-save("Fuse_1812_SMD1812P300TF",
-     (box(-1.8, 1.8, -1.62, 1.62, 0, 1.5), GREEN),
-     (box(-2.275, -1.8, -1.62, 1.62, 0, 1.5), METAL),
-     (box(1.8, 2.275, -1.62, 1.62, 0, 1.5), METAL))
-
 # SW1. Body 4.5 x 2.56 x 3.3; 2.0 mm button, 0.84 long, centred 1.7 high.
 save("SW_Alps_SKRTLAE010",
      (box(-2.25, 2.25, -1.35, 1.21, 0, 3.3), METAL),

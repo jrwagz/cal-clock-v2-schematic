@@ -13,7 +13,6 @@ rest of the project.
 |---|---|---|---|
 | `USB_C_HRO_TYPE-C-31-M-12.step` | J1 | 8.94 x 7.30 x 3.26 | HRO drawing (LCSC C165948); depth from the footprint, drawing says 7.35 |
 | `JST_VH_B4PS-VH.step` | J2 | 15.78 wide, 8.5 high | JST VH catalogue p. 3 (C157996); post height and latch thickness scaled from the drawing |
-| `Fuse_1812_SMD1812P300TF.step` | F1 | 4.55 x 3.24 x 1.50 | SMD1812 datasheet (C702820), same body as the fitted ASMD1812 (C2982284); height is the maximum |
 | `SW_Alps_SKRTLAE010.step` | SW1 | 4.5 x 3.4 x 3.3 | Alps SKRT drawing (C110293) |
 | `SW_XKB_TS-1187A-B-A-B.step` | SW2, SW3 | 5.1 x 5.1 x 1.5 | XKB drawing (C318884) |
 | `Everlight_ALS-PT19-315C.step` | U6 | 1.7 x 0.8 x 0.6 | Everlight DLS-0000039 rev 5 p. 2 (C146233) |
@@ -25,8 +24,8 @@ Limits:
   the J2 posts. Do not use them to check clearance under the board.
 - J2 is shown unmated. A mated plug is 10.5 mm high (`layout-notes.md`).
 - J4 uses KiCad's generic 2x8 socket. The real socket is not chosen yet.
-- F1 and J2 use stock KiCad footprints, so their model paths are set only in
-  `calclock.kicad_pcb`. "Update Footprints from Library" can reset them; the
+- J2 uses a stock KiCad footprint, so its model path is set only in
+  `calclock.kicad_pcb`. "Update Footprints from Library" can reset it; the
   render script then fails and names the part.
 
 To add or change a model, edit `make-models.py`, run

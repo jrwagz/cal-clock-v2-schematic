@@ -75,5 +75,5 @@ the shared helpers.
   lengths or route pairs. The USB pair is drawn in `critical.py`.
 - If it prints `ROUTING INCOMPLETE`, nets still overlap or have no path. Give
   them more room, or raise the pass limit and time cap in `route.js`.
-- The voltage-drop report covers copper only, not the PTC or connectors.
+- The voltage-drop report covers copper only, not F1 or connectors.
 - Freerouting 2.1.0 was tried first and stalled with internal errors.

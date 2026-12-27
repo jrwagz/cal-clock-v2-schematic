@@ -30,9 +30,9 @@ COMMIT = "51f1b85"
 NO_MKL = ("mkl", "onemkl-license", "pypardiso", "intel-openmp", "intel-cmplr-lib-ur", "tbb", "tcmlib", "umf")
 RHO = (1.72e-5 * 1.1) / 1.6807e-5  # pi_report.py's 45 C copper over FYPA's 20 C copper
 
-# F1 datasheet: 0.010 ohm minimum, 0.040 maximum one hour after reflow, both at
-# 25 C. 0.060 is that maximum plus 50% for a hot part: an assumption.
-PTC_HOT = 0.060
+# F1 datasheet, typical values only: 0.035 ohm cold, and a drop of 173 mV, which
+# is 0.043 ohm if it is at the rated 4 A. 0.050 adds 15% for spread: an assumption.
+FUSE_WARM = 0.050
 USB_GND = "A1,A12,B1,B12"  # pi_report.py leaves out the shield tabs
 # case: loads in amps, and extra fields. "match" copies pi_report.py's terminals.
 CASES = {
@@ -67,7 +67,7 @@ def solve(name):
     loads, extra = CASES[name]
     fields = {
         "J1": dict(ROLE="SOURCE", V="5", P_NET="VBUS_RAW", N_NET="GND"),
-        "F1": dict(ROLE="SERIES", R=str(PTC_HOT), P_NET="VBUS_RAW", N_NET="+5V"),
+        "F1": dict(ROLE="SERIES", R=str(FUSE_WARM), P_NET="VBUS_RAW", N_NET="+5V"),
         "R18": dict(ROLE="SERIES", R="0.01", P_NET="+5V", N_NET="+5V_PANEL"),  # current shunt
     }
     for ref, amps in loads.items():
@@ -114,7 +114,7 @@ def main():
     for name in ("cap", "max"):
         rails = res[name]
         v = rails["VBUS_RAW"]
-        print(f"\nCase {name}: {CASES[name][0]} A, 5.000 V at J1, F1 {PTC_HOT} ohm, 20 C copper")
+        print(f"\nCase {name}: {CASES[name][0]} A, 5.000 V at J1, F1 {FUSE_WARM} ohm, 20 C copper")
         print(f"  F1 {v['series'][0]['current_a']:.2f} A, {v['series'][0]['delta_v'] * 1e3:.0f} mV")
         for rail in ("VBUS_RAW", "+3V3"):
             for load in rails[rail]["loads"]:
