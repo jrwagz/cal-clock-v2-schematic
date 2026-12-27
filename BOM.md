@@ -20,7 +20,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP2114HA-3.3TRG1 | C460314 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
 | 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
 | 1 | U1 | USB ESD array D+/D- | USBLC6-2SC6 | C7519 | Package_TO_SOT_SMD:SOT-23-6 | Extended |
-| 1 | F1 | PTC resettable fuse, hold 3 A / trip 5 A, 16 V, 1812 | ASMD1812-300-16V | C2982284 | Fuse:Fuse_1812_4532Metric | Extended |
+| 1 | F1 | One-time fuse, 4 A fast, 32 V, 1206 | JFC1206-1400FS | C136349 | Fuse:Fuse_1206_3216Metric | Extended |
 | 1 | D1 | TVS 5.0 V standoff / 9.2 V clamp | SMF5.0A | C193402 | Diode_SMD:D_SMF | Extended |
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
 | 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, in neither JLCPCB file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
@@ -28,7 +28,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
-| 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V post-PTC, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
+| 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V after F1, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2), I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 6 | R3, R4, R5, R8, R13, R19 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, current sensor filter (R19), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R16 | 47 kohm light sensor load, 0805 | 0805W8F4702T5E | C17713 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
@@ -71,7 +71,7 @@ R16: keep 10 kohm (C17414) and 100 kohm (C149504) at hand on the bench. The firm
 ## Extended-line count
 
 16 Extended lines on the prototype. 13 are budgeted: U3 module, U4/U5 245 (one line),
-U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 PTC, D1 TVS, C2 bulk cap,
+U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 fuse, D1 TVS, C2 bulk cap,
 J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. D3/D4/R14/R15 are
 Basic and do not change the count. R18, U7 and J5 add three; production drops R18 and U7,
 but its 0 ohm jumper is Extended too. J4 is hand-soldered, so it is in neither
@@ -95,8 +95,8 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
 | U1 | C7519, 34,198 (Dec 25, 2026) | TI TPD4E001DBVR, C465736 | 4,312 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.17 dearer each at 50 |
 | U1 | | onsemi NUP4114HMR6T1G, C260431 | 1,981 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.18 dearer each at 50 |
-| F1 | C2982284, 2,813 (Dec 25, 2026) | RUILON SMD1812P300TF/16, C702820 | 5,328 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Same 3 A hold, 5 A trip, 16 V, 40 milliohm; about $0.06 dearer at 50. Not BSMD1812-300-16V (C883162): it trips at 6 A, above J1's 5 A rating, and its 50 milliohm lowers the +5V margin |
-| F1 | | Littelfuse 1812L300MR, C127824 | 1,795 (Dec 25, 2026) | Datasheet | Same 3 A hold, 5 A trip, 40 milliohm; 6 V rating, not 16 V |
+| F1 | C136349, 37,595 (Dec 27, 2026) | TA-I CFS12V3T4R0, C163127 | 21,727 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 15.5 milliohm, not 35; melting I2t 1.54 A2s, not 1.73; cheaper |
+| F1 | | Littelfuse 0466004.NRHF, C187596 | 7,292 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 14 milliohm; opens within 5 s from 8 A, not 10 A; loses more rating when hot: 2.49 A up to about 65 C, not 88 C |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
 | C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
@@ -119,11 +119,11 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 - U6: 1.7 x 0.8 mm, collector (pin 1) to +3V3. Its orientation matters. Moisture level 4: bake or use within 72 h of opening.
 - D2: XL-5050RGBC-2812B-S replaced the XL-5050RGBC-2812B (C2843785) on Dec 25, 2026, because that was out of stock at JLCPCB and LCSC.
 - D2 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812. Moisture level 5.
-- PTC 3 A hold derates to ~2.55 A at 40 C vs ~2.5 A panel draw; the PTC
-  feeds total load (panel + ESP32 peaks). Firmware caps the panel at 2.1 A
-  (decided Dec 23, 2026); nuisance-trip check on prototype.
+- F1 is a one-time fuse since Dec 27, 2026 (owner). It replaced a resettable one. If it opens, find the short before you
+  replace it. It may carry 2.74 A continuously at 55 C; the board plans for 2.49 A, with the panel capped at 2.1 A
+  (decided Dec 23, 2026). Test in the closed case: `panel-verification.md`.
 - Bulk cap 680 uF exceeds the USB 10 uF attach spec; accepted for rev A
-  (dedicated 5 V/3 A supply, PTC in series). Attach/inrush test on
+  (dedicated 5 V/3 A supply, F1 in series). Attach/inrush test on
   prototype; eFuse soft-start is the rev B fix if needed. Final value
   470-1000 uF from measured droop.
 - J4 socket height/mating depth, VH pigtail pin order, and all panel

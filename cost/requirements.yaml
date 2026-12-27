@@ -102,7 +102,7 @@ lines:
       - {what: Pins, value: "SOT-223: 1 IN, 2 and tab GND, 3 OUT", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "A 1117-type order puts 5 V on ground."}
       - {what: Current, value: at least 0.5 A, level: hard, basis: assumed, source: "docs/design-decisions.md, Circuit: 0.35 A Wi-Fi peak (assumed), plus LED and sensor", why: "Margin over the peak."}
       - {what: Input voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Fed from +5V."}
-      - {what: Dropout, value: at most 1.2 V at 0.5 A, level: hard, basis: calculated, source: "4.75 V supply less 0.17 V in F1 (scripts/crosscheck/README.md) less 3.3 V", why: "3.3 V must hold."}
+      - {what: Dropout, value: at most 1.2 V at 0.5 A, level: hard, basis: calculated, source: "4.75 V supply less 0.14 V in F1 and copper (scripts/crosscheck/README.md) less 3.3 V", why: "3.3 V must hold."}
       - {what: Capacitors, value: "stable with 10 uF in and 22 uF out, both ceramic", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "C3 and C4 are ceramic."}
     pads: "SOT-223-3 with tab on pin 2"
     substitutes:
@@ -117,7 +117,7 @@ lines:
     does: Power in, and USB to the module.
     needs:
       - {what: Type, value: "USB-C receptacle, 16 pin USB 2.0, with CC1 and CC2, right angle, SMD top mount", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "The plug comes in through the side of the case."}
-      - {what: Current, value: at least 3 A, level: hard, basis: calculated, source: "F1 holds 3 A at 25 C, BOM.md", why: "Carries the whole board and panel."}
+      - {what: Current, value: at least 3 A, level: hard, basis: calculated, source: "The bundled supply is rated 5 V, 3 A; the board plans for 2.49 A", why: "Carries the whole board and panel."}
       - {what: Shell tabs, value: end inside a 1.6 mm board, level: hard, basis: calculated, source: "docs/placement-constraints.yaml, board-thickness", why: "They may sit over the panel frame."}
     pads: "HRO TYPE-C-31-M-12 land pattern: shell slots 8.64 mm apart, pegs 5.78 mm apart"
     substitutes:
@@ -141,19 +141,22 @@ lines:
       U1: "D1 also clamps the supply, but after the fuse, and not the data lines. U1 must sit at the connector."
     only_source: null
 
-  - id: ptc
+  - id: input-fuse
     refs: [F1]
-    part: C2982284
-    does: Resettable fuse between USB and +5V.
+    part: C136349
+    does: One-time fuse between USB and +5V, for a worst case such as a short behind J1. It must never open in normal use.
     needs:
-      - {what: Package, value: "1812", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
-      - {what: Hold at 40 C, value: at least 2.5 A, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit: panel 2.1 A, ESP32 0.35 A, LEDs 0.04 A", why: "It must not trip in use."}
-      - {what: Voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Full supply across it when tripped."}
-      - {what: Trip current, value: at most 5 A at 25 C, level: hard, basis: decision, source: "owner, Dec 25, 2026; C165948 datasheet: J1 rated 5 A", why: "J1 is rated 5 A. C883162 misses this (6 A). Its R1max is also 50 milliohm, not 40, which leaves +5V about 4.51 V against a 4.5 V minimum, not 4.56 V."}
-    pads: "Fuse_1812_4532Metric"
+      - {what: Type, value: one-time fuse, level: hard, basis: decision, source: "owner, Dec 27, 2026", why: "Replaces the resettable fuse, for prototypes and production."}
+      - {what: Package, value: "1206", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
+      - {what: Rating, value: at most 4 A, level: hard, basis: decision, source: "owner, Dec 27, 2026; C165948 datasheet: J1 rated 5 A", why: "J1 is rated 5 A. C136351, the 5 A version of the same fuse, misses this."}
+      - {what: Continuous current at 55 C, value: at least 2.5 A, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit: panel 2.1 A, ESP32 0.35 A, LEDs 0.04 A. Rating x derating curve at 55 C x 0.75 for continuous use", why: "It must not open or age in use."}
+      - {what: Voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Full supply across it when open."}
+      - {what: Melting I2t, value: at least 0.61 A2s, level: hard, basis: calculated, source: "C2 at plug-in: 680 uF x (5 V)^2 / (2 x R). R = 14 milliohm, the lowest cold resistance of the fuses listed here, with nothing for supply, cable, copper and C2 itself", why: "The charging pulse must not melt it. Through the 35 milliohm of C136349 the pulse is at most 0.24 A2s."}
+    pads: "Fuse_1206_3216Metric"
     substitutes:
-      - {part: C702820, mpn: SMD1812P300TF/16, change: none, checked: datasheet, misses: [], note: "RUILON. Fitted until Dec 25, 2026. Dearer. 5 A trip, 2.55 A hold at 40 C, 16 V, R1max 40 milliohm."}
-      - {part: C127824, mpn: 1812L300MR, change: none, checked: datasheet, misses: [], note: "Littelfuse. 5 A trip, 2.61 A hold at 40 C, R1max 40 milliohm. Rated 6 V, not 16 V."}
+      - {part: C163127, mpn: CFS12V3T4R0, change: none, checked: datasheet, misses: [], note: "TA-I. 32 V, 15.5 milliohm, I2t 1.537 A2s, 2.87 A at 55 C. Its maker advises 0.70, not 0.75: 2.67 A. Cheaper."}
+      - {part: C187596, mpn: 0466004.NRHF, change: none, checked: datasheet, misses: [], note: "Littelfuse. 32 V, 14 milliohm, I2t 1.764 A2s, 2.64 A at 55 C, but 2.49 A only up to about 65 C, and rated to 90 C. Opens within 5 s from 8 A, not 10 A. Dearer."}
+      - {part: C2937379, mpn: 1206FA-4A, change: none, checked: datasheet, misses: [], note: "PROSEMI. 32 V, 35 milliohm, I2t 1.745 A2s, 2.79 A at 55 C. Its maker advises 0.70, not 0.75: 2.60 A. Cheaper. Its data are almost those of the fitted part, so it may not be an independent source."}
     only_source: null
 
   - id: tvs
