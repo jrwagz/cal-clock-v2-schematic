@@ -1610,7 +1610,7 @@
 		)
 		(uuid "114a85e4-940d-442d-8000-d6d679e35d97")
 	)
-	(text "GPIO6, active low. Side-push switch, pressed from the case side."
+	(text "GPIO5, active low. Side-push switch, pressed from the case side."
 		(exclude_from_sim no)
 		(at 15.24 105.918 0)
 		(effects
@@ -1769,7 +1769,7 @@
 		)
 		(uuid "db91465e-215a-4959-bea1-c31c9ddd3909")
 	)
-	(text "Not behind the diffuser without a window. R20 is not fitted: GPIO5 low adds it for daylight, GPIO5 floating leaves R16 alone."
+	(text "Not behind the diffuser without a window. R20 is not fitted: GPIO6 low adds it for daylight, GPIO6 floating leaves R16 alone."
 		(exclude_from_sim no)
 		(at 15.24 32.512 0)
 		(effects
@@ -4154,7 +4154,7 @@
 				)
 			)
 		)
-		(property "Note" "Filter with C13, and limits the current into GPIO1. Prototype only"
+		(property "Note" "Filter with C13, and limits the current into GPIO2. Prototype only"
 			(at 234.95 46.99 0)
 			(hide yes)
 			(show_name no)
@@ -4500,7 +4500,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO6, active low; side-push at left board edge, case needs a side plunger; frame grounded"
+		(property "Note" "GPIO5, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -5230,7 +5230,7 @@
 				)
 			)
 		)
-		(property "Note" "Not fitted. GPIO5 drives ALS_RANGE low for daylight, floats it for dim rooms"
+		(property "Note" "Not fitted. GPIO6 drives ALS_RANGE low for daylight, floats it for dim rooms"
 			(at 128.27 81.28 0)
 			(hide yes)
 			(show_name no)

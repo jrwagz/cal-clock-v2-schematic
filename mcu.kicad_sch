@@ -1992,7 +1992,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=6. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=5. Panel current (ADC1)=1. SDA=9 SCL=10. Not connected, free: 2, 41, 42."
+	(text "User button=5. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=6. Panel current (ADC1)=2. SDA=1 SCL=9. Not connected, free: 38, 41, 42."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -2014,7 +2014,7 @@
 		)
 		(uuid "4da244f5-7f12-4261-a3c3-7abbd858f8ae")
 	)
-	(text "HUB75: R1=16 G1=18 B1=17 R2=15 G2=8 B2=7 A=21 B=38 C=14 D=13 LAT=11 OE=40 CLK=12."
+	(text "HUB75: R1=16 G1=18 B1=17 R2=15 G2=8 B2=7 A=14 B=21 C=13 D=12 LAT=11 OE=40 CLK=10."
 		(exclude_from_sim no)
 		(at 83.82 139.192 0)
 		(effects
@@ -2239,7 +2239,7 @@
 		(uuid "3a9d53f4-b3fd-46ea-8fac-5cf70f40a49a")
 	)
 	(no_connect
-		(at 162.56 78.74)
+		(at 116.84 91.44)
 		(uuid "419fd31c-37a7-4968-b1aa-389fc37c6eec")
 	)
 	(no_connect
@@ -2428,7 +2428,7 @@
 	)
 	(wire
 		(pts
-			(xy 114.3 91.44) (xy 116.84 91.44)
+			(xy 162.56 78.74) (xy 165.1 78.74)
 		)
 		(stroke
 			(width 0)
@@ -2906,7 +2906,7 @@
 		)
 		(uuid "fbdc66b7-ced2-469b-af38-1c5197dc1902")
 	)
-	(global_label "HUB_C_MCU"
+	(global_label "HUB_A_MCU"
 		(shape bidirectional)
 		(at 114.3 60.96 180)
 		(effects
@@ -2928,7 +2928,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SCL"
+	(global_label "HUB_CLK_MCU"
 		(shape bidirectional)
 		(at 114.3 73.66 180)
 		(effects
@@ -3016,7 +3016,7 @@
 			)
 		)
 	)
-	(global_label "ALS_RANGE"
+	(global_label "BTN_USER"
 		(shape bidirectional)
 		(at 165.1 45.72 0)
 		(effects
@@ -3148,7 +3148,7 @@
 			)
 		)
 	)
-	(global_label "PANEL_I"
+	(global_label "I2C_SDA"
 		(shape bidirectional)
 		(at 114.3 71.12 180)
 		(effects
@@ -3390,18 +3390,18 @@
 			)
 		)
 	)
-	(global_label "HUB_B_MCU"
+	(global_label "PANEL_I"
 		(shape bidirectional)
-		(at 114.3 91.44 180)
+		(at 165.1 78.74 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
 		(uuid "957e68a2-4d5e-44f8-8193-5cf37ee8368b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 114.3 91.44 0)
+			(at 165.1 78.74 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3412,7 +3412,7 @@
 			)
 		)
 	)
-	(global_label "BTN_USER"
+	(global_label "ALS_RANGE"
 		(shape bidirectional)
 		(at 165.1 48.26 0)
 		(effects
@@ -3478,7 +3478,7 @@
 			)
 		)
 	)
-	(global_label "HUB_A_MCU"
+	(global_label "HUB_B_MCU"
 		(shape bidirectional)
 		(at 114.3 66.04 180)
 		(effects
@@ -3522,7 +3522,7 @@
 			)
 		)
 	)
-	(global_label "HUB_D_MCU"
+	(global_label "HUB_C_MCU"
 		(shape bidirectional)
 		(at 114.3 58.42 180)
 		(effects
@@ -3544,7 +3544,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_MCU"
+	(global_label "HUB_D_MCU"
 		(shape bidirectional)
 		(at 114.3 88.9 180)
 		(effects
@@ -3566,7 +3566,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SDA"
+	(global_label "I2C_SCL"
 		(shape bidirectional)
 		(at 165.1 88.9 0)
 		(effects
@@ -4829,7 +4829,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PANEL_I (IO1)"
+		(property "Value" "PANEL_I (IO2)"
 			(at 266.446 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)

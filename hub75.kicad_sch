@@ -1595,7 +1595,7 @@
 		)
 		(uuid "32e70c15-16ac-43a0-9d24-4805737cd1f4")
 	)
-	(text "Level shifter 2: LED data, OE, LAT, CLK, D, C, B, A"
+	(text "Level shifter 2: OE, LED data, CLK, LAT, D, C, B, A"
 		(exclude_from_sim no)
 		(at 153.67 25.908 0)
 		(effects
@@ -2276,7 +2276,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_BUF"
+	(global_label "HUB_LAT"
 		(shape bidirectional)
 		(at 222.25 58.42 0)
 		(effects
@@ -2320,7 +2320,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE_MCU"
+	(global_label "RGB_DATA_MCU"
 		(shape bidirectional)
 		(at 191.77 53.34 180)
 		(effects
@@ -2342,7 +2342,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA"
+	(global_label "HUB_OE"
 		(shape bidirectional)
 		(at 222.25 50.8 0)
 		(effects
@@ -2408,7 +2408,7 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT_MCU"
+	(global_label "HUB_CLK_MCU"
 		(shape bidirectional)
 		(at 191.77 55.88 180)
 		(effects
@@ -2584,7 +2584,7 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT"
+	(global_label "HUB_CLK_BUF"
 		(shape bidirectional)
 		(at 222.25 55.88 0)
 		(effects
@@ -2606,7 +2606,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE"
+	(global_label "RGB_DATA"
 		(shape bidirectional)
 		(at 222.25 53.34 0)
 		(effects
@@ -2760,7 +2760,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA_MCU"
+	(global_label "HUB_OE_MCU"
 		(shape bidirectional)
 		(at 191.77 50.8 180)
 		(effects
@@ -2848,7 +2848,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_MCU"
+	(global_label "HUB_LAT_MCU"
 		(shape bidirectional)
 		(at 191.77 58.42 180)
 		(effects
@@ -5111,7 +5111,7 @@
 				)
 			)
 		)
-		(property "Note" "At U5 pin 15. May become 10 to 47 ohm after the prototype tests"
+		(property "Note" "At U5 pin 16. May become 10 to 47 ohm after the prototype tests"
 			(at 254 76.2 0)
 			(hide yes)
 			(show_name no)
