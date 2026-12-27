@@ -20,7 +20,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP2114HA-3.3TRG1 | C460314 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
 | 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
 | 1 | U1 | USB ESD array D+/D- | USBLC6-2SC6 | C7519 | Package_TO_SOT_SMD:SOT-23-6 | Extended |
-| 1 | F1 | One-time fuse, 4 A fast, 32 V, 1206 | JFC1206-1400FS | C136349 | Fuse:Fuse_1206_3216Metric | Extended |
+| 1 | F1 | One-time fuse, 4 A fast, 32 V, 1206 | JFC1206-1400FS | C136349 | Fuse:Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder | Extended |
 | 1 | D1 | TVS 5.0 V standoff / 9.2 V clamp | SMF5.0A | C193402 | Diode_SMD:D_SMF | Extended |
 | 1 | C2 | Polymer bulk cap 680 uF / 6.3 V, SMD can D6.3xL7.7 mm | HV0J687M0607PZ | C5246507 | Capacitor_SMD:CP_Elec_6.3x7.7 | Extended (budgeted) |
 | 1 | J4 | HUB75 2x8 female socket, vertical (candidate; hand-soldered, in neither JLCPCB file) | 2.54-2*8P (candidate) | C30734 | Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical | Extended (budgeted) |
