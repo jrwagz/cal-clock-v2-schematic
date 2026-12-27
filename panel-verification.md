@@ -114,6 +114,15 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
 | [ ] | PANEL_I | TP15 | J2.4 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
 
+### The board is dead
+
+The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" below it.
+
+1. Look at D3 (+5V). Lit: F1 is good, go on with the +3V3 row. Dark: check the supply and the cable (VBUS_RAW row).
+2. Remove USB and bench power. Measure from C1.1 to TP1. Under 1 ohm: F1 is good, so look for a short on +5V, or for D3 or R14.
+3. Open: F1 has blown, or its solder is bad. **Find the short first**: measure +5V to ground at TP1 and TP3, then again with J2 unplugged.
+   Only then fit a new F1, the part in `BOM.md`. A new fuse on the same short blows too.
+
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
 
 ### Supply tests

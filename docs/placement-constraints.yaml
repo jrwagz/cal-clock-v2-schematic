@@ -489,6 +489,16 @@ constraints:
       check: by eye
       changed: []
 
+    - id: label-fuse
+      rule: The silkscreen beside F1 says "NO POWER? CHECK F1" and "F1 4A FUSE", so that a dead board points to its fuse.
+      values: {text: ["NO POWER? CHECK F1", "F1 4A FUSE"], min_height: 1.0, min_thickness: 0.15}
+      level: hard
+      basis: decision
+      source: owner, Dec 27, 2026
+      why: F1 is a one-time fuse and the first part to check on a dead board. "F1" is the reference of the part, "4A FUSE" a text beside it.
+      check: by eye
+      changed: []
+
     - id: label-j2
       rule: The silkscreen names the pins of J2, also where the mated plug does not hide it.
       values: {pins_1_to_4: [+5V, +5V, GND, GND]}

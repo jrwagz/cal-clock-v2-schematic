@@ -3021,7 +3021,7 @@
 		(descr "Fuse SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal with elongated pad for handsoldering. (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)")
 		(tags "fuse handsolder")
 		(property "Reference" "F1"
-			(at 0 -1.829999 0)
+			(at -3.08 -1.829999 0)
 			(layer "F.SilkS")
 			(uuid "73fe7d7d-03fc-40bb-812d-02f289d67289")
 			(effects
@@ -18158,6 +18158,28 @@
 		(at 56.4 102.95 0)
 		(layer "F.SilkS")
 		(uuid "367e46c6-1d13-4250-a035-b08b2fb302d8")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "NO POWER? CHECK F1"
+		(at 56.1 96.3 0)
+		(layer "F.SilkS")
+		(uuid "246b8a31-19bf-452a-a977-4d62067bee07")
+		(effects
+			(font
+				(size 1 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "4A FUSE"
+		(at 57.16 99.4 0)
+		(layer "F.SilkS")
+		(uuid "5b49a08c-188c-492c-a30d-008426d01d59")
 		(effects
 			(font
 				(size 1 0.8)
