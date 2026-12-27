@@ -168,6 +168,8 @@ vias. The LED data line, 47 mm to U5, has no vias either. HUB_CLK is 35 mm to U5
 
 **Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 21 % of its limit, with fast edges.
 ALS_OUT is 62 mm long with two short hops on B.Cu, and its noise is not measured: average the readings.
+PANEL_I runs beside the panel clock for about 26 mm, 0.41 mm away at the closest, and its noise is not calculated either. On the prototype, compare
+its readings with the clock on and off.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
 
@@ -190,7 +192,7 @@ opaque wall between the panel cavity and the sensor window, or the sensor reads 
 - Near BOOT, the tall part is J2: its body and plug (10.5 mm high) start 6 mm left of the centre, so the tube fits. The panel's own 5 V plug
   ends about 6 mm above the centre, and **the pigtail to J2 passes near: keep it out of the way of the hole**. Near RESET, everything within 7 mm is low.
   The screw H1 is 10.3 mm away, centre to centre.
-- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: U5 pin 1 is 10 mm from BOOT, and C3 is 8.6 mm from RESET. A
+- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: U5 pin 1 is 10 mm from BOOT, and the nearest +5V copper is 8 mm from RESET. A
   tube keeps the wire off all of them.
 
 ## Assumptions and open questions, by rework risk

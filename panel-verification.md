@@ -96,7 +96,7 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 
 | Done | Net | Probe | Ground | Expect | If it is wrong |
 |---|---|---|---|---|---|
-| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply. Switch off and measure +5V to ground |
+| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
 | [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
 | [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
 | [ ] | +5V_PANEL | J2.2 | J2.3 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
@@ -114,16 +114,19 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
 | [ ] | PANEL_I | TP15 | J2.4 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
 
+The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
+
 ### The board is dead
 
-The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" below it.
+The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" below it. Use USB only, with the bench supply off and disconnected.
+**Do not feed TP1 to get around F1**: that lights D3 even with F1 open, and feeds a short without a fuse.
 
 1. Look at D3 (+5V). Lit: F1 is good, go on with the +3V3 row. Dark: check the supply and the cable (VBUS_RAW row).
-2. Remove USB and bench power. Measure from C1.1 to TP1. Under 1 ohm: F1 is good, so look for a short on +5V, or for D3 or R14.
-3. Open: F1 has blown, or its solder is bad. **Find the short first**: measure +5V to ground at TP1 and TP3, then again with J2 unplugged.
+2. Unplug USB. Measure from C1.1 to TP1. Under 1 ohm: F1 is good, so look for a short on +5V, or on VBUS_RAW before F1 (C1.1 to C1.2: C1, U1, J1), or
+   for D3 or R14.
+3. Open: F1 has blown, or its solder is bad. **Find the short first**: measure from TP1 to TP3. A good board starts near 0 ohm and climbs while C2
+   charges; a short stays at a few ohm or less. If it goes away with J2 unplugged, it is in the panel or its cable. Plug J2 in again before you power the board.
    Only then fit a new F1, the part in `BOM.md`. A new fuse on the same short blows too.
-
-The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
 
 ### Supply tests
 
