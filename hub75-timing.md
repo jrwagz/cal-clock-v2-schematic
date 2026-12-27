@@ -11,7 +11,7 @@ clock period has to cover every timing error.
 
 | Error source | Worst case | Likely |
 |---|---|---|
-| Traces: R/G/B are 6 to 27 mm shorter than CLK | 0.2 ns | 0.2 ns |
+| Traces: R/G/B are 14 to 32 mm shorter than CLK | 0.2 ns | 0.2 ns |
 | U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 28 ns | 9 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |

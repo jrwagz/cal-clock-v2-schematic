@@ -1,7 +1,7 @@
 # Cross-checks and tool trials
 
-Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 25, 2026 for the
-two-layer board with the vertical J5 and the pin map that goes with it. **None of
+Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 27, 2026 for the
+layout with the one-time fuse F1 and the pin map that goes with it. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -20,7 +20,7 @@ copper change.
 
 | Trial | Answer | Keep? |
 |---|---|---|
-| FYPA, DC drop | 19.1 mV against 20.1 mV from `pi_report.py` (-5%) | Keep |
+| FYPA, DC drop | 19.3 mV against 20.2 mV from `pi_report.py` (-5%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
@@ -30,8 +30,8 @@ copper change.
 
 ## DC drop: FYPA
 
-At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 16.2 mV on the 5 V side and
-2.9 mV on ground; `pi_report.py` gives 17.0 and 3.1. FYPA's copper is scaled to
+At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 16.4 mV on the 5 V side and
+3.0 mV on ground; `pi_report.py` gives 17.1 and 3.1. FYPA's copper is scaled to
 the same 45 C resistivity.
 
 The one larger gap has a known cause. FYPA by default lets ground current return
@@ -46,8 +46,8 @@ With F1 included, at 5.000 V on J1:
 | Drop in F1 | 125 mV | 145 mV |
 | Drop in R18 (10 mohm, panel only) | 21 mV | 25 mV |
 | J2 | 4.838 V | 4.811 V |
-| U2 input | 4.850 V | 4.828 V |
-| U3 | 3.294 V | 3.294 V |
+| U2 input | 4.849 V | 4.827 V |
+| U3 | 3.297 V | 3.297 V |
 
 - **F1 causes about 80% of the drop to J2**, so copper changes would gain nothing.
   It is modelled at 0.050 ohm (one-time fuse, Dec 27, 2026). The datasheet gives only typical values: 0.035 cold, and
@@ -96,10 +96,10 @@ same pads, so both are run.
 
 | At the panel, no resistor | Buffer | Below ground | Margin left to 1.5 V | to 3.5 V |
 |---|---|---|---|---|
-| HUB_CLK, 9.5 mm, typical | 74HCT245 | 0.02 V | 1.49 V | 1.43 V |
-| | 74AHCT245 | 0.53 V | 1.23 V | 1.50 V |
-| HUB_CLK, 9.5 mm, strongest driver | 74HCT245 | 0.24 V | 1.38 V | 1.76 V |
-| | 74AHCT245 | 1.34 V | 0.93 V | 1.80 V |
+| HUB_CLK, 11.6 mm, typical | 74HCT245 | 0.05 V | 1.49 V | 1.45 V |
+| | 74AHCT245 | 0.57 V | 1.19 V | 1.49 V |
+| HUB_CLK, 11.6 mm, strongest driver | 74HCT245 | 0.31 V | 1.35 V | 1.71 V |
+| | 74AHCT245 | 1.41 V | 0.93 V | 1.72 V |
 | 87 mm, strongest driver | 74HCT245 | 1.11 V | 0.97 V | 1.50 V |
 | | 74AHCT245 | 1.83 V | 0.86 V | 1.60 V |
 
@@ -112,8 +112,8 @@ same pads, so both are run.
   and 30% stronger still left 0.73 V in every case and 0.92 V on HUB_CLK. That check was not repeated for two layers.
 - **This does not answer 10 or 20 MHz.** That depends on delay differences between the chips, which these
   models do not give. See the prototype test in `hub75-timing.md`.
-- **What R17 does**, HUB_CLK with the strongest driver, volts below ground at 0, 10, 22, 33 and 47 ohm: 74HCT245 0.24, 0.10, 0,
-  0 and 0; 74AHCT245 1.34, 1.12, 0.87, 0.62 and 0.24. That is tidier, not needed. All five values pass at 20 MHz.
+- **What R17 does**, HUB_CLK with the strongest driver, volts below ground at 0, 10, 22, 33 and 47 ohm: 74HCT245 0.31, 0.17, 0.04,
+  0 and 0; 74AHCT245 1.41, 1.18, 0.93, 0.72 and 0.33. That is tidier, not needed. All five values pass at 20 MHz.
 - Only the buffer-to-J4 part (4 to 14 mm) is a trace on this board that the
   buffer drives. The trace is about 130 ohm, because the ground is 1.51 mm away and the pour beside it is not counted.
   The 38 to 87 mm rows stand for more trace inside the panel.

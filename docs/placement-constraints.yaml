@@ -572,7 +572,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. RESET is left of U3, and BOOT is in the corner right of J2.
+      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is in the corner right of J2.
       check: by eye
       changed:
         - date: Dec 25, 2026
