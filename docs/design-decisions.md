@@ -50,6 +50,14 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
   Unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO2, 41, 42. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
+- **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
+  production boards. The map is chosen for the production board and stays fixed from the prototype order on;
+  removed signals leave their GPIO unconnected. See `production-pin-map` in
+  [placement-constraints.yaml](placement-constraints.yaml). How firmware knows what is fitted (calculated;
+  test on the prototype): without U7 and R19, GPIO1 floats. With the internal pull-up on (45 kΩ typical), wait
+  50 ms: about 3.3 V means no sensor; with the sensor the pin stays below 1.7 V, because R19 (10 kΩ) pulls it
+  to U7's output of at most 1.25 V. Then switch the pull-up off. I2C without R6 and R7: switch on the internal
+  pull-ups; no address answers.
 - **Power-up glitches** (ESP32-S3 datasheet v2.2, Table 2-2): GPIO1 to 17 go low for 60 µs, and GPIO18 low and high. All are harmless here:
 
   | Signals | Why it is harmless |

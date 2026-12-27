@@ -115,6 +115,18 @@ class DriftTests(unittest.TestCase):
         text = (con.ROOT / "scripts" / "routing" / "common.py").read_text()
         self.assertEqual(float(re.search(r"^SCREW_KEEPOUT = ([\d.]+)", text, re.M)[1]), VALUES["screw-keepout"]["router_radius_mm"])
 
+    def test_prototype_parts_match_bom(self):
+        text = (con.ROOT / "BOM.md").read_text()
+        section = text.split("## Prototype only", 1)[1].split("\n## ", 1)[0]
+        refs = set()
+        for line in section.splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if line.lstrip().startswith("|") and cells[0] and not set(cells[0]) <= set("-: "):
+                refs |= set(re.findall(r"[A-Z]+\d+", cells[0]))
+        refs.discard("R18")
+        parts = {p for p in VALUES["production-pin-map"]["parts"] if not p.startswith("TP")}
+        self.assertEqual(refs, parts)
+
     def test_a_changed_number_is_noticed(self):
         for entry, key in (
             ("j4-pin-1", "pin_1"),
@@ -190,8 +202,9 @@ LIMITS = {
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
     "part-turns": {"step_deg": 90},
     "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "unused": [3, 26, 46], "never": {"ENABLE": [5, 6]}},
+    "production-pin-map": {"parts": ["J9", "R9"], "signals": ["SDA"]},
 }
-U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE"}
+U3_NETS = {19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE", 41: "SDA"}
 NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
@@ -251,7 +264,7 @@ J1 is 0.40 mm past the left board edge, need 0.3
 SW1 is 0.09 mm past the left board edge, need 0.09
 U3 is 5.90 mm past the top board edge, need 6.0
 board edge is 1.50 mm from the panel 5 V connector, need inf"""
-    pads = [("TP1", "+5V"), ("TP2", "+3V3"), ("TP3", "GND"), ("TP10", "GND"), ("R1", "HUB_CLK")]
+    pads = [("TP1", "+5V"), ("TP2", "+3V3"), ("TP3", "GND"), ("TP10", "GND"), ("R1", "HUB_CLK"), ("J9", "SDA"), ("R9", "SDA")]
     geo = {
         "layers": ["F", "B"],
         "outline": corners(0, 0, 100, 80),
@@ -469,6 +482,14 @@ CASES = [
     ("gpio-map", "BROKEN", on_gpio(IO9="IO9")),  # ENABLE is nowhere
     ("gpio-map", "ok", on_gpio(IO9="IO9", IO10="ENABLE")),  # on another permitted GPIO
     ("gpio-map", "NOT MEASURED", drop_copper("U3.5")),
+    ("production-pin-map", "ok", add("pad", "SDA", "F", 1, 1, 2, 2, name="J9.2")),
+    ("production-pin-map", "BROKEN", add("pad", "SDA", "F", 1, 1, 2, 2, name="R1.2")),
+    (
+        "production-pin-map",
+        "BROKEN",
+        lambda f: (on_gpio(IO41="X")(f), add("pad", "X", "F", 1, 1, 2, 2, name="R9.2")(f)),
+    ),
+    ("production-pin-map", "ok", on_gpio(IO41="IO41")),  # no prototype signal on U3
 ]
 
 BOARD_TEXT = """(kicad_pcb

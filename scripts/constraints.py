@@ -440,6 +440,35 @@ def gpio_map(v, f):
     return not wrong, f"wrong: {', '.join(wrong)}" if wrong else f"fixed and unused pins right, {adc}"
 
 
+def production_pin_map(v, f):
+    by_net = {}
+    u3_nets = set()
+    for e in f.geo["copper"]:
+        if e["kind"] != "pad":
+            continue
+        net = e.get("net") or ""
+        if not net or net.startswith("unconnected-"):
+            continue
+        ref = e["name"].split(".", 1)[0]
+        by_net.setdefault(net, set()).add(ref)
+        if ref == "U3":
+            u3_nets.add(net)
+    proto, signals = set(v["parts"]), set(v["signals"])
+    wrong = []
+    for net in sorted(u3_nets):
+        others = by_net[net] - {"U3"}
+        if net in signals:
+            stay = sorted(others - proto)
+            if stay:
+                wrong.append(f"{net} also on {', '.join(stay)}")
+        elif others and others <= proto:
+            wrong.append(f"{net} only on {', '.join(sorted(others))}, not under signals")
+    if wrong:
+        return False, f"wrong: {', '.join(wrong)}"
+    served = sorted(signals & u3_nets)
+    return True, f"{', '.join(served)} serve only prototype parts" if served else "no prototype signal"
+
+
 CHECKS = {
     "j4-pin-1": j4_pin_1,
     "j4-direction": j4_direction,
@@ -478,6 +507,7 @@ CHECKS = {
     "leds-off-sensor": leds_off_sensor,
     "part-turns": part_turns,
     "gpio-map": gpio_map,
+    "production-pin-map": production_pin_map,
 }
 
 
