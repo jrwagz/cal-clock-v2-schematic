@@ -96,7 +96,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | U1 | C7519, 34,198 (Dec 25, 2026) | TI TPD4E001DBVR, C465736 | 4,312 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.17 dearer each at 50 |
 | U1 | | onsemi NUP4114HMR6T1G, C260431 | 1,981 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.18 dearer each at 50 |
 | F1 | C136349, 37,595 (Dec 27, 2026) | TA-I CFS12V3T4R0, C163127 | 21,727 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 15.5 milliohm, not 35; melting I2t 1.54 A2s, not 1.73; cheaper |
-| F1 | | Littelfuse 0466004.NRHF, C187596 | 7,292 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 14 milliohm; opens within 5 s from 8 A, not 10 A; loses more rating when hot: 2.49 A up to about 65 C, not 88 C |
+| F1 | | Littelfuse 0466004.NRHF, C187596 | 7,292 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 14 milliohm; sure to open within 5 s from 8 A, not 10 A; loses more rating when hot: 2.49 A up to about 65 C, not 88 C |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
 | C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |

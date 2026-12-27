@@ -144,18 +144,18 @@ lines:
   - id: input-fuse
     refs: [F1]
     part: C136349
-    does: One-time fuse between USB and +5V, for a worst case such as a short behind J1. It must never open in normal use.
+    does: One-time fuse between USB and +5V, for a worst case such as a short behind J1. It must never open in normal use. The 3 A supply's own limit handles any short that draws less than about 10 A.
     needs:
       - {what: Type, value: one-time fuse, level: hard, basis: decision, source: "owner, Dec 27, 2026", why: "Replaces the resettable fuse, for prototypes and production."}
       - {what: Package, value: "1206", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint and the 1206-or-larger rule for power parts."}
       - {what: Rating, value: at most 4 A, level: hard, basis: decision, source: "owner, Dec 27, 2026; C165948 datasheet: J1 rated 5 A", why: "J1 is rated 5 A. C136351, the 5 A version of the same fuse, misses this."}
       - {what: Continuous current at 55 C, value: at least 2.5 A, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit: panel 2.1 A, ESP32 0.35 A, LEDs 0.04 A. Rating x derating curve at 55 C x 0.75 for continuous use", why: "It must not open or age in use."}
       - {what: Voltage, value: at least 5.5 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance", why: "Full supply across it when open."}
-      - {what: Melting I2t, value: at least 0.61 A2s, level: hard, basis: calculated, source: "C2 at plug-in: 680 uF x (5 V)^2 / (2 x R). R = 14 milliohm, the lowest cold resistance of the fuses listed here, with nothing for supply, cable, copper and C2 itself", why: "The charging pulse must not melt it. Through the 35 milliohm of C136349 the pulse is at most 0.24 A2s."}
+      - {what: Melting I2t, value: at least 0.61 A2s, level: hard, basis: calculated, source: "C2 alone at plug-in, nominal: 680 uF x (5 V)^2 / (2 x R). R = 14 milliohm, the lowest nominal cold resistance of the fuses listed here, with nothing for supply, cable, copper and C2 itself", why: "The charging pulse must not melt it. Through the 35 milliohm of C136349 the pulse is 0.24 A2s. The panel's capacitors add to it and are not known yet: up to 0.36 A2s per 1000 uF at 35 milliohm, 0.89 at 14."}
     pads: "Fuse_1206_3216Metric"
     substitutes:
       - {part: C163127, mpn: CFS12V3T4R0, change: none, checked: datasheet, misses: [], note: "TA-I. 32 V, 15.5 milliohm, I2t 1.537 A2s, 2.87 A at 55 C. Its maker advises 0.70, not 0.75: 2.67 A. Cheaper."}
-      - {part: C187596, mpn: 0466004.NRHF, change: none, checked: datasheet, misses: [], note: "Littelfuse. 32 V, 14 milliohm, I2t 1.764 A2s, 2.64 A at 55 C, but 2.49 A only up to about 65 C, and rated to 90 C. Opens within 5 s from 8 A, not 10 A. Dearer."}
+      - {part: C187596, mpn: 0466004.NRHF, change: none, checked: datasheet, misses: [], note: "Littelfuse. 32 V, 14 milliohm, I2t 1.764 A2s, 2.64 A at 55 C, but 2.49 A only up to about 65 C, and rated to 90 C. Sure to open within 5 s from 8 A, not 10 A. Dearer."}
       - {part: C2937379, mpn: 1206FA-4A, change: none, checked: datasheet, misses: [], note: "PROSEMI. 32 V, 35 milliohm, I2t 1.745 A2s, 2.79 A at 55 C. Its maker advises 0.70, not 0.75: 2.60 A. Cheaper. Its data are almost those of the fitted part, so it may not be an independent source."}
     only_source: null
 

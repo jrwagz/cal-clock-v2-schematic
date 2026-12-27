@@ -96,9 +96,9 @@ Pads are written part.pin. Take the STEMMA QT cable off before you probe J4: it 
 
 | Done | Net | Probe | Ground | Expect | If it is wrong |
 |---|---|---|---|---|---|
-| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply |
+| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply. Switch off and measure +5V to ground |
 | [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
-| [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.14 V lower at 2.1 A. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
+| [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
 | [ ] | +5V_PANEL | J2.2 | J2.3 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
@@ -120,12 +120,13 @@ The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tes
 
 From the validation gates in `docs/design-decisions.md`. One board is enough.
 
-- [ ] Attach: scope on C1.1 and TP1, with the bundled supply and with a laptop. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
+- [ ] Attach, with the panel fitted: scope on C1.1 and TP1, with the bundled supply and with a laptop. Write down the values of the panel's capacitors: they charge through F1. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
 - [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V. If it is lower: larger C2, up to 1000 uF.
 - [ ] Fuse F1 in the closed case: 30 minutes at the 2.1 A cap, with a thermocouple in the air beside F1. Measure the air temperature, and the drop
-      from C1.1 to TP1: about 0.1 V, not above 0.14 V (calculated), and steady at the end. The board plans for 2.49 A at a Wi-Fi peak, 0.39 A of it
-      beside the panel. F1 may carry 2.88 A continuously with air at 40 C, 2.74 A at 55 C, 2.62 A at 70 C and 2.52 A at 85 C (JDT derating
-      curve x 0.75). The limit is about 88 C, so **above 85 C ask the owner for a lower cap**: that current minus 0.39 A. With the stricter factor 0.70, the limit is 64 C.
+      from C1.1 to TP1: about 0.1 V, up to about 0.14 V at a Wi-Fi peak (calculated from typical values), and steady at the end. The board plans for
+      2.49 A at a Wi-Fi peak, 0.39 A of it beside the panel. **Above 64 C in that air, or if the drop keeps rising, ask the owner for a lower cap**: what F1
+      may carry minus 0.39 A. It may carry 2.69 A with air at 40 C, 2.56 A at 55 C, 2.45 A at 70 C and 2.35 A at 85 C: JDT derating curve x 0.70 for
+      continuous use, the stricter of the two usual factors (JDT gives none). With 0.75 the limit is 88 C.
 - [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
 
 ## Programming

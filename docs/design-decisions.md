@@ -128,12 +128,16 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **F1 is a one-time 4 A fast fuse, 1206** (owner, Dec 27, 2026, for prototypes and production): JDT JFC1206-1400FS (C136349).
   It replaced a resettable 3 A fuse (PTC). It is there for the worst case, such as a short behind the USB connector,
   and must never open in normal use. If it opens, find the short before you replace it.
-  - **It hardly protects against a partial short.** It opens within 5 s only from 10 A, and the datasheet promises no
-    time between 4 and 10 A. A 3 A supply never gives 10 A for that long, so the supply's own current limit is the protection there.
+  - **It hardly protects against a partial short, and on the 3 A supply not against a dead short either.** It is sure to open within
+    5 s only from 10 A; the datasheet promises no time between 4 and 10 A, and at 4 A it holds for at least 4 hours. A 3 A supply never
+    reaches 10 A, so the supply's own current limit is the protection there. F1 acts only on a source that can give much more than 4 A.
   - Why 4 A and not 5 A: J1 is rated 5 A.
   - Continuous current: 4 A x 0.915 (derating curve at 55 °C) x 0.75 = 2.74 A, against 2.49 A at a Wi-Fi peak. The 0.75 for
-    continuous use is the common rule; JDT gives none. With the stricter 0.70 of two other makers it is 2.56 A.
-  - Plug-in pulse of C2 (680 µF, 5 V): at most 0.24 A²s, if F1's own 35 mΩ is the only resistance. The fuse melts at 1.73 A²s (typical).
+    continuous use is the common rule; JDT gives none. With the stricter 0.70 of two other makers it is 2.56 A,
+    and 2.49 A is allowed up to air of about 64 °C (88 °C with 0.75).
+  - Plug-in pulse of C2 alone (680 µF, 5 V, nominal): 0.24 A²s if F1's own 35 mΩ is the only resistance; cable and supply make it
+    smaller. The fuse melts at 1.73 A²s (typical). **The panel's own capacitors charge through F1 too** and are not known yet:
+    each 1000 µF adds up to 0.36 A²s.
 - **680 µF bulk cap stays for rev A** (decided Dec 22, 2026) even though
   it exceeds the USB 10 µF attach limit: units use a dedicated 5 V/3 A
   brick, and F1 is in series. Test attach/inrush on the prototype
