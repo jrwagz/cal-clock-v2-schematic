@@ -97,7 +97,7 @@ def slots(text):
             if m[1] == "G01":
                 out.append((tool, math.dist(at, p) + tool, *at))
             at = p
-        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC", line):
+        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC$", line):
             raise SystemExit(f"fab_check.py does not know this drill line: {line}")
     return out
 
@@ -114,9 +114,11 @@ def holes(text):
         elif m := re.fullmatch(r"T(\d+)", line):
             tool = tools.get(m[1])
         elif m := re.fullmatch(r"(G0[01])?X([-\d.]+)Y([-\d.]+)", line):
-            if m[1] is None and tool is not None:
+            if m[1] is None:
+                if tool is None:
+                    raise SystemExit(f"fab_check.py: hole without a tool: {line}")
                 out.append((tool[0], float(m[2]), float(m[3]), tool[1]))
-        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC", line):
+        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC$", line):
             raise SystemExit(f"fab_check.py does not know this drill line: {line}")
     return out
 
@@ -178,12 +180,17 @@ def has_content(text):
     return any("D01*" in line or "D03*" in line for line in text.splitlines())
 
 
+def empty(files):
+    """The order files among those that should draw something that have no line that does."""
+    return sorted(n for n in ("F_Paste.gtp", "F_Silkscreen.gto", "B_Silkscreen.gbo") if not has_content(files[n]))
+
+
 def read(files):
     """The files that check() judges, as shapes, slots and holes. files: {name after the last dash: text}."""
     layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "F_Paste.gtp", "Edge_Cuts.gm1")}
     return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")} | {
         "holes": holes(files["PTH.drl"]),
-        "empty": sorted(n for n in ("F_Paste.gtp", "F_Silkscreen.gto", "B_Silkscreen.gbo") if not has_content(files[n])),
+        "empty": empty(files),
     }
 
 

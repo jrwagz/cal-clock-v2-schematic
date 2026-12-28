@@ -276,7 +276,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
   Dec 23, 2026: Economic was greyed out). JLC adds two 5 mm edge rails and fiducials itself, which make the shorter side longer:
-  on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). U3 passes the top edge, so the rail there needs room for it.
+  on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). The owner wants
+  three fiducial marks of our own on the front from the next layout on, because the placement machine corrects position,
+  turn and stretch with them and they also work without rails and at another assembler. U3 passes the top edge, so the rail there needs room for it.
   Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
   "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and

@@ -76,6 +76,19 @@ class SlotTests(unittest.TestCase):
         ])
         self.assertEqual([tuple(round(v, 3) for v in s) for s in fab_check.slots(drill)], [(1.0, 1.4, 3.0, -4.0)])
 
+    def test_metric_without_decimal_point_stops(self):
+        drill = "M48\nMETRIC,TZ\nT1C0.300\n%\nT1\nX1.0Y-2.0\nM30\n"
+        for func in (fab_check.slots, fab_check.holes):
+            with self.subTest(function=func.__name__):
+                with self.assertRaises(SystemExit):
+                    func(drill)
+
+    def test_hole_without_a_tool_stops(self):
+        drill = "M48\nMETRIC\n%\nT9\nX1.0Y-2.0\nM30\n"
+        with self.assertRaises(SystemExit) as error:
+            fab_check.holes(drill)
+        self.assertEqual(str(error.exception), "fab_check.py: hole without a tool: X1.0Y-2.0")
+
 
 class OrderFileTests(unittest.TestCase):
     def test_missing(self):
@@ -91,6 +104,16 @@ class OrderFileTests(unittest.TestCase):
         self.assertTrue(fab_check.has_content("%ADD10C,1*%\nX1Y1D02*\nX2Y1D01*\n"))
         self.assertTrue(fab_check.has_content("%ADD10C,1*%\nX1Y1D03*\n"))
         self.assertFalse(fab_check.has_content("%FSLAX46Y46*%\n%ADD10C,0.1*%\nD10*\nX1Y1D02*\nM02*\n"))
+
+    def test_empty(self):
+        drawn = "%ADD10C,1*%\nX1Y1D03*\n"
+        names = ("F_Paste.gtp", "F_Silkscreen.gto", "B_Silkscreen.gbo")
+        full = dict.fromkeys(names, drawn)
+        self.assertEqual(fab_check.empty(full), [])
+        for name in names:
+            with self.subTest(file=name):
+                self.assertEqual(fab_check.empty(full | {name: ""}), [name])
+        self.assertEqual(fab_check.empty(dict.fromkeys(names, "")), sorted(names))
 
 
 PLATE = box(0, 0, 2, 2)
@@ -240,6 +263,7 @@ class CheckTests(unittest.TestCase):
         files = {"F_Cu.gtl": big, "B_Cu.gbl": big, "F_Mask.gts": PLATE, "B_Mask.gbs": big}
         for diameter, use, expected in (
             (0.5, "ComponentDrill", []),
+            (0.503, "ComponentDrill", ["F.Mask: 0.503 at (2.50, -1.00)"]),
             (0.51, "ComponentDrill", ["F.Mask: 0.51 at (2.50, -1.00)"]),
             (1.0, "ViaDrill", []),
         ):
@@ -251,6 +275,60 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(self.row("paste under mask", **{"F_Paste.gtp": box(0.5, 0.5, 1.5, 1.5)})[3], [])
         found = self.row("paste under mask", **{"F_Paste.gtp": box(3, 1, 3.5, 1.5)})[3]
         self.assertEqual(found, ["0.250 mm2 at (3.25, -1.25)"])
+
+    def test_eps_growth_at_the_edge(self):
+        big = box(-1, -1, 3, 3)
+        for side, copper in (("F", "F_Cu.gtl"), ("B", "B_Cu.gbl")):
+            other = "B_Cu.gbl" if copper == "F_Cu.gtl" else "F_Cu.gtl"
+            for over, expected in ((0.0005, []), (0.01, [f"{side}.Cu: 0.3 at (1.86, -1.00)"])):
+                with self.subTest(kind="copper", side=side, over=over):
+                    found = self.row("plated hole outside copper", **{
+                        copper: PLATE, other: big,
+                        "holes": [(0.3, 2 - 0.15 + over, 1.0, "ViaDrill")],
+                    })[3]
+                    self.assertEqual(found, expected)
+        for side, mask in (("F", "F_Mask.gts"), ("B", "B_Mask.gbs")):
+            other = "B_Mask.gbs" if mask == "F_Mask.gts" else "F_Mask.gts"
+            for over, expected in ((0.0005, []), (0.01, [f"{side}.Mask: 1 at (1.51, -1.00)"])):
+                with self.subTest(kind="mask", side=side, over=over):
+                    found = self.row("solder hole under mask", **{
+                        "F_Cu.gtl": big, "B_Cu.gbl": big, mask: PLATE, other: big,
+                        "holes": [(1.0, 2 - 0.5 + over, 1.0, "ComponentDrill")],
+                    })[3]
+                    self.assertEqual(found, expected)
+        for over, expected in ((0.0005, []), (0.01, ["0.009 mm2 at (1.76, -1.00)"])):
+            with self.subTest(kind="paste", over=over):
+                paste = box(2 + over - 0.5, 0.5, 2 + over, 1.5)
+                found = self.row("paste under mask", **{"F_Paste.gtp": paste})[3]
+                self.assertEqual(found, expected)
+
+    def test_paste_uses_front_mask_not_back(self):
+        open_front = box(0.5, 0.5, 1.0, 1.0)
+        far = box(3, 3, 4, 4)
+        found = self.row("paste under mask", **{
+            "F_Mask.gts": PLATE, "B_Mask.gbs": far, "F_Paste.gtp": open_front,
+        })[3]
+        self.assertEqual(found, [])
+        found = self.row("paste under mask", **{
+            "F_Mask.gts": far, "B_Mask.gbs": PLATE, "F_Paste.gtp": open_front,
+        })[3]
+        self.assertEqual(found, ["0.250 mm2 at (0.75, -0.75)"])
+
+    def test_paste_area_limit(self):
+        passing = box(3, 1, 3.0001, 1.5)  # 0.00005 mm2 outside the mask
+        failing = box(3, 1, 3.02, 1.5)  # 0.01 mm2 outside the mask
+        self.assertEqual(self.row("paste under mask", **{"F_Paste.gtp": passing})[3], [])
+        self.assertEqual(self.row("paste under mask", **{"F_Paste.gtp": failing})[3],
+                         ["0.010 mm2 at (3.01, -1.25)"])
+
+    def test_holes_failing_on_both_sides_list_F_before_B(self):
+        holes = [(0.3, 2.5, 1.0, "ViaDrill"), (0.3, 3.5, 1.0, "ViaDrill")]
+        self.assertEqual(self.row("plated hole outside copper", holes=holes)[3], [
+            "F.Cu: 0.3 at (2.50, -1.00)",
+            "F.Cu: 0.3 at (3.50, -1.00)",
+            "B.Cu: 0.3 at (2.50, -1.00)",
+            "B.Cu: 0.3 at (3.50, -1.00)",
+        ])
 
 
 def drawn(text, side):
