@@ -18347,7 +18347,7 @@
 		)
 	)
 	(gr_text "ALS"
-		(at 51.8 57.6 0)
+		(at 56.3 57.6 0)
 		(layer "F.SilkS")
 		(uuid "21b3d599-0b22-44d2-be3b-e94691330d50")
 		(effects
