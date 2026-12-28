@@ -39,14 +39,33 @@ def strip(cut):
 
 @unittest.skipUnless(shutil.which("uv"), "uv is not installed")
 class SplitPath(unittest.TestCase):
-    def test_whole_and_cut_strip_give_the_same(self):
+    def run_report(self, board, code):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "copper.json"
-            file.write_text(json.dumps(strip(None) | {"boards": [strip(None), strip(30)]}))
+            file.write_text(json.dumps(board))
             deps = [a for d in ("numpy==2.3.5", "scipy==1.17.1", "pillow==12.0.0") for a in ("--with", d)]
-            r = subprocess.run(["uv", "run", "-q", "--no-project", "--python", "3.13", *deps, "python", "-c", RUN, str(file), str(ROUTING)], capture_output=True, text=True)
+            r = subprocess.run(["uv", "run", "-q", "--no-project", "--python", "3.13", *deps, "python", "-c", code, str(file), str(ROUTING)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        whole, cut = r.stdout.splitlines()
+        return r.stdout
+
+    def test_j2_supply_and_return_for_both_pin_orders(self):
+        code = """
+import json, sys
+sys.path.insert(0, sys.argv[2])
+from pi_report import CASES
+print(json.dumps([CASES["+5V F1 to J2"][2][0][0], CASES["+5V panel plus LDO"][2][0][0], CASES["GND J2 to J1"][1]]))
+"""
+        left, right = ["J2.1", "J2.2"], ["J2.3", "J2.4"]
+        for supply, ground in ((left, right), (right, left)):
+            with self.subTest(supply=supply):
+                board = strip(None)
+                board["pads"] = [[pin, "+5V" if pin in supply else "GND", "F", rect(i, 0, i + 1, 1)]
+                                 for i, pin in enumerate(left + right)]
+                self.assertEqual(json.loads(self.run_report(board, code)), [supply, supply, ground])
+
+    def test_whole_and_cut_strip_give_the_same(self):
+        board = strip(None) | {"boards": [strip(None), strip(30)]}
+        whole, cut = self.run_report(board, RUN).splitlines()
         ldo, panel = (float(v.split()[0]) for v in (whole.split("U2.1 ")[1], whole.split("J2.3+J2.4 ")[1]))
         # by hand: 1.892e-5 ohm mm / 0.035 mm thick / 5 mm wide, 2.5 A over 14 mm, then 2 A over 35 mm
         self.assertAlmostEqual(ldo, 3.78, delta=0.15)
