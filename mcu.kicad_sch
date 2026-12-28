@@ -1992,7 +1992,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=5. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=6. Panel current (ADC1)=2. SDA=1 SCL=9. Not connected, free: 38, 41, 42."
+	(text "User button=5. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=6. Panel current (ADC1)=9. SDA=1 SCL=2. Not connected, free: 38, 41, 42."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -3390,7 +3390,7 @@
 			)
 		)
 	)
-	(global_label "PANEL_I"
+	(global_label "I2C_SCL"
 		(shape bidirectional)
 		(at 165.1 78.74 0)
 		(effects
@@ -3566,7 +3566,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SCL"
+	(global_label "PANEL_I"
 		(shape bidirectional)
 		(at 165.1 88.9 0)
 		(effects
@@ -4829,7 +4829,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "PANEL_I (IO2)"
+		(property "Value" "PANEL_I (IO9)"
 			(at 266.446 115.57 0)
 			(show_name no)
 			(do_not_autoplace no)

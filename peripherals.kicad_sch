@@ -4154,7 +4154,7 @@
 				)
 			)
 		)
-		(property "Note" "Filter with C13, and limits the current into GPIO2. Prototype only"
+		(property "Note" "Filter with C13, and limits the current into GPIO9. Prototype only"
 			(at 234.95 46.99 0)
 			(hide yes)
 			(show_name no)
