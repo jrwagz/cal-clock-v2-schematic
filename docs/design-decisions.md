@@ -165,7 +165,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
-  in the upper right arm of the board, between U3 and J5, and RESET is at the top, left of U2. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
+  above the window, between U3 and J5, and RESET is at the top, left of U2. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
   holes". The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,

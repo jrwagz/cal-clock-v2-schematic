@@ -666,7 +666,7 @@ def assumptions(pricing, parts):
         "One version of the script prices both sides, so a change to its formulas does not show as a change.",
         "Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see cost/README.md. "
         "That quote did not cover shipping and duty of assembled boards, or assembly of 5 boards.",
-        "5 boards keep JLCPCB's special board price with the edge rails. If JLCPCB does not allow that, its assembly option costs about $21 more before duty.",
+        "5 boards get JLCPCB's special board price only up to 100 x 100 mm. In its assembly option the edge rails count too, so a 100 mm wide board does not get it there.",
         "Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
         "One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand in both options; that labor is not priced.",
         "One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",

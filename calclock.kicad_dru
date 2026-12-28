@@ -127,7 +127,7 @@
 
 # ---- Screws ----
 
-# Metal screw heads lie on H1 to H3, and brass inserts under them. Radius 1.6 + 1.7 = 3.3: an M3 head
+# Metal screw heads lie on H1 to H4, and brass inserts under them. Radius 1.6 + 1.7 = 3.3: an M3 head
 # without a washer reaches 3.15 (5.7 wide, hole +0.13, thinnest thread 2.874, hole position 0.075).
 (rule "screw head"
 	(severity error)

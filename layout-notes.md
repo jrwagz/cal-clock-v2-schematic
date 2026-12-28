@@ -27,7 +27,7 @@ still one-sided factory assembly.
 - The board fits behind the panel. Its left edge reaches past the panel so USB-C can meet the case side wall.
 - The panel's own 5 V connector and plug stand in the window, with 1.5 mm on all four sides. That meets the hard limit of 0.5
   and the wish of 1.5 (`edge-off-5v-connector`, `edge-off-5v-margin`). The connector's position is only known to +/-1 mm, so
-  **measure the panel before ordering boards**.
+  **measure the panel before ordering boards**. The fab's router leaves the window's inner corners slightly round.
 - Four M3 holes, H1 to H4, match panel frame inserts (`screw-holes`). H4 (top right) is new and has only ground copper near it.
 - H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 1.9 mm
   from the hole. The position comes from photos too.
@@ -46,7 +46,7 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads.
   U7, R19 and C14 are below it, clear of J2's plug. PANEL_I runs from there to GPIO9. C13 is on that line below U3, 3.4 mm from the pin, and
   the test pad TP15 (IO9) is right of J2.
-- J5 (STEMMA QT) is in the upper right arm, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 above it. It is vertical: 4.25 mm high, 6.3 mm with
+- J5 (STEMMA QT) is above the window, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 above it. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the lowest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
   Do not lead them up or left**: the antenna of U3 is up and to the left, and the paperclip hole for BOOT is 6.5 mm to the left.
   Between the plug and the assumed case back there are about 5 mm for the bend.
@@ -60,10 +60,10 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- U6 (ALS-PT19 light sensor) is in the same corner, 6.5 mm from SW1 and far from U3's metal can. A hand on the
+- U6 (ALS-PT19 light sensor) is in the same corner, 6.7 mm from SW1 and far from U3's metal can. A hand on the
   button may shade it. R16 is left of RESET. C11 and R20 (switched range, not fitted) are beside U3; C11 is
   6.5 mm from the ADC pin, GPIO4.
-- BOOT (SW2) is in the upper right arm, between U3 and J5. RESET (SW3) is at the top, left of U2 and above the logo reserve.
+- BOOT (SW2) is above the window, between U3 and J5. RESET (SW3) is at the top, left of U2 and above the logo reserve.
 - Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) above D1, TP2 (3.3 V sense) at the bottom edge, below D2, TP4 (OE)
   above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) left of RESET, TP13 (IO0) left of BOOT, TP14 (ALS) below
   R16, TP15 (IO9) right of J2. An arrow beside U5 marks pin 4 (CLK) for a probe. The nearest ground is R13 pin 2, 5.1 mm away; pin 10, at the upper end of the same row, is 7.6 mm away.
@@ -76,8 +76,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - D3 (+5V) with R14 is in the bottom left corner, and D4 (+3V3) with R15 is at the bottom edge, right of D2. Silkscreen says "5V" and "3V3".
 - R13 (LED data pull-down) is right of U5, at its input side.
 - C9 (U4 decoupling) is right of U4, 4.4 mm from its VCC pin, because of the 2 mm body gap. C10 is as far from U5's.
+  C14 is 5.1 mm from U7's supply pin, and 10 mm through copper.
   Check U4's supply ripple on the prototype.
-- C7 (100 nF) is 3.4 mm from U3's supply pin, and C8 (10 uF) is 14 mm away, between the regulator and U3. A track at least 0.8 mm wide
+- C7 (100 nF) is 3.4 mm from U3's supply pin, and C8 (10 uF) is 14 mm away, between the regulator and U3. A track 0.8 mm wide, 0.6 mm for its last 1.6 mm,
   leads there. The prototype test "+3V3 at the radio module" in `panel-verification.md` decides whether that is enough.
 - Body gap around tall and hot-air parts: `body-gap-tall`. DRC checks it.
 - Pad gap for hand soldering: `pad-gap`.

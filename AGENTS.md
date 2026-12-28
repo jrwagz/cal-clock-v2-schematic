@@ -35,7 +35,7 @@ Read these when the task needs them:
 Run from the repo root. You need [uv](https://docs.astral.sh/uv/), and KiCad 10.0.9 or later for the design check.
 If KiCad is not in the macOS default place, set `KICAD_CLI` and `KICAD_PYTHON`.
 
-Full design check, about 10 seconds. CI runs it on every pull request:
+Full design check, about 10 seconds. CI runs it on every pull request, and `scripts/constraints.py`, which alone checks the exact place of the window:
 
 ```sh
 uv run scripts/check.py

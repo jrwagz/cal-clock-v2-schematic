@@ -82,7 +82,7 @@ constraints:
       basis: photo
       source: owner, Dec 27, 2026; position from three photos
       why: The stud is about 3 mm high and 2.5 to 3.4 thick, and the board lies about 0.5 above the frame. The hole leaves
-        0.8 around the thickest stud, for a position that is only known to +/-1 mm.
+        0.8 around the thickest stud. The position is only known to +/-1 mm, so the hole can still miss. Measure it before the order.
       check: panel_check.py (position, bodies), constraints.py (hole, copper)
       measure: Studs or pins that stand above the frame
       changed: []
@@ -637,7 +637,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is in the upper right arm, between U3 and J5.
+      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is above the window, between U3 and J5.
       check: by eye
       changed:
         - date: Dec 25, 2026
