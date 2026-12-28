@@ -420,6 +420,11 @@ def serial_corner(v, f):
     return off <= v["tolerance_mm"] and not names, f"box {show([round(p, 3) for p in b])}" + (f", with the names {', '.join(names)} in it" if names else "")
 
 
+def logo_corner(v, f):
+    b = bounds(f.zones["LOGO_RESERVE"].points)
+    return max(abs(p - q) for p, q in zip(b, v["box"])) <= v["tolerance_mm"], f"box {show([round(p, 3) for p in b])}"
+
+
 def area_size(name):
     def check(v, f):
         b = bounds(f.zones[name].points)
@@ -559,6 +564,7 @@ CHECKS = {
     "body-to-edge": body_to_edge,
     "screw-keepout": screw_keepout,
     "logo-size": area_size("LOGO_RESERVE"),
+    "logo-corner": logo_corner,
     "logo-orientation": logo_orientation,
     "logo-clear": keepout("LOGO_RESERVE"),
     "serial-size": area_size("SERIAL_RESERVE"),

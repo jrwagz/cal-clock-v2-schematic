@@ -416,20 +416,34 @@ constraints:
 
   reserved areas:
     - id: logo-size
-      rule: The logo box LOGO_RESERVE has this size and is completely on the board. It may move.
-      values: {size_mm: [36.3, 33.1], tolerance_mm: 0.05}
+      rule: The logo box LOGO_RESERVE has this size and is completely on the board. `logo-corner` has its place.
+      values: {size_mm: [23.5, 21.4], tolerance_mm: 0.05}
       level: hard
       basis: decision
-      source: owner, Dec 25, 2026
-      why: Room for the artwork. The box keeps the size that it has on the board on main.
+      source: owner, Dec 28, 2026
+      why: The largest box with about the old proportions that fits below the window, beside the screw head at H3 and
+        inside the ground vias along the edges.
       check: constraints.py
       changed:
+        - date: Dec 28, 2026
+          old: 36.3 x 33.1
+          reason: The owner moved the logo below the window, where 36.3 x 33.1 does not fit.
         - date: Dec 25, 2026
           old: at least about 25 x 18 (docs/design-decisions.md)
           reason: The owner kept the size that is on the board.
 
+    - id: logo-corner
+      rule: LOGO_RESERVE is in the bottom right corner of the board, below the window.
+      values: {box: [71.1, 55.2, 94.6, 76.6], tolerance_mm: 0.05}
+      level: hard
+      basis: decision
+      source: owner, Dec 28, 2026
+      why: It frees the large area left of J4 for parts and tracks. Between the window and the box there is room for a track.
+      check: constraints.py
+      changed: []
+
     - id: logo-orientation
-      rule: The logo box keeps its orientation, wider than high, when it moves.
+      rule: The logo box is wider than high.
       values: {long_side: horizontal}
       level: hard
       basis: decision
@@ -479,15 +493,17 @@ constraints:
       changed: []
 
     - id: serial-corner
-      rule: SERIAL_RESERVE is in the bottom right corner of the board, and no printed part name is in it.
-      values: {box: [82.6, 63.6, 94.6, 76.6], tolerance_mm: 0.05}
+      rule: SERIAL_RESERVE is at the left edge of the board, between SW1 and J1, and no printed part name is in it.
+      values: {box: [-3.3, 36.0, 8.7, 49.0], tolerance_mm: 0.05}
       level: hard
       basis: decision
-      source: owner, Dec 27, 2026
-      why: The code is easy to find and to scan there. The box is as far right and down as it can be with the ground vias
-        along the edge (x 95 and y 77, 0.6 mm wide) outside of it.
+      source: owner, Dec 28, 2026
+      why: The logo took the corner. Here no part and no track is near, so the code is easy to find and to scan.
       check: constraints.py; other printed text by eye
       changed:
+        - date: Dec 28, 2026
+          old: "in the bottom right corner, box [82.6, 63.6, 94.6, 76.6]"
+          reason: The owner gave that corner to the logo.
         - date: Dec 27, 2026
           old: not fixed; between D3 and U7 on v0.1.0-alpha.9, x 24.2 to 36.2, y 64.8 to 77.8
           reason: The owner chose the corner.
@@ -602,14 +618,17 @@ constraints:
   light:
     - id: sensor-window
       rule: The light sensor U6 looks out of the back of the case through a window. It is not behind the diffuser.
-      values: {today: [4.5, 4.9]}
+      values: {today: [76.9, 4.9]}
       level: hard
       basis: decision
       source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
       why: Rear-facing is accepted, and the case must follow the position of U6.
       check: by eye
       measure: Light sensor window, centred on U6
-      changed: []
+      changed:
+        - date: Dec 28, 2026
+          old: "today: [4.5, 4.9]"
+          reason: U6 moved right of U3 in the layout that the owner chose.
 
     - id: sensor-shade
       rule: U6 is not in the shadow of U3's metal can or of a cable.
@@ -660,15 +679,17 @@ constraints:
       changed: []
 
     - id: gpio-map
-      rule: Signals may move to other GPIOs of U3, but the nets under `fixed` stay on theirs, the nets under `adc1` are on
-        a pin of the converter ADC1, the GPIOs under `unused` stay unconnected, and the nets under `never` are on U3,
-        but not on one of the GPIOs listed for them. Each GPIO under `header` connects only to the listed J6 pin.
+      rule: Every signal is on its GPIO under `fixed`. The GPIOs under `unused` stay unconnected. Each GPIO under `header`
+        connects only to the listed J6 pin. For a later map, the nets under `adc1` are on a pin of the converter ADC1, and the
+        nets under `never` are on U3, but not on one of the GPIOs listed for them.
       values:
-        fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44}
+        fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44, PANEL_I: 9, ALS_OUT: 2, ALS_RANGE: 1, BTN_USER: 4,
+          R1_MCU: 8, G1_MCU: 10, B1_MCU: 18, R2_MCU: 17, G2_MCU: 11, B2_MCU: 16, HUB_A_MCU: 15, HUB_B_MCU: 12, HUB_C_MCU: 7,
+          HUB_D_MCU: 13, HUB_CLK_MCU: 6, HUB_LAT_MCU: 14, HUB_OE_MCU: 21, RGB_DATA_MCU: 5, I2C_SDA: 42, I2C_SCL: 41}
         adc1: [ALS_OUT, PANEL_I]
         adc1_gpios: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         unused: [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34]
-        header: {35: 1, 36: 2, 37: 4, 38: 6, 41: 8, 42: 10, 47: 7, 48: 5}
+        header: {35: 1, 36: 2, 37: 4, 38: 6, 39: 8, 40: 10, 47: 7, 48: 5}
         never: {HUB_OE_MCU: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 38, 39]}
       level: hard
       basis: decision
@@ -678,6 +699,10 @@ constraints:
         mode or for a moment at power-up.
       check: constraints.py, from the nets on U3 and all pads on each header GPIO
       changed:
+        - date: Dec 28, 2026
+          old: "fixed: only USB_DN, USB_DP, BOOT_IO0, UART_TX and UART_RX, as now; header {35: 1, 36: 2, 37: 4, 38: 6, 41: 8, 42: 10, 47: 7, 48: 5}"
+          reason: The owner chose a new pin map with the layout that has the logo below the window, and fixed every signal.
+            The I2C lines take GPIO41 and 42, so J6 gets GPIO39 and 40.
         - date: Dec 28, 2026
           old: "unused [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 47, 48], no header, GPIO38/41/42 free"
           reason: The owner reserved eight GPIOs exclusively for expansion on J6 after confirming the final pin map.
@@ -710,8 +735,6 @@ constraints:
 free:
   - what: The position of every part that no constraint above fixes. The board's size and shape are fixed since Dec 27, 2026.
     source: owner, Dec 25 and 27, 2026
-  - what: The position of the logo box.
-    source: owner, Dec 25, 2026
   - what: The position of every test pad. Put it where it routes shortest. A row above the logo is not required.
     source: owner, Dec 24, 2026
   - what: The position of the RGB LED D2. It is open until the prototype.
@@ -719,8 +742,6 @@ free:
   - what: J1 and SW1 may slide along the whole left edge, and U3 along the top edge.
     source: owner, Dec 25, 2026
   - what: J2 may move to any place that `tails-in-opening` and `tails-off-shroud` allow.
-    source: owner, Dec 25, 2026
-  - what: The GPIO of every signal that `gpio-map` does not fix.
     source: owner, Dec 25, 2026
 
 # Limits that are not placement constraints, and where they are. Do not copy them here.
