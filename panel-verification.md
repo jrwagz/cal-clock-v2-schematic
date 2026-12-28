@@ -140,11 +140,19 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
 
 - [ ] Attach, with the panel fitted: scope on C1.1 and TP1, with the bundled supply and with a laptop. Write down the values of the panel's capacitors: they charge through F1. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
 - [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V. If it is lower: larger C2, up to 1000 uF.
-- [ ] Fuse F1 in the closed case: 30 minutes at the 2.1 A cap, with a thermocouple in the air beside F1. Measure the air temperature, and the drop
-      from C1.1 to TP1: about 0.1 V, up to about 0.14 V at a Wi-Fi peak (calculated from typical values), and steady at the end. The board plans for
-      2.49 A at a Wi-Fi peak, 0.39 A of it beside the panel. **Above 64 C in that air, or if the drop keeps rising, ask the owner for a lower cap**: what F1
-      may carry minus 0.39 A. It may carry 2.69 A with air at 40 C, 2.56 A at 55 C, 2.45 A at 70 C and 2.35 A at 85 C: JDT derating curve x 0.70 for
-      continuous use, the stricter of the two usual factors (JDT gives none). With 0.75 the limit is 88 C.
+- [ ] Fuse F1 in the closed case. Run 30 minutes at the 2.1 A panel cap. Measure air beside F1 and C1.1 to TP1 drop.
+      Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6.
+      Check for a stable drop and repeat attach with the actual add-on capacitance. Without J6 load keep below 64 °C
+      (2.49 A at 0.70). With 0.20 A extra check both average and peak against the [F1 table](docs/design-decisions.md#circuit).
+      At 55 °C require average ≤2.56 A and peak ≤2.74 A. For 2.54 A average and 2.69 A peak keep below
+      the lower ceiling of 57 °C and 61 °C. If hotter, overloaded or still rising, stop and request a lower panel cap.
+- [ ] J6 voltage. With the case closed at 55 °C internal air and panel at 2.1 A, run 30 minutes with 0.20 A on
+      pins 15/16, then disconnect that load and run 30 minutes with 0.15 A on pins 11/12. Monitor both pairs
+      against pins 13/14 throughout both runs including Wi-Fi peaks. Require ≥4.5 V and ≥3.2 V respectively.
+- [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during both runs. Require a stable reading
+      below 110 °C. At 0.50 A peak and 1.53 V across U2, 150 − 50.9 × 0.50 × 1.53 ≈ 111 °C.
+      This is a screening estimate using typical junction-to-case resistance, not a guaranteed junction bound.
+      If measured dissipation is higher, lower the ceiling accordingly. Stop on excess temperature or voltage failure.
 - [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
 
 ## Programming

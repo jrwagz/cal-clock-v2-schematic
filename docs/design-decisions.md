@@ -135,10 +135,27 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - **It hardly protects against a partial short, and on the 3 A supply not against a dead short either.** It is sure to open within
     5 s only from 10 A; the datasheet promises no time between 4 and 10 A, and at 4 A it holds for at least 4 hours. A 3 A supply never
     reaches 10 A, so the supply's own current limit is the protection there. F1 acts only on a source that can give much more than 4 A.
-  - Why 4 A and not 5 A: J1 is rated 5 A.
-  - Continuous current: 4 A x 0.915 (derating curve at 55 °C) x 0.75 = 2.74 A, against 2.49 A at a Wi-Fi peak. The 0.75 for
-    continuous use is the common rule; JDT gives none. With the stricter 0.70 of two other makers it is 2.56 A,
-    and 2.49 A is allowed up to air of about 64 °C (88 °C with 0.75).
+  - Keep C136349 with J6 (Dec 28, 2026). A 5 A fuse leaves no rating margin at
+    [J1](https://www.lcsc.com/datasheet/C165948.pdf), rated 5 A. C163127 could save about
+    93 mV at 2.69 A comparing 50 mΩ assumed warm with 15.5 mΩ cold. Comparing cold values
+    (35 and 15.5 mΩ) gives only 52 mV. Lower resistance increases the plug-in pulse with unknown
+    panel and add-on capacitance. On the 3 A supply a J6 short relies on supply current limiting.
+    For a short to ground on 3.3 V, U2 folds back to 50 mA typical at zero output voltage
+    ([AP2114 Rev. 2.2](https://www.diodes.com/datasheet/download/AP2114.pdf), 3.3 V characteristics).
+  - The [JDT temperature curve](https://datasheet.lcsc.com/datasheet/pdf/73904579fd0e8ff82c89a7d3f737acbc.pdf)
+    gives about 0.915 at 55 °C. Multiply 4 A by that fraction and the design factor
+    (JDT specifies neither factor). This gives about 2.74 A at 0.75 or 2.56 A at 0.70.
+    Interpolating the curve at current divided by 4 A and the factor gives approximate air ceilings at F1.
+
+    | Load at the 2.1 A panel cap | F1 | 0.70 | 0.75 |
+    |---|---:|---:|---:|
+    | No add-on, Wi-Fi peak | 2.49 A | 64 °C | 88 °C |
+    | J6 at 0.20 A, module average 0.20 A assumed | 2.54 A | 57 °C | 81 °C |
+    | J6 at 0.20 A, module peak 0.35 A | 2.69 A | 40 °C | 61 °C |
+
+    Allow 0.04 A for LEDs. At 55 °C only about 0.05 A remains on the peak check (0.75)
+    and 0.02 A on the average check (0.70). Sustained peaks would fail the stricter check.
+    Limit J6 to 0.20 A combined or reduce the panel cap one for one above that amount.
   - Plug-in pulse of C2 alone (680 µF, 5 V, nominal): 0.24 A²s if F1's own 35 mΩ is the only resistance; cable and supply make it
     smaller. The fuse melts at 1.73 A²s (typical). **The panel's own capacitors charge through F1 too** and are not known yet:
     each 1000 µF adds up to 0.36 A²s.

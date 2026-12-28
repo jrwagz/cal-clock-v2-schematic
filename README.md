@@ -119,14 +119,30 @@ The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R1
 leave GPIO35–37 open because the memory uses them internally. The effect of the short
 tracks on memory operation is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
 
-The paired supply pins make wiring easier without increasing the available current.
-Ground pins 13 and 14 separate the supply columns. Pins 3 and 9 also provide ground.
+### What J6 can deliver
 
-**Pins 15 and 16 are 5 V outputs. Never feed the board through either while USB is plugged in.**
-They tap the supply after F1 and before R18, so the panel current sensor misses this load.
-At full panel load about 0.24 A remains before margin, shared across both outputs.
-Pins 11 and 12 share the 1 A regulator with the module. Allow for Wi-Fi peaks, other loads and
-regulator heating before choosing an accessory.
+**Both rails are outputs. Never feed the board through J6 while USB is plugged in.**
+Each second pin makes wiring easier without raising the current limit. Pins 13 and 14
+separate the supply columns. Pins 3 and 9 also provide ground.
+
+These are design limits pending [closed-case tests](panel-verification.md). Assume 55 °C air,
+a 2.1 A panel cap, 0.35 A module peaks during Wi-Fi and 0.04 A for LEDs.
+
+| Load or measurement | Limit or estimate |
+|---|---|
+| Both outputs together | **0.20 A total** at the panel cap. Add the two currents because U2 draws from 5 V. Both bypass the panel current sensor and share F1. |
+| 5 V, pins 15 and 16 together | **1.0 A maximum**. First lower the firmware panel cap by every ampere of combined load above 0.20 A. For example, 1 A on 5 V alone needs a cap of 1.30 A or less. |
+| 3.3 V, pins 11 and 12 together | **0.15 A maximum** within the combined budget. U2 shares its 1 A rating with the module. Heat limits continuous use. |
+| 5 V with 0.20 A on 5 V alone and board loads at peak | About **4.84 V** for 5.00 V at J1 or **4.59 V** for 4.75 V at J1. Allow for cable loss upstream of J1. The model drops 11 mV to F1, 135 mV in F1 (assumed 50 mΩ), 13 mV to J6 and 2 mV on ground. |
+| 3.3 V with 0.15 A on 3.3 V and 0.35 A at U3 | **3.27 V nominal**, 27 mV below U2 on the positive trace. Allow for regulation, tolerance and ground return. |
+| Copper only, header load alone, paired pins | F1 to 5 V measures 49 mΩ in the model (9.8 mV at 0.20 A or 49 mV at 1 A). U2 to 3.3 V measures 158 mΩ (32 mV at 0.20 A for comparison only, above the operating limit). |
+
+At about 1.53 V across U2, each ampere dissipates about 1.53 W. With the
+[AP2114 Rev. 2.2](https://www.diodes.com/datasheet/download/AP2114.pdf) no-heatsink estimate
+of 128 °C/W, 0.20 A assumed module average plus 0.15 A gives about 124 °C junction.
+Continuous 0.50 A would give 153 °C, above the 150 °C absolute maximum. The board copper
+and vias should help, but the improvement is unmeasured. Check the actual average and input voltage.
+Add-on capacitors charge through F1 at plug-in along with the panel capacitors.
 
 ## Assumptions made (review these first)
 
@@ -144,7 +160,7 @@ regulator heating before choosing an accessory.
 5. **AP2114HA** SOT-223 pinout 1=IN 2=GND(tab) 3=OUT — not the
    plain AP2114H or an AMS1117. LDO caps 10 µF in / 22 µF out (1206 Basic).
 6. **Fuse F1** is a one-time 4 A part: 2.74 A continuous at 55 °C
-   against 2.49 A at a Wi-Fi peak, with the panel capped at 2.1 A in
+   against 2.49 A bare or 2.69 A with J6 at a Wi-Fi peak, with the panel capped at 2.1 A in
    firmware. Check it in the closed case on the prototype.
 7. No `_PLACEHOLDER` footprints remain. J4 is still provisional until
    checked against the actual panel.
