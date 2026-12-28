@@ -31,6 +31,7 @@ script. Paths and commands are from the repo root.
 - DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
   correct the drawing with the next schematic change.
 - `scripts/circuit_check.py` (CIRCUIT in `check.py`) checks the `PULLS`, `PULL_RANGE`, `EN_CAP_RANGE`,
+  `ADC_FILTERS`, `ADC_CAP_MIN`, `POINT_TO_POINT`, `NO_CAPACITOR`,
   `I2C_NETS`, `I2C_RANGE`, `BUFFERS`, `BUFFER_INPUT_PINS`, `BUFFER_POWER_PINS`, `SUPPLY`, `SUPPLY_EXEMPT`,
   `SUPPLY_EXTRA_NETS`, `TESTPAD_NETS` and `TESTPAD_USB_PREFIX` tables against the netlist.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
