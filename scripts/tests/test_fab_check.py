@@ -3,8 +3,11 @@
 
 import math
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from shapely import LineString, Point, Polygon, affinity, box, unary_union
 
@@ -59,6 +62,36 @@ class SlotTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             fab_check.slots("T1C0.3\nR5X1\n")
 
+    def test_holes(self):
+        drill = ("M48\nMETRIC\n"
+                 "; #@! TA.AperFunction,Plated,PTH,ViaDrill\nT1C0.300\n"
+                 "; #@! TA.AperFunction,Plated,PTH,ComponentDrill\nT2C1.000\n"
+                 "T3C0.600\n%\nG90\nG05\nT1\nX1.0Y-2.0\nT2\n"
+                 "G00X3.0Y-4.0\nM15\nG01X3.4Y-4.0\nM16\nG05\nX5.0Y-6.0\n"
+                 "T3\nX7.0Y-8.0\nM30\n")
+        self.assertEqual(fab_check.holes(drill), [
+            (0.3, 1.0, -2.0, "ViaDrill"),
+            (1.0, 5.0, -6.0, "ComponentDrill"),
+            (0.6, 7.0, -8.0, ""),
+        ])
+        self.assertEqual([tuple(round(v, 3) for v in s) for s in fab_check.slots(drill)], [(1.0, 1.4, 3.0, -4.0)])
+
+
+class OrderFileTests(unittest.TestCase):
+    def test_missing(self):
+        names = ("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp", "B_Paste.gbp",
+                 "F_Silkscreen.gto", "B_Silkscreen.gbo", "Edge_Cuts.gm1", "PTH.drl", "NPTH.drl")
+        self.assertEqual(fab_check.missing(names), [])
+        self.assertEqual(fab_check.missing([]), sorted(names))
+        for name in names:
+            with self.subTest(file=name):
+                self.assertEqual(fab_check.missing([n for n in names if n != name]), [name])
+
+    def test_has_content(self):
+        self.assertTrue(fab_check.has_content("%ADD10C,1*%\nX1Y1D02*\nX2Y1D01*\n"))
+        self.assertTrue(fab_check.has_content("%ADD10C,1*%\nX1Y1D03*\n"))
+        self.assertFalse(fab_check.has_content("%FSLAX46Y46*%\n%ADD10C,0.1*%\nD10*\nX1Y1D02*\nM02*\n"))
+
 
 PLATE = box(0, 0, 2, 2)
 OUTLINE = PLATE.buffer(0.05).difference(PLATE)
@@ -110,12 +143,22 @@ LIMITS = [
 ]
 
 
+def board(**more):
+    return dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {
+        "PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE, "F_Paste.gtp": Polygon(), "holes": [], "empty": [],
+    } | more
+
+
 class CheckTests(unittest.TestCase):
     def failed(self, name, content):
-        files = dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {"PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE}
-        rows = fab_check.check(files | {name: content})
-        self.assertEqual(len(rows), 11)
+        rows = fab_check.check(board(**{name: content}))
+        self.assertEqual(len(rows), 15)
         return [rule for rule, *_, found in rows if found]
+
+    def row(self, name, **files):
+        rows = fab_check.check(board(**files))
+        self.assertEqual(len(rows), 15)
+        return next(row for row in rows if row[0] == name)
 
     def test_each_limit_from_both_sides(self):
         for i, (names, rule, below, above) in enumerate(LIMITS):
@@ -143,9 +186,71 @@ class CheckTests(unittest.TestCase):
 
     def test_the_measured_share_is_shown_when_it_passes_too(self):
         for copper, percent in ((PLATE, "100.0"), (box(0, 0, 2, 1), "50.0")):
-            files = dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), copper) | {"PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE}
+            files = board(**{"F_Cu.gtl": copper, "B_Cu.gbl": copper})
             shown = [source for rule, _, source, _ in fab_check.check(files) if "% of the board" in rule]
             self.assertEqual(shown, [f"measured {percent}, see COPPER_SHARE"] * 2)
+
+    def test_new_rows_are_last_and_ours(self):
+        rows = fab_check.check(board())
+        self.assertEqual(rows[-4:], [
+            ("order file without content", 0, "ours", []),
+            ("plated hole outside copper", 0, "ours", []),
+            ("solder hole under mask", 0, "ours", []),
+            ("paste under mask", 0, "ours", []),
+        ])
+
+    def test_order_file_without_content(self):
+        self.assertEqual(self.row("order file without content")[3], [])
+        found = self.row("order file without content", empty=["B_Paste.gbp", "F_Silkscreen.gto"])[3]
+        self.assertEqual(found, ["B_Paste.gbp is empty", "F_Silkscreen.gto is empty"])
+
+    def test_plated_hole_must_lie_in_copper(self):
+        big = box(-1, -1, 3, 3)
+        inside, outside = 2 - 0.15 - 0.001, 2 - 0.15 + 0.01
+        for side, copper in (("F", "F_Cu.gtl"), ("B", "B_Cu.gbl")):
+            other = "B_Cu.gbl" if copper == "F_Cu.gtl" else "F_Cu.gtl"
+            with self.subTest(side=side):
+                found = self.row("plated hole outside copper", **{
+                    copper: PLATE, other: big, "holes": [(0.3, inside, 1.0, "ViaDrill")],
+                })[3]
+                self.assertEqual(found, [])
+                found = self.row("plated hole outside copper", **{
+                    copper: PLATE, other: big, "holes": [(0.3, outside, 1.0, "ViaDrill")],
+                })[3]
+                self.assertEqual(found, [f"{side}.Cu: 0.3 at ({outside:.2f}, -1.00)"])
+
+    def test_solder_hole_must_be_open_in_mask(self):
+        big = box(-1, -1, 3, 3)
+        for side, mask in (("F", "F_Mask.gts"), ("B", "B_Mask.gbs")):
+            other = "B_Mask.gbs" if mask == "F_Mask.gts" else "F_Mask.gts"
+            with self.subTest(side=side):
+                found = self.row("solder hole under mask", **{
+                    "F_Cu.gtl": big, "B_Cu.gbl": big, mask: PLATE, other: big,
+                    "holes": [(1.0, 1.0, 1.0, "ComponentDrill")],
+                })[3]
+                self.assertEqual(found, [])
+                found = self.row("solder hole under mask", **{
+                    "F_Cu.gtl": big, "B_Cu.gbl": big, mask: PLATE, other: big,
+                    "holes": [(1.0, 2.5, 1.0, "ComponentDrill")],
+                })[3]
+                self.assertEqual(found, [f"{side}.Mask: 1 at (2.50, -1.00)"])
+
+    def test_solder_hole_size_limit(self):
+        big = box(-1, -1, 3, 3)
+        files = {"F_Cu.gtl": big, "B_Cu.gbl": big, "F_Mask.gts": PLATE, "B_Mask.gbs": big}
+        for diameter, use, expected in (
+            (0.5, "ComponentDrill", []),
+            (0.51, "ComponentDrill", ["F.Mask: 0.51 at (2.50, -1.00)"]),
+            (1.0, "ViaDrill", []),
+        ):
+            with self.subTest(diameter=diameter, use=use):
+                found = self.row("solder hole under mask", **files, holes=[(diameter, 2.5, 1.0, use)])[3]
+                self.assertEqual(found, expected)
+
+    def test_paste_must_be_in_front_mask(self):
+        self.assertEqual(self.row("paste under mask", **{"F_Paste.gtp": box(0.5, 0.5, 1.5, 1.5)})[3], [])
+        found = self.row("paste under mask", **{"F_Paste.gtp": box(3, 1, 3.5, 1.5)})[3]
+        self.assertEqual(found, ["0.250 mm2 at (3.25, -1.25)"])
 
 
 def drawn(text, side):
@@ -169,6 +274,21 @@ def drawn(text, side):
                 out.append(affinity.translate(pad, x0 + x * c + y * s, y0 + y * c - x * s))
     edge = [line(g, 0.05) for g in kids(board, "gr_line") if kids(g, "layer")[0][1] == "Edge.Cuts"]
     return unary_union(out), unary_union(edge)
+
+
+class MainTests(unittest.TestCase):
+    def test_missing_order_file_stops(self):
+        names = ("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp",
+                 "F_Silkscreen.gto", "B_Silkscreen.gbo", "Edge_Cuts.gm1", "PTH.drl", "NPTH.drl")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "board.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                for name in names:
+                    z.writestr("board-" + name, "")
+            with patch.object(sys, "argv", ["fab_check.py", str(path)]):
+                with self.assertRaises(SystemExit) as error:
+                    fab_check.main()
+        self.assertEqual(str(error.exception), "fab_check.py: the zip has no B_Paste.gbp")
 
 
 class BoardTests(unittest.TestCase):

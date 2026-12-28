@@ -35,6 +35,7 @@ script. Paths and commands are from the repo root.
   `SUPPLY_EXTRA_NETS`, `TESTPAD_NETS` and `TESTPAD_USB_PREFIX` tables against the netlist.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
   mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
+  It also checks that the order files are present and not empty, each plated hole lies in copper, each solder hole is open in the mask, and no paste lies under the mask.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
   treats that as an error. Give imported symbols real pin types.
 
