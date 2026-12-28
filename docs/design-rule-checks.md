@@ -24,8 +24,9 @@ script. Paths and commands are from the repo root.
 - Check fab values against the live JLCPCB and PCBWay pages, not from memory.
 - `scripts/panel_check.py` holds the panel zones and edge gaps. A unit test compares them with
   [placement-constraints.yaml](placement-constraints.yaml), the place to look up any placement limit.
-- `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are too thin or hang on one via. A new load
-  from 0.3 A needs a line in its `PATHS` table.
+- `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are thinner than their
+  current needs (`need_mm`, from IPC-2221 for 1 oz copper) or hang on one via. A new load needs a line in its `PATHS` table
+  with its current and width; a path from 0.3 A must not use one via alone.
 - DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
   correct the drawing with the next schematic change.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
