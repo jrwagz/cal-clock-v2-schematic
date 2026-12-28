@@ -134,7 +134,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 | OE | TP4 | J4 pin 15 |
 | R1, for data timing | - | J4 pin 1 |
 | LAT | - | J4 pin 14 |
-| +5V | TP1 ([no bench supply together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) | J2 pins 1 and 2 |
+| +5V | TP1 ([no bench supply together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) | J2 pins 3 and 4, ground on pins 1 and 2 |
 
 1. **Clock shape at J4 pin 13:** clean edges between about 0 and 5 V. Ringing
    that swings back through the 1 to 3.5 V range can clock the panel twice.

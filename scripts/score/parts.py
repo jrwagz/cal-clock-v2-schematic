@@ -10,7 +10,7 @@ DIAG = CELL * math.sqrt(2)
 # order. Two for C1: the USB-C connector and the ESD chip U1, which has no capacitor of its own.
 CAP_PINS = (
     ("C1", "J1.A9", "J1.A12", "U1.2"),
-    ("C2", "R18.1", "J2.3"),
+    ("C2", "R18.1", "J2.1"),
     ("C3", "U2.1", "U2.2"),
     ("C4", "U2.3", "U2.2"),
     ("C5", "U2.3", "U2.2"),

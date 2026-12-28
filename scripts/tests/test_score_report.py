@@ -405,7 +405,7 @@ class ReportTests(unittest.TestCase):
         text = "\n".join(
             [
                 "VBUS J1 to F1 | F1.1 123.45 mV | R_eff 1.00 mOhm",
-                "+5V panel plus LDO | J2.1+J2.2 5.42 mV U2.1 2.64 mV | R_eff 10.00 mOhm",
+                "+5V panel plus LDO | J2.3+J2.4 5.42 mV U2.1 2.64 mV | R_eff 10.00 mOhm",
                 "+3V3 U2 to U3 | U3.2 21.68 mV | R_eff 43.37 mOhm | loss 10.8 mW",
                 "GND J2 to J1 | J1.A1+J1.A12 2.39 mV | R_eff 5.00 mOhm",
             ]
@@ -419,8 +419,8 @@ class ReportTests(unittest.TestCase):
     def test_drops_all_three(self):
         text = "\n".join(
             [
-                "+5V F1 to J2 | J2.1+J2.2 6.07 mV | R_eff 10.00 mOhm",
-                "+5V panel plus LDO | J2.1+J2.2 5.42 mV U2.1 2.64 mV | R_eff 10.00 mOhm",
+                "+5V F1 to J2 | J2.3+J2.4 6.07 mV | R_eff 10.00 mOhm",
+                "+5V panel plus LDO | J2.3+J2.4 5.42 mV U2.1 2.64 mV | R_eff 10.00 mOhm",
                 "+3V3 U2 to U3 | U3.2 21.68 mV | R_eff 43.37 mOhm",
                 "GND J2 to J1 | J1.A1+J1.A12 2.39 mV | R_eff 5.00 mOhm",
             ]
@@ -432,7 +432,7 @@ class ReportTests(unittest.TestCase):
         )
 
     def test_drops_takes_first_number_before_first_mv(self):
-        text = "+5V F1 to J2 | J2.1 6.07 mV J2.2 7.11 mV | R_eff 2.43 mOhm"
+        text = "+5V F1 to J2 | J2.3 6.07 mV J2.4 7.11 mV | R_eff 2.43 mOhm"
         self.assertAlmostEqual(report.drops(text)["+5V F1 to J2"], 6.07)
 
     def _fake_crosstalk(self, calls):

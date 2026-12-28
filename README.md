@@ -100,8 +100,8 @@ To release:
 
 ## Assumptions made (review these first)
 
-1. **VH-4P pin order** assumed 5V/5V/GND/GND — verify vs panel
-   pigtail before layout. J2 is the side-entry B4PS-VH.
+1. **J2 (side-entry B4PS-VH)** pins 1–4 are GND, GND, +5V, +5V for crossed C49384153.
+   [Measure panel polarity and cable continuity](panel-verification.md) before connecting (#119).
 2. **XL-5050RGBC-2812B-S pin order** (D2) checked against the datasheet: 1=VDD 2=DOUT
    3=VSS 4=DIN. R13 (10k) holds the U5 input low at boot so the LED
    stays dark. Check the pin order before substituting an SK6812.

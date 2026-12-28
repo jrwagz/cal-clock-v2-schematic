@@ -91,7 +91,7 @@ class CapacitorPathTests(unittest.TestCase):
             parts.CAP_PINS,
             (
                 ("C1", "J1.A9", "J1.A12", "U1.2"),
-                ("C2", "R18.1", "J2.3"),
+                ("C2", "R18.1", "J2.1"),
                 ("C3", "U2.1", "U2.2"),
                 ("C4", "U2.3", "U2.2"),
                 ("C5", "U2.3", "U2.2"),

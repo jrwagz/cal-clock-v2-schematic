@@ -4,6 +4,11 @@
 tables is confirmed in range, or the layout is updated to match.** One exact
 panel model must be measured; another brand or revision restarts the check.
 
+**Do not connect J2 until both polarity checks pass (#119).** Use a crossed C49384153.
+With the expected panel pinout, a straight cable reverses polarity and can destroy the panel.
+The alternating wire colours do not show polarity. The cable rating is 1.5 A per contact,
+3 A total. Keep the 2.1 A firmware cap. The 4 A fuse F1 does not protect this cable.
+
 Coordinates are panel rear-view millimetres: (0,0) is the panel's top-left
 corner seen from behind, x right, y down. "Photo" means scaled from the
 Waveshare rear photo, about +/-1 mm. Acceptable ranges are derived from the
@@ -40,9 +45,9 @@ the order): ____________
 | [ ] | Screws for the four holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H2 (bottom left) a 7 mm washer reaches over +5V copper, and at H1 (top left) it touches the edge of a +3V3 track; only solder mask is between them | Other screws, or a nylon washer |
 | [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | Inside x 66.4 to 90.0, y 29.0 to 53.0: at least 0.5 to the window (x 65.9 to 90.5, y 28.5 to 53.5). The gap is 1.5 on all four sides if the photo is right, so **an error of 1 mm still fits, more does not** | Move or enlarge the window |
 | [ ] | J2 plug outline when mated | x 30.8-46.6, y 67.5-80.8 (drawing estimate) | Clear of the screw heads at H2 and H3 (more than 10 away) and of D2 (2.3 away), with room to pull the plug down | Move J2 up or left |
-| [ ] | Panel 5 V connector orientation and polarity | Not known | Pigtail reaches J2 without a sharp bend | Reroute or replace the pigtail |
-| [ ] | Pigtail length and J2-end housing | Length not known; VH housing (assumed) | VH 4-pin housing. **Its panel end fits through the closed window**, or can be plugged in with the board fitted. Reaches from the panel connector in the window, behind the board, down and around to J2; spare length can be tucked away | Order or crimp a VH pigtail |
-| [ ] | Pigtail pin order, by continuity | J2 pins 1-4 = 5V, 5V, GND, GND (assumed) | Exact match. **Reversed polarity can destroy the panel** | Re-pin the housing or correct the schematic |
+| [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2 without a sharp bend | Stop and review polarity and cable fit |
+| [ ] | Pigtail length and J2-end housing | C49384153, 200 mm, VH (drawing) | VH 4-pin housing. **Its panel end fits through the closed window**, or can be plugged in with the board fitted. Reaches from the panel connector in the window, behind the board, down and around to J2; spare length can be tucked away | Order or crimp a VH pigtail |
+| [ ] | Pigtail pin order, by continuity | J2 pins 1–4 = GND, GND, +5V, +5V | Confirm J2 to panel continuity 1→4, 2→3, 3→2, 4→1 | Re-pin the housing or correct the schematic |
 | [ ] | Panel size and PCB edges | 160 x 80 (product page) | +/-0.5 mm; antenna still fully above the board's top edge (y 2.5), not the panel's | Update the outline, window and case |
 | [ ] | Panel depth | 14.5 (product page) | Total stack fits 43 mm case depth; 42.1 used now | Deepen the case |
 
@@ -99,7 +104,7 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 | [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
 | [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
 | [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
-| [ ] | +5V_PANEL | J2.2 | J2.3 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
+| [ ] | +5V_PANEL | J2.3 | J2.2 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
 | [ ] | BOOT_IO0 | TP13 | SW2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
@@ -112,7 +117,7 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 | [ ] | RGB_DIN | R12.2 | J4.16 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
 | [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle | R6, R7 |
 | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
-| [ ] | PANEL_I | TP15 | J2.4 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
+| [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
 

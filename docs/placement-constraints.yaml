@@ -567,14 +567,17 @@ constraints:
 
     - id: label-j2
       rule: The silkscreen names the pins of J2, also where the mated plug does not hide it.
-      values: {pins_1_to_4: [+5V, +5V, GND, GND]}
+      values: {pins_1_to_4: [GND, GND, +5V, +5V]}
       level: hard
       basis: decision
-      source: owner, Dec 25, 2026; layout-notes.md, "Placement"
-      why: Reversed polarity can destroy the panel. The pin order itself is not verified.
+      source: owner, Dec 27, 2026, issue 119
+      why: Reversed polarity can destroy the panel. Panel polarity and cable continuity remain unverified.
       check: by eye
       measure: Pigtail pin order, by continuity
-      changed: []
+      changed:
+        - date: Dec 27, 2026
+          old: "+5V, +5V, GND, GND"
+          reason: Match the crossed C49384153 cable and the expected panel polarity.
 
     - id: module-outlines
       rule: The silkscreen shows where a WROOM-1U ends. The WROOM-1 outline past the board edge is on F.Fab only.

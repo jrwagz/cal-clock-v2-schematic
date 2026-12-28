@@ -67,9 +67,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) above D1, TP2 (3.3 V sense) at the bottom edge, below D2, TP4 (OE)
   above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) left of RESET, TP13 (IO0) left of BOOT, TP14 (ALS) below
   R16, TP15 (IO9) right of J2. An arrow beside U5 marks pin 4 (CLK) for a probe. The nearest ground is R13 pin 2, 5.1 mm away; pin 10, at the upper end of the same row, is 7.6 mm away.
-- J2 pins are labelled +5V, +5V, GND, GND on silkscreen, below the connector.
-  The mated plug hides that row, so +5V and GND are repeated between the leads. This is the board's own
-  pinout; check the pigtail against it (`panel-verification.md`).
+- J2 pins are labelled GND, GND, +5V, +5V on silkscreen, below the connector.
+  The mated plug hides that row, so GND and +5V are repeated between the leads. This is the board's own
+  pinout; verify the crossed C49384153 and the panel against it (`panel-verification.md`).
 - F1 has "NO POWER? CHECK F1" above it and "4A FUSE" beside its name on silkscreen: the first part to check on a dead board (`label-fuse`).
 - D2 (RGB LED) is right of J2, with C12 below it. R12 is above J2. D2 is 79 mm from
   U6, and D3, the nearest LED, 68 mm, to keep LED light off the sensor (`leds-off-sensor`).
@@ -159,8 +159,8 @@ differential over the back alone (a second solver gives 117), and about 101 with
 81.0 mm, D- 81.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** At 2.5 A: 10.7 mV J1 to F1, 3.5 mV F1 to J2, 2.6 mV ground return.
-About 17 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
+**+5V.** The model gives 10.7 mV J1 to F1 at 2.55 A, 4.92 mV F1 to J2 at 2.5 A and 2.45 mV ground return at 2.55 A.
+About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
 end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 22 mV at 0.5 A with the panel on, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 5.0 mV from U2 to U3 at 0.5 A.
 
