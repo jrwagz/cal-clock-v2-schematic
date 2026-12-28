@@ -15802,7 +15802,7 @@
 				)
 			)
 		)
-		(property "Note" "At U5 pin 16. May become 10 to 47 ohm after the prototype tests"
+		(property "Note" "At U5 pin 12. May become 10 to 47 ohm after the prototype tests"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)

@@ -66,7 +66,7 @@ the order): ____________
 | [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
 | [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light sensor window (6.7 to the left) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down |
-| [ ] | J2 plug end to the case bottom wall | 4.2 (assumed case; 8.8 on the four-layer board). The plug ends 2.8 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.2 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
+| [ ] | J2 plug end to the case bottom wall | 4.1 (assumed case; 8.8 on the four-layer board). The plug ends 2.9 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.1 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall. The button is centred at y **19.0**, on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
 

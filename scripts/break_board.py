@@ -91,8 +91,8 @@ fp["R1"].Reference().SetTextSize(pcbnew.VECTOR2I(F(0.8), F(0.8)))
 # body gap, hand-solder pad gap
 x, y = T(fp["R3"].GetPosition().x), T(fp["R3"].GetPosition().y)
 fp["R5"].SetPosition(V(x, y + 4))
-# body gap, tall or hot-air parts
-fp["C9"].Move(V(0, -0.5))
+# body gap, tall or hot-air parts: C9 closer to U4
+fp["C9"].Move(V(-0.5, 0))
 # USB pair skew and uncoupled length: a long detour on one side
 for t in list(b.GetTracks()):
     if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 25:
@@ -101,7 +101,7 @@ for t in list(b.GetTracks()):
         for a, c in (((x0, y0), (x0 - 3, y0)), ((x0 - 3, y0), (x1 - 3, y1)), ((x1 - 3, y1), (x1, y1))):
             track("USB_DN", pcbnew.F_Cu, *a, *c, 0.3)
         break
-# HUB_CLK and 5V track spacing: short tracks 0.3 from the longest clock track.
+# HUB_CLK and 5V track spacing: short tracks 0.325 from the longest clock track.
 # Several, because KiCad may report only a short for one that also hits a pad.
 clk = max((t for t in b.GetTracks() if t.GetNetname().lstrip("/") == "HUB_CLK_BUF"), key=lambda t: t.GetLength())
 (x0, y0), (x1, y1) = [(T(p.x), T(p.y)) for p in (clk.GetStart(), clk.GetEnd())]

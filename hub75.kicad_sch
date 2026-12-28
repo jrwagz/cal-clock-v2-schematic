@@ -5111,7 +5111,7 @@
 				)
 			)
 		)
-		(property "Note" "At U5 pin 16. May become 10 to 47 ohm after the prototype tests"
+		(property "Note" "At U5 pin 12. May become 10 to 47 ohm after the prototype tests"
 			(at 254 76.2 0)
 			(hide yes)
 			(show_name no)

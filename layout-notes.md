@@ -29,7 +29,7 @@ still one-sided factory assembly.
   and the wish of 1.5 (`edge-off-5v-connector`, `edge-off-5v-margin`). The connector's position is only known to +/-1 mm, so
   **measure the panel before ordering boards**. The fab's router leaves the window's inner corners slightly round.
 - Four M3 holes, H1 to H4, match panel frame inserts (`screw-holes`). H4 (top right) is new and has only ground copper near it.
-- H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 1.9 mm
+- H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 2.0 mm
   from the hole. The position comes from photos too.
 
 Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack uses 42.1 mm of the
@@ -45,6 +45,8 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   this placement, so no HUB75 line needs a via. R17, the clock resistor, marked CLK, is below U5, between its pin 12 and J4
   pin 13. Strips of ground with vias run between many of the panel lines.
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between F1 and J2. Its pads are solid in both pours, set on the pads.
+  U7 pin 3 has its own track to R18, but its pad also touches the +5V pour, so current for the logic shifts the reading a little: about
+  0.3 mV of 21 mV at 2.1 A (calculated). That is inside the +/-0.06 V of `panel-verification.md`; calibration on the prototype removes the fixed part.
   U7 and C14 are above it, clear of J2's plug. The amplifier's output runs up to R19, left of J4, and PANEL_I from there past the
   test pad TP15 (IO9) to GPIO9. C13 is on that line below U3, 6.6 mm from the pin.
 - [J6](README.md#expansion-header-j6) sits between U3 and the right edge, below BOOT, pin 1 at (62.13, 22.7), pin 15 at (79.91, 22.7).

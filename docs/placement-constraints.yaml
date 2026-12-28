@@ -498,7 +498,8 @@ constraints:
       level: hard
       basis: decision
       source: owner, Dec 28, 2026
-      why: The logo took the corner. Here no part and no track is near, so the code is easy to find and to scan.
+      why: The logo took the corner. Here no part is near, and the nearest tracks, the USB pair, are 1.8 mm away, so the
+        code is easy to find and to scan.
       check: constraints.py; other printed text by eye
       changed:
         - date: Dec 28, 2026
