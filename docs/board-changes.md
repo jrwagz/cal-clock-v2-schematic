@@ -104,6 +104,17 @@ order. Repeat it if nets, parts, footprints, copper or the outline change after 
   [design-decisions.md](design-decisions.md). Prefer the check.
 - No order while a "must fix" is open.
 
+## Layout review
+
+The person who checks the order answers each question in the pull request with pass, fail or accepted (owner).
+
+1. Vias in pads: is any via in a solder pad other than U3's thermal pad? Fail: such a via, unless filled and capped vias are ordered and priced in `cost/`.
+2. Test access: is there a power net or bus without a test pad or connector pin? Fail: one that the owner has not accepted.
+3. Land patterns: for each new or changed footprint, do the pads and the thermal vias match the drawing in the datasheet? Fail: a difference without a written reason.
+4. Heat: does U2 stay below the limit of its datasheet at (5.5 - 3.3) V times its load, with the copper on the board and the highest ambient temperature? Fail: a case or junction temperature at or above that limit.
+5. USB pair: after a change of its width, gap, length or the stackup, is the impedance from `scripts/routing/impedance.py` still accepted? Fail: a faster mode than full speed without a controlled stackup.
+6. Supply capacitors: is the copper from each one to its pin short and at least 0.5 mm wide? Fail: a new or longer thin path without a reason.
+
 ## Versions
 
 - **Versions:** a PR that changes the schematic, placement, routing or silkscreen
