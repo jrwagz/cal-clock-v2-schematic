@@ -140,7 +140,10 @@ def problems(netlist_text, sheets, board, approved=None):
         if parts.get(ref, {}).get("Value") != "5.1k":
             out.append(f"{ref}: CC resistor must be 5.1k")
 
-    for ref in sorted(approved):
+    for ref in sorted(PROTECTION_REFS.values()):
+        if not approved.get(ref):
+            out.append(f"{ref}: no approved parts found in cost/requirements.yaml")
+            continue
         lcsc = parts.get(ref, {}).get("LCSC", "")
         if lcsc not in approved[ref]:
             out.append(f"{ref}: {lcsc} is not an approved protection part")
@@ -193,12 +196,79 @@ def moved_footprint(board, ref, dx, dy=0.0):
     return board
 
 
+def without_footprint(board, ref):
+    board = copy.deepcopy(board)
+    board[:] = [
+        node
+        for node in board
+        if not (isinstance(node, list) and node and node[0] == "footprint" and props(node).get("Reference") == ref)
+    ]
+    return board
+
+
+def move_pad_to(board, ref, pin, x, y):
+    """Move one pad of a footprint so its centre on the board is at (x, y)."""
+    board = copy.deepcopy(board)
+    for footprint in kids(board, "footprint"):
+        if props(footprint).get("Reference") != ref:
+            continue
+        at = kids(footprint, "at")[0]
+        fx, fy = float(at[1]), float(at[2])
+        angle = math.radians(float(at[3]) if len(at) > 3 else 0.0)
+        ca, sa = math.cos(angle), math.sin(angle)
+        dx, dy = x - fx, y - fy
+        px = ca * dx - sa * dy
+        py = sa * dx + ca * dy
+        for pad in kids(footprint, "pad"):
+            if pad[1] != pin:
+                continue
+            pat = kids(pad, "at")
+            if not pat:
+                continue
+            pat[0][1] = str(px)
+            pat[0][2] = str(py)
+            return board
+        raise AssertionError(f"{ref}.{pin} pad not found")
+    raise AssertionError(f"{ref} footprint not found")
+
+
+def with_sheet_symbol(sheets, ref):
+    sheets = copy.deepcopy(sheets)
+    sheets[0].append(["symbol", ["property", "Reference", ref]])
+    return sheets
+
+
+def with_board_footprint(board, ref):
+    board = copy.deepcopy(board)
+    board.append(["footprint", ["property", "Reference", ref], ["at", "0", "0"]])
+    return board
+
+
+def with_via(board, net, x, y):
+    board = copy.deepcopy(board)
+    board.append(["via", ["at", str(x), str(y)], ["net", net]])
+    return board
+
+
 def replace_on_line(text, net, old, new):
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if line.startswith(net + ": "):
             lines[i] = line.replace(old, new, 1)
     return "\n".join(lines) + "\n"
+
+
+def edited_net(text, net, *, add=(), remove=()):
+    pins = (nets(text)[net] | set(add)) - set(remove)
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith(net + ": "):
+            lines[i] = f"{net}: {', '.join(sorted(pins))}"
+    return "\n".join(lines) + "\n"
+
+
+def appended_line(text, line):
+    return text.rstrip("\n") + "\n" + line + "\n"
 
 
 def without_near_gnd_vias(board, ref, pin, radius=2.0):
@@ -218,6 +288,7 @@ def without_near_gnd_vias(board, ref, pin, radius=2.0):
 
 
 class ProtectionTests(unittest.TestCase):
+    maxDiff = None
     netlist = (ROOT / "netlist-check.txt").read_text()
     sheets = [sexpr(p.read_text()) for p in sorted(ROOT.glob("*.kicad_sch"))]
     board = sexpr((ROOT / "calclock.kicad_pcb").read_text())
@@ -225,38 +296,161 @@ class ProtectionTests(unittest.TestCase):
     def test_real_files_have_no_problems(self):
         self.assertEqual(problems(self.netlist, self.sheets, self.board), [])
 
-    def assertProblem(self, wanted, found):
-        self.assertTrue(any(wanted in problem for problem in found), found)
+    def test_protected_net_pins(self):
+        for net in ("VBUS_RAW", "USB_DP_CONN", "USB_DN_CONN", "CC1", "CC2"):
+            for pin in sorted(nets(self.netlist)[net]):
+                with self.subTest(net=net, removed=pin):
+                    text = edited_net(self.netlist, net, remove=(pin,))
+                    self.assertEqual(
+                        problems(text, self.sheets, self.board),
+                        [f"{net}: pins differ from the protected input"],
+                    )
+            with self.subTest(net=net, added="R99.1"):
+                text = edited_net(self.netlist, net, add=("R99.1",))
+                self.assertEqual(
+                    problems(text, self.sheets, self.board),
+                    [f"{net}: pins differ from the protected input"],
+                )
 
-    def test_removed_vbus_pin(self):
-        text = replace_on_line(self.netlist, "VBUS_RAW", "U1.5, ", "")
-        self.assertProblem("VBUS_RAW", problems(text, self.sheets, self.board))
+    def test_protection_pins_on_their_rails(self):
+        for pin, net in (
+            ("F1.2", "+5V"),
+            ("D1.1", "+5V"),
+            ("D1.2", "GND"),
+            ("U1.2", "GND"),
+            ("R1.2", "GND"),
+            ("R2.2", "GND"),
+        ):
+            with self.subTest(pin=pin, net=net):
+                text = edited_net(self.netlist, net, remove=(pin,))
+                self.assertEqual(problems(text, self.sheets, self.board), [f"{pin}: not on {net}"])
 
-    def test_tvs_not_on_5v(self):
-        text = replace_on_line(self.netlist, "+5V", ", D1.1", "")
-        self.assertProblem("D1.1: not on +5V", problems(text, self.sheets, self.board))
-
-    def test_new_connector(self):
-        self.assertProblem("J7: new connector", problems(self.netlist + "\nX: J7.1\n", self.sheets, self.board))
+    def test_new_connector_in_each_source(self):
+        for source in ("netlist", "schematic", "board"):
+            for ref in ("J3", "J7"):
+                with self.subTest(source=source, ref=ref):
+                    text, sheets, board = self.netlist, self.sheets, self.board
+                    if source == "netlist":
+                        text = appended_line(text, f"NEW: {ref}.1")
+                    elif source == "schematic":
+                        sheets = with_sheet_symbol(sheets, ref)
+                    else:
+                        board = with_board_footprint(board, ref)
+                    self.assertEqual(
+                        problems(text, sheets, board),
+                        [f"{ref}: new connector, decide if it is reachable and give it ESD protection"],
+                    )
 
     def test_coil_motor_or_battery(self):
-        self.assertProblem("K1: coil", problems(self.netlist + "\nY: K1.1\n", self.sheets, self.board))
+        for ref in ("K1", "M1", "BT1"):
+            with self.subTest(ref=ref):
+                text = appended_line(self.netlist, f"NEW: {ref}.1")
+                self.assertEqual(
+                    problems(text, self.sheets, self.board),
+                    [f"{ref}: coil, motor or battery needs a protection review"],
+                )
 
     def test_cc_resistor_value(self):
-        sheets = with_property(self.sheets, "R1", "Value", "1k")
-        self.assertProblem("R1: CC resistor", problems(self.netlist, sheets, self.board))
+        for ref in ("R1", "R2"):
+            with self.subTest(ref=ref):
+                sheets = with_property(self.sheets, ref, "Value", "1k")
+                self.assertEqual(
+                    problems(self.netlist, sheets, self.board),
+                    [f"{ref}: CC resistor must be 5.1k"],
+                )
 
     def test_unapproved_protection_part(self):
-        sheets = with_property(self.sheets, "F1", "LCSC", "C136351")
-        self.assertProblem("F1: C136351", problems(self.netlist, sheets, self.board))
+        for ref in ("U1", "D1", "F1"):
+            with self.subTest(ref=ref):
+                sheets = with_property(self.sheets, ref, "LCSC", "C999999")
+                self.assertEqual(
+                    problems(self.netlist, sheets, self.board),
+                    [f"{ref}: C999999 is not an approved protection part"],
+                )
+
+    def test_missing_approved_entry(self):
+        for ref in ("U1", "D1", "F1"):
+            with self.subTest(ref=ref):
+                approved = approved_parts()
+                del approved[ref]
+                self.assertEqual(
+                    problems(self.netlist, self.sheets, self.board, approved),
+                    [f"{ref}: no approved parts found in cost/requirements.yaml"],
+                )
 
     def test_moved_esd_array(self):
         board = moved_footprint(self.board, "U1", 10.0)
-        self.assertProblem("U1.3:", problems(self.netlist, self.sheets, board))
+        self.assertEqual(
+            problems(self.netlist, self.sheets, board),
+            [
+                "U1.3: 13.47 mm from J1, limit 5.0",
+                "U1.1: 13.47 mm from J1, limit 5.0",
+                "U1.5: 15.88 mm from J1, limit 8.0",
+                "U1.2: no ground via within 2 mm",
+            ],
+        )
 
-    def test_missing_ground_via(self):
-        board = without_near_gnd_vias(self.board, "U1", "2")
-        self.assertProblem("no ground via", problems(self.netlist, self.sheets, board))
+    def test_each_distance_limit(self):
+        for pin, j1_pin, limit in (("3", "A6", 5.0), ("1", "A7", 5.0), ("5", "A4", 8.0)):
+            anchor = pad_positions(self.board)["J1"][j1_pin][0]
+            with self.subTest(pin=pin, side="over"):
+                board = move_pad_to(self.board, "U1", pin, anchor[0] + limit + 0.1, anchor[1])
+                self.assertEqual(
+                    problems(self.netlist, self.sheets, board),
+                    [f"U1.{pin}: {limit + 0.1:.2f} mm from J1, limit {limit}"],
+                )
+            with self.subTest(pin=pin, side="under"):
+                board = move_pad_to(self.board, "U1", pin, anchor[0] + limit - 0.1, anchor[1])
+                self.assertEqual(problems(self.netlist, self.sheets, board), [])
+
+    def test_missing_esd_array_footprint(self):
+        board = without_footprint(self.board, "U1")
+        self.assertEqual(
+            problems(self.netlist, self.sheets, board),
+            [
+                "U1.3: inf mm from J1, limit 5.0",
+                "U1.1: inf mm from J1, limit 5.0",
+                "U1.5: inf mm from J1, limit 8.0",
+                "U1.2: no ground via within 2 mm",
+            ],
+        )
+
+    def test_pad_positions_rotation(self):
+        for angle, expected in (
+            (0, (101, 102)),
+            (90, (102, 99)),
+            (180, (99, 98)),
+            (270, (98, 101)),
+        ):
+            with self.subTest(angle=angle):
+                text = (
+                    '(kicad_pcb (footprint "test" (property "Reference" "X1") '
+                    f'(at 100 100 {angle}) (pad "1" smd rect (at 1 2))))'
+                )
+                positions = pad_positions(sexpr(text))["X1"]["1"]
+                self.assertEqual(len(positions), 1)
+                self.assertAlmostEqual(positions[0][0], expected[0], places=9)
+                self.assertAlmostEqual(positions[0][1], expected[1], places=9)
+
+    def test_ground_via(self):
+        no_gnd = without_near_gnd_vias(self.board, "U1", "2")
+        cx, cy = pad_positions(no_gnd)["U1"]["2"][0]
+
+        with self.subTest(case="another net does not count"):
+            board = with_via(no_gnd, "+3V3", cx + 0.5, cy)
+            self.assertEqual(
+                problems(self.netlist, self.sheets, board),
+                ["U1.2: no ground via within 2 mm"],
+            )
+        with self.subTest(case="GND via at 1.9 mm counts"):
+            board = with_via(no_gnd, "GND", cx + 1.9, cy)
+            self.assertEqual(problems(self.netlist, self.sheets, board), [])
+        with self.subTest(case="GND via at 2.1 mm does not count"):
+            board = with_via(no_gnd, "GND", cx + 2.1, cy)
+            self.assertEqual(
+                problems(self.netlist, self.sheets, board),
+                ["U1.2: no ground via within 2 mm"],
+            )
 
 
 if __name__ == "__main__":
