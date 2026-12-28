@@ -69,6 +69,25 @@ resistors) normally needs no edits. The board outline is read from the board.
 the checks: DRC, `netcheck.py`, `si_report.py`, `pi_report.py`. `common.py` holds
 the shared helpers.
 
+## Try many floor plans
+
+`floorplan.py` reads a JSON problem file (parts, limits, nets and free pins) and
+scores a plan, or runs simulated annealing on all cores to try thousands of
+placements and pin maps and write the best few plans, SVGs and `summary.md`.
+It uses only the Python standard library and never touches a KiCad file; it is
+a design aid, not a CI check.
+
+```sh
+python3 scripts/routing/floorplan.py score PROBLEM PLAN
+python3 scripts/routing/floorplan.py search PROBLEM --out DIR --seconds 30
+python3 scripts/routing/floorplan.py search PROBLEM --out DIR --moves 20000 --seed 1
+```
+
+`--moves` is repeatable byte for byte; `--seconds` is the wall time for all
+seeds together. With `--start PLAN`, half the seeds start from that plan.
+Short wires and few crossings do not prove low noise or good ground: each plan
+still needs routing and the layout score before it is used.
+
 ## Limits
 
 - The router uses F.Cu and B.Cu only, on a 0.1 mm grid. It does not match
