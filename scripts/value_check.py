@@ -3,15 +3,16 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Check schematic part values against their part numbers and LCSC names.
+"""Check schematic part values, dielectrics and chip sizes against their part numbers and LCSC names.
 
 Usage:
   uv run scripts/value_check.py
 
 Reads the schematic sheets in the repository root and cost/parts.yaml. Prints
-one line per wrong or unreadable value, and one line per fitted part whose
-LCSC number or MPN does not match cost/parts.yaml. Exits 1 if there is a
-finding. Needs no KiCad or extra packages.
+one line per wrong, unreadable or empty value, capacitor with a Y5V or unknown
+dielectric, fitted chip smaller than 0805, and fitted part whose LCSC number,
+MPN or footprint does not match cost/parts.yaml. Exits 1 if there is a finding.
+Needs no KiCad or extra packages.
 """
 
 import re
@@ -31,6 +32,11 @@ CAP_MPNS = (
 )
 VALUE_C = re.compile(r"(\d+(?:\.\d+)?)(pF|nF|uF)(?: .+)?")
 VALUE_R = re.compile(r"(\d+(?:\.\d+)?)([mkM]?)")
+SMALL_CHIPS = ("01005", "0201", "0402", "0603")
+SMALL_CHIP_FP = re.compile(r"_(" + "|".join(SMALL_CHIPS) + r")_\d+Metric")
+YAGEO_DIELECTRIC = re.compile(r"CC\d{4}[A-Za-z]{2}(X7R|X5R|NPO|Y5V)")
+SAMSUNG_DIELECTRIC = re.compile(r"CL\d{2}([ABCF])")
+SAMSUNG_CLASSES = {"A": "X5R", "B": "X7R", "C": "C0G", "F": "Y5V"}
 UNIT = {
     "m": Decimal("0.001"), "": Decimal(1), "pF": Decimal(1), "k": Decimal(1000), "nF": Decimal(1000),
     "M": Decimal(1_000_000), "uF": Decimal(1_000_000),
@@ -81,6 +87,17 @@ def parse_mpn(kind, mpn):
     return None
 
 
+def dielectric(mpn):
+    """Capacitor dielectric class, or None if the part number is not known."""
+    if mpn.startswith("HV0J"):
+        return "polymer"
+    if m := YAGEO_DIELECTRIC.match(mpn):
+        return "C0G" if m[1] == "NPO" else m[1]
+    if m := SAMSUNG_DIELECTRIC.match(mpn):
+        return SAMSUNG_CLASSES[m[1]]
+    return None
+
+
 def format_value(kind, number):
     units = (("M", 1_000_000), ("k", 1000)) if kind == "R" else (("uF", 1_000_000), ("nF", 1000))
     for suffix, scale in units:
@@ -102,15 +119,26 @@ def find(root):
                 continue
             checked += 1
             value, mpn, lcsc = p.get("Value", ""), p.get("MPN", ""), p.get("LCSC", "")
+            if not value.strip() and not re.fullmatch(r"H\d+", ref):
+                findings.append(f"{ref}: Value is empty")
             if re.fullmatch(r"[RC]\d+", ref):
                 kind = ref[0]
                 by_value, by_mpn = parse_value(kind, value), parse_mpn(kind, mpn)
-                if by_value is None:
+                if by_value is None and value.strip():
                     findings.append(f"{ref}: cannot read Value {value!r}")
                 if by_mpn is None:
                     findings.append(f"{ref}: cannot read MPN {mpn!r}; add its pattern to scripts/value_check.py")
                 if by_value is not None and by_mpn is not None and by_value != by_mpn:
                     findings.append(f"{ref}: the schematic says {value}, but {mpn} is {format_value(kind, by_mpn)}")
+                if kind == "C" and by_mpn is not None:
+                    cls = dielectric(mpn)
+                    if cls == "Y5V":
+                        findings.append(f"{ref}: {mpn} is Y5V; use X7R, X5R or C0G")
+                    elif cls is None:
+                        findings.append(
+                            f"{ref}: cannot read the dielectric of {mpn}; "
+                            "add it to dielectric() in scripts/value_check.py"
+                        )
             dnp = kids(symbol, "dnp")
             if dnp and dnp[0][1] == "no":
                 known = lcsc_names.get(lcsc)
@@ -153,6 +181,8 @@ def footprint_findings(root):
                     findings.append(f"{ref}: footprint {fp} is not a {package} package ({lcsc})")
             else:
                 findings.append(f"{ref}: {lcsc} has no approved footprint; check the datasheet and add it to FOOTPRINTS")
+            if m := SMALL_CHIP_FP.search(fp):
+                findings.append(f"{ref}: a {m[1]} part is smaller than 0805, the smallest size of this project")
     return sorted(findings)
 
 
