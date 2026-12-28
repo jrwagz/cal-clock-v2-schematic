@@ -2253,7 +2253,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO35-37 NC (so octal-PSRAM variants fit), GPIO47/48 NC, strapping IO3/45/46 NC; dual-antenna layout intent"
+		(property "Note" "J6 GPIO35-38, 41, 42, 47, 48. Leave 35-37 open with octal PSRAM. Strapping IO3/45/46 NC. Dual-antenna layout intent."
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
