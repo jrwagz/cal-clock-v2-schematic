@@ -99,7 +99,7 @@ LIMITS = [
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", bridge(0.095), bridge(0.105)),
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", speck(0.095), speck(0.105)),
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", speck(0.024), speck(0.016)),
-    ("F_Cu.gtl", "Cu copper, % of the board", box(0, 0, 2, 1.39), box(0, 0, 2, 1.41)),  # 69.5 and 70.5 %
+    ("F_Cu.gtl", "Cu copper, % of the board", box(0, 0, 2, 1.55), box(0, 0, 2, 1.57)),  # 77.5 and 78.5 %
     ("B_Cu.gbl", "Cu copper, % of the board", box(0, 0, 2, 1.79), box(0, 0, 2, 1.81)),  # 89.5 and 90.5 %
     ("F_Mask.gts B_Mask.gbs", "Mask web between openings", apart(0.125), apart(0.135)),
     ("F_Mask.gts B_Mask.gbs", "Mask web between openings", apart(0.125), pinhole(0.05, 0.5)),

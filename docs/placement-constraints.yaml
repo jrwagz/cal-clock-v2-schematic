@@ -94,8 +94,8 @@ constraints:
       level: hard
       basis: photo
       source: owner, Dec 25, 2026 (the 1.4); panel-verification.md, "Panel fit" (the opening)
-      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 61.65 today,
-        so the opening must end at y 63.05 or lower.
+      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 61.75 today,
+        so the opening must end at y 63.15 or lower.
       check: panel_check.py
       measure: Frame opening
       changed: []
@@ -340,7 +340,7 @@ constraints:
       level: hard
       basis: datasheet
       source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate); owner, Dec 25, 2026 (the case depth)
-      why: No source gives a number for the room. Today the plug ends 4.2 mm above the assumed case bottom, 2.8 mm past the board edge.
+      why: No source gives a number for the room. Today the plug ends 4.1 mm above the assumed case bottom, 2.9 mm past the board edge.
         The owner decided on Dec 25, 2026 to keep J2 there and to make the case about 5 mm deeper at the bottom.
       check: by eye
       measure: J2 plug outline when mated
@@ -384,7 +384,7 @@ constraints:
         gap_mm: 1.0
         jlc_gap_mm: 2.5
         near:
-          SW1: "USER button at the corner, pressed from the side"
+          SW1: "USER button at the left edge, pressed from the side"
           U6: "light sensor window"
           C7: "at U3's supply pin; the EN track is below"
       level: hard
@@ -535,15 +535,17 @@ constraints:
         the centres covers at least spread_pct of the board's width and of its height, and the marks do not stand on
         one line.
       values: {count: 3, footprint: Fiducial_1mm_Mask2mm, clear_mm: 2.0, edge_mm: 4.35, spread_pct: 60, off_line_mm: 20}
-      level: wish
+      level: hard
       basis: decision
       source: owner, Dec 28, 2026; sizes and edge distance from https://jlcpcb.com/blog/fiducial-marks; spread_pct and
         off_line_mm are our own
       why: The placement machine corrects position, turn and stretch with them. JLCPCB adds marks on its rails; marks on
-        the board also work without rails and at another assembler. It becomes hard in the pull request that brings the
-        marks.
+        the board also work without rails and at another assembler.
       check: constraints.py
-      changed: []
+      changed:
+        - date: Dec 28, 2026
+          old: wish
+          reason: The board has the marks FID1, FID2 and FID3 now.
 
     - id: one-3v3-pad
       rule: There is only one 3.3 V sense pad.
@@ -657,7 +659,8 @@ constraints:
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
-      why: A shaded sensor reads too low. No source gives a distance; U6 is about 45 mm from U3 today.
+      why: A shaded sensor reads too low. No source gives a distance; U6 is 28 mm from U3 today, centre to centre, and
+        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5 mm to the right.
       check: by eye
       changed: []
 
@@ -680,7 +683,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is above the window, between U3 and J5.
+      why: Not written down. Today's layout breaks it. RESET is in the top left corner. BOOT is beside U6, above the window.
       check: by eye
       changed:
         - date: Dec 25, 2026

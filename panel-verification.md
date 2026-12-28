@@ -38,14 +38,14 @@ the order): ____________
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket |
 | [ ] | Frame depth behind the panel PCB | 11.5 (estimate) | At least 0.5 mm less than the seated board height, about 11 with C30734 (estimate). **Current numbers fail this** | Taller or long-tail J4 socket |
 | [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws |
-| [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 63.05 or more | Move J2 or J4 so no tail is over the frame |
+| [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 63.15 or more | Move J2 or J4 so no tail is over the frame |
 | [ ] | Four screw insert centres, H1 to H4 | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (92.4, 6.7) (photo) | +/-0.1 mm for the 3.2 mm holes. H4 is new: measure it from H1 too, 75.8 to the right | Move or enlarge the holes and check nearby parts |
 | [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Change the hole size, screw length or spacers |
 | [ ] | Studs or pins that stand above the frame, under the board (x -4 to 96, y 2.5 to 78): position, diameter and height | One at (6.7, 55.5), about 3 high and 2.5 to 3.4 thick. **Seen only in photos.** The side photo shows one like it on the opposite side of the panel | Inside the 5.0 mm hole H5 with room all round; no other one higher than the board-to-frame gap | Move H5, or cut the stud flush. Otherwise the board does not sit flat and J4 does not seat |
 | [ ] | Tallest panel part under the board. Look at the capacitor cans near (51, 26), (28, 42), (69, 55) and (89.4, 28.1) | Heights not known; positions from the photo. The last one is partly under the board's strip above and right of the window, where there is only ground copper within 7 | At least 1 mm below the lowest pin tail or solder on the board's back (our choice) | Taller socket and spacers |
-| [ ] | Screws for the four holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H2 (bottom left) a 7 mm washer reaches over +5V copper, and at H1 (top left) it touches the edge of a +3V3 track; only solder mask is between them | Other screws, or a nylon washer |
+| [ ] | Screws for the four holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H2 (bottom left) a 7 mm washer reaches over +5V copper; only solder mask is between them | Other screws, or a nylon washer |
 | [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | Inside x 66.4 to 90.0, y 29.0 to 53.0: at least 0.5 to the window (x 65.9 to 90.5, y 28.5 to 53.5). The gap is 1.5 on all four sides if the photo is right, so **an error of 1 mm still fits, more does not** | Move or enlarge the window |
-| [ ] | J2 plug outline when mated | x 30.8-46.6, y 67.5-80.8 (drawing estimate) | Clear of the screw heads at H2 and H3 (more than 10 away) and of D2 (2.3 away), with room to pull the plug down | Move J2 up or left |
+| [ ] | J2 plug outline when mated | x 26.4-42.2, y 67.6-80.9 (drawing estimate) | Clear of the screw heads at H2 and H3 (9.8 and 24.9 from their centres) and of R18 (3.1 away), with room to pull the plug down | Move J2 up or left |
 | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2 without a sharp bend | Stop and review polarity and cable fit |
 | [ ] | Pigtail length and J2-end housing | C49384153, 200 mm, VH (drawing) | VH 4-pin housing. **Its panel end fits through the closed window**, or can be plugged in with the board fitted. Reaches from the panel connector in the window, behind the board, down and around to J2; spare length can be tucked away | Order or crimp a VH pigtail |
 | [ ] | Pigtail pin order, by continuity | J2 pins 1–4 = GND, GND, +5V, +5V | Confirm J2 to panel continuity 1→4, 2→3, 3→2, 4→1 | Re-pin the housing or correct the schematic |
@@ -61,14 +61,14 @@ the order): ____________
 | [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case |
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
-| [ ] | Light sensor window, centred on U6 | (4.5, 4.9) (layout), beside the USER button | Clear view through the case back, not shaded by a cable or by a hand on the button | Move or widen the window |
-| [ ] | Paperclip hole for BOOT, centred on SW2 | (76.4, 11.0) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
-| [ ] | Paperclip hole for RESET, centred on SW3 | (24.12, 13.35) (layout); as for BOOT | As for BOOT | As for BOOT |
+| [ ] | Light sensor window, centred on U6 | (76.9, 4.9) (layout), 8 from the BOOT hole | Clear view through the case back, not shaded by the STEMMA QT cable, whose plug is 5 to the right | Move or widen the window |
+| [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
+| [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
-| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (85.0, 11.0), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (up and left) and the paperclip hole for BOOT, 8.6 to the left | Tape the cable down |
+| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light sensor window (6.7 to the left) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down |
 | [ ] | J2 plug end to the case bottom wall | 4.2 (assumed case; 8.8 on the four-layer board). The plug ends 2.8 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.2 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
-| [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
+| [ ] | USER button tip to the inner wall. The button is centred at y **19.0**, on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
 
 ## Fab quote
 
@@ -103,15 +103,15 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 
 | Done | Net | Probe | Ground | Expect | If it is wrong |
 |---|---|---|---|---|---|
-| [ ] | VBUS_RAW | C1.1 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
+| [ ] | VBUS_RAW | TP16 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
 | [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
 | [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
-| [ ] | +5V_PANEL | J2.3 | J2.2 | As +5V; from R18.1 to R18.2, 21 mV at 2.1 A | R18 solder |
+| [ ] | +5V_PANEL | TP17 | J2.2 | As +5V; from TP1 to TP17, about 24 mV at 2.1 A, of which R18 is 21 | R18 solder |
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
 | [ ] | BOOT_IO0 | TP13 | SW2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
-| [ ] | HUB_OE_MCU | TP4 | U5.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U5.2 |
-| [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U5 solder and supply |
+| [ ] | HUB_OE_MCU | TP4 | U4.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U4.4 |
+| [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U4 solder and supply |
 | [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud | U3 solder |
 | [ ] | UART_RX | TP9 | TP10 | 3.3 V, from the chip's own pull-up | U3 solder |
 | [ ] | USB_DP | U1.4 | U1.2 | The computer finds a "USB JTAG/serial" device. Only if it does not: about 3 V here | Hold BOOT while plugging in. Then U1, J1, the cable |
@@ -158,8 +158,8 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
 
 ## Programming
 
-Load the firmware **before J4 is soldered and before the board goes on a panel**. In USB download mode the chip drives some pins itself. It holds
-GPIO40, panel OE on this pin map, high, so the panel should stay dark (ESP32-S3 reference manual v1.8, table 33.4-2). That is not tested yet: see the tests below.
+Load the firmware **before J4 is soldered and before the board goes on a panel**. In USB download mode the chip drives some pins itself.
+GPIO21, panel OE on this pin map, is only an input then, and R5 holds it high, so the panel should stay dark (ESP32-S3 reference manual v1.8, table 33.4-2). That is not tested yet: see the tests below.
 
 1. Hold BOOT, plug in USB, release BOOT. The first load needs this. Later loads need it only if the computer does not find the board.
 2. Load the firmware with esptool. Then press RESET, or unplug USB and plug it in again: after a start with BOOT, esptool's normal reset does not leave download mode.
@@ -185,12 +185,12 @@ These need a built board, so they gate the production run, not the first order.
 - [ ] Wi-Fi RSSI in the closed case with the panel lit, compared with a bare
       module in the same place.
 - [ ] Light sensor against a reference at the front of the clock: at several
-      wall distances, after warm-up, and with D2 on and off (79 mm apart).
+      wall distances, after warm-up, and with D2 on and off (65 mm apart).
 - [ ] Panel current: GPIO9 (TP15) against a meter in the panel lead at 0.5, 1 and 2.1 A. Expect 0.5 V per A.
 - [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`.
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V. The 10 uF capacitor C8 is
-      14 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
+      12 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
 - [ ] U2 case temperature after 30 minutes at full load, compared with the limit of its datasheet.
 - [ ] Static discharge on the clock in its case, contact and air, at the USB shell, the USER button, the paperclip holes and other
       openings, at the levels that IEC 61000-4-2 asks for in the target market. Fail: damage, or a fault that does not clear by itself or by a restart.

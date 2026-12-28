@@ -10,7 +10,7 @@ Click the render for full size. More: [front](renders/front.png),
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 `uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
 ERC, DRC and panel checks: 0 findings, and none waived in
-`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 62 nets, 243
+`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 62 nets, 249
 component pins, 8 NC pins.
 
 ## Claude Code setup
@@ -78,15 +78,15 @@ To release:
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — ALS-PT19 light sensor
-   (analog, ALS_OUT), user button SW1 (GPIO5), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
-   GPIO39 through U5.
+   (analog, ALS_OUT), user button SW1 (GPIO4), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
+   GPIO5 through U5. Static clamps D5 (user button) and D6 (BOOT, on the MCU sheet).
 
 ## Locked decisions embodied
 
-- Pins: R1=GPIO16 G1=18 B1=17 R2=15 G2=8 B2=7 A=14 B=21 C=13 D=12
-  LAT=11 OE=40 CLK=10; button=5; RGB LED data=39; SDA=1 SCL=2;
-  light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=6; panel current PANEL_I=9 (ADC1).
-- [J6](#expansion-header-j6) reserves GPIO35–38, 41, 42, 47 and 48. GPIO3, 45 and 46 stay
+- Pins: R1=GPIO8 G1=10 B1=18 R2=17 G2=11 B2=16 A=15 B=12 C=7 D=13
+  LAT=14 OE=21 CLK=6; button=4; RGB LED data=5; SDA=42 SCL=41;
+  light sensor ALS_OUT=2 (ADC1) and ALS_RANGE=1; panel current PANEL_I=9 (ADC1).
+- [J6](#expansion-header-j6) reserves GPIO35–40, 47 and 48. GPIO3, 45 and 46 stay
   unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
@@ -108,13 +108,13 @@ the component side only and use short tails.
 | 1 | GPIO35 | 2 | GPIO36 |
 | 3 | GND | 4 | GPIO37 |
 | 5 | GPIO48 | 6 | GPIO38 |
-| 7 | GPIO47 | 8 | GPIO41 |
-| 9 | GND | 10 | GPIO42 |
+| 7 | GPIO47 | 8 | GPIO39 |
+| 9 | GND | 10 | GPIO40 |
 | 11 | +3V3 | 12 | +3V3 |
 | 13 | GND | 14 | GND |
 | 15 | +5V | 16 | +5V |
 
-**The GPIOs do not tolerate 5 V.** GPIO38 goes low in USB download mode.
+**The GPIOs do not tolerate 5 V.** In USB download mode the chip drives GPIO38 and 39 low and GPIO40 high.
 The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R16V),
 leave GPIO35–37 open because the memory uses them internally. The effect of the short
 tracks on memory operation is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
@@ -133,9 +133,9 @@ a 2.1 A panel cap, 0.35 A module peaks during Wi-Fi and 0.04 A for LEDs.
 | Both outputs together | **0.20 A total** at the panel cap. Add the two currents because U2 draws from 5 V. Both bypass the panel current sensor and share F1. |
 | 5 V, pins 15 and 16 together | **1.0 A maximum**. First lower the firmware panel cap by every ampere of combined load above 0.20 A. For example, 1 A on 5 V alone needs a cap of 1.30 A or less. |
 | 3.3 V, pins 11 and 12 together | **0.15 A maximum** within the combined budget. U2 shares its 1 A rating with the module. Heat limits continuous use. |
-| 5 V with 0.20 A on 5 V alone and board loads at peak | About **4.84 V** for 5.00 V at J1 or **4.59 V** for 4.75 V at J1. Allow for cable loss upstream of J1. The model drops 11 mV to F1, 135 mV in F1 (assumed 50 mΩ), 13 mV to J6 and 2 mV on ground. |
-| 3.3 V with 0.15 A on 3.3 V and 0.35 A at U3 | **3.27 V nominal**, 27 mV below U2 on the positive trace. Allow for regulation, tolerance and ground return. |
-| Copper only, header load alone, paired pins | F1 to 5 V measures 49 mΩ in the model (9.8 mV at 0.20 A or 49 mV at 1 A). U2 to 3.3 V measures 158 mΩ (32 mV at 0.20 A for comparison only, above the operating limit). |
+| 5 V with 0.20 A on 5 V alone and board loads at peak | About **4.83 V** for 5.00 V at J1 or **4.58 V** for 4.75 V at J1. Allow for cable loss upstream of J1. The model drops 11 mV to F1, 135 mV in F1 (assumed 50 mΩ), 18 mV to J6 and 2 mV on ground. |
+| 3.3 V with 0.15 A on 3.3 V and 0.35 A at U3 | **3.29 V nominal**, 13 mV below U2 on the positive trace. Allow for regulation, tolerance and ground return. |
+| Copper only, header load alone, paired pins | F1 to 5 V measures 65 mΩ in the model (13 mV at 0.20 A or 65 mV at 1 A). U2 to 3.3 V measures 68 mΩ (14 mV at 0.20 A for comparison only, above the operating limit). |
 
 At about 1.53 V across U2, each ampere dissipates about 1.53 W. With the
 [AP2114 Rev. 2.2](https://www.diodes.com/datasheet/download/AP2114.pdf) no-heatsink estimate
