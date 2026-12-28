@@ -65,7 +65,7 @@ Each rank has these keys:
 
 ## Information without a limit
 
-The report also shows two things as information only. They have no limit or goal
+The report also shows these as information only. They have no limit or goal
 and do not change the ranking.
 
 - **Copper from each supply capacitor to its pin**: the shortest way through the
@@ -78,3 +78,6 @@ and do not change the ranking.
   name that is farthest from its pads, and which printed names do not fit
   completely on the outline. A name far from its part, or off the board, does not
   help when the board is soldered.
+
+The **distances from design checklists** are measured against our own guides, not
+limits: they are information only, nothing fails, and a miss only says to look.
