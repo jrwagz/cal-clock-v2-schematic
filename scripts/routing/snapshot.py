@@ -13,6 +13,8 @@ board, zoomed area boxed). The default layer is the one that changed more, and
 the default box is around everything that changed on it. Give --layer or --box if
 that is not what matters. Box units are KiCad sheet mm. Before = merge base with
 origin/main; after = the working tree. Both layers are drawn as seen from the front.
+Copper colors follow net names across revisions. Set KICAD_PYTHON to KiCad's
+Python interpreter if KiCad is outside the default macOS location.
 """
 import argparse
 import colorsys
@@ -37,6 +39,13 @@ MARGIN = 3     # mm around the change
 MIN_SIDE = 20  # mm, so a small change still shows its surroundings
 
 
+UNASSIGNED = (164, 164, 164)
+POWER = {"+5V": (222, 70, 48), "+5V_PANEL": (232, 132, 32),
+         "+3V3": (214, 168, 36), "VBUS_RAW": (178, 72, 170)}
+KPY = os.environ.get("KICAD_PYTHON") or "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"
+GEOMETRY = Path(__file__).with_name("snapshot_geometry.py")
+
+
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True,
                           capture_output=True, text=True).stdout
@@ -49,18 +58,15 @@ def plot(pcb, layers):
     return pypdfium2.PdfDocument(pdf)[0].render(scale=PX * 25.4 / 72).to_pil().convert("RGB")
 
 
-UNASSIGNED = (164, 164, 164)
-POWER = {"+5V": (222, 70, 48), "+5V_PANEL": (232, 132, 32),
-         "+3V3": (214, 168, 36), "VBUS_RAW": (178, 72, 170)}
-KPY = os.environ.get("KICAD_PYTHON") or "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"
-GEOMETRY = Path(__file__).with_name("snapshot_geometry.py")
-
-
 def net_color(name):
-    n = (name or "").strip()
-    if not n or n == "<no net>" or n.lower().startswith("unconnected"): return UNASSIGNED
-    if n == "GND": return (112, 128, 130)
-    if n in POWER: return POWER[n]
+    """Keep colors independent of KiCad net numbers and the order of the nets."""
+    n = name.strip()
+    if not n or n == "<no net>" or n.lower().startswith("unconnected"):
+        return UNASSIGNED
+    if n == "GND":
+        return (112, 128, 130)
+    if n in POWER:
+        return POWER[n]
     d = hashlib.sha1(n.encode()).digest()
     h, s, v = int.from_bytes(d[:4], "big") / 2**32, 0.72 + d[4] / 255 * .18, 0.72 + d[5] / 255 * .20
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h, s, v))
@@ -85,7 +91,10 @@ def colored_plot(pcb, layer):
     entries = json.loads(out.read_text())["entries"]
     cmap = Image.new("RGB", (w, h), UNASSIGNED)
     draw = ImageDraw.Draw(cmap)
-    def px(ring): return [(round(x * PX - x0), round(y * PX - y0)) for x, y in ring]
+
+    def px(ring):
+        return [(round(x * PX - x0), round(y * PX - y0)) for x, y in ring]
+
     for e in entries:
         color = net_color(e["net"])
         if e["kind"] == "zone":
@@ -95,15 +104,20 @@ def colored_plot(pcb, layer):
                 if poly and len(poly[0]) >= 3:
                     md.polygon(px(poly[0]), fill=255, outline=255)
                     for hole in poly[1:]:
-                        if len(hole) >= 3: md.polygon(px(hole), fill=0)
+                        if len(hole) >= 3:
+                            md.polygon(px(hole), fill=0)
             cmap.paste(color, (0, 0), m)
         else:
             for poly in e["polys"]:
-                if poly and len(poly[0]) >= 3: draw.polygon(px(poly[0]), fill=color, outline=color)
+                if poly and len(poly[0]) >= 3:
+                    draw.polygon(px(poly[0]), fill=color, outline=color)
     # Leave silk and outline pixels from the composite KiCad plot intact.
     diff = ImageChops.difference(view.crop(box), cop.crop(box)).convert("L")
-    alpha = ImageChops.subtract(alpha, diff.point(lambda v: 255 if v else 0))
-    view.paste(cmap, box, alpha)
+    # Blend edges against paper to avoid a fringe in the original layer color.
+    cmap.paste("white", (0, 0, w, h), ImageChops.invert(alpha))
+    visible = ImageChops.subtract(alpha.point(lambda v: 255 if v else 0),
+                                  diff.point(lambda v: 255 if v else 0))
+    view.paste(cmap, box, visible)
     return view
 
 
