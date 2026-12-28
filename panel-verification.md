@@ -95,7 +95,8 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 ### Power-up order
 
 1. No power, no panel. Measure resistance to ground on VBUS_RAW, +5V, +5V_PANEL and +3V3. No short; the reading climbs while the capacitors charge.
-2. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
+2. Before each connection, measure voltage and polarity at the ends of the leads with a meter, and set the supply's
+   overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
    short or a turned part. +3V3 always comes up together with +5V.
 3. Bench supply off and **disconnected**. Then USB: first the bundled supply, then a computer. Load the firmware: see "Programming".
 4. Power off. Solder J4, fit the board on the panel and plug in J2. Power on, and repeat the supply rows.
@@ -189,7 +190,10 @@ These need a built board, so they gate the production run, not the first order.
 - [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`.
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V. The 10 uF capacitor C8 is
-      14 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again.
+      14 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
+- [ ] U2 case temperature after 30 minutes at full load, compared with the limit of its datasheet.
+- [ ] Static discharge on the clock in its case, contact and air, at the USB shell, the USER button, the paperclip holes and other
+      openings, at the levels that IEC 61000-4-2 asks for in the target market. Fail: damage, or a fault that does not clear by itself or by a restart.
 - [ ] +5V ripple at the buffers while the panel shows a changing picture. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
       the ripple; never below 4.5 V, and no extra clock edges at J4 pin 13. If it is worse: solder 100 nF across pins 19 and 20.
 - [ ] Radio noise on the cables, before a production order. Wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a
@@ -217,6 +221,26 @@ second buffer type by hand; neither is checked. The board number is the one the 
 Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
 breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504);
 R17 values: 0805 in 10, 22, 33 and 47 ohm; a STEMMA QT cable.
+
+## Before production
+
+Check these in the firmware and its written procedures before a production run.
+
+| Done | Question | Fails if |
+|---|---|---|
+| [ ] | Watchdog: is it on in the release build, and does a forced hang of the main loop with the panel lit reset the board (`CONFIG_ESP_TASK_WDT_PANIC`)? | Only a warning appears, or the panel stays lit |
+| [ ] | Watchdog feed: is it fed only from the main loop, after the display refresh and the other critical work have advanced? | An interrupt or a timer callback feeds it whatever the program does |
+| [ ] | Brownout detector: is it on in the release build (`CONFIG_ESP_BROWNOUT_DET`), with level 2.84 V or higher (our choice)? | It is off, or the level is lower |
+| [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15 agree with a meter at two voltages? | It reads raw counts |
+| [ ] | ADC range: does the firmware treat clipped readings (PANEL_I near 0 V, ALS_OUT in bright light) as "below" or "above" the range? | A clipped reading is used as a measurement |
+| [ ] | Updates over the air: does the partition table have two app slots, each with room for today's image to grow? | Only one app slot, or an image that cannot grow |
+| [ ] | Secure Boot v2: is it on, are images signed, and is it written down who holds the private key? | It is off, images are not signed, or no key holder is recorded |
+| [ ] | Flash encryption: is it on, in release mode? | It is off, or not in release mode |
+| [ ] | NVS encryption: is it on, because it holds the Wi-Fi password? | It is off |
+| [ ] | eFuse practice: is the whole procedure written down and was it run on test units first? | It is not written down or not tried on test units, or `DIS_DOWNLOAD_MODE` is burned |
+| [ ] | Factory programming: is it written down how the factory loads the firmware (USB, or a fixture on TP8, TP9, TP10, TP12, TP13 and power), and was it tried on a real board? | No written method, or it was not tried on a real board |
+| [ ] | FCC filing: does the module's FCC ID and the antenna types and gains it lists match the fitted antenna? | The antenna type differs, or the gain is higher |
+| [ ] | Emissions: is a test of the unintentional emissions of the finished product budgeted? (An RF exposure review is needed only if the product becomes handheld or worn.) | No budgeted test |
 
 ## Hand-assembly note
 

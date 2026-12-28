@@ -132,7 +132,7 @@ lines:
     does: Protects D+, D- and VBUS from static.
     needs:
       - {what: Pins, value: "SOT-23-6, USBLC6-2 order: I/O on 1/6 and 3/4, 2 GND, 5 VBUS", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Data runs straight through it."}
-      - {what: Standoff, value: at least 5.25 V, level: hard, basis: calculated, source: "USB 5 V supply with tolerance, on pin 5", why: "It must not conduct in normal use."}
+      - {what: Standoff, value: breakdown above 5.5 V, level: hard, basis: calculated, source: "USB 2.0 change notice VBUS Max Limit: up to 5.5 V, on pin 5", why: "It must not conduct in normal use."}
       - {what: Line capacitance, value: at most 10 pF, level: hard, basis: assumed, source: "assumed for full-speed USB, 12 Mbit/s", why: "Signal quality."}
     pads: "SOT-23-6"
     substitutes:
@@ -166,7 +166,7 @@ lines:
     does: Clamps surges on +5V.
     needs:
       - {what: Type, value: "unidirectional TVS, SOD-123FL", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint D_SMF."}
-      - {what: Standoff, value: at least 5 V, level: hard, basis: decision, source: "owner, Dec 28, 2026", why: "At 5.25 V, the USB limit used for U1, D1 may leak a little (the datasheet gives 400 uA at 5 V and nothing at 5.25 V), but it reaches 10 mA only from 6.4 V (25 C, MDD SMF datasheet Rev 2025A5, p.2). A type with a higher stand-off clamps later (SMF6.0A: 10.3 V, SMF5.0A: 9.2 V, same page) and protects the 5 V parts less."}
+      - {what: Standoff, value: at least 5 V, level: hard, basis: decision, source: "owner, Dec 28, 2026", why: "At 5.5 V, the USB limit used for U1, D1 may leak a little (the datasheet gives 400 uA at 5 V and nothing at 5.5 V), but it reaches 10 mA only from 6.4 V (25 C, MDD SMF datasheet Rev 2025A5, p.2). A type with a higher stand-off clamps later (SMF6.0A: 10.3 V, SMF5.0A: 9.2 V, same page) and protects the 5 V parts less."}
     pads: "D_SMF (SOD-123FL)"
     substitutes:
       - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse. Stand-off 5.0 V, exactly the need, with up to 400 uA of leakage there; breakdown from 6.40 V at 10 mA. All at 25 C. SMF series datasheet, revised 06/07/17, p.2."}
@@ -246,7 +246,7 @@ lines:
     does: Status light, one addressable RGB LED.
     needs:
       - {what: Pins, value: "5050, 1 VDD, 2 DOUT, 3 VSS, 4 DIN", level: hard, basis: datasheet, source: "C22461793 datasheet p.11", why: "SK6812-type parts have another order."}
-      - {what: Supply, value: 4.5 to 5.25 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on D2.1", why: "Powered from the panel rail."}
+      - {what: Supply, value: 4.5 to 5.5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on D2.1", why: "Powered from the panel rail. 5.5 V is also the highest supply D2 allows, so there is no margin."}
       - {what: Data level, value: reads 5 V logic from U5, level: hard, basis: calculated, source: "docs/design-decisions.md, Circuit", why: "Driven through the second 245 and R12."}
       - {what: Firmware timing, value: "0 bit 0.3/0.9 us, 1 bit 0.9/0.3 us, reset over 280 us", level: wish, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Otherwise the firmware changes."}
       - {what: Assembly, value: JLCPCB ticks it by default, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit (issue 28)", why: "Otherwise somebody must tick it in every order."}
@@ -312,7 +312,7 @@ lines:
     does: Series resistor in the RGB LED data line.
     needs:
       - {what: Resistance, value: "330 ohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Not written down."}
-      - {what: Power, value: at least 0.09 W, level: hard, basis: calculated, source: "5.25 V squared over 330 ohm, if the far end is shorted", why: "Survives a fault."}
+      - {what: Power, value: at least 0.092 W, level: hard, basis: calculated, source: "5.5 V squared over 330 ohm, if the far end is shorted", why: "Survives a fault."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
     pads: "R_0805 hand-solder"
     substitutes:
