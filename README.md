@@ -110,19 +110,22 @@ the component side only and use short tails.
 | 5 | GPIO48 | 6 | GPIO38 |
 | 7 | GPIO47 | 8 | GPIO41 |
 | 9 | GND | 10 | GPIO42 |
-| 11 | GND | 12 | +3V3 |
+| 11 | +3V3 | 12 | +3V3 |
 | 13 | GND | 14 | GND |
-| 15 | +5V | 16 | GND |
+| 15 | +5V | 16 | +5V |
 
 **The GPIOs do not tolerate 5 V.** GPIO38 goes low in USB download mode.
 The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R16V),
 leave GPIO35–37 open because the memory uses them internally. The effect of the short
 tracks on memory operation is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
 
-**Pin 15 is a 5 V output. Never feed the board through it while USB is plugged in.**
-It taps the supply after F1 and before R18, so the panel current sensor misses this load.
+The paired supply pins make wiring easier without increasing the available current.
+Ground pins 13 and 14 separate the supply columns. Pins 3 and 9 also provide ground.
+
+**Pins 15 and 16 are 5 V outputs. Never feed the board through either while USB is plugged in.**
+They tap the supply after F1 and before R18, so the panel current sensor misses this load.
 At full panel load about 0.24 A remains before margin, shared across both outputs.
-Pin 12 shares the 1 A regulator with the module. Allow for Wi-Fi peaks, other loads and
+Pins 11 and 12 share the 1 A regulator with the module. Allow for Wi-Fi peaks, other loads and
 regulator heating before choosing an accessory.
 
 ## Assumptions made (review these first)

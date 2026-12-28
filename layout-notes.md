@@ -48,10 +48,11 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   the test pad TP15 (IO9) is right of J2.
 - [J6](README.md#expansion-header-j6) sits below BOOT and J5, pin 1 at (71.8, 23.2), pin 15 at (89.58, 23.2).
   Leave it empty until panel clearance is measured. Fit short tails from the component side only.
-  Pins 3, 9 and 11 provide extra returns. The feed to pin 12 is 0.5 mm or wider except for two
-  0.9 mm sections at 0.42 mm between pads. The 2.54 mm pitch minus 1.70 mm pads and two
-  0.20 mm clearances leaves at most 0.44 mm. At 0.2 A the copper drops 32.39 mV from U2 to
-  pin 12 and 9.83 mV from F1 to pin 15, each measured in the model with that load alone.
+  Pins 3, 9, 13 and 14 are ground. The 13/14 column separates the two supplies.
+  The 3.3 V feed runs directly through pin 11 to pin 12 at 0.5 mm or wider.
+  A 1 mm track joins pins 15 and 16. With each pin loaded alone at 0.2 A, the copper
+  model gives 31.54 and 31.98 mV from U2 to pins 11 and 12 respectively, and
+  9.83 and 10.07 mV from F1 to pins 15 and 16 respectively.
 - J5 (STEMMA QT) is above the window, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 to its left. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the lowest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
   Do not lead them up or left**: the antenna of U3 is up and to the left, and the paperclip hole for BOOT is 8.6 mm to the left.
