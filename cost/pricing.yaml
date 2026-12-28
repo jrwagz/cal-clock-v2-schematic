@@ -46,7 +46,7 @@ quantity: {smallest: 5, assembled_at_least: 2, min: 20, max: 50}
 pcb:
   source: quote
   thickness_mm: 1.6  # the only thickness these prices are for
-  # Area is width x length x quantity, so the notch in the outline saves nothing.
+  # Area is width x length x quantity, so the window in the board saves nothing. No charge for a window is known, and none is in the model.
   # batch replaces the values above it from 50 boards.
   layers:
     2: {engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film: 0.4, film_per_m2: 4.8}}

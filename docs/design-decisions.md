@@ -4,7 +4,7 @@ The owner's locked decisions, the assumptions behind them and the open items. A 
 decision changes only with the owner's explicit yes: if one conflicts with something you
 find, stop and flag it. File paths are from the repo root.
 
-Placement limits, and the owner's placement decisions of Dec 24 and 25, 2026, are in
+Placement limits, and the owner's placement decisions of Dec 24 to 27, 2026, are in
 [placement-constraints.yaml](placement-constraints.yaml). The board has two layers since Dec 25, 2026.
 
 ## Product
@@ -33,20 +33,21 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released v0.1.0-alpha.8. E is unused.
+- **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released
+  v0.1.0-alpha.9. **Only I2C SCL and PANEL_I changed: they swapped their pins.** E is unused.
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
   | HUB75 R1 | 16 | 16 | HUB75 LAT | 11 | 11 |
   | HUB75 G1 | 18 | 18 | HUB75 OE | 40 | 40 |
-  | HUB75 B1 | 17 | 17 | HUB75 CLK | 10 | 12 |
-  | HUB75 R2 | 15 | 15 | User button BTN_USER | 5 | 6 |
+  | HUB75 B1 | 17 | 17 | HUB75 CLK | 10 | 10 |
+  | HUB75 R2 | 15 | 15 | User button BTN_USER | 5 | 5 |
   | HUB75 G2 | 8 | 8 | Light sensor ALS_OUT (ADC1) | 4 | 4 |
-  | HUB75 B2 | 7 | 7 | Light sensor range ALS_RANGE | 6 | 5 |
-  | HUB75 A | 14 | 21 | Panel current PANEL_I (ADC1) | 2 | 1 |
-  | HUB75 B | 21 | 38 | I2C SDA | 1 | 9 |
-  | HUB75 C | 13 | 14 | I2C SCL | 9 | 10 |
-  | HUB75 D | 12 | 13 | RGB LED data | 39 | 39 |
+  | HUB75 B2 | 7 | 7 | Light sensor range ALS_RANGE | 6 | 6 |
+  | HUB75 A | 14 | 14 | Panel current PANEL_I (ADC1) | **9** | 2 |
+  | HUB75 B | 21 | 21 | I2C SDA | 1 | 1 |
+  | HUB75 C | 13 | 13 | I2C SCL | **2** | 9 |
+  | HUB75 D | 12 | 12 | RGB LED data | 39 | 39 |
 
   Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO38, 41, 42. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
@@ -54,7 +55,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;
   removed signals leave their GPIO unconnected. See `production-pin-map` in
   [placement-constraints.yaml](placement-constraints.yaml). How firmware knows what is fitted (calculated;
-  test on the prototype): without U7 and R19, GPIO2 floats. With the internal pull-up on (45 kΩ typical), wait
+  test on the prototype): without U7 and R19, GPIO9 floats. With the internal pull-up on (45 kΩ typical), wait
   50 ms: about 3.3 V means no sensor; with the sensor the pin stays below 1.7 V, because R19 (10 kΩ) pulls it
   to U7's output of at most 1.25 V. Then switch the pull-up off. I2C without R6 and R7: switch on the internal
   pull-ups; no address answers.
@@ -71,7 +72,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   B is on GPIO21, which has no such glitch.
 
   **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. So OE is on GPIO40: high = panel
-  dark. GPIO38 is not connected. GPIO21 (B) is an input then, which is harmless while OE is high. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
+  dark. GPIO38 is not connected. GPIO21 (B) is an input then, which is harmless while OE is high. The ROM does not drive the two swapped pins, GPIO2 and 9. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
   After a reset GPIO39 has a weak pull-up (45 kΩ typical), so with R13 the U5 input is near 0.6 V, below the 0.8 V limit for low.
 
   GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
@@ -81,7 +82,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   No I2C test pads. Fitted on prototypes; open for production. For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
-  and IO2 (TP15), which is the ADC1 pin of the current sensor. The clock has no test pad: probe it at U5 pin 4, marked CLK.
+  and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). The clock has no test pad: probe it at U5 pin 4, marked CLK.
 
 ### Circuit
 
@@ -101,7 +102,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   measure panel current: firmware must estimate it from pixel data and
   brightness, calibrated on the prototype with its current sensor.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
-  U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO2 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
+  U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO9 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
   - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
   - Error: typical about ±15 mA. At worst, all errors added, about ±90 mA (18 %) at 0.5 A and ±130 mA (6 %) at 2.1 A.
 
@@ -117,7 +118,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     the readings: Wi-Fi adds noise. With a negative offset, up to about 60 mA can read as zero.
   - The pin stays inside its limit: U7 runs from the module's own 3.3 V, so its output cannot be higher. Its inputs take
     -0.3 to 28 V whatever its supply is, so 5 V before 3.3 V and a shorted panel are safe. R19 limits the current to
-    0.33 mA if firmware drives GPIO2 by mistake.
+    0.33 mA if firmware drives GPIO9 by mistake.
   - The shunt costs the panel 25 mV at 2.5 A. The buffers, D2 and the LDO are before it and lose nothing.
   - C2 stays before the shunt. There it supports the buffers, D2 and the LDO directly, and its charging current does not
     go through R18. The panel's fast current peaks go through R18, and the filter averages them.
@@ -164,7 +165,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
-  in the corner right of J2 and RESET is at the top, left of U2. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
+  in the upper right arm of the board, between U3 and J5, and RESET is at the top, left of U2. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
   holes". The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,
@@ -227,6 +228,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   castellations. The board must stay assemblable by hand. Hot air and a hot
   plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
   needs one of those two, not a soldering iron, because Alps specifies reflow.
+- **100 x 75.5 mm, with a window, a fourth screw and a stud hole** (owner, Dec 27, 2026). Until v0.1.0-alpha.9 the board was
+  75.5 mm wide with a notch. The numbers are in [placement-constraints.yaml](placement-constraints.yaml).
+  - The panel's own 5 V connector stands in a closed window, with 1.5 mm of room on each side (`connector-window`).
+  - H4 is a fourth M3 screw, at the top right (`screw-holes`).
+  - H5 is an unplated 5.0 mm hole for a plastic stud on the panel's back (`stud-hole`). Without it, the board does not lie flat on
+    panels that have the stud.
+  - The serial number area is in the bottom right corner (`serial-corner`).
 - **2-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** Two layers
   replaced four on Dec 25, 2026 (owner). HASL
   replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
@@ -236,14 +244,14 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 25, 2026 model gives $19.17 per prototype board at 20
-  and $14.21 at 50, landed, assembled by JLCPCB. Production without the prototype parts: $17.73 and $13.17, or $18.26 and $13.56 with J5. `docs/cost-review.md` ranks what could
+  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 27, 2026 model gives $19.35 per prototype board at 20
+  and $14.50 at 50, landed, assembled by JLCPCB, without any charge for the window. Production without the prototype parts, on the narrower board of Dec 25, 2026: $17.73 and $13.17, or $18.26 and $13.56 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
-  Dec 23, 2026: Economic was greyed out). JLC adds edge rails and fiducials itself (85.5 x 75.5 mm).
+  Dec 23, 2026: Economic was greyed out). JLC adds edge rails and fiducials itself (85.5 x 75.5 mm for the 75.5 mm wide board of that quote).
   Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
   "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
@@ -275,7 +283,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 ## Open items (layout/mechanical — none block the electrical schematic)
 
 - HUB75 socket mating height; VH pin order.
-- Light sensor and RGB placement; board outline/mounting/antenna overhang.
+- Light sensor and RGB placement; antenna overhang. Outline, holes and window are decided, but their positions come from photos.
 - Case/ID (MakerWorld 1593477 is a starting reference only — its
   license bars distributing derivatives/printed versions, so the
   case needs permission or an own design), firmware,

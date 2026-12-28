@@ -77,10 +77,10 @@ the values apply to any driver.
 
 ### Current cap: 2.1 A
 
-Production boards cannot measure panel current, so firmware estimates it. The prototype can: GPIO2 reads 0.5 V per A
+Production boards cannot measure panel current, so firmware estimates it. The prototype can: GPIO9 reads 0.5 V per A
 ([`docs/design-decisions.md`](docs/design-decisions.md#circuit)). On the prototype:
 
-1. Compare GPIO2 with a meter in the panel lead at about 0.5 and 2.1 A, and correct offset and scale. Then measure with the
+1. Compare GPIO9 with a meter in the panel lead at about 0.5 and 2.1 A, and correct offset and scale. Then measure with the
    panel black (below about 60 mA, trust only the meter), and with full white at a few low brightness steps. Stay below 2.1 A.
 2. Fit a line: current = idle + k x brightness x average pixel level.
 3. In firmware, compute the estimate for each frame and lower brightness when

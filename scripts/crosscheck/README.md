@@ -1,7 +1,7 @@
 # Cross-checks and tool trials
 
 Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 27, 2026 for the
-layout with the one-time fuse F1 and the pin map that goes with it. **None of
+100 x 75.5 mm layout with the window. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -20,7 +20,7 @@ copper change.
 
 | Trial | Answer | Keep? |
 |---|---|---|
-| FYPA, DC drop | 19.3 mV against 20.2 mV from `pi_report.py` (-5%) | Keep |
+| FYPA, DC drop | 15.2 mV against 16.6 mV from `pi_report.py` (-8%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
@@ -30,12 +30,12 @@ copper change.
 
 ## DC drop: FYPA
 
-At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 16.4 mV on the 5 V side and
-3.0 mV on ground; `pi_report.py` gives 17.1 and 3.1. FYPA's copper is scaled to
+At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 12.8 mV on the 5 V side and
+2.4 mV on ground; `pi_report.py` gives 14.0 and 2.6. FYPA's copper is scaled to
 the same 45 C resistivity.
 
 The one larger gap has a known cause. FYPA by default lets ground current return
-through the USB shield tabs too, which lowers the ground drop by 16%.
+through the USB shield tabs too, which lowers the ground drop by 12%.
 `pi_report.py` uses only the four ground pins. The "match" row does the same.
 
 With F1 included, at 5.000 V on J1:
@@ -45,8 +45,8 @@ With F1 included, at 5.000 V on J1:
 | Current in F1 | 2.49 A | 2.89 A |
 | Drop in F1 | 125 mV | 145 mV |
 | Drop in R18 (10 mohm, panel only) | 21 mV | 25 mV |
-| J2 | 4.838 V | 4.811 V |
-| U2 input | 4.849 V | 4.827 V |
+| J2 | 4.842 V | 4.815 V |
+| U2 input | 4.853 V | 4.831 V |
 | U3 | 3.297 V | 3.297 V |
 
 - **F1 causes about 80% of the drop to J2**, so copper changes would gain nothing.
@@ -55,7 +55,7 @@ With F1 included, at 5.000 V on J1:
 - The buffers, D2 and U2 are before the shunt. Their voltage is the same as without it.
 - C2 sits on the +5V pour between F1 and J2 and draws no DC, so it has no row.
 - +3V3 reaches U3 on F.Cu, without vias. The busiest VBUS or +5V via carries 0.19 A: it is one of the two on the way to U2.
-- Peak current density is 165 A/mm2, on VBUS. Corner values
+- Peak current density is 154 A/mm2, on VBUS. Corner values
   depend on the mesh; use them only to find the spot.
 - FYPA's AC impedance and capacitor checks need its window, and were not tried.
 
@@ -173,7 +173,7 @@ the one difference, and it is hand-soldered.
 | 5 V at J1, after F1 and at J2, at 2.1 A | FYPA, `pi_report.py`, F1 resistance |
 | F1 temperature and drop after 30 minutes, thermal image of the board | The 0.050 ohm assumption |
 | CLK at J4 pin 13, with the panel fitted, for the fitted R17 | `hub75_ringing.py` and its panel assumptions |
-| GPIO2 against a meter in the panel lead, at 0.5, 1 and 2.1 A | The scale and error of the current sensor |
+| GPIO9 against a meter in the panel lead, at 0.5, 1 and 2.1 A | The scale and error of the current sensor |
 | 3.3 V at C7, beside U3, during Wi-Fi bursts | LDO, and the distance of C8: `panel-verification.md` |
 | USB connects reliably on a long cable | USB pair |
 | Wi-Fi signal with the panel on and off | Via and clock noise |

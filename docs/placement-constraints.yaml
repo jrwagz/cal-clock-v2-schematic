@@ -94,8 +94,8 @@ constraints:
       level: hard
       basis: photo
       source: owner, Dec 25, 2026 (the 1.4); panel-verification.md, "Panel fit" (the opening)
-      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 61.45 today,
-        so the opening must end at y 62.85 or lower.
+      why: Pin tails must not touch the frame, whose position is only known to +/-1 mm. J2's pads end at y 61.65 today,
+        so the opening must end at y 63.05 or lower.
       check: panel_check.py
       measure: Frame opening
       changed: []
@@ -340,7 +340,7 @@ constraints:
       level: hard
       basis: datasheet
       source: panel-verification.md, "Panel fit" and "Case fit" (drawing estimate); owner, Dec 25, 2026 (the case depth)
-      why: No source gives a number for the room. Today the plug ends 4.4 mm above the assumed case bottom, 2.6 mm past the board edge.
+      why: No source gives a number for the room. Today the plug ends 4.2 mm above the assumed case bottom, 2.8 mm past the board edge.
         The owner decided on Dec 25, 2026 to keep J2 there and to make the case about 5 mm deeper at the bottom.
       check: by eye
       measure: J2 plug outline when mated
@@ -501,7 +501,7 @@ constraints:
       source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; the last four nets
         are from the owner, Dec 25, 2026
       why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
-        reset the module and start its loader. PANEL_I is the ADC1 pin GPIO2.
+        reset the module and start its loader. PANEL_I is on GPIO9, a pin of ADC1.
       check: constraints.py
       changed:
         - date: Dec 25, 2026
@@ -637,7 +637,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is in the corner right of J2.
+      why: Not written down. Today's layout breaks it. RESET is between them, but BOOT is in the upper right arm, between U3 and J5.
       check: by eye
       changed:
         - date: Dec 25, 2026
@@ -700,8 +700,8 @@ constraints:
 
 # What an explorer may change. Everything here must still keep the constraints above.
 free:
-  - what: The board's size and shape, and the position of every part that no constraint above fixes.
-    source: owner, Dec 25, 2026
+  - what: The position of every part that no constraint above fixes. The board's size and shape are fixed since Dec 27, 2026.
+    source: owner, Dec 25 and 27, 2026
   - what: The position of the logo box.
     source: owner, Dec 25, 2026
   - what: The position of every test pad. Put it where it routes shortest. A row above the logo is not required.
@@ -711,8 +711,6 @@ free:
   - what: J1 and SW1 may slide along the whole left edge, and U3 along the top edge.
     source: owner, Dec 25, 2026
   - what: J2 may move to any place that `tails-in-opening` and `tails-off-shroud` allow.
-    source: owner, Dec 25, 2026
-  - what: The position of the serial number area.
     source: owner, Dec 25, 2026
   - what: The GPIO of every signal that `gpio-map` does not fix.
     source: owner, Dec 25, 2026

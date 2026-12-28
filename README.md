@@ -73,7 +73,7 @@ To release:
    red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R2, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP10,
-   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP15 (EN/IO0/ALS/IO2).
+   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP15 (EN/IO0/ALS/IO9).
 3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.
@@ -84,8 +84,8 @@ To release:
 ## Locked decisions embodied
 
 - Pins: R1=GPIO16 G1=18 B1=17 R2=15 G2=8 B2=7 A=14 B=21 C=13 D=12
-  LAT=11 OE=40 CLK=10; button=5; RGB LED data=39; SDA=1 SCL=9;
-  light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=6; panel current PANEL_I=2 (ADC1).
+  LAT=11 OE=40 CLK=10; button=5; RGB LED data=39; SDA=1 SCL=2;
+  light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=6; panel current PANEL_I=9 (ADC1).
 - GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
   BOOT on IO0 with pull-up; free IO38/41/42, each
   with a no-connect flag. Remove the flag when you use the pin.
@@ -121,7 +121,7 @@ To release:
 8. USB series 22 Ω resistors omitted (native USB, ESD inline);
    SBU pins NC; shield tied to GND.
 
-The board is placed and provisionally routed, pending measurement of a real
+The board is 100 x 75.5 mm with a window for the panel's 5 V connector. It is placed and provisionally routed, pending measurement of a real
 panel: see `layout-notes.md` and `calclock-placement.pdf`. To re-route it or
 re-measure power and signal integrity, see `scripts/routing/README.md`.
 
