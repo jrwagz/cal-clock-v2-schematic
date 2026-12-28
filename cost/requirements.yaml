@@ -166,7 +166,7 @@ lines:
     does: Clamps surges on +5V.
     needs:
       - {what: Type, value: "unidirectional TVS, SOD-123FL", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Footprint D_SMF."}
-      - {what: Standoff, value: at least 5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V", why: "It must not conduct in normal use."}
+      - {what: Standoff, value: at least 5 V, level: hard, basis: decision, source: "owner, Dec 28, 2026", why: "At 5.25 V, the USB limit used for U1, D1 may leak a little (the datasheet gives 400 uA at 5 V and nothing at 5.25 V), but it reaches 10 mA only from 6.4 V (25 C, MDD SMF datasheet Rev 2025A5, p.2). A type with a higher stand-off clamps later (SMF6.0A: 10.3 V, SMF5.0A: 9.2 V, same page) and protects the 5 V parts less."}
     pads: "D_SMF (SOD-123FL)"
     substitutes:
       - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse. Stand-off 5.0 V, exactly the need, with up to 400 uA of leakage there; breakdown from 6.40 V at 10 mA. All at 25 C. SMF series datasheet, revised 06/07/17, p.2."}
