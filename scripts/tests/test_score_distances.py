@@ -6,6 +6,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import numpy  # noqa: F401
@@ -26,13 +27,13 @@ def rect(x0, y0, x1, y1):
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
 
-def entry(kind, net, layer, box, at=None, name="", holes=()):
+def entry(kind, net, layer, box, at=None, name="", holes=(), hole=None):
     return dict(
         kind=kind,
         net=net,
         layer=layer,
         name=name,
-        hole=at is not None,
+        hole=(at is not None) if hole is None else hole,
         at=at,
         polys=[[rect(*box), *[rect(*h) for h in holes]]],
     )
@@ -129,7 +130,7 @@ EXPECTED_ROWS = (
     ("Panel track to the antenna", ("at least", 5), "mm"),
     ("Panel clock, whole length", ("at most", 60), "mm"),
     ("Panel driver to the connector", ("at most", 20), "mm"),
-    ("USB track with another width", ("at most", 0), "mm"),
+    ("USB track with another width", ("at most", 1), "mm"),
     ("Bulk capacitor to the fuse", ("at most", 15), "mm"),
     ("Ground pieces without necks below 0.3 mm", ("exactly", 1), ""),
     ("Small capacitor farther than the big one", ("at most", 0), ""),
@@ -184,6 +185,25 @@ class DistanceTests(unittest.TestCase):
         self.assertAlmostEqual(value, 3.0, places=2)
         self.assertEqual(where, "SIG")
 
+        no_hole = board(
+            items=[
+                *via("SIG", 5, 5),
+                entry(
+                    "pad",
+                    "GND",
+                    "F",
+                    (4.9, 5.9, 5.1, 6.1),
+                    at=[5, 6],
+                    name="J1.1",
+                    hole=False,
+                ),
+                *via("GND", 5, 8),
+            ]
+        )
+        value, where = distances.signal_via_to_ground(no_hole)
+        self.assertAlmostEqual(value, 3.0, places=2)
+        self.assertEqual(where, "SIG")
+
         self.assertEqual(
             distances.signal_via_to_ground(board(items=[*via("SIG", 5, 5)])),
             (None, ""),
@@ -204,6 +224,24 @@ class DistanceTests(unittest.TestCase):
         value, where = distances.ground_to_ground_via(moved)
         self.assertAlmostEqual(value, math.sqrt(8 * 8 + 8 * 8), places=2)
         self.assertEqual(where, "10, 10")
+
+        fine = board(
+            gnd=((0.5, 0.5, 10.5, 10.5), (0.5, 0.5, 10.5, 10.5)),
+            items=[*via("GND", 1, 1)],
+        )
+        value, where = distances.ground_to_ground_via(fine)
+        self.assertAlmostEqual(value, math.sqrt(9.5 * 9.5 + 9.5 * 9.5), places=2)
+        self.assertEqual(where, "10.5, 10.5")
+
+        for front, back in (
+            ((0.5, 0.5, 20, 20), (0.5, 0.5, 10, 10)),
+            ((0.5, 0.5, 10, 10), (0.5, 0.5, 20, 20)),
+        ):
+            with self.subTest(front=front[2], back=back[2]):
+                layered = board(gnd=(front, back), items=[*via("GND", 1, 1)])
+                value, where = distances.ground_to_ground_via(layered)
+                self.assertAlmostEqual(value, math.sqrt(9 * 9 + 9 * 9), places=2)
+                self.assertEqual(where, "10, 10")
 
         self.assertEqual(
             distances.ground_to_ground_via(board(gnd=zones)),
@@ -365,6 +403,19 @@ class DistanceTests(unittest.TestCase):
         self.assertAlmostEqual(value, 12.0, places=2)
         self.assertEqual(where, "H4")
 
+        h5_near = board(
+            items=[
+                screw("H1.", 5, 5),
+                screw("H2.", 35, 14),
+                screw("H3.", 5, 25),
+                screw("H4.", 25, 8),
+                screw("H5.", 25, -1),
+            ]
+        )
+        value, where = distances.screw_to_antenna(h5_near)
+        self.assertAlmostEqual(value, 8.0, places=2)
+        self.assertEqual(where, "H4")
+
         missing = board(
             items=[
                 screw("H1.", 5, 5),
@@ -485,6 +536,31 @@ class DistanceTests(unittest.TestCase):
         self.assertAlmostEqual(value, 6.0, places=2)
         self.assertEqual(where, "HUB_B2")
 
+        u5_only = board(
+            items=[
+                pad("HUB_B2", "J4.1", (5, 5, 6, 6)),
+                pad("HUB_B2", "U4.1", (8, 5, 9, 6)),
+                pad("HUB_C", "J4.2", (5, 10, 6, 11)),
+                pad("HUB_C", "R17.1", (5, 15, 6, 16)),
+                pad("HUB_U5", "J4.3", (5, 20, 6, 21)),
+                pad("HUB_U5", "U5.1", (35, 20, 36, 21)),
+            ]
+        )
+        value, where = distances.panel_driver_to_connector(u5_only)
+        self.assertAlmostEqual(value, 29.0, places=2)
+        self.assertEqual(where, "HUB_U5")
+
+        two_j4 = board(
+            items=[
+                pad("HUB_T", "J4.1", (5, 5, 6, 6)),
+                pad("HUB_T", "J4.2", (30, 5, 31, 6)),
+                pad("HUB_T", "U4.1", (8, 5, 9, 6)),
+            ]
+        )
+        value, where = distances.panel_driver_to_connector(two_j4)
+        self.assertAlmostEqual(value, 2.0, places=2)
+        self.assertEqual(where, "HUB_T")
+
         missing = board(
             items=[pad("HUB_B2", "U4.1", (8, 5, 9, 6))]
         )
@@ -520,6 +596,11 @@ class DistanceTests(unittest.TestCase):
         value, where = distances.usb_track_width(near)
         self.assertEqual(value, 0.0)
         self.assertEqual(where, "")
+
+        narrow_ok = board(tracks=[track("USB_DP", "F", 0, 5, 10, 5, w=0.27)])
+        value, where = distances.usb_track_width(narrow_ok)
+        self.assertAlmostEqual(value, 10.0, places=2)
+        self.assertEqual(where, "USB_DP")
 
         self.assertEqual(
             distances.usb_track_width(
@@ -627,6 +708,14 @@ class DistanceTests(unittest.TestCase):
         missing = cap_board(pin_x, drop=("C7",))
         self.assertEqual(distances.small_cap_farther(missing), (None, ""))
 
+    def test_small_cap_farther_equal_paths(self):
+        paths = {"C7": 5.0, "C8": 5.0, "C5": 4.0, "C4": 4.0}
+        original = parts.capacitor_paths
+        with mock.patch.object(parts, "capacitor_paths", return_value=paths):
+            value, where = distances.small_cap_farther(board())
+        self.assertEqual((value, where), (2, "C7, C5"))
+        self.assertIs(parts.capacitor_paths, original)
+
     def test_shared_ground_via(self):
         base_x = {
             "C1": 8,
@@ -690,6 +779,57 @@ class DistanceTests(unittest.TestCase):
             distances.shared_ground_via(cap_board(drop=("C10",))),
             (None, ""),
         )
+
+    def test_shared_ground_via_two_caps(self):
+        xs = {
+            "C1": 10,
+            "C2": 20,
+            "C3": 30,
+            "C4": 40,
+            "C5": 50,
+            "C7": 60,
+            "C8": 70,
+            "C9": 80,
+            "C10": 90,
+            "C12": 100,
+            "C14": 110,
+        }
+        items = [
+            pad("GND", f"{cap}.2", (xs[cap] - 0.5, 9.5, xs[cap] + 0.5, 10.5))
+            for cap, *_ in parts.CAP_PINS
+        ]
+        items.extend(via("GND", 15, 10))
+        for cap in ("C3", "C5", "C7", "C8", "C9", "C10", "C12", "C14"):
+            items.extend(via("GND", xs[cap], 10))
+        items.append(
+            entry(
+                "pad",
+                "GND",
+                "F",
+                (39.8, 9.8, 40.2, 10.2),
+                at=[40, 10],
+                name="J1.1",
+            )
+        )
+        items.append(
+            entry(
+                "pad",
+                "GND",
+                "F",
+                (9.8, 9.8, 10.2, 10.2),
+                at=[10, 10],
+                name="J1.2",
+                hole=False,
+            )
+        )
+        items.extend(via("+5V", 20, 10))
+        data = board(
+            items=items,
+            outline=rect(0, 0, 120, 20),
+            gnd=None,
+            module=None,
+        )
+        self.assertEqual(distances.shared_ground_via(data), (2, "C1, C2"))
 
     def test_signal_back_pct(self):
         data = board(

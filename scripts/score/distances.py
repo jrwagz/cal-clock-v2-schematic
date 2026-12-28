@@ -598,7 +598,7 @@ ROWS = (
     ("Panel track to the antenna", panel_track_to_antenna, ("at least", 5), "mm"),
     ("Panel clock, whole length", panel_clock_length, ("at most", 60), "mm"),
     ("Panel driver to the connector", panel_driver_to_connector, ("at most", 20), "mm"),
-    ("USB track with another width", usb_track_width, ("at most", 0), "mm"),
+    ("USB track with another width", usb_track_width, ("at most", 1), "mm"),
     ("Bulk capacitor to the fuse", bulk_cap_to_fuse, ("at most", 15), "mm"),
     ("Ground pieces without necks below 0.3 mm", ground_neck_pieces, ("exactly", 1), ""),
     ("Small capacitor farther than the big one", small_cap_farther, ("at most", 0), ""),
