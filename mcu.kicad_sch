@@ -4054,7 +4054,7 @@
 			)
 		)
 	)
-	(global_label "GND"
+	(global_label "+3V3"
 		(shape bidirectional)
 		(at 134.62 170.18 180)
 		(effects
@@ -4164,7 +4164,7 @@
 			)
 		)
 	)
-	(global_label "GND"
+	(global_label "+5V"
 		(shape bidirectional)
 		(at 147.32 175.26 0)
 		(effects
