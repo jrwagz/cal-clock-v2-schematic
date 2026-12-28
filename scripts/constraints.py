@@ -490,8 +490,15 @@ def gpio_map(v, f):
     ]
     # KiCad names the net of a pin without a connection "unconnected-(...)".
     wrong += [f"{nets[g]} on [{g}]" for g in v["unused"] if nets.get(g) and not nets[g].startswith("unconnected-")]
+    module_pad = {gpio: f"U3.{pad}" for pad, gpio in U3_GPIO.items()}
+    for gpio, pin in v["header"].items():
+        net = f"GPIO{gpio}"
+        expected = {module_pad[gpio], f"J6.{pin}"}
+        actual = {pad for pad, name in pads.items() if name == net}
+        if actual != expected:
+            wrong.append(f"{net} on {sorted(actual)}, expected {sorted(expected)}")
     adc = ", ".join(f"{net} on {on(net)}" for net in v["adc1"])
-    return not wrong, f"wrong: {', '.join(wrong)}" if wrong else f"fixed and unused pins right, {adc}"
+    return not wrong, f"wrong: {', '.join(wrong)}" if wrong else f"fixed, header and unused pins right, {adc}"
 
 
 def production_pin_map(v, f):

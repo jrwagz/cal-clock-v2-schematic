@@ -87,9 +87,9 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
-| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
+| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Leave J6 GPIO35–37 open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
 | U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 1,219 (Dec 25, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C |
-| U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings; same pins |
+| U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings. Leave J6 GPIO35–37 open and verify memory operation |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
 | U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |

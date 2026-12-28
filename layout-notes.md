@@ -46,9 +46,15 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads.
   U7, R19 and C14 are below it, clear of J2's plug. PANEL_I runs from there to GPIO9. C13 is on that line below U3, 3.4 mm from the pin, and
   the test pad TP15 (IO9) is right of J2.
-- J5 (STEMMA QT) is above the window, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 above it. It is vertical: 4.25 mm high, 6.3 mm with
+- [J6](README.md#expansion-header-j6) sits below BOOT and J5, pin 1 at (71.8, 23.2), pin 15 at (89.58, 23.2).
+  Leave it empty until panel clearance is measured. Fit short tails from the component side only.
+  Pins 3, 9 and 11 provide extra returns. The feed to pin 12 is 0.5 mm or wider except for two
+  0.9 mm sections at 0.42 mm between pads. The 2.54 mm pitch minus 1.70 mm pads and two
+  0.20 mm clearances leaves at most 0.44 mm. At 0.2 A the copper drops 32.39 mV from U2 to
+  pin 12 and 9.83 mV from F1 to pin 15, each measured in the model with that load alone.
+- J5 (STEMMA QT) is above the window, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 to its left. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the lowest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
-  Do not lead them up or left**: the antenna of U3 is up and to the left, and the paperclip hole for BOOT is 6.5 mm to the left.
+  Do not lead them up or left**: the antenna of U3 is up and to the left, and the paperclip hole for BOOT is 8.6 mm to the left.
   Between the plug and the assumed case back there are about 5 mm for the bend.
 - J1 on the left edge, then U1, F1, D1 and C2, and then J2. U2 (LDO) is at the top, between RESET and U3.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
@@ -148,8 +154,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.5 % of its ground is one piece, only 28 mm of tracks cross
-it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 362 vias are on the board.
+and most tracks. B.Cu is the ground plane: 94.9 % of its ground is one piece, 51 mm of tracks cross
+it, and the longest cut in it is 6.8 mm near the OE and LED data crossings. The rest of F.Cu is ground too, and 345 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
@@ -164,10 +170,9 @@ About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on 
 end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 22 mV at 0.5 A with the panel on, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 5.0 mV from U2 to U3 at 0.5 A.
 
-**HUB75.** U3 to J4 totals 14 to 46 mm, OE 67 mm. All 13 lines stay on F.Cu with no
-vias. The LED data line, 47 mm to U5, has no vias either. HUB_CLK is 35 mm to U5 and 11.6 mm to J4, including R17. The R, G and B lines are 14 to 32 mm shorter than the clock, about 0.2 ns at most.
+**HUB75.** U3 to J4 totals 14 to 46 mm, OE 67 mm. OE and the LED data line each use two vias to pass behind the header signals. HUB_CLK is 35 mm to U5 and 11.6 mm to J4, including R17. The R, G and B lines are 14 to 32 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 18 % of its limit, with fast edges.
+**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 35 % of its limit, with fast edges.
 ALS_OUT is 64 mm long, all on F.Cu, and runs beside the USER button's line for 33 mm. Its noise is not measured: average the readings.
 PANEL_I is 86 mm long. No panel signal runs within 1 mm of it any more. Its noise is not calculated either: on the prototype, compare
 its readings with the clock on and off.
@@ -183,17 +188,17 @@ window. The LED is not visible from the front.
 **Light sensor reading.** R16 is 47 kohm: about 0.71 V at 100 lx, saturating at about 400 lx. The case needs an
 opaque wall between the panel cavity and the sensor window, or the sensor reads the panel's own light.
 
-**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(77.05, 22.4)**, and one over RESET (SW3), centred at
+**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(76.4, 11.0)**, and one over RESET (SW3), centred at
 **(24.12, 13.35)**, in the panel rear-view coordinates above.
 
 - Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
   about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
   button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
-- Near BOOT, the tall part is J5, 4.5 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. **Keep the
-  STEMMA QT wires out of the way of the hole.** The panel's own 5 V plug starts 7.6 mm below the centre. Near RESET, everything within 7 mm is low.
+- Near BOOT, the tall part is J5, centred 8.6 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. **Keep the
+  STEMMA QT wires out of the way of the hole.** The panel's own 5 V plug starts about 19 mm below the centre. Near RESET, everything within 7 mm is low.
   The screw H1 is 10 mm away, centre to centre.
-- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: 25 mm from BOOT and 7 mm from RESET. A
+- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: about 16 mm from BOOT and 7 mm from RESET. A
   tube keeps the wire off all of them.
 
 ## Assumptions and open questions, by rework risk

@@ -27,10 +27,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   silkscreened) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
-- GPIO35–37 NC, GPIO47/48 NC, strapping GPIO3/45/46 NC, BOOT on GPIO0 with pull-up.
-  **GPIO35–37, 47 and 48 stay unconnected even though the N8R2 leaves GPIO35–37 free** (owner, Dec 25, 2026), so
-  that every WROOM-1 variant fits: octal-PSRAM modules use GPIO35–37 inside, and on R16V modules GPIO47/48 run at
-  1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
+- **J6 expansion** (owner, Dec 28, 2026, supersedes the Dec 25 no-connect decision).
+  Reserve GPIO35–38, 41, 42, 47 and 48 exclusively for [J6](../README.md#expansion-header-j6).
+  GPIO3, 45 and 46 stay unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
+  GPIO38 goes low in USB download mode. No GPIO tolerates 5 V.
+  On R8 and R16V leave GPIO35–37 open. Octal PSRAM uses them internally and the effect of
+  the short tracks on memory is untested. R16V runs GPIO47 and 48 at 1.8 V. The fitted N8R2
+  has neither module restriction. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
 - **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released
@@ -49,7 +52,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | HUB75 C | 13 | 13 | I2C SCL | **2** | 9 |
   | HUB75 D | 12 | 12 | RGB LED data | 39 | 39 |
 
-  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO38, 41, 42. ADC1 works with
+  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
 - **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;

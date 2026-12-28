@@ -10,8 +10,8 @@ Click the render for full size. More: [front](renders/front.png),
 Rev A electrical schematic, in KiCad 10 format with embedded symbols.
 `uv run scripts/check.py` runs ERC, DRC and the project checks, as CI does.
 ERC, DRC and panel checks: 0 findings, and none waived in
-`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 54 nets, 219
-component pins, 16 NC pins.
+`known-violations.txt`. The exported netlist matches `netlist-check.txt`: 62 nets, 243
+component pins, 8 NC pins.
 
 ## Claude Code setup
 
@@ -86,9 +86,8 @@ To release:
 - Pins: R1=GPIO16 G1=18 B1=17 R2=15 G2=8 B2=7 A=14 B=21 C=13 D=12
   LAT=11 OE=40 CLK=10; button=5; RGB LED data=39; SDA=1 SCL=2;
   light sensor ALS_OUT=4 (ADC1) and ALS_RANGE=6; panel current PANEL_I=9 (ADC1).
-- GPIO35–37 NC (octal PSRAM), GPIO47/48 NC, strapping IO3/45/46 NC,
-  BOOT on IO0 with pull-up; free IO38/41/42, each
-  with a no-connect flag. Remove the flag when you use the pin.
+- [J6](#expansion-header-j6) reserves GPIO35–38, 41, 42, 47 and 48. GPIO3, 45 and 46 stay
+  unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U
   drops in (layout task, noted on MCU sheet).
 - Standards: 0805 min passives, 1206 power/big caps, SOIC over
@@ -97,6 +96,34 @@ To release:
 - Every symbol carries `LCSC` and `MPN` fields (BOM:
   `BOM.md`, updated in the same PR as any part change); `Note` field carries
   per-part flags. Test points/pogo have LCSC `-`.
+
+## Expansion header J6
+
+The board ships with the 2 × 8 footprint empty. Pin 1 has a square pad. Before fitting a
+2.54 mm header, [measure clearance to the panel](panel-verification.md). Fit it from
+the component side only and use short tails.
+
+| J6 pin | Net | J6 pin | Net |
+|---:|---|---:|---|
+| 1 | GPIO35 | 2 | GPIO36 |
+| 3 | GND | 4 | GPIO37 |
+| 5 | GPIO48 | 6 | GPIO38 |
+| 7 | GPIO47 | 8 | GPIO41 |
+| 9 | GND | 10 | GPIO42 |
+| 11 | GND | 12 | +3V3 |
+| 13 | GND | 14 | GND |
+| 15 | +5V | 16 | GND |
+
+**The GPIOs do not tolerate 5 V.** GPIO38 goes low in USB download mode.
+The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R16V),
+leave GPIO35–37 open because the memory uses them internally. The effect of the short
+tracks on memory operation is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
+
+**Pin 15 is a 5 V output. Never feed the board through it while USB is plugged in.**
+It taps the supply after F1 and before R18, so the panel current sensor misses this load.
+At full panel load about 0.24 A remains before margin, shared across both outputs.
+Pin 12 shares the 1 A regulator with the module. Allow for Wi-Fi peaks, other loads and
+regulator heating before choosing an accessory.
 
 ## Assumptions made (review these first)
 

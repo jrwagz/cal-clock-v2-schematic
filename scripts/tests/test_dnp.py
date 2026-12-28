@@ -27,11 +27,11 @@ def bom_parts(text):
 
 
 def drawn_parts(nodes, dnp):
-    """The same for symbols or footprints. Only parts that we buy: test pads, power symbols and holes have no C number."""
+    """The same for symbols or footprints. Include the unpriced J6 footprint alongside parts with an LCSC number."""
     out = set(), set()
     for n in nodes:
         p = props(n)
-        if re.fullmatch(r"C\d+", p.get("LCSC", "")):
+        if p.get("Reference") == "J6" or re.fullmatch(r"C\d+", p.get("LCSC", "")):
             out[dnp(n)].add(p["Reference"])
     return out
 
