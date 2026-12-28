@@ -30,10 +30,8 @@ EDGE_GAP = 1.0  # part body (Fab outline) to board edge: our floor
 JLC_EDGE_GAP = 2.5
 NEAR_EDGE = {
     "SW1": "USER button at the corner, pressed from the side",
-    "SW2": "BOOT: the notch, R4 and R5 leave no room",
     "U6": "light sensor window",
     "C7": "at U3's supply pin; C11 is below",
-    "R15": "R4 is beside it",
 }
 # Plated holes with nothing below the board. U3: thermal vias. J1: HRO's drawing (LCSC
 # C165948) gives the shell tabs as 1.01 +/-0.10, so they end inside the 1.6 board.
