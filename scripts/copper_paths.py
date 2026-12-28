@@ -16,17 +16,29 @@ import pcbnew
 from pcbnew import FromMM as F
 from pcbnew import ToMM as T
 
+
+def need_mm(amps, rise=20.0):
+    """IPC-2221 external-layer track width in mm for 1 oz copper (35 um, 1.378 mil)."""
+    area_mil2 = (amps / (0.048 * rise**0.44)) ** (1 / 0.725)
+    return area_mil2 / 1.378 * 0.0254
+
+
 POURED = ("GND", "+5V", "+5V_PANEL", "VBUS_RAW", "+3V3")
-# From pad, to pad, narrowest copper in mm. Every path from 0.3 A (pi_report.py, CASES): 0.5 wide, and never one via alone.
+# From pad, to pad, current in A, narrowest copper in mm: today's width or need_mm(amps), rounded up to 0.05.
+# Every path from 0.3 A (pi_report.py, CASES) never uses one via alone.
 PATHS = (
-    ("J1.A4", "F1.1", 0.4),  # 1.28 A at an even split. 0.48 is the most that fits between J1's peg hole and pad B8
-    ("J1.A9", "F1.1", 0.5),
-    ("F1.2", "R18.1", 0.5),
-    ("R18.2", "J2.3", 0.5),
-    ("R18.2", "J2.4", 0.5),
-    ("F1.2", "U2.1", 0.5),
-    ("F1.2", "TP1.1", 0.5),
-    ("U2.3", "U3.2", 0.5),
+    ("J1.A4", "F1.1", 1.28, 0.4),  # 0.48 is the most that fits between J1's peg hole and pad B8
+    ("J1.A9", "F1.1", 1.28, 0.5),
+    ("F1.2", "R18.1", 2.5, 0.7),
+    ("R18.2", "J2.3", 2.5, 0.7),
+    ("R18.2", "J2.4", 2.5, 0.7),
+    ("F1.2", "U2.1", 0.5, 0.5),
+    ("F1.2", "TP1.1", 1.0, 0.5),
+    ("U2.3", "U3.2", 0.5, 0.5),
+    ("F1.2", "J6.15", 0.2, 0.5),
+    ("F1.2", "J6.16", 0.2, 0.5),
+    ("U2.3", "J6.11", 0.15, 0.5),
+    ("U2.3", "J6.12", 0.15, 0.5),
 )
 LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)
 
@@ -139,7 +151,7 @@ class Supply:
 
 def supply(board):
     out, nets = [], {}
-    for a, b, need in PATHS:
+    for a, b, amps, need in PATHS:
         pad = next((p for p in board.GetPads() if f"{p.GetParentFootprint().GetReference()}.{p.GetNumber()}" == a), None)
         name = pad.GetNetname().lstrip("/") if pad else "?"
         net = nets.setdefault(name, Supply(board, name))
@@ -148,10 +160,11 @@ def supply(board):
             continue
         good, single = net.ways(a, b, need)
         if not good:
-            least = next((w for w in (0.45, 0.4, 0.35, 0.3, 0.25, 0.2) if w < need and net.ways(a, b, w)[0]), 0)
+            least = next((w for w in (0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2) if w < need and net.ways(a, b, w)[0]), 0)
             out.append(f"{name}, {a} to {b}: only {least:g} wide, need {need:g}" if least else f"{name}, {a} to {b}: no copper")
             single = net.ways(a, b, least)[1] if least else []
-        out += [f"{name}, {a} to {b}: all current goes through one {v}" for v in single]
+        if amps >= 0.3:
+            out += [f"{name}, {a} to {b}: all current goes through one {v}" for v in single]
     return out
 
 
