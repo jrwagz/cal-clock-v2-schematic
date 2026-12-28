@@ -61,12 +61,14 @@ class FileTests(unittest.TestCase):
             ("basis", "guess", "basis must be"),
             ("check", "by eye", "exclude each other"),
             ("id", "j4-direction", "used 2 times"),
-            ("applies", "later", "applies can only"),
             ("limit", 1, "unknown field"),
         ):
             doc = copy.deepcopy(DOC)
             con.entries(doc)[0][key] = value
             self.assertIn(text, "\n".join(con.mistakes(doc)))
+        doc = copy.deepcopy(DOC)
+        con.entries(doc)[0]["applies"] = "next board"
+        self.assertEqual(con.mistakes(doc), ["j4-pin-1: unknown field applies"])
 
     def test_a_missing_field_or_entry_is_found(self):
         doc = made_up_doc()
@@ -216,14 +218,12 @@ LIMITS = {
     "production-pin-map": {"parts": ["J9", "R9"], "signals": ["SDA"]},
 }
 U3_NETS = {35: "GPIO35", 36: "GPIO36", 19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE", 41: "SDA"}
-NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
 def made_up_doc():
     texts = {k: "made up" for k in ("rule", "source", "why")}
     rows = [
         {"id": i, "values": v, "level": "hard", "basis": "assumed", "check": "constraints.py", "changed": [], **texts}
-        | ({"applies": "next board"} if i in NEXT_BOARD else {})
         for i, v in LIMITS.items()
     ]
     rows.append({"id": "look", "values": {}, "level": "hard", "basis": "assumed", "check": "by eye", "changed": [], **texts})
@@ -428,7 +428,7 @@ CASES = [
     ("inside-case", "BROKEN", geo(outline=corners(0, 0, 100, 85.1))),
     ("inside-case", "BROKEN", geo(module=[40, -5.1, 60, 20])),
     ("inside-case", "BROKEN", geo(module=[40, -4, 105.1, 20])),
-    ("two-layers", "not yet", geo(layers=["F", "1", "2", "B"])),
+    ("two-layers", "BROKEN", geo(layers=["F", "1", "2", "B"])),
     ("two-layers", "BROKEN", geo(layers=["F"])),
     ("board-thickness", "BROKEN", geo(thickness=1.2)),
     ("board-thickness", "BROKEN", geo(thickness=2.0)),
@@ -722,11 +722,14 @@ class CheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "panel_check.py stopped"):
             con.panel(SimpleNamespace(panel=None), "")
 
-    def test_next_board_is_not_yet_only_with_more_layers(self):
-        old = geo(layers=["F", "1", "2", "B"])
-        r = self.results(old, add("pad", "HUB_CLK", "F", 1, 1, 2, 2, name="TP5.1"), part("D3", angle=45.0))
-        self.assertEqual((r["no-clock-pad"], r["two-layers"], r["part-turns"]), ("not yet", "not yet", "BROKEN"))
-        self.assertEqual(self.results(old)["no-clock-pad"], "ok")
+    def test_four_layer_board_breaks_only_two_layers(self):
+        four = geo(layers=["F", "1", "2", "B"])
+        f = made_up_board()
+        four(f)
+        self.assertEqual(self.results(four), dict.fromkeys(LIMITS, "ok") | {"two-layers": "BROKEN", "look": "by eye"})
+        self.assertEqual(con.exit_code(con.judge(made_up_doc(), f)), 1)
+        r = self.results(four, add("pad", "HUB_CLK", "F", 1, 1, 2, 2, name="TP5.1"), part("D3", angle=45.0))
+        self.assertEqual((r["no-clock-pad"], r["two-layers"], r["part-turns"]), ("BROKEN", "BROKEN", "BROKEN"))
 
     def test_antenna_box_turns_with_the_module(self):
         # Turned by 90 degrees in KiCad, the box that was above the module is on its left.
@@ -827,7 +830,7 @@ class ProgramTests(unittest.TestCase):
     def test_exit_codes(self):
         hard, wish = {"level": "hard"}, {"level": "wish"}
         for rows, code in (
-            ([(hard, "ok", ""), (hard, "not yet", ""), (hard, "by eye", ""), (wish, "BROKEN", "")], 0),
+            ([(hard, "ok", ""), (hard, "by eye", ""), (wish, "BROKEN", "")], 0),
             ([(hard, "BROKEN", ""), (hard, "NOT MEASURED", "")], 1),
             ([(hard, "NOT MEASURED", ""), (hard, "ok", "")], 2),
             ([(wish, "NOT MEASURED", "")], 0),

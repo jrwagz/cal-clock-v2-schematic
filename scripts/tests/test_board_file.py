@@ -318,6 +318,19 @@ class PartNameTests(unittest.TestCase):
                 board = small_board(ref_footprint(ref, hidden=True))
                 self.assertEqual(part_names(board), [])
         self.assertEqual(
+            part_names(
+                small_board(
+                    ref_footprint("R2", hidden=True),
+                    ref_footprint("R1", hidden=True),
+                )
+            ),
+            ["R1: name is not printed", "R2: name is not printed"],
+        )
+        self.assertEqual(
+            part_names(small_board(ref_footprint("TP1A", hidden=True))),
+            ["TP1A: name is not printed"],
+        )
+        self.assertEqual(
             part_names(small_board(ref_footprint("R1", layer="F.Fab"))),
             ["R1: name is not printed"],
         )
@@ -349,6 +362,18 @@ class ThroughHoleTests(unittest.TestCase):
             ["J5: through-hole part, add the reason to THROUGH_HOLE"],
         )
         self.assertEqual(
+            through_hole(
+                small_board(
+                    ref_footprint("J9", attr=("through_hole",)),
+                    ref_footprint("J5", attr=("through_hole",)),
+                )
+            ),
+            [
+                "J5: through-hole part, add the reason to THROUGH_HOLE",
+                "J9: through-hole part, add the reason to THROUGH_HOLE",
+            ],
+        )
+        self.assertEqual(
             through_hole(small_board(ref_footprint("J5", attr=("through_hole", "dnp")))),
             [],
         )
@@ -378,8 +403,8 @@ class HeatHoleTests(unittest.TestCase):
                     [f"U3: heat hole of {drill} mm, need 0.2 to 0.3"],
                 )
         board = heat_board(
-            '(pad "41" thru_hole circle (drill 0.19))',
             '(pad "41" thru_hole circle (drill 0.31))',
+            '(pad "41" thru_hole circle (drill 0.19))',
             '(pad "41" thru_hole circle (drill 0.19))',
         )
         self.assertEqual(
@@ -437,13 +462,32 @@ class UsbClassTests(unittest.TestCase):
                     usb_class(small_project(pattern=pattern)),
                     [f"{missing}: not in net class USB"],
                 )
+        default_only = small_project(pattern=None)
+        default_only["net_settings"]["netclass_patterns"] = [
+            {"netclass": "Default", "pattern": "USB_D?"}
+        ]
+        self.assertEqual(
+            usb_class(default_only),
+            [
+                "USB_DN: not in net class USB",
+                "USB_DP: not in net class USB",
+            ],
+        )
         self.assertEqual(
             usb_class(small_project(track_width=0.25)),
             ["USB: track_width is 0.25, need 0.3"],
         )
         self.assertEqual(
+            usb_class(small_project(track_width=0.35)),
+            ["USB: track_width is 0.35, need 0.3"],
+        )
+        self.assertEqual(
             usb_class(small_project(diff_pair_width=0.2)),
             ["USB: diff_pair_width is 0.2, need 0.3"],
+        )
+        self.assertEqual(
+            usb_class(small_project(diff_pair_width=0.35)),
+            ["USB: diff_pair_width is 0.35, need 0.3"],
         )
         self.assertEqual(
             usb_class(small_project(track_width=MISSING)),

@@ -3,7 +3,7 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Check pulls, I2C, buffers, supply capacitors and test pads.
+"""Check pulls, I2C, buffers, supply capacitors, ADC filters, point-to-point routes, programming lines, connector returns, test pads and net names.
 
 Usage:
   uv run scripts/circuit_check.py
@@ -29,9 +29,28 @@ PULLS = {
     "RGB_DATA_MCU": "GND",
     "EN": "+3V3",
     "BTN_USER": "+3V3",
+    "BOOT_IO0": "+3V3",
 }
 PULL_RANGE = (Decimal(1000), Decimal(47000))  # ohms
 EN_CAP_RANGE = (Decimal(100_000), Decimal(10_000_000))  # picofarads
+
+# ADC nets: net -> source part. A fitted source needs a fitted capacitor to GND of at least 10nF.
+ADC_FILTERS = {"ALS_OUT": "U6", "PANEL_I": "U7"}
+ADC_CAP_MIN = Decimal(10_000)  # picofarads
+
+# Point-to-point nets: exactly two pins each, ignoring power flags.
+POINT_TO_POINT = ("HUB_CLK_MCU", "HUB_CLK_BUF", "HUB_CLK", "HUB_LAT_MCU", "HUB_LAT")
+
+# Programming and USB lines: no capacitor may sit on these nets.
+NO_CAPACITOR = (
+    "UART_TX",
+    "UART_RX",
+    "USB_DP",
+    "USB_DN",
+    "USB_DP_CONN",
+    "USB_DN_CONN",
+    "BOOT_IO0",
+)
 
 # I2C pull-ups: exactly one resistor from each net to I2C_RAIL, 2.2k to 10k.
 I2C_NETS = ("I2C_SDA", "I2C_SCL")
@@ -234,6 +253,62 @@ def find(parts, nets):
                 continue
             if pin not in SUPPLY and pin not in SUPPLY_EXEMPT:
                 findings.append(f"supply: {pin} is on a supply net and in neither table")
+
+    # ADC filters: a fitted source needs a fitted 10nF or larger capacitor to GND.
+    for net, source in ADC_FILTERS.items():
+        info = (parts or {}).get(source)
+        if info is None:
+            findings.append(f"adc: {source}, the source of {net}, is missing")
+            continue
+        if not _fitted(info):
+            continue
+        good = any(
+            part(ref, "C") is not None
+            and part(ref, "C") >= ADC_CAP_MIN
+            and between(ref, net, "GND")
+            for ref in (parts or {})
+        )
+        if not good:
+            findings.append(f"adc: {net} has no capacitor of at least 10nF to GND")
+
+    # Point-to-point nets have exactly two pins, not counting power flags.
+    for net in POINT_TO_POINT:
+        pins = [
+            pin
+            for pin in (nets or {}).get(net, set())
+            if not _pin_ref(pin).startswith("#")
+        ]
+        if len(pins) != 2:
+            findings.append(f"route: {net} has {len(pins)} pins, need exactly 2")
+
+    # Programming and USB lines must not carry a capacitor.
+    for net in NO_CAPACITOR:
+        if net not in (nets or {}):
+            findings.append(f"program: {net} is missing")
+            continue
+        for pin in (nets or {})[net]:
+            ref = _pin_ref(pin)
+            if re.fullmatch(r"C\d+", ref):
+                findings.append(f"program: {ref} is a capacitor on {net}")
+
+    # Connectors that carry signal nets must also have a GND pin.
+    gnd_refs = {_pin_ref(pin) for pin in (nets or {}).get("GND", set())}
+    signal_connectors = set()
+    for net, pins in (nets or {}).items():
+        if net == "GND" or net.startswith("+") or net in SUPPLY_EXTRA_NETS:
+            continue
+        for pin in pins:
+            ref = _pin_ref(pin)
+            if re.fullmatch(r"J\d+", ref):
+                signal_connectors.add(ref)
+    for ref in sorted(signal_connectors):
+        if ref not in gnd_refs:
+            findings.append(f"return: {ref} carries signals and has no GND pin")
+
+    # No net may have a tool-made name.
+    for net in sorted(nets or {}):
+        if net.startswith(("Net-(", "unconnected-(")):
+            findings.append(f"name: {net} has no name of its own")
 
     # Test pads on bring-up nets, and none on high-speed USB nets.
     for net in TESTPAD_NETS:
