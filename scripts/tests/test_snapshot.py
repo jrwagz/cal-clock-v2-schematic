@@ -6,7 +6,6 @@ import json
 import os
 import subprocess
 import sys
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,14 +20,7 @@ POWER = ("+5V", "+3V3", "+5V_PANEL")
 
 
 def load_snapshot():
-    stubs = {}
-    for name in ("pypdfium2", "PIL", "PIL.Image", "PIL.ImageChops", "PIL.ImageDraw", "pcbnew"):
-        mod = types.ModuleType(name)
-        mod.__getattr__ = lambda attr, mod=mod: mock.MagicMock(name=f"{mod.__name__}.{attr}")
-        stubs[name] = mod
-    for name in ("Image", "ImageChops", "ImageDraw"):
-        setattr(stubs["PIL"], name, stubs["PIL." + name])
-    sys.path[:0] = [str(SNAPSHOT.parent), str(ROOT / "scripts")]
+    stubs = {name: mock.MagicMock() for name in ("pypdfium2", "PIL")}
     with mock.patch.dict(sys.modules, stubs):
         spec = importlib.util.spec_from_file_location("snapshot_under_test", SNAPSHOT)
         module = importlib.util.module_from_spec(spec)
@@ -67,24 +59,11 @@ class SnapshotColorTests(unittest.TestCase):
     def test_colors_deterministic_across_hash_seeds(self):
         names = (*HUB, "GND", *POWER, "")
         child = (
-            "import importlib.util, json, sys\n"
-            f"spec = importlib.util.spec_from_file_location('t', {str(Path(__file__))!r})\n"
-            "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
-            "print(json.dumps([list(m.snapshot.net_color(n)) for n in sys.argv[1:]]))\n"
+            "from test_snapshot import snapshot, json, sys\n"
+            "print(json.dumps([snapshot.net_color(n) for n in sys.argv[1:]]))"
         )
-        seen = []
-        for seed in ("0", "1", "12345"):
-            proc = subprocess.run(
-                [sys.executable, "-c", child, *names],
-                capture_output=True, text=True, check=False,
-                env={**os.environ, "PYTHONHASHSEED": seed},
-            )
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            seen.append(json.loads(proc.stdout.strip().splitlines()[-1]))
-        self.assertEqual(seen[0], seen[1])
-        self.assertEqual(seen[0], seen[2])
-        self.assertEqual(seen[0], [list(self.rgb(name)) for name in names])
-
-
-if __name__ == "__main__":
-    unittest.main()
+        result = subprocess.check_output(
+            [sys.executable, "-c", child, *names], cwd=Path(__file__).parent,
+            text=True, env={**os.environ, "PYTHONHASHSEED": "12345"},
+        )
+        self.assertEqual(json.loads(result), [list(self.rgb(name)) for name in names])

@@ -48,8 +48,8 @@ Paths and commands are from the repo root.
   pictures in `renders/routing/`. The default pictures color copper by net with
   stable colors across both revisions and both layers, for pours, pads, tracks
   and vias. GND is muted, unassigned copper is neutral, and common HUB signals are
-  distinct. They need KiCad's Python (`pcbnew`): set `KICAD_PYTHON` as for
-  `scripts/check.py`. It picks the layer and area that changed most;
+  distinct. If KiCad is outside the default macOS location, set
+  `KICAD_PYTHON` as for `scripts/check.py`. The script picks the layer and area that changed most;
   use `--layer` or `--box` if the important change is elsewhere or the zoom is too
   wide to read. Name the layer in the PR. Embed `before.png` and `after.png` side
   by side as above, then `context.png` (`width="49%"`) below.
