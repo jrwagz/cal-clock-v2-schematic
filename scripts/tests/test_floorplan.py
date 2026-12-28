@@ -29,9 +29,10 @@ floorplan = load_floorplan()
 
 
 class FakeConnection:
-    def __init__(self, polls=None, messages=None):
+    def __init__(self, polls=None, messages=None, error=None):
         self._polls = list(polls or [])
         self._messages = list(messages or [])
+        self._error = error
         self.closed = False
 
     def poll(self):
@@ -40,6 +41,8 @@ class FakeConnection:
         return False
 
     def recv(self):
+        if self._error is not None:
+            raise self._error
         if not self._messages:
             raise EOFError
         return self._messages.pop(0)
@@ -72,8 +75,8 @@ class FakeContext:
         self._alive = list(alive)
 
     def Pipe(self, duplex=False):
-        polls, messages = self._pipes.pop(0)
-        return FakeConnection(polls, messages), FakeConnection()
+        spec = self._pipes.pop(0)
+        return FakeConnection(*spec), FakeConnection()
 
     def Process(self, target, args):
         return FakeProcess(self._alive.pop(0))
@@ -621,6 +624,14 @@ class JobRunnerTests(unittest.TestCase):
                 [[False]], [{"index": 7}])
         self.assertIn("boom", str(cm.exception))
 
+    def test_recv_oserror_reports_seed(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_jobs_with(
+                [([False], [], OSError("boom"))],
+                [[False]], [{"index": 3}])
+        self.assertIn("seed 3", str(cm.exception))
+        self.assertIn("boom", str(cm.exception))
+
 
 class SearchAndCliTests(FloorplanTestCase):
     def search_problem(self):
@@ -757,6 +768,96 @@ class SearchAndCliTests(FloorplanTestCase):
                 self.assertEqual(best["metrics"]["illegal"], 0)
                 self.assertLessEqual(
                     best["metrics"]["total"], start_total + 1e-6)
+
+    def run_start_search(self, data, start, name, moves=50):
+        problem_path = self.write_json(data, f"{name}-problem.json")
+        start_path = self.write_json(start, f"{name}-start.json")
+        out = self.dir / f"{name}-out"
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(out),
+             "--moves", str(moves), "--seeds", "1", "--jobs", "1",
+             "--seed", "5", "--keep", "1", "--start", str(start_path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(
+            (out / "plan-01.json").read_text(encoding="utf-8"))
+
+    def test_start_repairs_fixed_coordinate(self):
+        data = make_problem({
+            "A": make_part(boxes=[], x=(5.0, 5.0), y=(0.0, 10.0),
+                           turns=[0]),
+            "B": make_part(boxes=[], x=(0.0, 10.0), y=(5.0, 5.0),
+                           turns=[0]),
+        })
+        best = self.run_start_search(
+            data,
+            {"place": {"A": [9.0, 1.0, 0], "B": [1.0, 9.0, 0]},
+             "slots": {}},
+            "start-fixed-coordinate")
+        self.assertEqual(best["metrics"]["illegal"], 0)
+        self.assertEqual(best["problems"], [])
+        self.assertEqual(best["place"]["A"][0], 5.0)
+        self.assertEqual(best["place"]["B"][1], 5.0)
+
+    def test_start_repairs_fixed_turn(self):
+        data = make_problem({
+            "A": make_part(boxes=[], x=(0.0, 10.0), y=(0.0, 10.0),
+                           turns=[0]),
+        })
+        best = self.run_start_search(
+            data, {"place": {"A": [1.0, 1.0, 90]}, "slots": {}},
+            "start-fixed-turn")
+        self.assertEqual(best["metrics"]["illegal"], 0)
+        self.assertEqual(best["problems"], [])
+
+    def test_start_repairs_duplicate_and_missing_tokens(self):
+        data = make_problem(
+            {"A": fixed_part()},
+            slots={"G": {
+                "slots": {"S1": [], "S2": []},
+                "tokens": {
+                    "T1": {"nets": [], "allow": None},
+                    "T2": {"nets": [], "allow": None},
+                },
+            }},
+        )
+        best = self.run_start_search(
+            data,
+            {"place": {"A": [0.0, 0.0, 0]},
+             "slots": {"G": {"S1": "T1", "S2": "T1"}}},
+            "start-duplicate-token")
+        self.assertEqual(best["metrics"]["illegal"], 0)
+        self.assertEqual(best["problems"], [])
+        self.assertEqual(set(best["slots"]["G"].values()), {"T1", "T2"})
+
+    def test_repair_start_leaves_legal_plan_and_rng_unchanged(self):
+        data = make_problem(
+            {
+                "A": make_part(boxes=[], x=(5.0, 5.0), y=(0.0, 10.0),
+                               turns=[0, 90]),
+                "B": fixed_part(boxes=[]),
+            },
+            slots={"G": {
+                "slots": {"S1": [], "S2": [], "S3": []},
+                "tokens": {
+                    "T1": {"nets": [], "allow": None},
+                    "T2": {"nets": [], "allow": None},
+                },
+            }},
+        )
+        problem = self.load_problem(data)
+        state = {
+            "place": {"A": [5.0, 4.0, 90], "B": [0.0, 0.0, 0]},
+            "slots": {"G": {"S1": "T1", "S2": "T2"}},
+        }
+        expected = json.loads(json.dumps(state))
+        rng = floorplan.random.Random(123)
+        before = rng.getstate()
+        result = floorplan._repair_start_state(problem, state, rng)
+        self.assertEqual(result, expected)
+        self.assertEqual(rng.getstate(), before)
 
     def test_heat_defaults_and_override(self):
         data = make_problem(
@@ -1243,6 +1344,68 @@ class SearchAndCliTests(FloorplanTestCase):
         self.assertEqual(
             (outs[0] / "plan-01.svg").read_bytes(),
             (outs[1] / "plan-01.svg").read_bytes())
+
+    def test_output_cleanup_preserves_problem_file_in_output(self):
+        data = make_problem(
+            {"A": make_part(boxes=[], x=(0.0, 10.0), y=(0.0, 0.0),
+                            turns=[0])},
+        )
+        out = self.dir / "protected-problem"
+        out.mkdir()
+        problem_path = out / "plan-08.json"
+        problem_text = json.dumps(data, indent=2, sort_keys=True) + "\n"
+        problem_path.write_text(problem_text, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(out),
+             "--moves", "10", "--seeds", "1", "--jobs", "1",
+             "--seed", "1", "--keep", "1"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(problem_path.exists())
+        self.assertEqual(
+            problem_path.read_text(encoding="utf-8"), problem_text)
+        self.assertTrue((out / "plan-01.json").exists())
+
+    def test_huge_integer_digits_exit_two(self):
+        good_problem = self.write_json(
+            make_problem({"A": fixed_part()}),
+            "digits-good-problem.json")
+        good_plan = self.write_json(
+            {"place": {"A": [0.0, 0.0, 0]}, "slots": {}},
+            "digits-good-plan.json")
+        digits = "9" * 5001
+        problem_text = json.dumps(make_problem({"A": fixed_part()}))
+        needle = '"edge": 0.0'
+        self.assertIn(needle, problem_text)
+        problem_path = self.dir / "digits-problem.json"
+        problem_path.write_text(
+            problem_text.replace(needle, f'"edge": {digits}', 1),
+            encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(problem_path), str(good_plan)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1)
+        self.assertIn("digits-problem.json", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+        plan_path = self.dir / "digits-plan.json"
+        plan_path.write_text(
+            '{"place": {"A": [' + digits + ', 0.0, 0]}, "slots": {}}',
+            encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(good_problem), str(plan_path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1)
+        self.assertIn("digits-plan.json", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_moves_twice_identical_plan_files(self):
         data = make_problem(

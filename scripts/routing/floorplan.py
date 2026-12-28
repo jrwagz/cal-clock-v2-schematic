@@ -2089,6 +2089,32 @@ def revert_move(ev, undo):
 # Search
 
 
+def _repair_start_state(problem, state, rng):
+    """Fix start-plan faults no move can repair; draw no RNG if legal."""
+    for ref in sorted(problem.parts):
+        spec = problem.parts[ref]
+        old = state["place"][ref]
+        x, y, turn = old
+        if spec.x_fixed and not (spec.xmin - TOL <= x <= spec.xmax + TOL):
+            x = spec.xmin
+        if spec.y_fixed and not (spec.ymin - TOL <= y <= spec.ymax + TOL):
+            y = spec.ymin
+        if not any(abs(turn - t) <= TOL for t in spec.turns):
+            def circular_distance(t):
+                diff = abs(turn - t) % 360.0
+                return min(diff, 360.0 - diff)
+            turn = min(spec.turns, key=circular_distance)
+        if x != old[0] or y != old[1] or turn != old[2]:
+            state["place"][ref] = [x, y, turn]
+    for gname in sorted(problem.slots):
+        group = problem.slots[gname]
+        mapping = state["slots"].get(gname, {})
+        if (len(mapping) != len(group.tokens) or
+                set(mapping.values()) != set(group.tokens)):
+            state["slots"][gname] = _match_group(group, rng)
+    return state
+
+
 def _run_seed(problem, seed_index, seed_value, use_start, start_state,
               moves, deadline, total_seconds, heat):
     rng = random.Random(seed_value)
@@ -2097,6 +2123,7 @@ def _run_seed(problem, seed_index, seed_value, use_start, start_state,
             "place": {r: list(v) for r, v in start_state["place"].items()},
             "slots": {g: dict(v) for g, v in start_state["slots"].items()},
         }
+        state = _repair_start_state(problem, state, rng)
     else:
         state = random_plan(problem, rng)
     ev = Evaluator(problem, state)
