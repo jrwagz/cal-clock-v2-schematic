@@ -90,8 +90,8 @@ class FabOutputsTests(unittest.TestCase):
             for turn in (90, 180, 270):
                 found = fab_outputs.turned(parts, right | {ref: right[ref] + turn})
                 self.assertEqual(len(found), int(parts[ref][1] in fab_outputs.TURN), ref)
-        # As JLCPCB's preview of Dec 26, 2026 needs them.
-        self.assertEqual({r: right[r] for r in ("C2", "J2", "U1", "U7")}, {"C2": 0, "J2": 0, "U1": 270, "U7": 0})
+        # JLCPCB's preview of Dec 26, 2026 needed 0 for C2, J2 and U7, and 270 for U1. Since then the layout turned C2 by -90 and U7 by 90.
+        self.assertEqual({r: right[r] for r in ("C2", "J2", "U1", "U7")}, {"C2": 270, "J2": 0, "U1": 270, "U7": 90})
         # A new part number is not confirmed: no failure, but a line in the order checklist.
         other = parts | {"U7": (parts["U7"][0], "C1")}
         self.assertEqual(fab_outputs.unconfirmed(parts), [])
@@ -119,8 +119,8 @@ class FabOutputsTests(unittest.TestCase):
     def test_checklist_says_how_parts_face(self):
         parts = fab_outputs.board_parts()
         text = release.faces(parts)
-        # Read from the silkscreen marks on the board of Dec 26, 2026.
-        for want in ("C2 + left", "D1 band top", "D3 band bottom", "D4 band left", "U1 pin 1 top left", "U4 pin 1 top right", "U5 pin 1 bottom right"):
+        # Read from the silkscreen marks on the board of Dec 27, 2026.
+        for want in ("C2 + top", "D1 band right", "D3 band left", "D4 band right", "U1 pin 1 top left", "U4 pin 1 top right", "U5 pin 1 bottom right"):
             self.assertIn(want, text)
         self.assertEqual({r for r in fab_outputs.POLARISED if r not in text}, {"SW2", "SW3"})
         self.assertNotIn("Rotation not confirmed", release.manifest("v0", "commit", "date"))

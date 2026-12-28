@@ -34,7 +34,7 @@ LOOSER = {
     "footprint attribute": (PCB, "(attr smd", "(attr smd allow_soldermask_bridges", "attr allow_soldermask_bridges"),
     "pour": (PCB, "(thermal_bridge_width 1)", "(thermal_bridge_width 0.3)", "spoke 0.3"),
     "keepout": (PCB, "(tracks not_allowed)", "(tracks allowed)", "keepout (tracks allowed)"),
-    "corner cut off a keepout": (PCB, "(xy 72.9 61.6)", "(xy 62.9 61.6) (xy 72.9 71.6)", "NOW  zone LOGO_RESERVE"),
+    "corner cut off a keepout": (PCB, "(xy 72.9 59.35)", "(xy 62.9 59.35) (xy 72.9 69.35)", "NOW  zone LOGO_RESERVE"),
 }  # fmt: skip
 
 
