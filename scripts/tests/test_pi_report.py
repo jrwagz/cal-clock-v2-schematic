@@ -48,6 +48,27 @@ class SplitPath(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
+    def test_header_cases_require_paired_supplies(self):
+        code = """
+import json, sys
+sys.path.insert(0, sys.argv[2])
+from pi_report import CASES
+print(json.dumps({k: v for k, v in CASES.items() if "J6" in k or k == "+5V all loads"}))
+"""
+        board = strip(30)
+        self.assertEqual(json.loads(self.run_report(board, code)), {})
+        five, three = ["J6.15", "J6.16"], ["J6.11", "J6.12"]
+        for pins, net in ((five, "+5V"), (three, "+3V3")):
+            for pin in pins:
+                board["pads"].append([pin, net, "F", rect(10, 20, 11, 21)])
+        self.assertEqual(json.loads(self.run_report(board, code)), {
+            "+5V F1 to J6": ["+5V", ["F1.2"], [[five, 0.2]]],
+            "+5V all loads": ["+5V", ["F1.2"], [[["J2.3", "J2.4"], 2.1], [["U2.1"], 0.35], [["D2.1"], 0.04], [five, 0.2]]],
+            "+3V3 U2 to J6": ["+3V3", ["U2.3"], [[["U3.2"], 0.35], [three, 0.15]]],
+        })
+        board["pads"][-1][1] = "GND"
+        self.assertEqual(json.loads(self.run_report(board, code)), {})
+
     def test_j2_supply_and_return_for_both_pin_orders(self):
         code = """
 import json, sys
