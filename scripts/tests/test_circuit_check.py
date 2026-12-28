@@ -405,7 +405,7 @@ class CircuitCheckTests(unittest.TestCase):
 
     # Test pads.
     def test_each_required_net_has_a_test_pad(self):
-        for net in ("+5V", "+3V3", "GND", "EN", "BOOT_IO0", "UART_TX", "UART_RX", "HUB_OE_MCU"):
+        for net in ("+5V", "+3V3", "GND", "EN", "BOOT_IO0", "UART_TX", "UART_RX", "HUB_OE_MCU", "VBUS_RAW", "+5V_PANEL"):
             expected = f"testpad: {net} has no test pad"
             with self.subTest(net=net, fault="removed"):
                 parts, nets = loaded()

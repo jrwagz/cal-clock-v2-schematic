@@ -172,6 +172,22 @@ lines:
       - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse. Stand-off 5.0 V, exactly the need, with up to 400 uA of leakage there; breakdown from 6.40 V at 10 mA. All at 25 C. SMF series datasheet, revised 06/07/17, p.2."}
     only_source: null
 
+  - id: button-clamps
+    refs: [D5, D6]
+    part: C19224
+    does: Lead a static discharge at the USER button (D5) and the BOOT button (D6) to ground before it reaches U3.
+    needs:
+      - {what: Type, value: "ESD clamp for one line, SOD-323", level: hard, basis: decision, source: "owner, Dec 28, 2026", why: "A finger touches SW1 from outside the case, and SW2 when the case is open."}
+      - {what: Stand-off, value: at least 3.6 V, level: hard, basis: datasheet, source: "ESP32-S3 datasheet v2.2, section 5.1: highest supply voltage 3.6 V", why: "It must not conduct on a 3.3 V line."}
+      - {what: Leakage, value: at most 10 uA at 3.3 V, level: hard, basis: calculated, source: "10 kohm pull-up: 10 uA drops 0.1 V", why: "The line must stay a clear high while the button is open."}
+      - {what: Capacitance, value: at most 1 nF, level: hard, basis: calculated, source: "10 kohm pull-up: 1 nF rises in about 20 us", why: "BOOT_IO0 must be high again before the chip reads it at reset."}
+      - {what: Clamping voltage, value: at most 14 V at 12 A (8/20 us), level: wish, basis: datasheet, source: "Nexperia PESD5V0S1BA datasheet, Apr 26, 2024", why: "What the fitted part does. Lower is better for U3."}
+    pads: "D_SOD-323_HandSoldering"
+    substitutes:
+      - {part: C5158048, mpn: PESD5V0S1BA (UMW), change: none, checked: listing, misses: [], note: "UMW. Catalogue: 5 V stand-off, 5 nA, 35 pF, 14 V at 12 A. Read its datasheet first."}
+      - {part: C2827694, mpn: PESD5V0S1BA (TECH PUBLIC), change: none, checked: listing, misses: [], note: "TECH PUBLIC. Catalogue: 5 V stand-off, 100 nA, 9 V clamping, 20 A. Read its datasheet first."}
+    only_source: null
+
   - id: bulk-cap
     refs: [C2]
     part: C5246507

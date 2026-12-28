@@ -73,7 +73,7 @@ To release:
    red diagnostic LEDs D3 (+5V) and D4 (+3V3), about 2 and 1 mA.
 2. **MCU** (`mcu.kicad_sch`) — ESP32-S3-WROOM-1-N8R2, EN RC +
    RESET/BOOT populated switches, decoupling, UART pogo TP8–TP10,
-   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP15 (EN/IO0/ALS/IO9).
+   test points TP1–TP4 (+5V/+3V3/GND/OE) and TP12–TP17 (EN/IO0/ALS/IO9/VBUS/+5V PANEL).
 3. **HUB75** (`hub75.kicad_sch`) — 2× 74HCT245D (wide SOIC-20),
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.

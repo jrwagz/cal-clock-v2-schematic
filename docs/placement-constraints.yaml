@@ -386,7 +386,7 @@ constraints:
         near:
           SW1: "USER button at the corner, pressed from the side"
           U6: "light sensor window"
-          C7: "at U3's supply pin; C11 is below"
+          C7: "at U3's supply pin; the EN track is below"
       level: hard
       basis: decision
       source: gap_mm from issue 11 (owner, Dec 23, 2026), which names no source; jlc_gap_mm from JLCPCB's assembly terms, Notes on DFM 3, read Dec 26, 2026
@@ -512,15 +512,19 @@ constraints:
     - id: test-pads
       rule: There is at least this number of test pads (TP...) on each of these nets.
       values: {pads_per_net: {+5V: 1, +3V3: 1, GND: 2, HUB_OE_MCU: 1, UART_TX: 1, UART_RX: 1,
-        EN: 1, BOOT_IO0: 1, ALS_OUT: 1, PANEL_I: 1}}
+        EN: 1, BOOT_IO0: 1, ALS_OUT: 1, PANEL_I: 1, VBUS_RAW: 1, +5V_PANEL: 1}}
       level: hard
       basis: decision
-      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; the last four nets
-        are from the owner, Dec 25, 2026
+      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; EN, BOOT_IO0,
+        ALS_OUT and PANEL_I are from the owner, Dec 25, 2026, VBUS_RAW and +5V_PANEL from the owner, Dec 28, 2026
       why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
         reset the module and start its loader. PANEL_I is on GPIO9, a pin of ADC1.
+        VBUS_RAW and +5V_PANEL show the drop across the fuse and the shunt.
       check: constraints.py
       changed:
+        - date: Dec 28, 2026
+          old: no pads for VBUS_RAW and +5V_PANEL
+          reason: The owner wants to measure the fuse and the panel branch.
         - date: Dec 25, 2026
           old: no pads for EN, BOOT_IO0, ALS_OUT and PANEL_I
           reason: The owner wants them on the prototype.

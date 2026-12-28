@@ -65,7 +65,7 @@ SUPPLY_EXEMPT = {
 SUPPLY_EXTRA_NETS = ("VBUS_RAW",)
 
 # Nets that must have a test pad. No USB_ net may have one.
-TESTPAD_NETS = ("+5V", "+3V3", "GND", "EN", "BOOT_IO0", "UART_TX", "UART_RX", "HUB_OE_MCU")
+TESTPAD_NETS = ("+5V", "+3V3", "GND", "EN", "BOOT_IO0", "UART_TX", "UART_RX", "HUB_OE_MCU", "VBUS_RAW", "+5V_PANEL")
 TESTPAD_USB_PREFIX = "USB_"
 
 

@@ -27,6 +27,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | J2 | Panel power VH 4P 3.96 mm, side-entry | B4PS-VH(LF)(SN) | C157996 | Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal | Extended (budgeted) |
 | 1 | SW1 | USER button, side-push SMD (reflow; not hand-solder rated) | SKRTLAE010 | C110293 | CalClock:SW_Alps_SKRTLAE010_4Pad | Extended |
 | 2 | SW2, SW3 | BOOT / RESET tactile button 5.1x5.1x1.5 mm | TS-1187A-B-A-B | C318884 | CalClock:SW_XKB_TS-1187A_4Pad | Basic |
+| 2 | D5, D6 | Static clamps, bidirectional, 5.0 V standoff: USER button (D5) and BOOT button (D6) | PESD5V0S1BA | C19224 | Diode_SMD:D_SOD-323_HandSoldering | Extended |
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V after F1, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2), I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
@@ -45,7 +46,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 | 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 
-Test points TP1-TP4 and TP12-TP15, and UART pogo pads TP8-TP10, are bare pads, no parts.
+Test points TP1-TP4 and TP12-TP17, and UART pogo pads TP8-TP10, are bare pads, no parts.
 TP2 (+3V3) is sense/reference only; bench power enters via TP1 (+5V).
 
 Buffer maker: fit Nexperia's `74HCT245D,653` (C5979). Its maximum delay at 4.5 V up to 85 C is 28 ns, against
@@ -72,9 +73,9 @@ R16: keep 10 kohm (C17414) and 100 kohm (C149504) at hand on the bench. The firm
 
 ## Extended-line count
 
-16 Extended lines on the prototype. 13 are budgeted: U3 module, U4/U5 245 (one line),
+17 Extended lines on the prototype. 14 are budgeted: U3 module, U4/U5 245 (one line),
 U6 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 fuse, D1 TVS, C2 bulk cap,
-J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel. D3/D4/R14/R15 are
+J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel, D5/D6 clamps (one line). D3/D4/R14/R15 are
 Basic and do not change the count. R18, U7 and J5 add three; production drops R18 and U7,
 but its 0 ohm jumper is Extended too. J4 is hand-soldered, so it is in neither
 JLCPCB file and pays no feeder fee: order it separately from LCSC.
@@ -100,6 +101,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | F1 | C136349, 37,595 (Dec 27, 2026) | TA-I CFS12V3T4R0, C163127 | 21,727 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 15.5 milliohm, not 35; melting I2t 1.54 A2s, not 1.73; cheaper |
 | F1 | | Littelfuse 0466004.NRHF, C187596 | 7,292 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 14 milliohm; sure to open within 5 s from 8 A, not 10 A; loses more rating when hot: 2.49 A up to about 65 C, not 88 C |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
+| D5, D6 | C19224, 264,331 (Dec 28, 2026) | UMW PESD5V0S1BA, C5158048 | 333,565 (Dec 28, 2026) | Listing | Same stand-off, clamping voltage and capacitance in the listing; cheaper |
 | C2 | C5246507, **792** | Honor RYHV6.3V680UF6*7, C48970632 | 970 | Datasheet | Same size and maker. Both stocks are low |
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
 | J2 | C157996, 6,769 | None found | | | |
