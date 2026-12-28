@@ -18,8 +18,6 @@
 #   why       The reason.
 #   check     What tests it today, or "by eye".
 #   changed   History, newest first: {date, old, reason}. Empty until the first change.
-#   applies   Optional. "next board": made for the two-layer board. A board with more copper layers that breaks it
-#             is shown as "not yet", not as BROKEN.
 #   measure   Optional. The row in panel-verification.md.
 #   question  Optional. Open for the owner. The entry holds as written until it is answered.
 #
@@ -177,8 +175,10 @@ constraints:
       source: owner, Dec 25, 2026
       why: Not written down. docs/cost-review.md prices two layers.
       check: constraints.py
-      applies: next board
-      changed: []
+      changed:
+        - date: Dec 28, 2026
+          old: "applies: next board, so a board with more layers passed"
+          reason: The board has two layers now. Owner.
 
     - id: board-thickness
       rule: The board is 1.6 mm thick.
@@ -533,8 +533,10 @@ constraints:
       source: owner, Dec 24, 2026 (the study kept TP2 and removed TP11)
       why: Not written down.
       check: constraints.py
-      applies: next board
-      changed: []
+      changed:
+        - date: Dec 28, 2026
+          old: "applies: next board, so a board with more layers passed"
+          reason: The board has two layers now. Owner.
 
     - id: no-clock-pad
       rule: There is no test pad on the panel clock (TP5 is gone).
@@ -544,8 +546,10 @@ constraints:
       source: owner, Dec 24, 2026
       why: Not written down.
       check: constraints.py
-      applies: next board
       changed:
+        - date: Dec 28, 2026
+          old: "applies: next board, so a board with more layers passed"
+          reason: The board has two layers now. Owner.
         - date: Dec 25, 2026
           old: HUB_CLK and HUB_CLK_MCU
           reason: The new resistor R17 splits the clock into HUB_CLK_BUF and HUB_CLK. The rule covers the same line as before.
@@ -558,8 +562,10 @@ constraints:
       source: owner, Dec 24, 2026
       why: Replaces TP5.
       check: by eye
-      applies: next board
-      changed: []
+      changed:
+        - date: Dec 28, 2026
+          old: "applies: next board, so a board with more layers passed"
+          reason: The board has two layers now. Owner.
 
     - id: label-3v3-sense
       rule: The silkscreen says "3V3 SENSE ONLY" next to every 3.3 V pad.
