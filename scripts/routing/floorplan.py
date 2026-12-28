@@ -31,6 +31,8 @@ from xml.sax.saxutils import escape
 
 TOL = 1e-6
 GRID = 0.05
+PENALTY_CONSTANT = 1.0
+PENALTY_SLOPE = 4.0
 MOVE_KINDS = (
     "shift", "random", "turn", "swap", "near", "token_move", "token_swap",
 )
@@ -78,12 +80,26 @@ def _box_list(value, what):
     raise ProblemError(f"{what}: expected a box or a list of boxes")
 
 
+def _string_list(value, what):
+    if not isinstance(value, list):
+        raise ProblemError(f"{what}: expected a list of strings")
+    out = []
+    for i, item in enumerate(value):
+        if not isinstance(item, str):
+            raise ProblemError(f"{what}[{i}]: expected a string")
+        out.append(item)
+    return out
+
+
 def _number_str(value):
     if isinstance(value, bool):
         raise ProblemError("pad number: expected a number or string")
     if isinstance(value, int):
         return str(value)
     if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ProblemError(
+                "pad number: expected a finite number or string")
         if value.is_integer():
             return str(int(value))
         return str(value)
@@ -117,6 +133,13 @@ class PartSpec:
     pads_in: list
     pads_out: list
     pad_by_number: dict = field(default_factory=dict)
+    fixed_value: bool = field(default=False, init=False)
+
+    def __post_init__(self):
+        self.fixed_value = (
+            abs(self.xmax - self.xmin) <= 1e-12 and
+            abs(self.ymax - self.ymin) <= 1e-12 and
+            len(self.turns) == 1)
 
     @property
     def x_fixed(self):
@@ -128,7 +151,7 @@ class PartSpec:
 
     @property
     def fixed(self):
-        return self.x_fixed and self.y_fixed and len(self.turns) == 1
+        return self.fixed_value
 
 
 @dataclass
@@ -186,6 +209,69 @@ class Problem:
     near: list
     far: list
     anchors: list
+
+
+def _allowed_group_slots(group, token_name):
+    token = group.tokens[token_name]
+    if token.allow is None:
+        return sorted(group.slots)
+    return sorted(s for s in token.allow if s in group.slots)
+
+
+def _match_group(group, rng=None):
+    """Find a complete token-to-slot matching, or raise ProblemError."""
+    tokens = sorted(group.tokens)
+    allowed = {
+        t: _allowed_group_slots(group, t)
+        for t in tokens
+    }
+    if rng is not None:
+        rng.shuffle(tokens)
+        for t in tokens:
+            rng.shuffle(allowed[t])
+    match_slot = {}
+
+    def augment(token_name, seen):
+        for slot in allowed[token_name]:
+            if slot in seen:
+                continue
+            seen.add(slot)
+            previous = match_slot.get(slot)
+            if previous is None or augment(previous, seen):
+                match_slot[slot] = token_name
+                return True
+        return False
+
+    for token_name in tokens:
+        if not augment(token_name, set()):
+            raise ProblemError(
+                f"slot group {group.name}: no complete token assignment")
+    return {slot: token for slot, token in match_slot.items()}
+
+
+def _assign_group(group, rng):
+    """Random assignment, putting the most constrained tokens first."""
+    allowed = {
+        t: _allowed_group_slots(group, t)
+        for t in sorted(group.tokens)
+    }
+    order = sorted(group.tokens)
+    rng.shuffle(order)
+    order.sort(key=lambda t: len(allowed[t]))
+    unused = set(group.slots)
+    chosen = {}
+    stuck = False
+    for token_name in order:
+        free = [s for s in allowed[token_name] if s in unused]
+        if not free:
+            stuck = True
+            break
+        slot = rng.choice(free)
+        chosen[slot] = token_name
+        unused.remove(slot)
+    if stuck:
+        chosen = _match_group(group, rng)
+    return chosen
 
 
 def _parse_part_ref(ref, parts, what):
@@ -375,20 +461,24 @@ def load_problem(path):
                             f"unknown slot {s!r} in allow")
                 allow = set(allow_raw)
             tokens[tname] = TokenSpec(tname, list(nets), allow)
-        slots[gname] = GroupSpec(gname, group_slots, tokens)
+        group_spec = GroupSpec(gname, group_slots, tokens)
+        _match_group(group_spec)
+        slots[gname] = group_spec
 
     raw_wire = data.get("wire", {})
     if not isinstance(raw_wire, dict):
         raise ProblemError("wire: expected an object")
-    wire_skip = set()
-    for n in raw_wire.get("skip", []) or []:
-        if not isinstance(n, str):
-            raise ProblemError("wire.skip: nets must be strings")
-        wire_skip.add(n)
+    if "skip" in raw_wire:
+        wire_skip = set(_string_list(raw_wire["skip"], "wire.skip"))
+    else:
+        wire_skip = set()
     wire_default = _num(raw_wire.get("default", 1.0), "wire.default")
-    raw_weights = raw_wire.get("weights", {}) or {}
-    if not isinstance(raw_weights, dict):
-        raise ProblemError("wire.weights: expected an object")
+    if "weights" in raw_wire:
+        raw_weights = raw_wire["weights"]
+        if not isinstance(raw_weights, dict):
+            raise ProblemError("wire.weights: expected an object")
+    else:
+        raw_weights = {}
     wire_weights = {}
     for n, w in raw_weights.items():
         if not isinstance(n, str):
@@ -411,11 +501,10 @@ def load_problem(path):
     if not isinstance(raw_cross, dict):
         raise ProblemError("cross: expected an object")
     cross_cost = _num(raw_cross.get("cost", 0.0), "cross.cost")
-    cross_skip = set()
-    for n in raw_cross.get("skip", []) or []:
-        if not isinstance(n, str):
-            raise ProblemError("cross.skip: nets must be strings")
-        cross_skip.add(n)
+    if "skip" in raw_cross:
+        cross_skip = set(_string_list(raw_cross["skip"], "cross.skip"))
+    else:
+        cross_skip = set()
 
     raw_near = data.get("near", [])
     if not isinstance(raw_near, list):
@@ -613,6 +702,8 @@ class NetState:
     name: str
     pads: set = field(default_factory=set)
     edges: list = field(default_factory=list)
+    geom: list = field(default_factory=list)
+    bbox: tuple | None = None
     cost: float = 0.0
 
 
@@ -669,71 +760,263 @@ def segments_cross(e1, e2):
         (o3 > eps and o4 < -eps) or (o3 < -eps and o4 > eps))
 
 
-def count_edge_crossings(edges_a, edges_b):
+def _prepare_edges(edges):
+    out = []
+    for x1, y1, x2, y2 in edges:
+        if x1 <= x2:
+            minx, maxx = x1, x2
+        else:
+            minx, maxx = x2, x1
+        if y1 <= y2:
+            miny, maxy = y1, y2
+        else:
+            miny, maxy = y2, y1
+        out.append((minx, maxx, miny, maxy, x1, y1,
+                    x2 - x1, y2 - y1))
+    out.sort()
+    return out
+
+
+def _geom_bbox(geom):
+    if not geom:
+        return None
+    minx = geom[0][0]
+    maxx = geom[0][1]
+    miny = geom[0][2]
+    maxy = geom[0][3]
+    for g in geom[1:]:
+        if g[1] > maxx:
+            maxx = g[1]
+        if g[2] < miny:
+            miny = g[2]
+        if g[3] > maxy:
+            maxy = g[3]
+    return (minx, maxx, miny, maxy)
+
+
+def _count_prepared(a_edges, b_edges):
+    eps = 1e-9
+    if len(a_edges) == 1 and len(b_edges) == 1:
+        (minx1, maxx1, miny1, maxy1,
+         x1, y1, dx1, dy1) = a_edges[0]
+        (minx2, maxx2, miny2, maxy2,
+         x3, y3, dx2, dy2) = b_edges[0]
+        if (maxx1 <= minx2 or maxx2 <= minx1 or
+                maxy1 <= miny2 or maxy2 <= miny1):
+            return 0
+        x2 = x1 + dx1
+        y2 = y1 + dy1
+        x4 = x3 + dx2
+        y4 = y3 + dy2
+        o1 = dx1 * (y3 - y1) - dy1 * (x3 - x1)
+        o2 = dx1 * (y4 - y1) - dy1 * (x4 - x1)
+        if not ((o1 > eps and o2 < -eps) or
+                (o1 < -eps and o2 > eps)):
+            return 0
+        o3 = dx2 * (y1 - y3) - dy2 * (x1 - x3)
+        o4 = dx2 * (y2 - y3) - dy2 * (x2 - x3)
+        return 1 if ((o3 > eps and o4 < -eps) or
+                     (o3 < -eps and o4 > eps)) else 0
     total = 0
-    for e1 in edges_a:
-        for e2 in edges_b:
-            if segments_cross(e1, e2):
+    for (minx1, maxx1, miny1, maxy1,
+         x1, y1, dx1, dy1) in a_edges:
+        x2 = x1 + dx1
+        y2 = y1 + dy1
+        for (minx2, maxx2, miny2, maxy2,
+             x3, y3, dx2, dy2) in b_edges:
+            if minx2 >= maxx1:
+                break
+            if (maxx2 <= minx1 or maxy2 <= miny1 or maxy1 <= miny2):
+                continue
+            x4 = x3 + dx2
+            y4 = y3 + dy2
+            o1 = dx1 * (y3 - y1) - dy1 * (x3 - x1)
+            o2 = dx1 * (y4 - y1) - dy1 * (x4 - x1)
+            if not ((o1 > eps and o2 < -eps) or
+                    (o1 < -eps and o2 > eps)):
+                continue
+            o3 = dx2 * (y1 - y3) - dy2 * (x1 - x3)
+            o4 = dx2 * (y2 - y3) - dy2 * (x2 - x3)
+            if ((o3 > eps and o4 < -eps) or
+                    (o3 < -eps and o4 > eps)):
                 total += 1
     return total
 
 
-def single_problems(part, problem):
+def count_edge_crossings(edges_a, edges_b):
+    return _count_prepared(_prepare_edges(edges_a), _prepare_edges(edges_b))
+
+
+def point_box_distance(x, y, box):
+    if x < box[0]:
+        dx = box[0] - x
+    elif x > box[2]:
+        dx = x - box[2]
+    else:
+        dx = 0.0
+    if y < box[1]:
+        dy = box[1] - y
+    elif y > box[3]:
+        dy = y - box[3]
+    else:
+        dy = 0.0
+    return math.hypot(dx, dy)
+
+
+def single_score(part, problem, texts=None):
     spec = part.spec
     ref = spec.ref
-    probs = []
+    count = 0
+    pen = 0.0
     if part.x < spec.xmin - TOL or part.x > spec.xmax + TOL:
-        probs.append(
-            f"{ref}: x {part.x:g} outside [{spec.xmin:g}, {spec.xmax:g}]")
+        missing = max(spec.xmin - part.x, part.x - spec.xmax)
+        count += 1
+        pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+        if texts is not None:
+            texts.append(
+                f"{ref}: x {part.x:g} outside "
+                f"[{spec.xmin:g}, {spec.xmax:g}]")
     if part.y < spec.ymin - TOL or part.y > spec.ymax + TOL:
-        probs.append(
-            f"{ref}: y {part.y:g} outside [{spec.ymin:g}, {spec.ymax:g}]")
+        missing = max(spec.ymin - part.y, part.y - spec.ymax)
+        count += 1
+        pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+        if texts is not None:
+            texts.append(
+                f"{ref}: y {part.y:g} outside "
+                f"[{spec.ymin:g}, {spec.ymax:g}]")
     if not any(abs(part.turn - t) <= TOL for t in spec.turns):
-        probs.append(f"{ref}: turn {part.turn:g} not allowed")
+        count += 1
+        pen += PENALTY_CONSTANT
+        if texts is not None:
+            texts.append(f"{ref}: turn {part.turn:g} not allowed")
 
     ox0, oy0, ox1, oy1 = problem.outline
     edge = problem.edge
+    ix0, iy0, ix1, iy1 = ox0 + edge, oy0 + edge, ox1 - edge, oy1 - edge
     for bi, box in enumerate(part.boxes):
         if not spec.free_edge:
-            if (box[0] < ox0 + edge - TOL or
-                    box[1] < oy0 + edge - TOL or
-                    box[2] > ox1 - edge + TOL or
-                    box[3] > oy1 - edge + TOL):
-                probs.append(f"{ref}: box {bi} outside outline edge")
+            if (box[0] < ix0 - TOL or box[1] < iy0 - TOL or
+                    box[2] > ix1 + TOL or box[3] > iy1 + TOL):
+                missing = max(
+                    ix0 - box[0], box[2] - ix1,
+                    iy0 - box[1], box[3] - iy1, 0.0)
+                count += 1
+                pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+                if texts is not None:
+                    texts.append(f"{ref}: box {bi} outside outline edge")
         for wi, window in enumerate(problem.windows):
-            if box_distance(box, window) < edge - TOL:
-                probs.append(f"{ref}: box {bi} too close to window {wi}")
+            dist = box_distance(box, window)
+            if dist < edge - TOL:
+                missing = edge - dist
+                count += 1
+                pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+                if texts is not None:
+                    texts.append(f"{ref}: box {bi} too close to window {wi}")
 
     for pad in spec.pads:
-        for bi, box in enumerate(spec.pads_in):
-            if not _point_in_box(pad.x, pad.y, box):
-                probs.append(
-                    f"{ref}: pad {pad.number} outside pads_in {bi}")
+        px, py = part.pad_positions[pad.index]
+        if spec.pads_in and not any(
+                _point_in_box(px, py, box) for box in spec.pads_in):
+            missing = min(
+                point_box_distance(px, py, box) for box in spec.pads_in)
+            count += 1
+            pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+            if texts is not None:
+                texts.append(f"{ref}: pad {pad.number} outside pads_in")
         for bi, box in enumerate(spec.pads_out):
-            if _point_in_box(pad.x, pad.y, box):
-                probs.append(
-                    f"{ref}: pad {pad.number} inside pads_out {bi}")
-    return probs
+            if _point_in_box(px, py, box):
+                depth = min(
+                    px - box[0], box[2] - px, py - box[1], box[3] - py)
+                missing = max(0.0, depth)
+                count += 1
+                pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+                if texts is not None:
+                    texts.append(
+                        f"{ref}: pad {pad.number} inside pads_out {bi}")
+    return count, pen
+
+
+def single_problems(part, problem):
+    texts = []
+    single_score(part, problem, texts)
+    return texts
+
+
+def pair_score(a, b, problem, texts=None):
+    sa, sb = a.spec, b.spec
+    if sa.fixed_value and sb.fixed_value:
+        return 0, 0.0
+    needed = 0.0
+    if not sa.loose and not sb.loose:
+        needed = sa.gap if sa.gap >= sb.gap else sb.gap
+    limit = needed - TOL
+    count = 0
+    pen = 0.0
+    boxes_a = a.boxes
+    boxes_b = b.boxes
+    if len(boxes_a) == 1 and len(boxes_b) == 1:
+        ax0, ay0, ax1, ay1 = boxes_a[0]
+        bx0, by0, bx1, by1 = boxes_b[0]
+        if ax1 <= bx0:
+            dx = bx0 - ax1
+        elif bx1 <= ax0:
+            dx = ax0 - bx1
+        else:
+            dx = (ax0 if ax0 > bx0 else bx0) - (
+                ax1 if ax1 < bx1 else bx1)
+        if ay1 <= by0:
+            dy = by0 - ay1
+        elif by1 <= ay0:
+            dy = ay0 - by1
+        else:
+            dy = (ay0 if ay0 > by0 else by0) - (
+                ay1 if ay1 < by1 else by1)
+        dist = dx if dx >= dy else dy
+        if dist < limit:
+            missing = needed - dist
+            if texts is not None:
+                texts.append(
+                    f"{sa.ref} and {sb.ref}: boxes 0,0 too close")
+            return 1, PENALTY_CONSTANT + PENALTY_SLOPE * missing
+        return 0, 0.0
+    for ia in range(len(boxes_a)):
+        ax0, ay0, ax1, ay1 = boxes_a[ia]
+        for ib in range(len(boxes_b)):
+            bx0, by0, bx1, by1 = boxes_b[ib]
+            if ax1 <= bx0:
+                dx = bx0 - ax1
+            elif bx1 <= ax0:
+                dx = ax0 - bx1
+            else:
+                dx = (ax0 if ax0 > bx0 else bx0) - (
+                    ax1 if ax1 < bx1 else bx1)
+            if ay1 <= by0:
+                dy = by0 - ay1
+            elif by1 <= ay0:
+                dy = ay0 - by1
+            else:
+                dy = (ay0 if ay0 > by0 else by0) - (
+                    ay1 if ay1 < by1 else by1)
+            dist = dx if dx >= dy else dy
+            if dist < limit:
+                missing = needed - dist
+                count += 1
+                pen += PENALTY_CONSTANT + PENALTY_SLOPE * missing
+                if texts is not None:
+                    texts.append(
+                        f"{sa.ref} and {sb.ref}: boxes {ia},{ib} too close")
+    return count, pen
 
 
 def pair_problems(a, b, problem):
-    sa, sb = a.spec, b.spec
-    if sa.fixed and sb.fixed:
-        return []
-    needed = 0.0
-    if not sa.loose and not sb.loose:
-        needed = max(sa.gap, sb.gap)
-    probs = []
-    for ia, box_a in enumerate(a.boxes):
-        for ib, box_b in enumerate(b.boxes):
-            if box_distance(box_a, box_b) < needed - TOL:
-                probs.append(
-                    f"{sa.ref} and {sb.ref}: boxes {ia},{ib} too close")
-    return probs
+    texts = []
+    pair_score(a, b, problem, texts)
+    return texts
 
 
-def group_problems(group, slot_tokens):
-    probs = []
+def group_score(group, slot_tokens, texts=None):
+    count = 0
+    pen = 0.0
     token_slots = {}
     for slot, token in slot_tokens.items():
         token_slots.setdefault(token, []).append(slot)
@@ -741,20 +1024,36 @@ def group_problems(group, slot_tokens):
         token = group.tokens[token_name]
         slots = sorted(token_slots.get(token_name, []))
         if not slots:
-            probs.append(
-                f"slot group {group.name}: token {token_name} not on a slot")
+            count += 1
+            pen += PENALTY_CONSTANT
+            if texts is not None:
+                texts.append(
+                    f"slot group {group.name}: token {token_name} "
+                    "not on a slot")
             continue
         if len(slots) > 1:
-            probs.append(
-                f"slot group {group.name}: token {token_name} on "
-                f"{len(slots)} slots")
+            count += 1
+            pen += PENALTY_CONSTANT
+            if texts is not None:
+                texts.append(
+                    f"slot group {group.name}: token {token_name} on "
+                    f"{len(slots)} slots")
             continue
         slot = slots[0]
         if token.allow is not None and slot not in token.allow:
-            probs.append(
-                f"slot group {group.name}: token {token_name} "
-                f"not allowed on slot {slot}")
-    return probs
+            count += 1
+            pen += PENALTY_CONSTANT
+            if texts is not None:
+                texts.append(
+                    f"slot group {group.name}: token {token_name} "
+                    f"not allowed on slot {slot}")
+    return count, pen
+
+
+def group_problems(group, slot_tokens):
+    texts = []
+    group_score(group, slot_tokens, texts)
+    return texts
 
 
 def token_net(token, k):
@@ -826,6 +1125,7 @@ class Evaluator:
         self.net_names = tuple(sorted(net_names))
         self.cross_net_names = tuple(
             n for n in self.net_names if n not in problem.cross_skip)
+        self.cross_net_set = set(self.cross_net_names)
         self.nets = {name: NetState(name) for name in self.net_names}
         for pk, net in self.pad_net.items():
             if net is not None:
@@ -834,16 +1134,34 @@ class Evaluator:
         for name in self.net_names:
             ns = self.nets[name]
             ns.edges, ns.cost = self._compute_net(name)
+            ns.geom = _prepare_edges(ns.edges)
+            ns.bbox = _geom_bbox(ns.geom)
+        self.wire_total = math.fsum(
+            self.nets[name].cost for name in self.net_names)
         self.crossings = 0
+        self.net_cross = {name: 0 for name in self.net_names}
+        self.cross_index = {
+            name: i for i, name in enumerate(self.cross_net_names)
+        }
+        self.cross_pairs = tuple(enumerate(self.cross_net_names))
+        m = len(self.cross_net_names)
+        self.cross_matrix = [[0] * m for _ in range(m)]
         for i, name_a in enumerate(self.cross_net_names):
-            edges_a = self.nets[name_a].edges
-            if not edges_a:
+            geom_a = self.nets[name_a].geom
+            if not geom_a:
                 continue
-            for name_b in self.cross_net_names[i + 1:]:
-                edges_b = self.nets[name_b].edges
-                if not edges_b:
+            for j in range(i + 1, m):
+                name_b = self.cross_net_names[j]
+                geom_b = self.nets[name_b].geom
+                if not geom_b:
                     continue
-                self.crossings += count_edge_crossings(edges_a, edges_b)
+                cross = _count_prepared(geom_a, geom_b)
+                if cross:
+                    self.crossings += cross
+                    self.net_cross[name_a] += cross
+                    self.net_cross[name_b] += cross
+                    self.cross_matrix[i][j] = cross
+                    self.cross_matrix[j][i] = cross
 
         self.near_values = [
             self._compute_near(term) for term in problem.near
@@ -851,26 +1169,53 @@ class Evaluator:
         self.far_values = [
             self._compute_far(term) for term in problem.far
         ]
+        self.near_total = math.fsum(self.near_values)
+        self.far_total = math.fsum(self.far_values)
+        self.near_by_ref = {ref: [] for ref in self.part_refs}
+        for i, term in enumerate(problem.near):
+            for ref in term.refs:
+                self.near_by_ref[ref].append(i)
+        self.far_by_ref = {ref: [] for ref in self.part_refs}
+        for i, term in enumerate(problem.far):
+            for ref in term.refs:
+                self.far_by_ref[ref].append(i)
 
-        self.single_probs = {}
+        self.single_score = {}
         for ref in self.part_refs:
-            self.single_probs[ref] = single_problems(
+            self.single_score[ref] = single_score(
                 self.parts[ref], problem)
-        self.pair_probs = {}
+        self.pair_score = {}
+        self.pair_meta = {ref: [] for ref in self.part_refs}
         for i, ref_a in enumerate(self.part_refs):
             for ref_b in self.part_refs[i + 1:]:
-                self.pair_probs[(ref_a, ref_b)] = pair_problems(
-                    self.parts[ref_a], self.parts[ref_b], problem)
-        self.group_probs = {
-            gname: group_problems(problem.slots[gname],
-                                  self.slot_tokens[gname])
+                key = (ref_a, ref_b)
+                part_a, part_b = self.parts[ref_a], self.parts[ref_b]
+                self.pair_score[key] = pair_score(part_a, part_b, problem)
+                sa, sb = part_a.spec, part_b.spec
+                if sa.fixed_value and sb.fixed_value:
+                    continue
+                if sa.loose or sb.loose:
+                    needed = 0.0
+                else:
+                    needed = sa.gap if sa.gap >= sb.gap else sb.gap
+                limit = needed - TOL
+                self.pair_meta[ref_a].append(
+                    (key, part_b, needed, limit))
+                self.pair_meta[ref_b].append(
+                    (key, part_a, needed, limit))
+        self.group_score = {
+            gname: group_score(problem.slots[gname],
+                               self.slot_tokens[gname])
             for gname in sorted(problem.slots)
         }
-        self.illegal_count = sum(len(v) for v in self.single_probs.values())
-        self.illegal_count += sum(len(v) for v in self.pair_probs.values())
-        self.illegal_count += sum(len(v) for v in self.group_probs.values())
+        self.illegal_count = sum(v[0] for v in self.single_score.values())
+        self.illegal_count += sum(v[0] for v in self.pair_score.values())
+        self.illegal_count += sum(v[0] for v in self.group_score.values())
+        self.penalty_score = sum(v[1] for v in self.single_score.values())
+        self.penalty_score += sum(v[1] for v in self.pair_score.values())
+        self.penalty_score += sum(v[1] for v in self.group_score.values())
 
-    # -- tree and crossing helpers
+    # -- tree, crossing and near/far helpers
 
     def _compute_net(self, name):
         ns = self.nets[name]
@@ -902,8 +1247,47 @@ class Evaluator:
             used[v] = True
             p = positions[parent[v]]
             q = positions[v]
-            total += connection_length(p, q, obstacles)
-            edges.append((p[0], p[1], q[0], q[1]))
+            px, py = p
+            qx, qy = q
+            dx = qx - px
+            dy = qy - py
+            straight = math.hypot(dx, dy)
+            length = straight
+            for box, extra in obstacles:
+                t0 = 0.0
+                t1 = 1.0
+                if abs(dx) <= 1e-15:
+                    if px < box[0] or px > box[2]:
+                        continue
+                else:
+                    ta = (box[0] - px) / dx
+                    tb = (box[2] - px) / dx
+                    if ta > tb:
+                        ta, tb = tb, ta
+                    if ta > t0:
+                        t0 = ta
+                    if tb < t1:
+                        t1 = tb
+                    if t0 > t1:
+                        continue
+                if abs(dy) <= 1e-15:
+                    if py < box[1] or py > box[3]:
+                        continue
+                else:
+                    ta = (box[1] - py) / dy
+                    tb = (box[3] - py) / dy
+                    if ta > tb:
+                        ta, tb = tb, ta
+                    if ta > t0:
+                        t0 = ta
+                    if tb < t1:
+                        t1 = tb
+                    if t0 > t1:
+                        continue
+                if t1 > t0:
+                    length += extra * (t1 - t0) * straight
+            total += length
+            edges.append((px, py, qx, qy))
             for j in range(n):
                 if not used[j]:
                     r = positions[j]
@@ -915,35 +1299,18 @@ class Evaluator:
             name, self.problem.wire_default)
         return edges, weight * total
 
-    def _count_cross_others(self, name, edges):
-        if not edges or name in self.problem.cross_skip:
-            return 0
-        count = 0
-        for other_name in self.cross_net_names:
-            if other_name == name:
-                continue
-            other_edges = self.nets[other_name].edges
-            if other_edges:
-                count += count_edge_crossings(edges, other_edges)
-        return count
-
-    def _refresh_nets(self, names):
-        for name in sorted(set(n for n in names if n is not None)):
-            ns = self.nets.get(name)
-            if ns is None:
-                ns = NetState(name)
-                self.nets[name] = ns
-            old_edges = ns.edges
-            skip_cross = name in self.problem.cross_skip
-            if not skip_cross:
-                self.crossings -= self._count_cross_others(name, old_edges)
-            new_edges, new_cost = self._compute_net(name)
-            ns.edges = new_edges
-            ns.cost = new_cost
-            if not skip_cross:
-                self.crossings += self._count_cross_others(name, new_edges)
-
-    # -- near and far
+    def _refresh_net_edges(self, name):
+        ns = self.nets.get(name)
+        if ns is None:
+            ns = NetState(name)
+            self.nets[name] = ns
+        old_cost = ns.cost
+        edges, cost = self._compute_net(name)
+        ns.edges = edges
+        ns.geom = _prepare_edges(edges)
+        ns.bbox = _geom_bbox(ns.geom)
+        ns.cost = cost
+        self.wire_total += cost - old_cost
 
     def _pin_positions(self, pin):
         if pin.kind == "pad":
@@ -978,71 +1345,229 @@ class Evaluator:
             return term.cost * (term.min_dist - d)
         return 0.0
 
-    def _update_near_far(self, affected_refs):
-        if not affected_refs:
+    # -- crossings
+
+    def _update_crossings(self, names, old_geom_map):
+        affected = []
+        for name in names:
+            if name not in self.cross_net_set:
+                continue
+            old_geom = old_geom_map.get(name, [])
+            new_geom = self.nets[name].geom
+            if old_geom != new_geom:
+                affected.append(name)
+        if not affected:
+            return []
+        affected_idx = [self.cross_index[name] for name in affected]
+        affected_idx_set = set(affected_idx)
+        new_geom = {name: self.nets[name].geom for name in affected}
+        new_bbox = {name: self.nets[name].bbox for name in affected}
+        delta = 0
+        matrix = self.cross_matrix
+        matrix_changes = []
+        for name_a, ia in zip(affected, affected_idx):
+            new_a = new_geom[name_a]
+            box_a = new_bbox[name_a]
+            row_a = matrix[ia]
+            net_count = 0
+            for idx, other in self.cross_pairs:
+                if idx in affected_idx_set:
+                    continue
+                old_c = row_a[idx]
+                geom_other = self.nets[other].geom
+                other_box = self.nets[other].bbox
+                if (new_a and geom_other and
+                        box_a[1] > other_box[0] and
+                        other_box[1] > box_a[0] and
+                        box_a[3] > other_box[2] and
+                        other_box[3] > box_a[2]):
+                    new_c = _count_prepared(new_a, geom_other)
+                else:
+                    new_c = 0
+                if new_c != old_c:
+                    diff = new_c - old_c
+                    delta += diff
+                    self.net_cross[other] += diff
+                    matrix_changes.append((ia, idx, old_c))
+                    row_a[idx] = new_c
+                    matrix[idx][ia] = new_c
+                net_count += new_c
+            self.net_cross[name_a] = net_count
+        for i, name_a in enumerate(affected):
+            ia = affected_idx[i]
+            new_a = new_geom[name_a]
+            box_a = new_bbox[name_a]
+            row_a = matrix[ia]
+            for name_b in affected[i + 1:]:
+                ib = self.cross_index[name_b]
+                new_b = new_geom[name_b]
+                old_c = row_a[ib]
+                box_b = new_bbox[name_b]
+                if (new_a and new_b and
+                        box_a[1] > box_b[0] and box_b[1] > box_a[0] and
+                        box_a[3] > box_b[2] and box_b[3] > box_a[2]):
+                    new_c = _count_prepared(new_a, new_b)
+                else:
+                    new_c = 0
+                if new_c != old_c:
+                    delta += new_c - old_c
+                    matrix_changes.append((ia, ib, old_c))
+                    row_a[ib] = new_c
+                    matrix[ib][ia] = new_c
+                self.net_cross[name_a] += new_c
+                self.net_cross[name_b] += new_c
+        self.crossings += delta
+        return matrix_changes
+
+    def finish_crossings(self, undo):
+        if not undo or "old_net_cross" in undo:
             return
-        for i, term in enumerate(self.problem.near):
-            if term.refs & affected_refs:
-                self.near_values[i] = self._compute_near(term)
-        for i, term in enumerate(self.problem.far):
-            if term.refs & affected_refs:
-                self.far_values[i] = self._compute_far(term)
-
-    # -- legality updates
-
-    def _replace_single(self, ref):
-        old = len(self.single_probs[ref])
-        new_list = single_problems(self.parts[ref], self.problem)
-        self.single_probs[ref] = new_list
-        self.illegal_count += len(new_list) - old
-
-    def _replace_pair(self, ref_a, ref_b):
-        if ref_a > ref_b:
-            ref_a, ref_b = ref_b, ref_a
-        key = (ref_a, ref_b)
-        old = len(self.pair_probs[key])
-        new_list = pair_problems(
-            self.parts[ref_a], self.parts[ref_b], self.problem)
-        self.pair_probs[key] = new_list
-        self.illegal_count += len(new_list) - old
-
-    def _replace_group(self, gname):
-        old = len(self.group_probs[gname])
-        new_list = group_problems(
-            self.problem.slots[gname], self.slot_tokens[gname])
-        self.group_probs[gname] = new_list
-        self.illegal_count += len(new_list) - old
+        old_geom_map = {}
+        names = []
+        for rec in undo["changes"]:
+            for name, (_edges, geom, _bbox, _cost) in rec["old_nets"].items():
+                if name not in old_geom_map:
+                    old_geom_map[name] = geom
+                    names.append(name)
+        if not names:
+            return
+        old_crossings = self.crossings
+        old_net_cross = dict(self.net_cross)
+        matrix_changes = self._update_crossings(names, old_geom_map)
+        undo["old_crossings"] = old_crossings
+        undo["old_net_cross"] = old_net_cross
+        undo["matrix_changes"] = matrix_changes or []
 
     # -- mutations
 
     def set_part(self, ref, x, y, turn):
         part = self.parts[ref]
+        x, y, turn = float(x), float(y), float(turn)
         old = (part.x, part.y, part.turn)
         if old == (x, y, turn):
-            return old
-        part.x, part.y, part.turn = float(x), float(y), float(turn)
-        update_geometry(part)
-        for pad in part.spec.pads:
-            self.pad_pos[(ref, pad.index)] = part.pad_positions[pad.index]
-        affected_nets = {
+            return None
+        old_boxes = part.boxes
+        old_pad_positions = part.pad_positions
+        affected_nets = sorted({
             self.pad_net[(ref, pad.index)]
             for pad in part.spec.pads
             if self.pad_net.get((ref, pad.index)) is not None
+        })
+        old_nets = {}
+        for name in affected_nets:
+            ns = self.nets[name]
+            old_nets[name] = (ns.edges, ns.geom, ns.bbox, ns.cost)
+        rec = {
+            "kind": "part",
+            "ref": ref,
+            "old_xyz": old,
+            "old_boxes": old_boxes,
+            "old_pad_positions": old_pad_positions,
+            "old_nets": old_nets,
+            "old_single": self.single_score[ref],
+            "old_pairs": [],
+            "old_near": [],
+            "old_far": [],
+            "old_totals": (
+                self.wire_total, self.near_total, self.far_total,
+                self.crossings, self.illegal_count, self.penalty_score),
         }
-        self._refresh_nets(affected_nets)
-        self._replace_single(ref)
-        for other in self.part_refs:
-            if other != ref:
-                self._replace_pair(ref, other)
-        self._update_near_far({ref})
-        return old
+        part.x, part.y, part.turn = x, y, turn
+        update_geometry(part)
+        for pad in part.spec.pads:
+            self.pad_pos[(ref, pad.index)] = part.pad_positions[pad.index]
+        for name in affected_nets:
+            self._refresh_net_edges(name)
+
+        old_single = rec["old_single"]
+        new_single = single_score(part, self.problem)
+        if new_single != old_single:
+            self.single_score[ref] = new_single
+            self.illegal_count += new_single[0] - old_single[0]
+            self.penalty_score += new_single[1] - old_single[1]
+
+        for key, other_part, needed, limit in self.pair_meta[ref]:
+            old_pair = self.pair_score[key]
+            boxes_a = part.boxes
+            boxes_b = other_part.boxes
+            count = 0
+            pen = 0.0
+            if len(boxes_a) == 1 and len(boxes_b) == 1:
+                ax0, ay0, ax1, ay1 = boxes_a[0]
+                bx0, by0, bx1, by1 = boxes_b[0]
+                if ax1 <= bx0:
+                    dx = bx0 - ax1
+                elif bx1 <= ax0:
+                    dx = ax0 - bx1
+                else:
+                    dx = (ax0 if ax0 > bx0 else bx0) - (
+                        ax1 if ax1 < bx1 else bx1)
+                if ay1 <= by0:
+                    dy = by0 - ay1
+                elif by1 <= ay0:
+                    dy = ay0 - by1
+                else:
+                    dy = (ay0 if ay0 > by0 else by0) - (
+                        ay1 if ay1 < by1 else by1)
+                dist = dx if dx >= dy else dy
+                if dist < limit:
+                    count = 1
+                    pen = (PENALTY_CONSTANT +
+                           PENALTY_SLOPE * (needed - dist))
+            else:
+                for ax0, ay0, ax1, ay1 in boxes_a:
+                    for bx0, by0, bx1, by1 in boxes_b:
+                        if ax1 <= bx0:
+                            dx = bx0 - ax1
+                        elif bx1 <= ax0:
+                            dx = ax0 - bx1
+                        else:
+                            dx = (ax0 if ax0 > bx0 else bx0) - (
+                                ax1 if ax1 < bx1 else bx1)
+                        if ay1 <= by0:
+                            dy = by0 - ay1
+                        elif by1 <= ay0:
+                            dy = ay0 - by1
+                        else:
+                            dy = (ay0 if ay0 > by0 else by0) - (
+                                ay1 if ay1 < by1 else by1)
+                        dist = dx if dx >= dy else dy
+                        if dist < limit:
+                            count += 1
+                            pen += (PENALTY_CONSTANT +
+                                    PENALTY_SLOPE * (needed - dist))
+            new_pair = (count, pen)
+            if new_pair != old_pair:
+                rec["old_pairs"].append((key, old_pair))
+                self.pair_score[key] = new_pair
+                self.illegal_count += new_pair[0] - old_pair[0]
+                self.penalty_score += new_pair[1] - old_pair[1]
+
+        for i in self.near_by_ref[ref]:
+            term = self.problem.near[i]
+            old_value = self.near_values[i]
+            new_value = self._compute_near(term)
+            if new_value != old_value:
+                rec["old_near"].append((i, old_value))
+                self.near_values[i] = new_value
+                self.near_total += new_value - old_value
+        for i in self.far_by_ref[ref]:
+            term = self.problem.far[i]
+            old_value = self.far_values[i]
+            new_value = self._compute_far(term)
+            if new_value != old_value:
+                rec["old_far"].append((i, old_value))
+                self.far_values[i] = new_value
+                self.far_total += new_value - old_value
+        return rec
 
     def set_group_slots(self, gname, new_slots):
+        group = self.problem.slots[gname]
         old_slots = dict(self.slot_tokens[gname])
         if old_slots == new_slots:
-            return old_slots
-        group = self.problem.slots[gname]
+            return None
         changed = sorted(set(old_slots) | set(new_slots))
+        old_pad_net = {}
         affected_nets = set()
         affected_refs = set()
         for sname in changed:
@@ -1059,32 +1584,152 @@ class Evaluator:
                 new_net = token_net(new_token, k)
                 if old_net == new_net:
                     continue
+                if pk not in old_pad_net:
+                    old_pad_net[pk] = self.pad_net[pk]
+                affected_nets.add(self.pad_net[pk])
+                affected_nets.add(old_net)
+                affected_nets.add(new_net)
+                affected_refs.add(pk[0])
+        affected_nets.discard(None)
+        affected_nets = sorted(affected_nets)
+        old_nets = {}
+        for name in affected_nets:
+            ns = self.nets.get(name)
+            if ns is None:
+                ns = NetState(name)
+                self.nets[name] = ns
+            old_nets[name] = (ns.edges, ns.geom, ns.bbox, ns.cost)
+        rec = {
+            "kind": "group",
+            "gname": gname,
+            "old_slots": old_slots,
+            "old_pad_net": old_pad_net,
+            "old_nets": old_nets,
+            "old_group": self.group_score[gname],
+            "old_near": [],
+            "old_far": [],
+            "old_totals": (
+                self.wire_total, self.near_total, self.far_total,
+                self.crossings, self.illegal_count, self.penalty_score),
+        }
+        for sname in changed:
+            old_token_name = old_slots.get(sname)
+            new_token_name = new_slots.get(sname)
+            if old_token_name == new_token_name:
+                continue
+            old_token = (group.tokens.get(old_token_name)
+                         if old_token_name is not None else None)
+            new_token = (group.tokens.get(new_token_name)
+                         if new_token_name is not None else None)
+            for k, pk in enumerate(group.slots[sname]):
+                old_net = token_net(old_token, k)
+                new_net = token_net(new_token, k)
+                if old_net == new_net:
+                    continue
                 if old_net is not None:
                     self.nets[old_net].pads.discard(pk)
-                    affected_nets.add(old_net)
                 if new_net is not None:
                     ns = self.nets.get(new_net)
                     if ns is None:
                         ns = NetState(new_net)
                         self.nets[new_net] = ns
                     ns.pads.add(pk)
-                    affected_nets.add(new_net)
                 self.pad_net[pk] = new_net
-                affected_refs.add(pk[0])
         self.slot_tokens[gname] = dict(new_slots)
-        self._refresh_nets(affected_nets)
-        self._replace_group(gname)
-        self._update_near_far(affected_refs)
-        return old_slots
+        for name in affected_nets:
+            self._refresh_net_edges(name)
+
+        old_group = rec["old_group"]
+        new_group = group_score(group, self.slot_tokens[gname])
+        if new_group != old_group:
+            self.group_score[gname] = new_group
+            self.illegal_count += new_group[0] - old_group[0]
+            self.penalty_score += new_group[1] - old_group[1]
+
+        near_indices = set()
+        far_indices = set()
+        for ref in affected_refs:
+            near_indices.update(self.near_by_ref.get(ref, ()))
+            far_indices.update(self.far_by_ref.get(ref, ()))
+        for i in sorted(near_indices):
+            term = self.problem.near[i]
+            old_value = self.near_values[i]
+            new_value = self._compute_near(term)
+            if new_value != old_value:
+                rec["old_near"].append((i, old_value))
+                self.near_values[i] = new_value
+                self.near_total += new_value - old_value
+        for i in sorted(far_indices):
+            term = self.problem.far[i]
+            old_value = self.far_values[i]
+            new_value = self._compute_far(term)
+            if new_value != old_value:
+                rec["old_far"].append((i, old_value))
+                self.far_values[i] = new_value
+                self.far_total += new_value - old_value
+        return rec
+
+    def _restore_change(self, rec):
+        if rec["kind"] == "part":
+            ref = rec["ref"]
+            part = self.parts[ref]
+            part.x, part.y, part.turn = rec["old_xyz"]
+            part.boxes = rec["old_boxes"]
+            part.pad_positions = rec["old_pad_positions"]
+            for pad in part.spec.pads:
+                self.pad_pos[(ref, pad.index)] = (
+                    part.pad_positions[pad.index])
+            for name, (edges, geom, bbox, cost) in rec["old_nets"].items():
+                ns = self.nets[name]
+                ns.edges = edges
+                ns.geom = geom
+                ns.bbox = bbox
+                ns.cost = cost
+            self.single_score[ref] = rec["old_single"]
+            for key, value in rec["old_pairs"]:
+                self.pair_score[key] = value
+            for i, value in rec["old_near"]:
+                self.near_values[i] = value
+            for i, value in rec["old_far"]:
+                self.far_values[i] = value
+        else:
+            gname = rec["gname"]
+            self.slot_tokens[gname] = rec["old_slots"]
+            for pk, old_net in rec["old_pad_net"].items():
+                current = self.pad_net.get(pk)
+                if current != old_net:
+                    if current is not None:
+                        ns = self.nets.get(current)
+                        if ns is not None:
+                            ns.pads.discard(pk)
+                    if old_net is not None:
+                        ns = self.nets.get(old_net)
+                        if ns is None:
+                            ns = NetState(old_net)
+                            self.nets[old_net] = ns
+                        ns.pads.add(pk)
+                    self.pad_net[pk] = old_net
+            for name, (edges, geom, bbox, cost) in rec["old_nets"].items():
+                ns = self.nets[name]
+                ns.edges = edges
+                ns.geom = geom
+                ns.bbox = bbox
+                ns.cost = cost
+            self.group_score[gname] = rec["old_group"]
+            for i, value in rec["old_near"]:
+                self.near_values[i] = value
+            for i, value in rec["old_far"]:
+                self.far_values[i] = value
+        (self.wire_total, self.near_total, self.far_total,
+         self.crossings, self.illegal_count, self.penalty_score) = (
+            rec["old_totals"])
 
     # -- metrics and state
 
     def current_total(self):
-        wire = math.fsum(self.nets[n].cost for n in self.net_names)
-        near = math.fsum(self.near_values)
-        far = math.fsum(self.far_values)
-        return (wire + self.problem.cross_cost * self.crossings +
-                near + far)
+        return (self.wire_total +
+                self.problem.cross_cost * self.crossings +
+                self.near_total + self.far_total)
 
     def metrics(self):
         wire = math.fsum(self.nets[n].cost for n in self.net_names)
@@ -1104,11 +1749,14 @@ class Evaluator:
     def all_problems(self):
         probs = []
         for ref in self.part_refs:
-            probs.extend(self.single_probs[ref])
-        for key in sorted(self.pair_probs):
-            probs.extend(self.pair_probs[key])
-        for gname in sorted(self.group_probs):
-            probs.extend(self.group_probs[gname])
+            probs.extend(single_problems(self.parts[ref], self.problem))
+        for key in sorted(self.pair_score):
+            a = self.parts[key[0]]
+            b = self.parts[key[1]]
+            probs.extend(pair_problems(a, b, self.problem))
+        for gname in sorted(self.group_score):
+            probs.extend(group_problems(
+                self.problem.slots[gname], self.slot_tokens[gname]))
         return probs
 
     def snapshot_state(self):
@@ -1179,23 +1827,15 @@ def random_plan(problem, rng):
     slots = {}
     for gname in sorted(problem.slots):
         group = problem.slots[gname]
-        token_names = sorted(group.tokens)
-        rng.shuffle(token_names)
-        unused = sorted(group.slots)
-        chosen = {}
-        for tname in token_names:
-            token = group.tokens[tname]
-            if token.allow is None:
-                allowed = list(unused)
-            else:
-                allowed = [s for s in unused if s in token.allow]
-            if not allowed:
-                continue
-            slot = rng.choice(allowed)
-            chosen[slot] = tname
-            unused.remove(slot)
-        slots[gname] = chosen
+        slots[gname] = _assign_group(group, rng)
     return {"place": place, "slots": slots}
+
+
+def _make_undo(changes):
+    records = [change for change in changes if change is not None]
+    if not records:
+        return None
+    return {"changes": records}
 
 
 def _move_shift(ev, rng, progress):
@@ -1204,7 +1844,7 @@ def _move_shift(ev, rng, progress):
         if not (ev.parts[ref].spec.x_fixed and ev.parts[ref].spec.y_fixed)
     ]
     if not movable:
-        return []
+        return None
     ref = rng.choice(movable)
     part = ev.parts[ref]
     spec = part.spec
@@ -1231,9 +1871,8 @@ def _move_shift(ev, rng, progress):
             idx = min(imax, max(imin, idx))
             newy = _grid_value(idx)
     if newx == part.x and newy == part.y:
-        return []
-    old = ev.set_part(ref, newx, newy, part.turn)
-    return [("part", ref, old[0], old[1], old[2])]
+        return None
+    return _make_undo([ev.set_part(ref, newx, newy, part.turn)])
 
 
 def _move_random(ev, rng, progress):
@@ -1242,7 +1881,7 @@ def _move_random(ev, rng, progress):
         if not (ev.parts[ref].spec.x_fixed and ev.parts[ref].spec.y_fixed)
     ]
     if not movable:
-        return []
+        return None
     ref = rng.choice(movable)
     part = ev.parts[ref]
     spec = part.spec
@@ -1251,26 +1890,24 @@ def _move_random(ev, rng, progress):
     newy = (part.y if spec.y_fixed
             else _random_grid(rng, spec.ymin, spec.ymax, part.y))
     if newx == part.x and newy == part.y:
-        return []
-    old = ev.set_part(ref, newx, newy, part.turn)
-    return [("part", ref, old[0], old[1], old[2])]
+        return None
+    return _make_undo([ev.set_part(ref, newx, newy, part.turn)])
 
 
 def _move_turn(ev, rng, progress):
     choices = [ref for ref in ev.part_refs
                if len(ev.parts[ref].spec.turns) > 1]
     if not choices:
-        return []
+        return None
     ref = rng.choice(choices)
     part = ev.parts[ref]
     spec = part.spec
     others = [t for t in spec.turns
               if abs(t - part.turn) > TOL]
     if not others:
-        return []
+        return None
     newturn = rng.choice(others)
-    old = ev.set_part(ref, part.x, part.y, newturn)
-    return [("part", ref, old[0], old[1], old[2])]
+    return _make_undo([ev.set_part(ref, part.x, part.y, newturn)])
 
 
 def _compatible_place(spec, x, y):
@@ -1287,7 +1924,7 @@ def _compatible_place(spec, x, y):
 
 def _move_swap(ev, rng, progress):
     if len(ev.part_refs) < 2:
-        return []
+        return None
     refs = list(ev.part_refs)
     for _ in range(30):
         a, b = rng.sample(refs, 2)
@@ -1297,13 +1934,12 @@ def _move_swap(ev, rng, progress):
             continue
         if pa.x == pb.x and pa.y == pb.y:
             continue
-        old_a = ev.set_part(a, pb.x, pb.y, pa.turn)
-        old_b = ev.set_part(b, pa.x, pa.y, pb.turn)
-        return [
-            ("part", a, old_a[0], old_a[1], old_a[2]),
-            ("part", b, old_b[0], old_b[1], old_b[2]),
-        ]
-    return []
+        ax, ay, aturn = pa.x, pa.y, pa.turn
+        bx, by, bturn = pb.x, pb.y, pb.turn
+        old_a = ev.set_part(a, bx, by, aturn)
+        old_b = ev.set_part(b, ax, ay, bturn)
+        return _make_undo([old_a, old_b])
+    return None
 
 
 def _move_near(ev, rng, progress):
@@ -1312,7 +1948,7 @@ def _move_near(ev, rng, progress):
         if not (ev.parts[ref].spec.x_fixed and ev.parts[ref].spec.y_fixed)
     ]
     if not movable:
-        return []
+        return None
     for _ in range(40):
         a = rng.choice(movable)
         pa = ev.parts[a]
@@ -1340,26 +1976,25 @@ def _move_near(ev, rng, progress):
         newy = _clamp_grid(ty, pa.spec.ymin, pa.spec.ymax, pa.y)
         if newx == pa.x and newy == pa.y:
             continue
-        old = ev.set_part(a, newx, newy, pa.turn)
-        return [("part", a, old[0], old[1], old[2])]
-    return []
+        return _make_undo([ev.set_part(a, newx, newy, pa.turn)])
+    return None
 
 
 def _move_token(ev, rng, progress):
     groups = [g for g in sorted(ev.problem.slots)
               if ev.problem.slots[g].slots]
     if not groups:
-        return []
+        return None
     gname = rng.choice(groups)
     group = ev.problem.slots[gname]
     slots_sorted = sorted(group.slots)
     current = ev.slot_tokens[gname]
     free = [s for s in slots_sorted if s not in current]
     if not free:
-        return []
+        return None
     all_tokens = sorted(group.tokens)
     if not all_tokens:
-        return []
+        return None
     used = set(current.values())
     unplaced = [t for t in all_tokens if t not in used]
     if unplaced and rng.random() < 0.7:
@@ -1376,50 +2011,55 @@ def _move_token(ev, rng, progress):
         s: t for s, t in current.items() if t != token_name
     }
     new_slots[slot] = token_name
-    old = ev.set_group_slots(gname, new_slots)
-    return [("slots", gname, old)]
+    return _make_undo([ev.set_group_slots(gname, new_slots)])
 
 
 def _move_token_swap(ev, rng, progress):
     groups = [g for g in sorted(ev.problem.slots)
               if len(ev.slot_tokens[g]) >= 2]
     if not groups:
-        return []
+        return None
     gname = rng.choice(groups)
     occupied = sorted(ev.slot_tokens[gname])
     a, b = rng.sample(occupied, 2)
     new_slots = dict(ev.slot_tokens[gname])
     new_slots[a], new_slots[b] = new_slots[b], new_slots[a]
-    old = ev.set_group_slots(gname, new_slots)
-    return [("slots", gname, old)]
+    return _make_undo([ev.set_group_slots(gname, new_slots)])
 
 
-def apply_move(ev, kind, rng, progress):
+def apply_move(ev, kind, rng, progress, count_crossings=True):
     if kind == "shift":
-        return _move_shift(ev, rng, progress)
-    if kind == "random":
-        return _move_random(ev, rng, progress)
-    if kind == "turn":
-        return _move_turn(ev, rng, progress)
-    if kind == "swap":
-        return _move_swap(ev, rng, progress)
-    if kind == "near":
-        return _move_near(ev, rng, progress)
-    if kind == "token_move":
-        return _move_token(ev, rng, progress)
-    if kind == "token_swap":
-        return _move_token_swap(ev, rng, progress)
-    raise ValueError(f"unknown move kind {kind}")
+        undo = _move_shift(ev, rng, progress)
+    elif kind == "random":
+        undo = _move_random(ev, rng, progress)
+    elif kind == "turn":
+        undo = _move_turn(ev, rng, progress)
+    elif kind == "swap":
+        undo = _move_swap(ev, rng, progress)
+    elif kind == "near":
+        undo = _move_near(ev, rng, progress)
+    elif kind == "token_move":
+        undo = _move_token(ev, rng, progress)
+    elif kind == "token_swap":
+        undo = _move_token_swap(ev, rng, progress)
+    else:
+        raise ValueError(f"unknown move kind {kind}")
+    if undo and count_crossings:
+        ev.finish_crossings(undo)
+    return undo
 
 
 def revert_move(ev, undo):
-    for entry in reversed(undo or []):
-        if entry[0] == "part":
-            _, ref, x, y, turn = entry
-            ev.set_part(ref, x, y, turn)
-        elif entry[0] == "slots":
-            _, gname, old = entry
-            ev.set_group_slots(gname, old)
+    if not undo:
+        return
+    for rec in reversed(undo["changes"]):
+        ev._restore_change(rec)
+    if "old_net_cross" in undo:
+        ev.crossings = undo["old_crossings"]
+        ev.net_cross = undo["old_net_cross"]
+        for i, j, old_c in undo.get("matrix_changes", ()):
+            ev.cross_matrix[i][j] = old_c
+            ev.cross_matrix[j][i] = old_c
 
 
 # ---------------------------------------------------------------------------
@@ -1427,7 +2067,7 @@ def revert_move(ev, undo):
 
 
 def _run_seed(problem, seed_index, seed_value, use_start, start_state,
-              moves, deadline, total_seconds):
+              moves, deadline, total_seconds, heat):
     rng = random.Random(seed_value)
     if use_start and start_state is not None:
         state = {
@@ -1437,10 +2077,12 @@ def _run_seed(problem, seed_index, seed_value, use_start, start_state,
     else:
         state = random_plan(problem, rng)
     ev = Evaluator(problem, state)
-    scale = max(1.0, abs(ev.current_total()))
-    t_start = max(1.0, 0.2 * scale)
-    t_end = max(1e-5, t_start * 1e-4)
-    penalty_end = max(1e5, scale * 1e4)
+    scale = abs(ev.current_total())
+    t_start = max(1e-6, heat * scale)
+    t_end = max(1e-9, t_start * 1e-4)
+    scale_floor = max(1.0, scale)
+    penalty_end = max(1e5, scale_floor * 1e4)
+    penalty_base = max(1e-3, scale_floor * 1e-3)
 
     best_state = None
     best_total = None
@@ -1450,65 +2092,75 @@ def _run_seed(problem, seed_index, seed_value, use_start, start_state,
 
     start_clock = time.monotonic()
     step = 0
-    if moves is not None:
-        total_moves = moves
-        for step in range(total_moves):
-            progress = (step / (total_moves - 1)
-                        if total_moves > 1 else 1.0)
-            temperature = t_start * ((t_end / t_start) ** progress)
-            penalty = penalty_end * (progress ** 8)
-            old_energy = (ev.current_total() +
-                          penalty * ev.illegal_count)
-            if problem.slots:
-                kind = rng.choice(MOVE_KINDS)
-            else:
-                kind = rng.choice(MOVE_KINDS[:5])
-            undo = apply_move(ev, kind, rng, progress)
-            new_energy = (ev.current_total() +
-                          penalty * ev.illegal_count)
-            delta = new_energy - old_energy
-            if delta <= 0.0 or (
-                    temperature > 0.0 and
-                    rng.random() < math.exp(-delta / temperature)):
-                if ev.illegal_count == 0:
-                    total = ev.current_total()
-                    if best_total is None or total < best_total:
-                        best_total = total
-                        best_state = ev.snapshot_state()
-            else:
-                revert_move(ev, undo)
-        moves_done = total_moves
-    else:
-        while True:
+    while True:
+        if moves is not None:
+            if step >= moves:
+                break
+            progress = (step / (moves - 1)) if moves > 1 else 1.0
+        else:
             now = time.monotonic()
             if now >= deadline:
                 break
             elapsed_all = total_seconds - max(0.0, deadline - now)
             progress = min(1.0, max(0.0, elapsed_all / total_seconds))
-            temperature = t_start * ((t_end / t_start) ** progress)
-            penalty = penalty_end * (progress ** 8)
-            old_energy = (ev.current_total() +
-                          penalty * ev.illegal_count)
-            if problem.slots:
-                kind = rng.choice(MOVE_KINDS)
-            else:
-                kind = rng.choice(MOVE_KINDS[:5])
-            undo = apply_move(ev, kind, rng, progress)
-            new_energy = (ev.current_total() +
-                          penalty * ev.illegal_count)
-            delta = new_energy - old_energy
-            if delta <= 0.0 or (
-                    temperature > 0.0 and
-                    rng.random() < math.exp(-delta / temperature)):
-                if ev.illegal_count == 0:
-                    total = ev.current_total()
-                    if best_total is None or total < best_total:
-                        best_total = total
-                        best_state = ev.snapshot_state()
-            else:
-                revert_move(ev, undo)
+        temperature = t_start * ((t_end / t_start) ** progress)
+        penalty_weight = penalty_base + penalty_end * (progress ** 8)
+        if problem.slots:
+            kind = rng.choice(MOVE_KINDS)
+        else:
+            kind = rng.choice(MOVE_KINDS[:5])
+        old_noncross = ev.wire_total + ev.near_total + ev.far_total
+        old_penalty = ev.penalty_score
+        old_crossings = ev.crossings
+        undo = apply_move(ev, kind, rng, progress, count_crossings=False)
+        if not undo:
             step += 1
-        moves_done = step
+            continue
+        delta_prefix = (
+            ev.wire_total + ev.near_total + ev.far_total - old_noncross +
+            penalty_weight * (ev.penalty_score - old_penalty))
+        r = rng.random()
+        if temperature > 0.0:
+            threshold = -temperature * math.log(r) if r > 0.0 else math.inf
+        else:
+            threshold = 0.0
+        if problem.cross_cost != 0.0:
+            bound_cross = 0
+            seen_nets = set()
+            for rec in undo["changes"]:
+                for name in rec["old_nets"]:
+                    if name not in seen_nets:
+                        seen_nets.add(name)
+                        bound_cross += ev.net_cross.get(name, 0)
+            lower = delta_prefix - problem.cross_cost * bound_cross
+        else:
+            lower = delta_prefix
+        if temperature > 0.0:
+            reject_early = lower >= threshold
+        else:
+            reject_early = lower > 0.0
+        if reject_early:
+            revert_move(ev, undo)
+            step += 1
+            continue
+        if problem.cross_cost != 0.0:
+            ev.finish_crossings(undo)
+            delta_total = (delta_prefix +
+                           problem.cross_cost *
+                           (ev.crossings - old_crossings))
+        else:
+            delta_total = delta_prefix
+        if delta_total <= 0.0 or (
+                temperature > 0.0 and
+                r < math.exp(-delta_total / temperature)):
+            if ev.illegal_count == 0:
+                total = ev.current_total()
+                if best_total is None or total < best_total:
+                    best_total = total
+                    best_state = ev.snapshot_state()
+        else:
+            revert_move(ev, undo)
+        step += 1
     elapsed = time.monotonic() - start_clock
 
     if best_state is not None:
@@ -1530,9 +2182,9 @@ def _run_seed(problem, seed_index, seed_value, use_start, start_state,
         "plan": fresh.snapshot_state(),
         "metrics": metrics,
         "problems": problems,
-        "moves": moves_done,
+        "moves": step,
         "elapsed": elapsed,
-        "moves_per_second": (moves_done / elapsed if elapsed > 0 else 0.0),
+        "moves_per_second": (step / elapsed if elapsed > 0 else 0.0),
     }
 
 
@@ -1548,6 +2200,7 @@ def _worker_entry(conn, problem_path, job):
             job["moves"],
             job["deadline"],
             job["total_seconds"],
+            job["heat"],
         )
         conn.send(("ok", result))
     except BaseException as exc:  # report any failure to the parent
@@ -1556,27 +2209,11 @@ def _worker_entry(conn, problem_path, job):
         conn.close()
 
 
-def _parse_turn_number(turn):
-    if isinstance(turn, float) and turn.is_integer():
-        return int(turn)
-    return turn
-
-
-def _clean_number(value):
-    if isinstance(value, float):
-        if abs(value) < 5e-10:
-            value = 0.0
-        return value
-    return value
-
-
 def _plan_json(state, metrics, problems):
     place = {}
     for ref in sorted(state["place"]):
         x, y, turn = state["place"][ref]
-        place[ref] = [_clean_number(round(float(x), 6)),
-                      _clean_number(round(float(y), 6)),
-                      _parse_turn_number(round(float(turn), 6))]
+        place[ref] = [float(x), float(y), float(turn)]
     slots = {
         g: {s: t for s, t in sorted(mapping.items())}
         for g, mapping in sorted(state["slots"].items())
@@ -1620,6 +2257,9 @@ def render_svg(problem, ev, path):
         for box in part.boxes:
             xs.extend((box[0], box[2]))
             ys.extend((box[1], box[3]))
+        for px, py in part.pad_positions:
+            xs.append(px)
+            ys.append(py)
     margin = 3.0
     x0, x1 = min(xs) - margin, max(xs) + margin
     y0, y1 = min(ys) - margin, max(ys) + margin
@@ -1772,10 +2412,16 @@ def run_search(problem, problem_path, args):
     keep = args.keep
     if keep < 1:
         raise ValueError("--keep must be at least 1")
-    if args.seconds is not None and args.seconds <= 0:
-        raise ValueError("--seconds must be positive")
+    if args.seconds is not None:
+        if not math.isfinite(args.seconds) or args.seconds <= 0:
+            raise ValueError("--seconds must be a finite positive number")
     if args.moves is not None and args.moves < 0:
         raise ValueError("--moves must not be negative")
+    heat_arg = getattr(args, "heat", None)
+    if heat_arg is not None:
+        if not math.isfinite(heat_arg) or heat_arg < 0:
+            raise ValueError(
+                "--heat must be a finite non-negative number")
 
     start_state = None
     if args.start is not None:
@@ -1793,6 +2439,7 @@ def run_search(problem, problem_path, args):
         global_start = None
     job_list = []
     for index in range(seeds):
+        use_start = start_state is not None and index % 2 == 0
         if total_seconds is not None:
             wave = index // max_workers
             slice_start = global_start + wave * slice_seconds
@@ -1801,14 +2448,19 @@ def run_search(problem, problem_path, args):
         else:
             deadline = None
             job_seconds = None
+        if heat_arg is None:
+            heat = 0.01 if use_start else 0.2
+        else:
+            heat = heat_arg
         job_list.append({
             "index": index,
             "seed": base_seed + index,
-            "use_start": (start_state is not None and index % 2 == 0),
+            "use_start": use_start,
             "start_state": start_state,
             "moves": args.moves,
             "deadline": deadline,
             "total_seconds": job_seconds,
+            "heat": heat,
         })
     results = _run_jobs(problem_path, job_list, max_workers)
 
@@ -1909,6 +2561,10 @@ def build_parser():
     search.add_argument("--keep", type=int, default=8,
                         help="number of plans to keep (default: 8)")
     search.add_argument("--start", help="start plan JSON file")
+    search.add_argument(
+        "--heat", type=float,
+        help="start temperature as a share of total "
+             "(default: 0.01 with --start, 0.2 without)")
     return parser
 
 

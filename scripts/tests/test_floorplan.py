@@ -7,8 +7,10 @@ import math
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 FLOORPLAN = ROOT / "scripts/routing/floorplan.py"
@@ -202,6 +204,23 @@ class GeometryAndMetricTests(FloorplanTestCase):
         # Y@A is pad (8, 0), distance to B (10, 0) is 2; cost 2 * (2 - 1).
         self.assertAlmostEqual(metrics["near"], 2.0, places=9)
 
+    def test_dynamic_net_names_with_several_pads_uses_nearest(self):
+        data = make_problem(
+            {
+                "A": fixed_part(pads=[
+                    [1, "Y", 0.0, 0.0],
+                    [2, "Y", 8.0, 0.0],
+                ]),
+                "B": fixed_part(pads=[[1, "Y", 0.0, 0.0]],
+                                x=(10.0, 10.0), y=(0.0, 0.0)),
+            },
+            near=[{"pins": ["Y@A", "B.1"], "max": 1.0, "cost": 2.0}],
+        )
+        _, metrics, _ = self.evaluate(
+            data, {"A": [0.0, 0.0, 0], "B": [10.0, 0.0, 0]})
+        # Nearest Y pad on A is (8, 0), distance 2 from B.1 at (10, 0).
+        self.assertAlmostEqual(metrics["near"], 2.0, places=9)
+
 
 class LegalityTests(FloorplanTestCase):
     def test_gap_rule_illegal_and_legal(self):
@@ -294,6 +313,57 @@ class LegalityTests(FloorplanTestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("A", problems[0])
 
+    def test_rule4_pads_in_out_board_coordinates_and_lists(self):
+        data = make_problem(
+            {"A": make_part(
+                boxes=[],
+                pads=[[1, None, 2.0, 1.0]],
+                x=(0.0, 20.0), y=(0.0, 25.0), turns=[0, 90],
+                pads_in=[[0.0, 0.0, 1.0, 1.0],
+                         [10.0, 17.0, 12.0, 19.0]])},
+            outline=[-50.0, -50.0, 50.0, 50.0],
+        )
+        # At turn 0 the pad is at (12, 21), outside both pads_in boxes.
+        ev, _, problems = self.evaluate(data, {"A": [10.0, 20.0, 0]})
+        self.assertEqual(ev.illegal_count, 1)
+        self.assertIn("A", problems[0])
+        # At turn 90 the pad is at (11, 18), inside the second box.
+        ev2, _, problems2 = self.evaluate(data, {"A": [10.0, 20.0, 90]})
+        self.assertEqual(ev2.illegal_count, 0)
+        self.assertEqual(problems2, [])
+
+        out_data = make_problem(
+            {
+                "A": make_part(
+                    boxes=[], pads=[[1, None, 0.5, 0.5]],
+                    x=(0.0, 0.0), y=(0.0, 0.0),
+                    pads_out=[[0.0, 0.0, 1.0, 1.0],
+                              [2.0, 2.0, 3.0, 3.0]]),
+                "B": make_part(
+                    boxes=[], pads=[[1, None, 0.5, 0.5]],
+                    x=(0.0, 0.0), y=(0.0, 0.0)),
+            },
+            outline=[-10.0, -10.0, 10.0, 10.0],
+        )
+        ev3, _, problems3 = self.evaluate(
+            out_data, {"A": [0.0, 0.0, 0], "B": [0.0, 0.0, 0]})
+        # Only A's own pad counts against A's pads_out.
+        self.assertEqual(ev3.illegal_count, 1)
+        self.assertEqual(len(problems3), 1)
+        self.assertIn("A", problems3[0])
+
+        out_rot = make_problem(
+            {"A": make_part(
+                boxes=[], pads=[[1, None, 2.0, 1.0]],
+                x=(0.0, 20.0), y=(0.0, 25.0), turns=[0, 90],
+                pads_out=[10.0, 17.0, 12.0, 19.0])},
+            outline=[-50.0, -50.0, 50.0, 50.0],
+        )
+        ev4, _, problems4 = self.evaluate(
+            out_rot, {"A": [10.0, 20.0, 90]})
+        self.assertEqual(ev4.illegal_count, 1)
+        self.assertIn("A", problems4[0])
+
     def test_rule5_slot_allow_and_missing_token(self):
         data = make_problem(
             {"A": fixed_part()},
@@ -310,6 +380,134 @@ class LegalityTests(FloorplanTestCase):
             data, {"A": [0.0, 0.0, 0]}, {"G": {}})
         self.assertEqual(len(problems), 1)
         self.assertIn("T", problems[0])
+
+    def test_loose_parts_and_two_fixed_parts(self):
+        data = make_problem(
+            {
+                "A": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                               x=(0, 2), y=(0, 2), loose=True),
+                "B": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                               x=(0, 2), y=(0, 2)),
+            },
+            outline=[-10, -10, 10, 10],
+        )
+        ev, _, problems = self.evaluate(
+            data, {"A": [0.0, 0.0, 0], "B": [1.2, 0.0, 0]})
+        self.assertEqual(ev.illegal_count, 0)
+        self.assertEqual(problems, [])
+
+        data_no_loose = make_problem(
+            {
+                "A": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                               x=(0, 2), y=(0, 2)),
+                "B": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                               x=(0, 2), y=(0, 2)),
+            },
+            outline=[-10, -10, 10, 10],
+        )
+        ev2, _, problems2 = self.evaluate(
+            data_no_loose, {"A": [0.0, 0.0, 0], "B": [1.2, 0.0, 0]})
+        self.assertEqual(ev2.illegal_count, 1)
+        self.assertIn("A", problems2[0])
+
+        fixed_overlap = make_problem(
+            {
+                "A": fixed_part(boxes=[[0, 0, 1, 1]], gap=1.0),
+                "B": fixed_part(boxes=[[0, 0, 1, 1]], gap=1.0),
+            },
+            outline=[-10, -10, 10, 10],
+        )
+        ev3, _, problems3 = self.evaluate(
+            fixed_overlap, {"A": [0.0, 0.0, 0], "B": [0.0, 0.0, 0]})
+        self.assertEqual(ev3.illegal_count, 0)
+        self.assertEqual(problems3, [])
+
+    def test_free_edge_still_keeps_distance_to_window(self):
+        data = make_problem(
+            {"A": fixed_part(boxes=[[0, 0, 2, 2]], free_edge=True)},
+            outline=[-10, -10, 10, 10], edge=1.0,
+            windows=[[2.5, 0.0, 4.0, 2.0]],
+        )
+        ev, _, problems = self.evaluate(data, {"A": [0.0, 0.0, 0]})
+        self.assertEqual(ev.illegal_count, 1)
+        self.assertIn("A", problems[0])
+
+    def test_penalty_grows_with_missing_distance(self):
+        parts = {
+            "A": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                           x=(0, 2), y=(0, 2)),
+            "B": make_part(boxes=[[0, 0, 1, 1]], gap=0.5,
+                           x=(0, 2), y=(0, 2)),
+        }
+        data = make_problem(parts, outline=[-10, -10, 10, 10])
+        shallow, _, _ = self.evaluate(
+            data, {"A": [0.0, 0.0, 0], "B": [1.4, 0.0, 0]})
+        deep, _, _ = self.evaluate(
+            data, {"A": [0.0, 0.0, 0], "B": [0.5, 0.0, 0]})
+        self.assertEqual(shallow.illegal_count, 1)
+        self.assertEqual(deep.illegal_count, 1)
+        self.assertGreater(deep.penalty_score, shallow.penalty_score)
+
+        pad_data = make_problem(
+            {"A": fixed_part(
+                pads=[[1, None, 2.0, 0.0]],
+                pads_in=[0.0, 0.0, 1.0, 1.0])},
+            outline=[-10, -10, 10, 10],
+        )
+        pad_deep, _, _ = self.evaluate(
+            pad_data, {"A": [0.0, 0.0, 0]})
+        pad_data2 = make_problem(
+            {"A": fixed_part(
+                pads=[[1, None, 1.2, 0.0]],
+                pads_in=[0.0, 0.0, 1.0, 1.0])},
+            outline=[-10, -10, 10, 10],
+        )
+        pad_shallow, _, _ = self.evaluate(
+            pad_data2, {"A": [0.0, 0.0, 0]})
+        self.assertGreater(
+            pad_deep.penalty_score, pad_shallow.penalty_score)
+
+    def test_random_plan_matches_all_tokens(self):
+        data = make_problem(
+            {"A": fixed_part()},
+            slots={"G": {
+                "slots": {"S1": [], "S2": [], "S3": [], "S4": []},
+                "tokens": {
+                    "T1": {"nets": [], "allow": ["S1", "S2"]},
+                    "T2": {"nets": [], "allow": ["S1", "S2"]},
+                    "T3": {"nets": [], "allow": ["S2", "S3"]},
+                    "T4": {"nets": [], "allow": ["S3", "S4"]},
+                },
+            }},
+        )
+        problem = self.load_problem(data)
+        group = problem.slots["G"]
+        for seed in range(100):
+            plan = floorplan.random_plan(
+                problem, floorplan.random.Random(seed))
+            chosen = plan["slots"]["G"]
+            self.assertEqual(set(chosen.values()), set(group.tokens))
+            self.assertEqual(len(chosen), len(set(chosen.values())))
+            for slot, token in chosen.items():
+                allowed = group.tokens[token].allow
+                self.assertTrue(allowed is None or slot in allowed)
+
+        two_tokens = make_problem(
+            {"A": fixed_part()},
+            slots={"G": {
+                "slots": {"S1": [], "S2": []},
+                "tokens": {
+                    "T1": {"nets": [], "allow": ["S1"]},
+                    "T2": {"nets": [], "allow": ["S1", "S2"]},
+                },
+            }},
+        )
+        problem2 = self.load_problem(two_tokens)
+        for seed in range(20):
+            plan = floorplan.random_plan(
+                problem2, floorplan.random.Random(seed))
+            self.assertEqual(
+                plan["slots"]["G"], {"S1": "T1", "S2": "T2"})
 
     def test_token_with_two_nets_moves_both(self):
         data = make_problem(
@@ -403,6 +601,7 @@ class SearchAndCliTests(FloorplanTestCase):
         ev = floorplan.Evaluator(problem, state)
         rng = floorplan.random.Random(1234)
         moved = set()
+        rejected = 0
         for step in range(2500):
             kind = floorplan.MOVE_KINDS[step % len(floorplan.MOVE_KINDS)]
             progress = step / 2499.0
@@ -410,19 +609,384 @@ class SearchAndCliTests(FloorplanTestCase):
             if undo:
                 moved.add(kind)
             # Reject some moves to exercise the rollback path too.
+            rejected_now = False
             if step % 3 == 1 and undo:
                 floorplan.revert_move(ev, undo)
-            if step % 100 == 0 or step == 2499:
+                rejected += 1
+                rejected_now = True
+            if rejected_now or step % 100 == 0 or step == 2499:
                 fresh = floorplan.Evaluator(problem, ev.snapshot_state())
                 self.assertLessEqual(
                     abs(ev.current_total() - fresh.current_total()), 1e-6,
                     (step, kind))
-                self.assertEqual(ev.metrics()["crossings"],
-                                 fresh.metrics()["crossings"], step)
+                self.assertAlmostEqual(
+                    ev.wire_total, fresh.wire_total, places=6)
+                self.assertAlmostEqual(
+                    ev.near_total, fresh.near_total, places=6)
+                self.assertAlmostEqual(
+                    ev.far_total, fresh.far_total, places=6)
+                self.assertAlmostEqual(
+                    ev.penalty_score, fresh.penalty_score, places=6)
+                inc, full = ev.metrics(), fresh.metrics()
+                for key in ("wire", "near", "far", "total"):
+                    self.assertAlmostEqual(
+                        inc[key], full[key], places=6, msg=(step, kind, key))
+                self.assertEqual(inc["crossings"], full["crossings"], step)
                 self.assertEqual(ev.illegal_count, fresh.illegal_count, step)
                 self.assertEqual(set(ev.all_problems()),
                                  set(fresh.all_problems()), step)
         self.assertEqual(moved, set(floorplan.MOVE_KINDS))
+        self.assertGreater(rejected, 100)
+
+    def test_start_plan_never_worse_and_heat_option(self):
+        data = make_problem(
+            {
+                "A": make_part(
+                    boxes=[[0, 0, 1, 1]], pads=[[1, "N", 0, 0]],
+                    gap=0.5, x=(0, 10), y=(0, 0), turns=[0]),
+                "B": fixed_part(
+                    boxes=[[0, 0, 1, 1]], pads=[[1, "N", 0, 0]],
+                    gap=0.5, x=(8, 8), y=(0, 0), turns=[0]),
+            },
+            outline=[-5, -5, 20, 10], edge=0.2,
+        )
+        problem_path = self.write_json(data, "start-problem.json")
+        start_plan = {
+            "place": {"A": [6.0, 0.0, 0], "B": [8.0, 0.0, 0]},
+            "slots": {},
+        }
+        start_path = self.write_json(start_plan, "start-plan.json")
+        problem = self.load_problem(data)
+        start_ev = floorplan.Evaluator(problem, start_plan)
+        start_total = start_ev.metrics()["total"]
+        self.assertEqual(start_ev.metrics()["illegal"], 0)
+        for label, extra in (("default", []), ("heat", ["--heat", "0.05"])):
+            with self.subTest(label=label):
+                out = self.dir / f"start-{label}"
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "search",
+                     str(problem_path), "--out", str(out),
+                     "--moves", "800", "--seeds", "1", "--jobs", "1",
+                     "--seed", "5", "--keep", "1", "--start",
+                     str(start_path), *extra],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                best = json.loads(
+                    (out / "plan-01.json").read_text(encoding="utf-8"))
+                self.assertEqual(best["metrics"]["illegal"], 0)
+                self.assertLessEqual(
+                    best["metrics"]["total"], start_total + 1e-6)
+
+    def test_heat_defaults_and_override(self):
+        data = make_problem(
+            {"A": make_part(boxes=[[0, 0, 1, 1]],
+                            x=(0, 5), y=(0, 5))},
+            outline=[-5, -5, 10, 10], edge=0.5,
+        )
+        problem_path = self.write_json(data, "heat-problem.json")
+        start_plan = {
+            "place": {"A": [1.0, 1.0, 0]},
+            "slots": {},
+        }
+        start_path = self.write_json(start_plan, "heat-plan.json")
+        problem = self.load_problem(data)
+        captured = []
+
+        def fake_jobs(_problem_path, jobs, _max_workers):
+            captured.append(jobs)
+            return []
+
+        parser = floorplan.build_parser()
+        args = parser.parse_args([
+            "search", str(problem_path), "--out", str(self.dir / "heat1"),
+            "--moves", "10", "--seeds", "4", "--jobs", "2",
+            "--start", str(start_path),
+        ])
+        with mock.patch.object(floorplan, "_run_jobs", side_effect=fake_jobs):
+            floorplan.run_search(problem, str(problem_path), args)
+        self.assertEqual(
+            [job["heat"] for job in captured[0]],
+            [0.01, 0.2, 0.01, 0.2])
+        self.assertEqual(
+            [job["use_start"] for job in captured[0]],
+            [True, False, True, False])
+
+        args2 = parser.parse_args([
+            "search", str(problem_path), "--out", str(self.dir / "heat2"),
+            "--moves", "10", "--seeds", "4", "--jobs", "2",
+            "--start", str(start_path), "--heat", "0.35",
+        ])
+        with mock.patch.object(floorplan, "_run_jobs", side_effect=fake_jobs):
+            floorplan.run_search(problem, str(problem_path), args2)
+        self.assertEqual(
+            [job["heat"] for job in captured[1]],
+            [0.35, 0.35, 0.35, 0.35])
+
+    def test_seconds_ends_in_time(self):
+        data = make_problem(
+            {
+                "A": make_part(
+                    boxes=[[0, 0, 1, 1]],
+                    pads=[[1, "N", 0, 0], [2, "M", 1, 0]],
+                    x=(0, 8), y=(0, 8), turns=[0, 90]),
+                "B": fixed_part(
+                    boxes=[[0, 0, 1, 1]],
+                    pads=[[1, "N", 0, 0], [2, "M", 0, 0]]),
+            },
+            outline=[-5, -5, 15, 15], edge=0.5,
+            cross={"cost": 2.0, "skip": []},
+        )
+        problem_path = self.write_json(data, "seconds.json")
+        out = self.dir / "seconds-out"
+        started = time.monotonic()
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(out),
+             "--seconds", "0.4", "--seeds", "2", "--jobs", "2",
+             "--keep", "1"],
+            capture_output=True, text=True,
+        )
+        elapsed = time.monotonic() - started
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(elapsed, 5.0)
+        self.assertTrue((out / "plan-01.json").exists())
+        self.assertTrue((out / "summary.md").exists())
+
+    def test_written_plan_precision_and_score_matches(self):
+        doc = floorplan._plan_json(
+            {"place": {"A": [1.1234567890123, 2.9876543210987, 90.0]},
+             "slots": {}},
+            {"wire": 0.0, "crossings": 0, "near": 0.0, "far": 0.0,
+             "total": 0.0, "illegal": 0},
+            [],
+        )
+        self.assertEqual(doc["place"]["A"],
+                         [1.1234567890123, 2.9876543210987, 90.0])
+
+        data = make_problem(
+            {
+                "A": make_part(
+                    boxes=[[0, 0, 1, 1]],
+                    pads=[[1, "N", 0, 0], [2, "M", 1, 0]],
+                    x=(0, 8), y=(0, 8), turns=[0, 90], gap=0.2),
+                "B": fixed_part(
+                    boxes=[[0, 0, 1, 1]],
+                    pads=[[1, "N", 0, 0], [2, "M", 0, 0]]),
+            },
+            outline=[-5, -5, 15, 15], edge=0.5,
+            cross={"cost": 2.0, "skip": []},
+            near=[{"pins": ["N@A", "N@B"], "max": 1.0, "cost": 1.0}],
+            far=[{"parts": ["A", "B"], "min": 5.0, "cost": 1.0}],
+        )
+        problem_path = self.write_json(data, "precision.json")
+        out = self.dir / "precision-out"
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(out),
+             "--moves", "300", "--seeds", "1", "--jobs", "1",
+             "--keep", "1"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan_path = out / "plan-01.json"
+        plan_doc = json.loads(plan_path.read_text(encoding="utf-8"))
+        score = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(problem_path), str(plan_path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(score.returncode, 0, score.stderr)
+        total = None
+        for line in score.stdout.splitlines():
+            if line.startswith("total: "):
+                total = float(line.split(":", 1)[1])
+        self.assertIsNotNone(total)
+        self.assertLessEqual(
+            abs(total - plan_doc["metrics"]["total"]), 1e-6)
+
+    def test_impossible_slot_assignment_exits_two(self):
+        data = make_problem(
+            {"A": fixed_part()},
+            slots={"G": {
+                "slots": {"S1": []},
+                "tokens": {
+                    "T1": {"nets": [], "allow": ["S1"]},
+                    "T2": {"nets": [], "allow": ["S1"]},
+                },
+            }},
+        )
+        problem_path = self.write_json(data, "impossible-slots.json")
+        plan_path = self.write_json(
+            {"place": {"A": [0.0, 0.0, 0]}, "slots": {"G": {}}},
+            "impossible-plan.json",
+        )
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(problem_path), str(plan_path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1)
+        self.assertIn("G", result.stderr)
+        search = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(self.dir / "impossible-out"),
+             "--moves", "5", "--seeds", "1", "--jobs", "1"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(search.returncode, 2)
+        self.assertEqual(len(search.stderr.strip().splitlines()), 1)
+        self.assertIn("G", search.stderr)
+
+    def test_wrong_types_and_nonfinite_exit_two(self):
+        good_data = make_problem(
+            {"A": fixed_part()},
+        )
+        good_problem = self.write_json(good_data, "good-types.json")
+        good_plan = self.write_json(
+            {"place": {"A": [0.0, 0.0, 0]}, "slots": {}},
+            "good-types-plan.json",
+        )
+        for field, bad in (
+                ("wire.skip", "N"),
+                ("wire.skip", [1]),
+                ("wire.skip", None),
+                ("cross.skip", {"N": 1}),
+                ("cross.skip", [1]),
+                ("cross.skip", None),
+        ):
+            with self.subTest(field=field, bad=bad):
+                data = make_problem({"A": fixed_part()})
+                if field == "wire.skip":
+                    data["wire"]["skip"] = bad
+                else:
+                    data["cross"]["skip"] = bad
+                path = self.write_json(data, None)
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "score",
+                     str(path), str(good_plan)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(
+                    len(result.stderr.strip().splitlines()), 1)
+                self.assertIn(field, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+        bad_number = make_problem({"A": fixed_part()})
+        bad_number["edge"] = float("nan")
+        path = self.write_json(bad_number, "nan-edge.json")
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(path), str(good_plan)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1)
+        self.assertIn("edge", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+        for value in ("nan", "inf"):
+            with self.subTest(seconds=value):
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "search",
+                     str(good_problem), "--out",
+                     str(self.dir / f"bad-seconds-{value}"),
+                     "--seconds", value, "--seeds", "1", "--jobs", "1"],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(
+                    len(result.stderr.strip().splitlines()), 1)
+                self.assertIn("--seconds", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_svg_view_includes_pads(self):
+        data = make_problem(
+            {"A": fixed_part(
+                boxes=[[0, 0, 1, 1]], pads=[[1, "N", 40.0, 40.0]],
+                x=(0, 0), y=(0, 0))},
+            outline=[-5, -5, 5, 5], edge=0.0,
+        )
+        problem = self.load_problem(data)
+        ev = floorplan.Evaluator(
+            problem, {"place": {"A": [0.0, 0.0, 0]}, "slots": {}})
+        svg_path = self.dir / "pads.svg"
+        floorplan.render_svg(problem, ev, svg_path)
+        text = svg_path.read_text(encoding="utf-8")
+        svg_line = next(
+            line for line in text.splitlines()
+            if line.startswith("<svg"))
+        view = [
+            float(v) for v in
+            svg_line.split("viewBox=\"", 1)[1].split("\"", 1)[0].split()
+        ]
+        vx, vy, vw, vh = view
+        self.assertLessEqual(vx, 40.0)
+        self.assertGreaterEqual(vx + vw, 40.0)
+        self.assertLessEqual(vy, 40.0)
+        self.assertGreaterEqual(vy + vh, 40.0)
+        self.assertIn('class="pad"', text)
+
+    def test_legal_plan_ranked_before_illegal_lower_total(self):
+        data = make_problem(
+            {
+                "A": make_part(
+                    boxes=[[0, 0, 1, 1]], pads=[[1, "N", 0, 0]],
+                    gap=0.5, x=(0, 10), y=(0, 0), turns=[0]),
+                "B": fixed_part(
+                    boxes=[[0, 0, 1, 1]], pads=[[1, "N", 0, 0]],
+                    gap=0.5, x=(0, 0), y=(0, 0), turns=[0]),
+            },
+            outline=[-2, -2, 15, 5], edge=0.2,
+            anchors=["A"],
+        )
+        problem_path = self.write_json(data, "rank-problem.json")
+        problem = self.load_problem(data)
+        legal_state = {"place": {"A": [8.0, 0.0, 0], "B": [0.0, 0.0, 0]},
+                       "slots": {}}
+        illegal_state = {"place": {"A": [1.0, 0.0, 0], "B": [0.0, 0.0, 0]},
+                         "slots": {}}
+
+        def make_result(index, state):
+            ev = floorplan.Evaluator(problem, state)
+            return {
+                "index": index,
+                "seed": index + 1,
+                "plan": state,
+                "metrics": ev.metrics(),
+                "problems": ev.all_problems(),
+                "moves": 1,
+                "elapsed": 2.0,
+                "moves_per_second": 0.5,
+            }
+
+        illegal_result = make_result(0, illegal_state)
+        legal_result = make_result(1, legal_state)
+        self.assertEqual(illegal_result["metrics"]["illegal"], 1)
+        self.assertEqual(legal_result["metrics"]["illegal"], 0)
+        self.assertLess(
+            illegal_result["metrics"]["total"],
+            legal_result["metrics"]["total"])
+        out = self.dir / "rank-out"
+        args = floorplan.build_parser().parse_args([
+            "search", str(problem_path), "--out", str(out),
+            "--moves", "1", "--seeds", "2", "--jobs", "1",
+            "--keep", "2",
+        ])
+        with mock.patch.object(
+                floorplan, "_run_jobs",
+                side_effect=lambda *_: [illegal_result, legal_result]):
+            floorplan.run_search(problem, str(problem_path), args)
+        first = json.loads(
+            (out / "plan-01.json").read_text(encoding="utf-8"))
+        second = json.loads(
+            (out / "plan-02.json").read_text(encoding="utf-8"))
+        self.assertEqual(first["metrics"]["illegal"], 0)
+        self.assertEqual(second["metrics"]["illegal"], 1)
+        self.assertLess(second["metrics"]["total"],
+                        first["metrics"]["total"])
 
     def test_moves_twice_identical_plan_files(self):
         data = make_problem(
