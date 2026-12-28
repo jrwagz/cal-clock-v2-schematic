@@ -10,7 +10,6 @@ Usage: uv run scripts/constraints.py [BOARD.kicad_pcb]     default: calclock.kic
 
   ok            measured, and inside the limit
   BROKEN        measured, and outside the limit
-  not yet       a constraint for the two-layer board, and this board has more layers and does not keep it
   by eye        no automatic check: look at the board
   NOT MEASURED  the check could not run
 
@@ -42,7 +41,7 @@ from sexpr import kids, props, sexpr  # noqa: E402
 
 FILE = ROOT / "docs" / "placement-constraints.yaml"
 FIELDS = {"id", "rule", "values", "level", "basis", "source", "why", "check", "changed"}
-OPTIONAL = {"applies", "measure", "question"}
+OPTIONAL = {"measure", "question"}
 BASES = {"measured", "datasheet", "photo", "assumed", "decision"}
 SCREWS = ("H1", "H2", "H3", "H4")
 STUD = "H5"  # the hole for the plastic stud of the panel frame
@@ -81,8 +80,6 @@ def mistakes(doc):
             out.append(f"{name}: level must be hard or wish")
         if e.get("basis") not in BASES:
             out.append(f"{name}: basis must be one of {', '.join(sorted(BASES))}")
-        if e.get("applies", "next board") != "next board":
-            out.append(f"{name}: applies can only be 'next board'")
         if (e.get("check") == "by eye") == (name in CHECKS):
             out.append(f"{name}: 'by eye' and an automatic check in constraints.py exclude each other")
     count = Counter(e.get("id") for e in entries(doc))
@@ -643,7 +640,6 @@ def show(v):
 
 def judge(doc, f):
     """(entry, result, measured) for each constraint."""
-    old = len(f.geo["layers"]) > next(e for e in entries(doc) if e["id"] == "two-layers")["values"]["copper_layers"]
     rows = []
     for e in entries(doc):
         if e["id"] not in CHECKS:
@@ -651,7 +647,7 @@ def judge(doc, f):
             continue
         try:
             kept, text = CHECKS[e["id"]](e["values"], f)
-            result = "ok" if kept else "not yet" if old and "applies" in e else "BROKEN"
+            result = "ok" if kept else "BROKEN"
         except (KeyError, ValueError, IndexError, StopIteration, TypeError) as err:  # for example, the part is missing
             result, text = "NOT MEASURED", f"{type(err).__name__}: {err}"
         rows.append((e, result, text))
@@ -669,8 +665,6 @@ def report(rows, digest):
     out.append("")
     for level in ("hard", "wish"):
         out.append(f"{level}: " + ", ".join(f"{n} {r}" for (l, r), n in sorted(count.items()) if l == level))
-    if any(r == "not yet" for _, r, _ in rows):
-        out.append("not yet: constraints for the two-layer board. This board still has more layers.")
     return "\n".join(out + [f"constraints file: {digest}"])
 
 

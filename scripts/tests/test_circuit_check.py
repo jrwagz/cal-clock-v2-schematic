@@ -123,7 +123,24 @@ class CircuitCheckTests(unittest.TestCase):
             ("RGB_DATA_MCU", "GND", "R13"),
             ("EN", "+3V3", "R3"),
             ("BTN_USER", "+3V3", "R8"),
+            ("BOOT_IO0", "+3V3", "R4"),
         )
+        extra_missing_net = {
+            "HUB_OE_MCU": [
+                "buffer: U5.2 is not on a net",
+                "testpad: HUB_OE_MCU has no test pad",
+            ],
+            "RGB_DATA_MCU": ["buffer: U5.3 is not on a net"],
+            "EN": [
+                "pull: EN has no 100nF to 10uF capacitor to GND",
+                "testpad: EN has no test pad",
+            ],
+            "BTN_USER": [],
+            "BOOT_IO0": [
+                "program: BOOT_IO0 is missing",
+                "testpad: BOOT_IO0 has no test pad",
+            ],
+        }
         for net, rail, ref in cases:
             expected = f"pull: {net} has no 1k to 47k resistor to {rail}"
             for fault in ("unfitted-dnp", "unfitted-flag", "missing-part", "missing-pin", "missing-net"):
@@ -139,7 +156,10 @@ class CircuitCheckTests(unittest.TestCase):
                         remove_ref_pins(nets, ref)
                     else:
                         del nets[net]
-                    self.assertIn(expected, circuit_check.find(parts, nets))
+                    messages = [expected]
+                    if fault == "missing-net":
+                        messages += extra_missing_net[net]
+                    self.assertEqual(circuit_check.find(parts, nets), sorted(messages))
 
     def test_pull_value_limits(self):
         expected = "pull: HUB_OE_MCU has no 1k to 47k resistor to +3V3"
@@ -264,15 +284,18 @@ class CircuitCheckTests(unittest.TestCase):
                     )
 
     def test_each_buffer_input_pin_must_be_on_a_net(self):
+        route_extras = {
+            ("U5", 4): ["route: HUB_CLK_MCU has 1 pins, need exactly 2"],
+            ("U5", 5): ["route: HUB_LAT_MCU has 1 pins, need exactly 2"],
+        }
         for ref in ("U4", "U5"):
             for num in (2, 3, 4, 5, 6, 7, 8, 9):
                 with self.subTest(ref=ref, pin=num):
                     parts, nets = loaded()
                     remove_pin(nets, f"{ref}.{num}")
-                    self.assertEqual(
-                        circuit_check.find(parts, nets),
-                        [f"buffer: {ref}.{num} is not on a net"],
-                    )
+                    expected = [f"buffer: {ref}.{num} is not on a net"]
+                    expected += route_extras.get((ref, num), [])
+                    self.assertEqual(circuit_check.find(parts, nets), sorted(expected))
 
     def test_each_buffer_power_pin_must_be_on_its_rail(self):
         cases = (
@@ -402,6 +425,227 @@ class CircuitCheckTests(unittest.TestCase):
                     circuit_check.find(parts, nets),
                     [f"supply: {ref}.3 is on a supply net and in neither table"],
                 )
+
+    # ADC filters.
+    def test_adc_filters_require_a_capacitor(self):
+        cases = (
+            ("ALS_OUT", "U6", "C11"),
+            ("PANEL_I", "U7", "C13"),
+        )
+        for net, source, cap in cases:
+            expected = f"adc: {net} has no capacitor of at least 10nF to GND"
+            with self.subTest(net=net, case="10nF"):
+                parts, nets = loaded()
+                parts[cap]["value"] = "10nF"
+                self.assertEqual(circuit_check.find(parts, nets), [])
+            with self.subTest(net=net, case="9.9nF"):
+                parts, nets = loaded()
+                parts[cap]["value"] = "9.9nF"
+                self.assertEqual(circuit_check.find(parts, nets), [expected])
+            with self.subTest(net=net, case="unfitted-dnp"):
+                parts, nets = loaded()
+                parts[cap]["dnp"] = True
+                self.assertEqual(circuit_check.find(parts, nets), [expected])
+            with self.subTest(net=net, case="unfitted-flag"):
+                parts, nets = loaded()
+                parts[cap]["fitted"] = False
+                self.assertEqual(circuit_check.find(parts, nets), [expected])
+            with self.subTest(net=net, case="missing"):
+                parts, nets = loaded()
+                del parts[cap]
+                self.assertEqual(circuit_check.find(parts, nets), [expected])
+            with self.subTest(net=net, case="to +3V3"):
+                parts, nets = loaded()
+                remove_pin(nets, f"{cap}.2")
+                nets["+3V3"].add(f"{cap}.2")
+                self.assertEqual(circuit_check.find(parts, nets), [expected])
+            for source_fault in (
+                "unfitted-dnp",
+                "unfitted-flag",
+                "unfitted-dnp-no-cap",
+                "unfitted-flag-no-cap",
+            ):
+                with self.subTest(net=net, case=source_fault):
+                    parts, nets = loaded()
+                    if source_fault.endswith("-no-cap"):
+                        del parts[cap]
+                    if source_fault.startswith("unfitted-dnp"):
+                        parts[source]["dnp"] = True
+                    else:
+                        parts[source]["fitted"] = False
+                    self.assertEqual(circuit_check.find(parts, nets), [])
+            with self.subTest(net=net, case="source missing"):
+                parts, nets = loaded()
+                del parts[source]
+                self.assertEqual(
+                    circuit_check.find(parts, nets),
+                    [f"adc: {source}, the source of {net}, is missing"],
+                )
+
+    # Point-to-point routes.
+    def test_point_to_point_nets_have_exactly_two_pins(self):
+        cases = (
+            ("HUB_CLK_MCU", "U3.18"),
+            ("HUB_CLK_BUF", "R17.1"),
+            ("HUB_CLK", "J4.13"),
+            ("HUB_LAT_MCU", "U3.19"),
+            ("HUB_LAT", "J4.14"),
+        )
+        extra_missing_net = {
+            "HUB_CLK_MCU": ["buffer: U5.4 is not on a net"],
+            "HUB_LAT_MCU": ["buffer: U5.5 is not on a net"],
+        }
+        for net, pin in cases:
+            with self.subTest(net=net, case="one pin"):
+                parts, nets = loaded()
+                remove_pin(nets, pin)
+                self.assertEqual(
+                    circuit_check.find(parts, nets),
+                    [f"route: {net} has 1 pins, need exactly 2"],
+                )
+            with self.subTest(net=net, case="three pins"):
+                parts, nets = loaded()
+                nets[net].add("R99.1")
+                self.assertEqual(
+                    circuit_check.find(parts, nets),
+                    [f"route: {net} has 3 pins, need exactly 2"],
+                )
+            with self.subTest(net=net, case="missing net"):
+                parts, nets = loaded()
+                del nets[net]
+                expected = [f"route: {net} has 0 pins, need exactly 2"]
+                expected += extra_missing_net.get(net, [])
+                self.assertEqual(circuit_check.find(parts, nets), sorted(expected))
+            with self.subTest(net=net, case="power flag third pin"):
+                parts, nets = loaded()
+                nets[net].add("#FLG99.1")
+                self.assertEqual(circuit_check.find(parts, nets), [])
+            with self.subTest(net=net, case="test pad third pin"):
+                parts, nets = loaded()
+                nets[net].add("TP99.1")
+                self.assertEqual(
+                    circuit_check.find(parts, nets),
+                    [f"route: {net} has 3 pins, need exactly 2"],
+                )
+
+    # Programming and USB lines.
+    def test_no_capacitor_nets(self):
+        net_names = (
+            "UART_TX",
+            "UART_RX",
+            "USB_DP",
+            "USB_DN",
+            "USB_DP_CONN",
+            "USB_DN_CONN",
+            "BOOT_IO0",
+        )
+        missing_extra = {
+            "UART_TX": ["testpad: UART_TX has no test pad"],
+            "UART_RX": ["testpad: UART_RX has no test pad"],
+            "BOOT_IO0": [
+                "pull: BOOT_IO0 has no 1k to 47k resistor to +3V3",
+                "testpad: BOOT_IO0 has no test pad",
+            ],
+        }
+        for net in net_names:
+            expected = f"program: C99 is a capacitor on {net}"
+            for fitted in (True, False):
+                with self.subTest(net=net, fitted=fitted):
+                    parts, nets = loaded()
+                    parts["C99"] = {
+                        "value": "100nF",
+                        "dnp": not fitted,
+                        "fitted": fitted,
+                    }
+                    nets[net].add("C99.1")
+                    nets["GND"].add("C99.2")
+                    self.assertEqual(circuit_check.find(parts, nets), [expected])
+            with self.subTest(net=net, case="missing"):
+                parts, nets = loaded()
+                del nets[net]
+                messages = [f"program: {net} is missing"]
+                messages += missing_extra.get(net, [])
+                self.assertEqual(circuit_check.find(parts, nets), sorted(messages))
+            with self.subTest(net=net, case="resistor and test pad"):
+                parts, nets = loaded()
+                parts["R99"] = {"value": "10k", "dnp": False, "fitted": True}
+                nets[net].add("R99.1")
+                nets[net].add("TP99.1")
+                messages = []
+                if net.startswith("USB_"):
+                    messages.append(f"testpad: {net} is a high-speed line and has a test pad")
+                self.assertEqual(circuit_check.find(parts, nets), sorted(messages))
+            with self.subTest(net=net, case="CN1 is not a capacitor"):
+                parts, nets = loaded()
+                parts["CN1"] = {"value": "Conn", "dnp": False, "fitted": True}
+                nets[net].add("CN1.1")
+                self.assertEqual(circuit_check.find(parts, nets), [])
+
+    # Connector returns.
+    def test_connectors_carrying_signals_need_a_gnd_pin(self):
+        for ref in ("J1", "J2", "J4", "J5", "J6"):
+            with self.subTest(ref=ref):
+                parts, nets = loaded()
+                nets["GND"] = {
+                    pin for pin in nets["GND"] if not pin.startswith(ref + ".")
+                }
+                expected = []
+                if ref != "J2":
+                    expected = [f"return: {ref} carries signals and has no GND pin"]
+                self.assertEqual(circuit_check.find(parts, nets), expected)
+        with self.subTest(ref="J99", case="supply only"):
+            parts, nets = loaded()
+            parts["J99"] = {"value": "Power", "dnp": False, "fitted": True}
+            nets["+3V3"].add("J99.1")
+            self.assertEqual(circuit_check.find(parts, nets), [])
+        with self.subTest(ref="J9", case="VBUS_RAW only"):
+            parts, nets = loaded()
+            parts["J9"] = {"value": "Power", "dnp": False, "fitted": True}
+            nets["VBUS_RAW"].add("J9.1")
+            self.assertEqual(circuit_check.find(parts, nets), [])
+
+    # Net names.
+    def test_nets_must_have_their_own_names(self):
+        for prefix in ("Net-(", "unconnected-("):
+            name = f"{prefix}TP99-Pad1)"
+            with self.subTest(prefix=prefix):
+                parts, nets = loaded()
+                nets[name] = {"TP99.1"}
+                self.assertEqual(
+                    circuit_check.find(parts, nets),
+                    [f"name: {name} has no name of its own"],
+                )
+        for name in ("MY_Net-(TP99-Pad1)", "MY_unconnected-(TP99-Pad1)"):
+            with self.subTest(name=name):
+                parts, nets = loaded()
+                nets[name] = {"TP99.1"}
+                self.assertEqual(circuit_check.find(parts, nets), [])
+
+    # Harmless new parts.
+    def test_harmless_new_parts_give_no_finding(self):
+        def add_cap(parts, nets):
+            parts["C99"] = {"value": "100nF", "dnp": False, "fitted": True}
+            nets["+3V3"].add("C99.1")
+            nets["GND"].add("C99.2")
+
+        def add_pad(parts, nets):
+            parts["TP99"] = {"value": "TestPoint", "dnp": False, "fitted": True}
+            nets["GND"].add("TP99.1")
+
+        def add_resistor(parts, nets):
+            parts["R99"] = {"value": "10k", "dnp": False, "fitted": True}
+            nets["+3V3"].add("R99.1")
+            nets["GND"].add("R99.2")
+
+        for label, mutate in (
+            ("capacitor on +3V3", add_cap),
+            ("test pad on GND", add_pad),
+            ("new resistor", add_resistor),
+        ):
+            with self.subTest(label=label):
+                parts, nets = loaded()
+                mutate(parts, nets)
+                self.assertEqual(circuit_check.find(parts, nets), [])
 
     # Test pads.
     def test_each_required_net_has_a_test_pad(self):
