@@ -211,10 +211,10 @@ LIMITS = {
     "version-text": {"lines": 1},
     "leds-off-sensor": {"parts": ["D2", "D3"], "distance_mm": 65},
     "part-turns": {"step_deg": 90},
-    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "header": {35: 1}, "unused": [3, 26, 46], "never": {"ENABLE": [5, 6]}},
+    "gpio-map": {"fixed": {"USB_DN": 19, "BOOT": 0}, "adc1": ["SENSOR", "CURRENT"], "adc1_gpios": [1, 2, 7], "header": {35: 1, 36: 2}, "unused": [3, 26, 46], "never": {"ENABLE": [5, 6]}},
     "production-pin-map": {"parts": ["J9", "R9"], "signals": ["SDA"]},
 }
-U3_NETS = {35: "GPIO35", 19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE", 41: "SDA"}
+U3_NETS = {35: "GPIO35", 36: "GPIO36", 19: "USB_DN", 0: "BOOT", 7: "SENSOR", 2: "CURRENT", 3: "unconnected-(U3-IO3-Pad15)", 46: "", 9: "ENABLE", 41: "SDA"}
 NEXT_BOARD = ("two-layers", "one-3v3-pad", "no-clock-pad")
 
 
@@ -292,6 +292,7 @@ board edge is 1.50 mm from the panel 5 V connector, need inf"""
         + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in con.SCREWS)]
         + [copper("pad", "", "F", 7.5, 47.5, 12.5, 52.5, name="H5."), copper("zone", "GND", "B", 13, 40, 20, 60)]  # exactly 0.5 from the hole
         + [copper("pad", "GPIO35", "F", 60, 23, 61, 24, name="J6.1")]
+        + [copper("pad", "GPIO36", "F", 62, 23, 63, 24, name="J6.2")]
         + [copper("pad", U3_NETS.get(gpio, f"IO{gpio}"), "F", 20 + p, 72, 20.5 + p, 73, name=f"U3.{p}") for p, gpio in con.U3_GPIO.items()]
         + [copper("track", "+5V", "B", 13, 10, 14, 11)],  # exactly 3.0 from H1
     }
