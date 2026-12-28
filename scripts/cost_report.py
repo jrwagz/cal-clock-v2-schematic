@@ -380,7 +380,8 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         kind = "Hand-solder part, not assembled" if by_hand else "Part"
         add("pcba", f"part {lcsc}", f"{kind}: {', '.join(refs)}", n * each, note)
 
-    return items + landed(items, grams + w["assembled_each"] * build, "boards, assembly and parts", pricing)
+    grams += (w["assembled_each"] + w["assembled_per_m2"] * width * height / 1e6) * build
+    return items + landed(items, grams, "boards, assembly and parts", pricing)
 
 
 def landed(items, grams, what, pricing):

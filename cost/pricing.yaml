@@ -134,10 +134,12 @@ economic_boards:
   - {layers: 6, thickness: 1.6, masks: [Green], finishes: [ENIG], max_qty: 30}
 
 landed:
-  # Shipping weight in grams = bare_fixed + bare_per_m2 x area + assembled_each x boards that
-  # JLCPCB assembles. The bare part fits the quote page. assembled_each fits own_quote of
-  # Dec 23, 2026 at both sizes: 2.21 kg for 20 and 5.31 kg for 50. (Before: 3 x the bare weight.)
-  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 82}
+  # Shipping weight in grams = bare_fixed + bare_per_m2 x area x quantity + (assembled_each +
+  # assembled_per_m2 x area) x boards that JLCPCB assembles, where area is the size of one board
+  # with its rails, in m2. The bare part fits the quote page. The two assembled numbers fit
+  # JLCPCB's order page of Dec 26 and 27, 2026 at 85.5 x 75.5 mm and 100 x 85.5 mm, for 5, 20
+  # and 50 boards.
+  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 36, assembled_per_m2: 7100}
   shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
     source: quote
     up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 4500: 59.99, 5000: 65.30, 5500: 69.56, 6000: 74.85, 7000: 85.31}

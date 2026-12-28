@@ -84,6 +84,27 @@ class CostReportTests(unittest.TestCase):
             cost_report.landed([], 1501, "boards", pricing)
         self.assertEqual(str(caught.exception), "cost/pricing.yaml has no shipping price for 1501 g")
 
+    def test_shipping_weight_of_larger_board(self):
+        parts = make_parts()
+
+        def shipping(width, height, qty):
+            design = cost_report.Design(
+                layers=2, width=width, height=height, thickness=1.6, finish="ENIG", mask="Black", silk="White",
+                bom={"R1": "C1", "U1": "C2"}, smt={"R1": 2, "U1": 8}, tht={"R1": 0, "U1": 0},
+            )  # fmt: skip
+            self.assertEqual(cost_report.tier(design, qty, self.pricing, parts), "standard")
+            items = cost_report.estimate(design, qty, self.pricing, parts)
+            return next(i.cost for i in items if i.key == "shipping")
+
+        cases = [
+            (75.5, {5: 30.60, 20: 38.40, 50: 69.56}),
+            (100, {5: 30.60, 20: 44.10, 50: 85.31}),
+        ]
+        for width, expected in cases:
+            for qty, cost in expected.items():
+                with self.subTest(width=width, qty=qty):
+                    self.assertEqual(shipping(width, 75.5, qty), cost)
+
     def test_duty(self):
         pricing = self.pricing
         pricing["landed"]["duty"]["rate"] = 0.35
