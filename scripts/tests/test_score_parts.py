@@ -331,6 +331,16 @@ class GroundViaTests(unittest.TestCase):
         near = [entry("via", "GND", "B", (1.2, 3.2, 1.8, 3.8), at=[1.5, 3.5]), *via("+5V", 1.5, 3.5), entry("pad", "GND", "F", (1, 3, 2, 4), name="R1.2")]
         self.assertEqual(self.far(*near, *via("GND", 3, 3.5), *via("GND", 7.8, 3.5)), [2.0, "C9.2"])
 
+    def test_j2_return_on_current_and_historical_boards(self):
+        with mock.patch.object(parts, "CAP_PINS", (("C2", "R18.1", "J2.1"),)):
+            copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"), *via("GND", 1.5, 3.5)]
+            def measure(*pins):
+                pads = [entry("pad", "GND", "F", (6, 3, 7, 4), name=f"J2.{i}") for i in pins]
+                return parts.ground_via(geometry(copper + pads))
+            self.assertEqual(measure(1, 2), [4.5, "J2.1"])
+            self.assertEqual(measure(3, 4), [4.5, "J2.3"])
+            self.assertIsNone(measure(3))
+
     def test_nothing_to_measure(self):
         self.assertIsNone(self.far())  # no via
         for lost in ("C9.2", "U4.10"):

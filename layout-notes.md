@@ -159,7 +159,7 @@ differential over the back alone (a second solver gives 117), and about 101 with
 81.0 mm, D- 81.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** The model gives 10.7 mV J1 to F1 at 2.55 A, 4.92 mV F1 to J2 at 2.5 A and 2.45 mV ground return at 2.55 A.
+**+5V.** The model gives 10.7 mV J1 to F1 at 2.55 A, 4.90 mV F1 to J2 at 2.5 A and 2.45 mV ground return at 2.55 A.
 About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
 end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 22 mV at 0.5 A with the panel on, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 5.0 mV from U2 to U3 at 0.5 A.
