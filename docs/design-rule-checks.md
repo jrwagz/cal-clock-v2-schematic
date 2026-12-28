@@ -34,6 +34,8 @@ script. Paths and commands are from the repo root.
   `ADC_FILTERS`, `ADC_CAP_MIN`, `POINT_TO_POINT`, `NO_CAPACITOR`,
   `I2C_NETS`, `I2C_RANGE`, `BUFFERS`, `BUFFER_INPUT_PINS`, `BUFFER_POWER_PINS`, `SUPPLY`, `SUPPLY_EXEMPT`,
   `SUPPLY_EXTRA_NETS`, `TESTPAD_NETS` and `TESTPAD_USB_PREFIX` tables against the netlist.
+- `scripts/value_check.py` (VALUES in `check.py`) rejects chip parts smaller than 0805, empty values, and
+  capacitor MPNs with a Y5V or unknown dielectric.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
   mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC

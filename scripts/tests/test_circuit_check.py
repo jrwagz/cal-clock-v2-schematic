@@ -598,6 +598,11 @@ class CircuitCheckTests(unittest.TestCase):
             parts["J99"] = {"value": "Power", "dnp": False, "fitted": True}
             nets["+3V3"].add("J99.1")
             self.assertEqual(circuit_check.find(parts, nets), [])
+        with self.subTest(ref="J9", case="VBUS_RAW only"):
+            parts, nets = loaded()
+            parts["J9"] = {"value": "Power", "dnp": False, "fitted": True}
+            nets["VBUS_RAW"].add("J9.1")
+            self.assertEqual(circuit_check.find(parts, nets), [])
 
     # Net names.
     def test_nets_must_have_their_own_names(self):
