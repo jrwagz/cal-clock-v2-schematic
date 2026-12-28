@@ -38,6 +38,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | R18 | 10 mohm 1 % 1 W shunt in the panel branch, 1206 | RLM12FTCMR010 | C188070 | Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder | Extended |
 | 1 | U7 | Current-sense amplifier, 50 V/V, SOT-23-5, pinout A | INA180A2QDBVRQ1 | C2059691 | Package_TO_SOT_SMD:SOT-23-5 | Extended |
 | 1 | J5 | STEMMA QT / Qwiic connector, JST SH 4P, vertical, for debugging | BM04B-SRSS-TB(LF)(SN) | C160390 | Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical | Extended |
+| 0 (DNP) | J6 | GPIO expansion, 2 × 8, 2.54 mm | - | - | Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical | not fitted |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 9 | C1, C5, C7, C9, C10, C11, C12, C13, C14 | 100 nF decoupling (C11: ALS_OUT filter, C13: PANEL_I filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
@@ -63,6 +64,7 @@ files in the change that makes the production release.
 | U7, R19, C13, C14 | Current sensor | Left off |
 | J5, R6, R7 | STEMMA QT connector and its pull-ups | Open: the owner decides |
 | R20 | Light sensor range | Not fitted on either. Fit it if the prototype needs it |
+| J6 | Footprint only | Production undecided |
 
 An ordinary 0 ohm 1206 resistor is not enough for R18: many are rated 2 A, and the panel can draw 2.5 A.
 
@@ -85,9 +87,9 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
-| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
+| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Leave J6 GPIO35–37 open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
 | U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 1,219 (Dec 25, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C |
-| U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings; same pins |
+| U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings. Leave J6 GPIO35–37 open and verify memory operation |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
 | U6 | C146233, 18,640 | TONYU DYWH-ALS-PT19-315C/4T, C47416518 | 14,909 | Datasheet, not the pad drawing | Check the collector mark; R16 may change |

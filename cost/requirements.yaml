@@ -4,6 +4,7 @@
 # This file holds no stock and no prices: they change by the day. A script reads this file and looks them up.
 # Unit tests (scripts/tests/test_requirements.py) compare it with BOM.md.
 #
+# J6 has no purchasing line or part number. Its empty footprint is checked against BOM.md by test_dnp.py.
 # Fields of a line
 #   id           Short and stable. Never reuse one: reports refer to it.
 #   refs         Every reference of one row of the BOM.md parts table.
@@ -50,8 +51,8 @@ lines:
       - {what: Antenna, value: PCB antenna on the module, level: wish, basis: decision, source: "docs/design-decisions.md, Module and pins", why: "A WROOM-1U needs a separate antenna of at most 2.33 dBi."}
     pads: "ESP32-S3-WROOM-1 land pattern, CalClock:ESP32-S3-WROOM-1_Via0.3mm"
     substitutes:
-      - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
-      - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Same datasheet as the fitted part."}
+      - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. Leave GPIO35-37 open on J6 and verify memory operation. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
+      - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Leave GPIO35-37 open on J6 and verify memory operation. Same datasheet as the fitted part."}
       - {part: C2913205, mpn: ESP32-S3-WROOM-1-N16R2, change: none, checked: datasheet, misses: [], note: "16 MB flash, 2 MB quad PSRAM as fitted. Same datasheet, pins and 85 C rating. Low stock on Dec 25, 2026."}
     combine:
       U3: "It already holds the processor, Wi-Fi, antenna, USB, RAM and ADC. It cannot take the job of U4 and U5: its pins drive 3.3 V, not 5 V."

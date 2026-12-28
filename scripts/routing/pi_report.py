@@ -146,6 +146,16 @@ CASES = {
     "+3V3 U2 to U3": ("+3V3", ["U2.3"], [(["U3.2"], 0.5)]),
     "GND J2 to J1": ("GND", RETURN, [(["J1.A1", "J1.A12", "J1.B1", "J1.B12"], 2.55)]),
 }
+
+# Only the paired-supply header has these four terminals. Older boards still run the original cases.
+pads = {(r, n) for r, n, *_ in d.get("pads", [])}
+j6_5v = ["J6.15", "J6.16"]
+j6_3v3 = ["J6.11", "J6.12"]
+if all((r, "+5V") in pads for r in j6_5v) and all((r, "+3V3") in pads for r in j6_3v3):
+    CASES["+5V F1 to J6"] = ("+5V", ["F1.2"], [(j6_5v, 0.2)])
+    CASES["+5V all loads"] = ("+5V", ["F1.2"], [(PANEL, 2.1), (["U2.1"], 0.35), (["D2.1"], 0.04), (j6_5v, 0.2)])
+    CASES["+3V3 U2 to J6"] = ("+3V3", ["U2.3"], [(["U3.2"], 0.35), (j6_3v3, 0.15)])
+
 if __name__ == "__main__":
     for name, (net, src, snk) in CASES.items():
         report(name, net, src, snk)

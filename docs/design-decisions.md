@@ -27,10 +27,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   silkscreened) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
-- GPIO35–37 NC, GPIO47/48 NC, strapping GPIO3/45/46 NC, BOOT on GPIO0 with pull-up.
-  **GPIO35–37, 47 and 48 stay unconnected even though the N8R2 leaves GPIO35–37 free** (owner, Dec 25, 2026), so
-  that every WROOM-1 variant fits: octal-PSRAM modules use GPIO35–37 inside, and on R16V modules GPIO47/48 run at
-  1.8 V. With those NC, every ≥8 MB-flash WROOM-1/1U variant fits the board. The firmware build differs with the
+- **J6 expansion** (owner, Dec 28, 2026, supersedes the Dec 25 no-connect decision).
+  Reserve GPIO35–38, 41, 42, 47 and 48 exclusively for [J6](../README.md#expansion-header-j6).
+  GPIO3, 45 and 46 stay unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
+  GPIO38 goes low in USB download mode. No GPIO tolerates 5 V.
+  On R8 and R16V leave GPIO35–37 open. Octal PSRAM uses them internally and the effect of
+  the short tracks on memory is untested. R16V runs GPIO47 and 48 at 1.8 V. The fitted N8R2
+  has neither module restriction. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
 - **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released
@@ -49,7 +52,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | HUB75 C | 13 | 13 | I2C SCL | **2** | 9 |
   | HUB75 D | 12 | 12 | RGB LED data | 39 | 39 |
 
-  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. Free, not connected: GPIO38, 41, 42. ADC1 works with
+  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. ADC1 works with
   Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
 - **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;
@@ -132,10 +135,27 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - **It hardly protects against a partial short, and on the 3 A supply not against a dead short either.** It is sure to open within
     5 s only from 10 A; the datasheet promises no time between 4 and 10 A, and at 4 A it holds for at least 4 hours. A 3 A supply never
     reaches 10 A, so the supply's own current limit is the protection there. F1 acts only on a source that can give much more than 4 A.
-  - Why 4 A and not 5 A: J1 is rated 5 A.
-  - Continuous current: 4 A x 0.915 (derating curve at 55 °C) x 0.75 = 2.74 A, against 2.49 A at a Wi-Fi peak. The 0.75 for
-    continuous use is the common rule; JDT gives none. With the stricter 0.70 of two other makers it is 2.56 A,
-    and 2.49 A is allowed up to air of about 64 °C (88 °C with 0.75).
+  - Keep C136349 with J6 (Dec 28, 2026). A 5 A fuse leaves no rating margin at
+    [J1](https://www.lcsc.com/datasheet/C165948.pdf), rated 5 A. C163127 could save about
+    93 mV at 2.69 A comparing 50 mΩ assumed warm with 15.5 mΩ cold. Comparing cold values
+    (35 and 15.5 mΩ) gives only 52 mV. Lower resistance increases the plug-in pulse with unknown
+    panel and add-on capacitance. On the 3 A supply a J6 short relies on supply current limiting.
+    For a short to ground on 3.3 V, U2 folds back to 50 mA typical at zero output voltage
+    ([AP2114 Rev. 2.2](https://www.diodes.com/datasheet/download/AP2114.pdf), 3.3 V characteristics).
+  - The [JDT temperature curve](https://datasheet.lcsc.com/datasheet/pdf/73904579fd0e8ff82c89a7d3f737acbc.pdf)
+    gives about 0.915 at 55 °C. Multiply 4 A by that fraction and the design factor
+    (JDT specifies neither factor). This gives about 2.74 A at 0.75 or 2.56 A at 0.70.
+    Interpolating the curve at current divided by 4 A and the factor gives approximate air ceilings at F1.
+
+    | Load at the 2.1 A panel cap | F1 | 0.70 | 0.75 |
+    |---|---:|---:|---:|
+    | No add-on, Wi-Fi peak | 2.49 A | 64 °C | 88 °C |
+    | J6 at 0.20 A, module average 0.20 A assumed | 2.54 A | 57 °C | 81 °C |
+    | J6 at 0.20 A, module peak 0.35 A | 2.69 A | 40 °C | 61 °C |
+
+    Allow 0.04 A for LEDs. At 55 °C only about 0.05 A remains on the peak check (0.75)
+    and 0.02 A on the average check (0.70). Sustained peaks would fail the stricter check.
+    Limit J6 to 0.20 A combined or reduce the panel cap one for one above that amount.
   - Plug-in pulse of C2 alone (680 µF, 5 V, nominal): 0.24 A²s if F1's own 35 mΩ is the only resistance; cable and supply make it
     smaller. The fuse melts at 1.73 A²s (typical). **The panel's own capacitors charge through F1 too** and are not known yet:
     each 1000 µF adds up to 0.36 A²s.

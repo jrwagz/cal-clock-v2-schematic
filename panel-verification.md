@@ -33,6 +33,7 @@ the order): ____________
 |---|---|---|---|---|
 | [ ] | HUB75 header pin 1 position, relative to the inserts | (38.1, 32.7) (photo) | +/-0.2 mm | Move J4, then recheck the logo edge, U4, U5, R17, R12 and J2 |
 | [ ] | HUB75 orientation and pinout: key side, R1 at top left seen from behind, pin 8 to GND by continuity | As stated (standard pinout) | Exact match | Stop. Rotate J4 or correct the schematic |
+| [ ] | J6 clearance to the panel PCB, frame and components with J4 seated | Unmeasured | Measure the smallest gap before fitting. Short tails and solder joints must clear the panel with assembly tolerances | Leave J6 empty |
 | [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (photo) | **Bottom edge at y 58.3 or less**, so it stays clear of the J2 pin tails, which start at y 59 straight below it | Move J2 down |
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket |
 | [ ] | Frame depth behind the panel PCB | 11.5 (estimate) | At least 0.5 mm less than the seated board height, about 11 with C30734 (estimate). **Current numbers fail this** | Taller or long-tail J4 socket |
@@ -61,10 +62,10 @@ the order): ____________
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
 | [ ] | Light sensor window, centred on U6 | (4.5, 4.9) (layout), beside the USER button | Clear view through the case back, not shaded by a cable or by a hand on the button | Move or widen the window |
-| [ ] | Paperclip hole for BOOT, centred on SW2 | (77.05, 22.4) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
+| [ ] | Paperclip hole for BOOT, centred on SW2 | (76.4, 11.0) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
 | [ ] | Paperclip hole for RESET, centred on SW3 | (24.12, 13.35) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
-| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.5, 19.5), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (up and left) and the paperclip hole for BOOT, 6.5 to the left | Tape the cable down |
+| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (85.0, 11.0), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (up and left) and the paperclip hole for BOOT, 8.6 to the left | Tape the cable down |
 | [ ] | J2 plug end to the case bottom wall | 4.2 (assumed case; 8.8 on the four-layer board). The plug ends 2.8 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.2 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
@@ -139,11 +140,19 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
 
 - [ ] Attach, with the panel fitted: scope on C1.1 and TP1, with the bundled supply and with a laptop. Write down the values of the panel's capacitors: they charge through F1. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
 - [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V. If it is lower: larger C2, up to 1000 uF.
-- [ ] Fuse F1 in the closed case: 30 minutes at the 2.1 A cap, with a thermocouple in the air beside F1. Measure the air temperature, and the drop
-      from C1.1 to TP1: about 0.1 V, up to about 0.14 V at a Wi-Fi peak (calculated from typical values), and steady at the end. The board plans for
-      2.49 A at a Wi-Fi peak, 0.39 A of it beside the panel. **Above 64 C in that air, or if the drop keeps rising, ask the owner for a lower cap**: what F1
-      may carry minus 0.39 A. It may carry 2.69 A with air at 40 C, 2.56 A at 55 C, 2.45 A at 70 C and 2.35 A at 85 C: JDT derating curve x 0.70 for
-      continuous use, the stricter of the two usual factors (JDT gives none). With 0.75 the limit is 88 C.
+- [ ] Fuse F1 in the closed case. Run 30 minutes at the 2.1 A panel cap. Measure air beside F1 and C1.1 to TP1 drop.
+      Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6.
+      Check for a stable drop and repeat attach with the actual add-on capacitance. Without J6 load keep below 64 °C
+      (2.49 A at 0.70). With 0.20 A extra check both average and peak against the [F1 table](docs/design-decisions.md#circuit).
+      At 55 °C require average ≤2.56 A and peak ≤2.74 A. For 2.54 A average and 2.69 A peak keep below
+      the lower ceiling of 57 °C and 61 °C. If hotter, overloaded or still rising, stop and request a lower panel cap.
+- [ ] J6 voltage. With the case closed at 55 °C internal air and panel at 2.1 A, run 30 minutes with 0.20 A on
+      pins 15/16, then disconnect that load and run 30 minutes with 0.15 A on pins 11/12. Monitor both pairs
+      against pins 13/14 throughout both runs including Wi-Fi peaks. Require ≥4.5 V and ≥3.2 V respectively.
+- [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during both runs. Require a stable reading
+      below 110 °C. At 0.50 A peak and 1.53 V across U2, 150 − 50.9 × 0.50 × 1.53 ≈ 111 °C.
+      This is a screening estimate using typical junction-to-case resistance, not a guaranteed junction bound.
+      If measured dissipation is higher, lower the ceiling accordingly. Stop on excess temperature or voltage failure.
 - [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
 
 ## Programming
