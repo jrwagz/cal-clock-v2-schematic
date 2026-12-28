@@ -139,6 +139,7 @@ def analog(netlist, adc1):
     adc1 = set(adc1)
     for ref, pin in ANALOG.items():
         if (ref, pin) not in pin_net:
+            out.append(f"{ref}.{pin} is on no net")
             continue
         for net in walk(nets, ref_pins, pin_net[(ref, pin)], stop_at_signal=True):
             if net in signals and net not in adc1:
@@ -150,7 +151,7 @@ def boot(netlist):
     nets = parse_netlist(netlist)
     pin_net, ref_pins = index(nets)
     if ("U3", "27") not in pin_net:
-        return []
+        return ["U3.27 (GPIO0) is on no net"]
     net = pin_net[("U3", "27")]
     out = []
     pull_up = False
@@ -211,8 +212,15 @@ def pad_labels(netlist, board_text):
             texts.append((text[1], float(pos[0][1]), float(pos[0][2])))
     out = []
     for net, label in LABELS.items():
-        for ref, pin in nets.get(net, ()):
-            if not ref.startswith("TP") or ref not in at:
+        if net not in nets:
+            continue
+        tps = [ref for ref, pin in nets[net] if ref.startswith("TP")]
+        if not tps:
+            out.append(f"{net}: no test pad")
+            continue
+        for ref in tps:
+            if ref not in at:
+                out.append(f"{ref}: no {label} label within 2.5 mm")
                 continue
             x, y = at[ref]
             if not any(t == label and math.dist((x, y), (tx, ty)) <= 2.5 for t, tx, ty in texts):
@@ -248,6 +256,50 @@ def add(netlist, pin, net):
     return "\n".join(lines) + ("\n" if netlist.endswith("\n") else "")
 
 
+def remove(netlist, pin):
+    """Remove pin from its net, without adding it to another net."""
+    lines = netlist.splitlines()
+    for i, line in enumerate(lines):
+        if ":" not in line or line.startswith("NC:"):
+            continue
+        name, rest = line.split(":", 1)
+        items = [item.strip() for item in rest.split(",") if item.strip()]
+        if pin in items:
+            items.remove(pin)
+            lines[i] = f"{name}: " + ", ".join(items)
+            break
+    return "\n".join(lines) + ("\n" if netlist.endswith("\n") else "")
+
+
+def add_net(netlist, name, pins):
+    lines = netlist.splitlines()
+    lines.append(f"{name}: {pins}")
+    return "\n".join(lines) + ("\n" if netlist.endswith("\n") else "")
+
+
+def gpio_net(netlist, gpio):
+    """The net connected to the U3 pad of a GPIO, read from the netlist."""
+    nets = parse_netlist(netlist)
+    pin_net, _ = index(nets)
+    for pad, number in U3_GPIO.items():
+        if number == gpio:
+            return pin_net.get(("U3", str(pad)))
+    return None
+
+
+def small_board(text="TX", dx=2.4, layer="F.SilkS", ref="TP1"):
+    """A board with one test pad footprint and one silk text, dx mm to its right."""
+    return (
+        "(kicad_pcb\n"
+        '  (footprint "Test:Point" (layer "F.Cu")\n'
+        "    (at 0 0)\n"
+        f'    (property "Reference" "{ref}")\n'
+        "  )\n"
+        f'  (gr_text "{text}" (at {dx} 0) (layer "{layer}"))\n'
+        ")\n"
+    )
+
+
 class DesignFiles:
     netlist = (ROOT / "netlist-check.txt").read_text()
     board = (ROOT / "calclock.kicad_pcb").read_text()
@@ -262,26 +314,132 @@ class DesignFiles:
     mpn = next(props(sym)["MPN"] for sym in kids(schematic, "symbol") if props(sym).get("Reference") == "U3")
 
 
+class ParseNetlistTests(unittest.TestCase):
+    def test_skips_power_flags_and_nc(self):
+        text = "SIG: U3.4, C1.1, #PWR01.1\nNC: U3.15, J1.A8\n"
+        self.assertEqual(parse_netlist(text), {"SIG": [("U3", "4"), ("C1", "1")]})
+
+
 class FiveVoltTests(unittest.TestCase):
     def test_no_esp32_pin_can_see_more_than_3v3(self):
         self.assertEqual(five_volt(DesignFiles.netlist), [])
 
     def test_finds_mistakes(self):
-        self.assertIn(
-            "I2C_SDA: a resistor path reaches +5V",
-            five_volt(move(DesignFiles.netlist, "R6.1", "+5V")),
-        )
-        self.assertIn(
-            "ALS_OUT: U6.2 can put more than 3.3 V on it",
-            five_volt(move(DesignFiles.netlist, "U6.1", "+5V")),
-        )
-        self.assertIn(
-            "R1_MCU: U4.7 can put more than 3.3 V on it",
-            five_volt(move(DesignFiles.netlist, "U4.1", "GND")),
-        )
-        self.assertIn(
-            "PANEL_I: U7.1 can put more than 3.3 V on it",
-            five_volt(move(DesignFiles.netlist, "U7.5", "+5V")),
+        n = DesignFiles.netlist
+        cases = [
+            (
+                "R6.1 to +5V",
+                move(n, "R6.1", "+5V"),
+                [
+                    "I2C_SDA: a resistor path reaches +5V",
+                    "I2C_SDA: F1.2 can put more than 3.3 V on it",
+                    "I2C_SDA: D1.1 can put more than 3.3 V on it",
+                    "I2C_SDA: C2.1 can put more than 3.3 V on it",
+                    "I2C_SDA: U7.3 can put more than 3.3 V on it",
+                    "I2C_SDA: U2.1 can put more than 3.3 V on it",
+                    "I2C_SDA: C3.1 can put more than 3.3 V on it",
+                    "I2C_SDA: TP1.1 can put more than 3.3 V on it",
+                    "I2C_SDA: U4.1 can put more than 3.3 V on it",
+                    "I2C_SDA: U4.20 can put more than 3.3 V on it",
+                    "I2C_SDA: U5.1 can put more than 3.3 V on it",
+                    "I2C_SDA: U5.20 can put more than 3.3 V on it",
+                    "I2C_SDA: C9.1 can put more than 3.3 V on it",
+                    "I2C_SDA: C10.1 can put more than 3.3 V on it",
+                    "I2C_SDA: D2.1 can put more than 3.3 V on it",
+                    "I2C_SDA: C12.1 can put more than 3.3 V on it",
+                ],
+            ),
+            (
+                "R6.1 to VBUS_RAW",
+                move(n, "R6.1", "VBUS_RAW"),
+                [
+                    "I2C_SDA: a resistor path reaches VBUS_RAW",
+                    "I2C_SDA: J1.A4 can put more than 3.3 V on it",
+                    "I2C_SDA: J1.A9 can put more than 3.3 V on it",
+                    "I2C_SDA: J1.B4 can put more than 3.3 V on it",
+                    "I2C_SDA: J1.B9 can put more than 3.3 V on it",
+                    "I2C_SDA: U1.5 can put more than 3.3 V on it",
+                    "I2C_SDA: C1.1 can put more than 3.3 V on it",
+                    "I2C_SDA: F1.1 can put more than 3.3 V on it",
+                ],
+            ),
+            (
+                "U6.1 to +5V",
+                move(n, "U6.1", "+5V"),
+                [
+                    "ALS_OUT: U6.2 can put more than 3.3 V on it",
+                    "ALS_RANGE: U6.2 can put more than 3.3 V on it",
+                ],
+            ),
+            (
+                "U4.1 to GND",
+                move(n, "U4.1", "GND"),
+                [
+                    "B1_MCU: U4.6 can put more than 3.3 V on it",
+                    "B2_MCU: U4.9 can put more than 3.3 V on it",
+                    "G1_MCU: U4.4 can put more than 3.3 V on it",
+                    "G2_MCU: U4.3 can put more than 3.3 V on it",
+                    "R1_MCU: U4.7 can put more than 3.3 V on it",
+                    "R2_MCU: U4.8 can put more than 3.3 V on it",
+                ],
+            ),
+            (
+                "U5.1 to GND",
+                move(n, "U5.1", "GND"),
+                [
+                    "HUB_A_MCU: U5.9 can put more than 3.3 V on it",
+                    "HUB_B_MCU: U5.8 can put more than 3.3 V on it",
+                    "HUB_CLK_MCU: U5.4 can put more than 3.3 V on it",
+                    "HUB_C_MCU: U5.7 can put more than 3.3 V on it",
+                    "HUB_D_MCU: U5.6 can put more than 3.3 V on it",
+                    "HUB_LAT_MCU: U5.5 can put more than 3.3 V on it",
+                    "HUB_OE_MCU: U5.2 can put more than 3.3 V on it",
+                    "RGB_DATA_MCU: U5.3 can put more than 3.3 V on it",
+                ],
+            ),
+            (
+                "U7.5 to +5V",
+                move(n, "U7.5", "+5V"),
+                ["PANEL_I: U7.1 can put more than 3.3 V on it"],
+            ),
+            (
+                "J6.1 on UART_TX",
+                move(n, "J6.1", "UART_TX"),
+                [],
+            ),
+        ]
+        for name, netlist, want in cases:
+            with self.subTest(name):
+                self.assertEqual(five_volt(netlist), want)
+        for pin in ("U1.1", "U4.12", "U5.12", "U7.2"):
+            with self.subTest(pin=pin):
+                self.assertEqual(
+                    five_volt(add(n, pin, "UART_TX")),
+                    [f"UART_TX: {pin} can put more than 3.3 V on it"],
+                )
+        two_resistor = add(n, "R90.1", "UART_TX")
+        two_resistor = add(two_resistor, "R91.2", "+5V")
+        two_resistor = add_net(two_resistor, "MID", "R90.2, R91.1")
+        self.assertEqual(
+            five_volt(two_resistor),
+            [
+                "UART_TX: a resistor path reaches +5V",
+                "UART_TX: F1.2 can put more than 3.3 V on it",
+                "UART_TX: D1.1 can put more than 3.3 V on it",
+                "UART_TX: C2.1 can put more than 3.3 V on it",
+                "UART_TX: U7.3 can put more than 3.3 V on it",
+                "UART_TX: U2.1 can put more than 3.3 V on it",
+                "UART_TX: C3.1 can put more than 3.3 V on it",
+                "UART_TX: TP1.1 can put more than 3.3 V on it",
+                "UART_TX: U4.1 can put more than 3.3 V on it",
+                "UART_TX: U4.20 can put more than 3.3 V on it",
+                "UART_TX: U5.1 can put more than 3.3 V on it",
+                "UART_TX: U5.20 can put more than 3.3 V on it",
+                "UART_TX: C9.1 can put more than 3.3 V on it",
+                "UART_TX: C10.1 can put more than 3.3 V on it",
+                "UART_TX: D2.1 can put more than 3.3 V on it",
+                "UART_TX: C12.1 can put more than 3.3 V on it",
+            ],
         )
 
 
@@ -290,14 +448,43 @@ class AnalogTests(unittest.TestCase):
         self.assertEqual(analog(DesignFiles.netlist, DesignFiles.gpio_map["adc1"]), [])
 
     def test_finds_mistakes(self):
-        self.assertIn(
-            "PANEL_I carries the output of U7.1 but is not under adc1",
-            analog(DesignFiles.netlist, ["ALS_OUT"]),
-        )
-        self.assertIn(
-            "U8: say in ANALOG or NOT_ANALOG if it has an analog output",
-            analog(add(DesignFiles.netlist, "U8.1", "ALS_OUT"), DesignFiles.gpio_map["adc1"]),
-        )
+        n = DesignFiles.netlist
+        adc1 = DesignFiles.gpio_map["adc1"]
+        cases = [
+            (
+                "PANEL_I not under adc1",
+                n,
+                ["ALS_OUT"],
+                ["PANEL_I carries the output of U7.1 but is not under adc1"],
+            ),
+            (
+                "ALS_OUT not under adc1",
+                n,
+                ["PANEL_I"],
+                ["ALS_OUT carries the output of U6.2 but is not under adc1"],
+            ),
+            (
+                "unknown analog part",
+                add(n, "U8.1", "ALS_OUT"),
+                adc1,
+                ["U8: say in ANALOG or NOT_ANALOG if it has an analog output"],
+            ),
+            (
+                "U6.2 missing",
+                remove(n, "U6.2"),
+                adc1,
+                ["U6.2 is on no net"],
+            ),
+            (
+                "U7.1 missing",
+                remove(n, "U7.1"),
+                adc1,
+                ["U7.1 is on no net"],
+            ),
+        ]
+        for name, netlist, pins, want in cases:
+            with self.subTest(name):
+                self.assertEqual(analog(netlist, pins), want)
 
     def test_uses_adc1_pins_and_leaves_strapping_pins_unused(self):
         self.assertEqual(DesignFiles.gpio_map["adc1_gpios"], list(range(1, 11)))
@@ -309,14 +496,38 @@ class BootTests(unittest.TestCase):
         self.assertEqual(boot(DesignFiles.netlist), [])
 
     def test_finds_mistakes(self):
-        self.assertIn(
-            "BOOT_IO0: C15.1 is not a pull-up to +3V3, a button to GND or a test pad",
-            boot(add(DesignFiles.netlist, "C15.1", "BOOT_IO0")),
-        )
-        self.assertIn(
-            "BOOT_IO0: no pull-up to +3V3",
-            boot(move(DesignFiles.netlist, "R4.1", "GND")),
-        )
+        n = DesignFiles.netlist
+        cases = [
+            (
+                "capacitor on boot net",
+                add(n, "C15.1", "BOOT_IO0"),
+                ["BOOT_IO0: C15.1 is not a pull-up to +3V3, a button to GND or a test pad"],
+            ),
+            (
+                "pull-up to GND",
+                move(n, "R4.1", "GND"),
+                [
+                    "BOOT_IO0: R4.2 is not a pull-up to +3V3, a button to GND or a test pad",
+                    "BOOT_IO0: no pull-up to +3V3",
+                ],
+            ),
+            (
+                "button to +3V3",
+                move(n, "SW2.3", "+3V3"),
+                [
+                    "BOOT_IO0: SW2.1 is not a pull-up to +3V3, a button to GND or a test pad",
+                    "BOOT_IO0: SW2.2 is not a pull-up to +3V3, a button to GND or a test pad",
+                ],
+            ),
+            (
+                "U3.27 missing",
+                remove(n, "U3.27"),
+                ["U3.27 (GPIO0) is on no net"],
+            ),
+        ]
+        for name, netlist, want in cases:
+            with self.subTest(name):
+                self.assertEqual(boot(netlist), want)
 
 
 class ModuleTests(unittest.TestCase):
@@ -324,23 +535,53 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(module(DesignFiles.netlist, DesignFiles.mpn), [])
 
     def test_finds_mistakes(self):
+        n = DesignFiles.netlist
         r8 = "ESP32-S3-WROOM-1-N8R8"
-        self.assertIn(
-            "GPIO35 (GPIO35) is reserved on ESP32-S3-WROOM-1-N8R8 but goes to R9.2",
-            module(add(DesignFiles.netlist, "R9.2", "GPIO35"), r8),
+        reserved_cases = (
+            (r8, 35),
+            (r8, 36),
+            (r8, 37),
+            ("ESP32-S3-WROOM-1-N16R16V", 35),
+            ("ESP32-S3-WROOM-1-N16R16V", 36),
+            ("ESP32-S3-WROOM-1-N16R16V", 37),
+            ("ESP32-S3-WROOM-1-N16R16V", 47),
+            ("ESP32-S3-WROOM-1-N16R16V", 48),
+            ("ESP32-S3-WROOM-1-N16R16VA", 35),
+            ("ESP32-S3-WROOM-1-N16R16VA", 36),
+            ("ESP32-S3-WROOM-1-N16R16VA", 37),
+            ("ESP32-S3-WROOM-1-N16R16VA", 47),
+            ("ESP32-S3-WROOM-1-N16R16VA", 48),
         )
-        self.assertEqual(module(DesignFiles.netlist, r8), [])
-        self.assertIn(
-            "ESP32-S3-WROOM-1-N4R2: 4 MB flash, need 8 or more",
-            module(DesignFiles.netlist, "ESP32-S3-WROOM-1-N4R2"),
-        )
-        self.assertIn(
-            "U3 is ESP32-S3FN8, not an ESP32-S3-WROOM-1 or -1U module",
-            module(DesignFiles.netlist, "ESP32-S3FN8"),
-        )
-        self.assertIn(
-            "GPIO47 (GPIO47) is reserved on ESP32-S3-WROOM-1-N16R16VA but goes to R9.2",
-            module(add(DesignFiles.netlist, "R9.2", "GPIO47"), "ESP32-S3-WROOM-1-N16R16VA"),
+        for mpn, gpio in reserved_cases:
+            with self.subTest(mpn=mpn, gpio=gpio):
+                net = gpio_net(n, gpio)
+                self.assertEqual(
+                    module(add(n, "R9.2", net), mpn),
+                    [f"GPIO{gpio} ({net}) is reserved on {mpn} but goes to R9.2"],
+                )
+        for mpn in (r8,):
+            for gpio in (47, 48):
+                with self.subTest(mpn=mpn, gpio=gpio):
+                    net = gpio_net(n, gpio)
+                    self.assertEqual(module(add(n, "R9.2", net), mpn), [])
+        for mpn in ("ESP32-S3-WROOM-1-N8R2", "ESP32-S3-WROOM-1-N8"):
+            for gpio in (35, 36, 37, 47, 48):
+                with self.subTest(mpn=mpn, gpio=gpio):
+                    net = gpio_net(n, gpio)
+                    self.assertEqual(module(add(n, "R9.2", net), mpn), [])
+        for mpn in ("ESP32-S3-WROOM-1-N8", "ESP32-S3-WROOM-1U-N8R2", "ESP32-S3-WROOM-1-H8"):
+            with self.subTest(mpn=mpn):
+                self.assertEqual(module(n, mpn), [])
+        for mpn in ("ESP32-S3-WROOM-1-N8R2X", "XESP32-S3-WROOM-1-N8R2", "ESP32-S3-WROOM-2-N8R2"):
+            with self.subTest(mpn=mpn):
+                self.assertEqual(
+                    module(n, mpn),
+                    [f"U3 is {mpn}, not an ESP32-S3-WROOM-1 or -1U module"],
+                )
+        self.assertEqual(module(n, "ESP32-S3-WROOM-1-N8"), [])
+        self.assertEqual(
+            module(n, "ESP32-S3-WROOM-1-N7"),
+            ["ESP32-S3-WROOM-1-N7: 7 MB flash, need 8 or more"],
         )
 
 
@@ -349,8 +590,38 @@ class PadLabelTests(unittest.TestCase):
         self.assertEqual(pad_labels(DesignFiles.netlist, DesignFiles.board), [])
 
     def test_finds_mistakes(self):
-        board = DesignFiles.board.replace('(gr_text "EN"', '(gr_text "X"', 1)
-        self.assertIn("TP12: no EN label within 2.5 mm", pad_labels(DesignFiles.netlist, board))
+        n = DesignFiles.netlist
+        board = DesignFiles.board
+        for label, tp in (("TX", "TP8"), ("RX", "TP9"), ("EN", "TP12"), ("IO0", "TP13")):
+            with self.subTest(label=label):
+                renamed = board.replace(f'(gr_text "{label}"', f'(gr_text "X"', 1)
+                self.assertEqual(
+                    pad_labels(n, renamed),
+                    [f"{tp}: no {label} label within 2.5 mm"],
+                )
+        small = "UART_TX: TP1.1\n"
+        self.assertEqual(pad_labels(small, small_board("TX", 2.4)), [])
+        self.assertEqual(pad_labels(small, small_board("TX", 2.5)), [])
+        self.assertEqual(
+            pad_labels(small, small_board("TX", 2.6)),
+            ["TP1: no TX label within 2.5 mm"],
+        )
+        self.assertEqual(
+            pad_labels(small, small_board("TX", 2.4, "B.SilkS")),
+            ["TP1: no TX label within 2.5 mm"],
+        )
+        self.assertEqual(
+            pad_labels(small, small_board("TXD", 2.4)),
+            ["TP1: no TX label within 2.5 mm"],
+        )
+        self.assertEqual(
+            pad_labels("UART_TX: TP8.1\n", small_board("TX", 2.4, "F.SilkS", "TP9")),
+            ["TP8: no TX label within 2.5 mm"],
+        )
+        self.assertEqual(
+            pad_labels("UART_TX: U3.37\n", small_board()),
+            ["UART_TX: no test pad"],
+        )
 
 
 if __name__ == "__main__":

@@ -21,16 +21,18 @@ PARTS = {
 }
 
 
-def symbol(ref, value="", mpn="", lcsc="", dnp="no"):
-    return (
-        "(symbol\n"
-        f'  (property "Reference" "{ref}")\n'
-        f'  (property "Value" "{value}")\n'
-        f'  (property "MPN" "{mpn}")\n'
-        f'  (property "LCSC" "{lcsc}")\n'
-        f"  (dnp {dnp})\n"
-        ")"
-    )
+def symbol(ref, value="", mpn="", lcsc="", dnp="no", footprint=None):
+    lines = [
+        "(symbol",
+        f'  (property "Reference" "{ref}")',
+        f'  (property "Value" "{value}")',
+        f'  (property "MPN" "{mpn}")',
+        f'  (property "LCSC" "{lcsc}")',
+    ]
+    if footprint is not None:
+        lines.append(f'  (property "Footprint" "{footprint}")')
+    lines += [f"  (dnp {dnp})", ")"]
+    return "\n".join(lines)
 
 
 class ValueCheckTests(unittest.TestCase):
@@ -40,12 +42,23 @@ class ValueCheckTests(unittest.TestCase):
         self.root = Path(tmp.name)
         (self.root / "cost").mkdir()
 
-    def check(self, symbols, parts=PARTS):
+    def write(self, symbols, parts=PARTS, packages=None):
         sheet = "(kicad_sch\n" + "\n".join(symbols) + "\n)\n"
         (self.root / "test.kicad_sch").write_text(sheet)
-        rows = ["parts:"] + [f"  {lcsc}:\n    mpn: {mpn}" for lcsc, mpn in parts.items()]
+        rows = ["parts:"]
+        for lcsc, mpn in parts.items():
+            rows.append(f"  {lcsc}:\n    mpn: {mpn}")
+            if packages and lcsc in packages:
+                rows.append(f"    package: {packages[lcsc]}")
         (self.root / "cost" / "parts.yaml").write_text("\n".join(rows) + "\n")
+
+    def check(self, symbols, parts=PARTS, packages=None):
+        self.write(symbols, parts, packages)
         return value_check.find(self.root)
+
+    def footprint_findings(self, symbols, parts=PARTS, packages=None):
+        self.write(symbols, parts, packages)
+        return value_check.footprint_findings(self.root)
 
     def test_right_values_have_no_finding(self):
         symbols = [
@@ -218,6 +231,274 @@ class ValueCheckTests(unittest.TestCase):
         checked, findings = value_check.find(Path(__file__).resolve().parents[2])
         self.assertGreater(checked, 0)
         self.assertEqual(findings, [])
+
+    def test_repository_has_no_footprint_finding(self):
+        self.assertEqual(value_check.footprint_findings(Path(__file__).resolve().parents[2]), [])
+
+    def test_repository_report_passes(self):
+        failed, _ = value_check.report(Path(__file__).resolve().parents[2])
+        self.assertFalse(failed)
+
+    def test_each_approved_footprint_passes(self):
+        cases = [
+            ("C2913204", "CalClock:ESP32-S3-WROOM-1_Via0.3mm"),
+            ("C5979", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"),
+            ("C146233", "CalClock:Everlight_ALS-PT19-315C"),
+            ("C460314", "Package_TO_SOT_SMD:SOT-223-3_TabPin2"),
+            ("C165948", "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk"),
+            ("C7519", "Package_TO_SOT_SMD:SOT-23-6"),
+            ("C193402", "Diode_SMD:D_SMF"),
+            ("C5246507", "Capacitor_SMD:CP_Elec_6.3x7.7"),
+            ("C30734", "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical"),
+            ("C157996", "Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal"),
+            ("C160390", "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical"),
+            ("C110293", "CalClock:SW_Alps_SKRTLAE010_4Pad"),
+            ("C318884", "CalClock:SW_XKB_TS-1187A_4Pad"),
+            ("C22461793", "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"),
+            ("C2059691", "Package_TO_SOT_SMD:SOT-23-5"),
+        ]
+        for lcsc, footprint in cases:
+            with self.subTest(lcsc=lcsc):
+                findings = self.footprint_findings(
+                    [symbol("U1", "x", "ANY", lcsc, footprint=footprint)],
+                    {lcsc: "ANY"},
+                )
+                self.assertEqual(findings, [])
+
+    def test_each_approved_footprint_rejects_another_footprint(self):
+        cases = [
+            ("C2913204", "CalClock:ESP32-S3-WROOM-1_Via0.3mm"),
+            ("C5979", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"),
+            ("C146233", "CalClock:Everlight_ALS-PT19-315C"),
+            ("C460314", "Package_TO_SOT_SMD:SOT-223-3_TabPin2"),
+            ("C165948", "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk"),
+            ("C7519", "Package_TO_SOT_SMD:SOT-23-6"),
+            ("C193402", "Diode_SMD:D_SMF"),
+            ("C5246507", "Capacitor_SMD:CP_Elec_6.3x7.7"),
+            ("C30734", "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical"),
+            ("C157996", "Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal"),
+            ("C160390", "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical"),
+            ("C110293", "CalClock:SW_Alps_SKRTLAE010_4Pad"),
+            ("C318884", "CalClock:SW_XKB_TS-1187A_4Pad"),
+            ("C22461793", "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"),
+            ("C2059691", "Package_TO_SOT_SMD:SOT-23-5"),
+        ]
+        for lcsc, approved in cases:
+            with self.subTest(lcsc=lcsc):
+                findings = self.footprint_findings(
+                    [symbol("U1", "x", "ANY", lcsc, footprint="Wrong:FP")],
+                    {lcsc: "ANY"},
+                )
+                self.assertEqual(
+                    findings,
+                    [f"U1: footprint Wrong:FP is not the approved {approved} for {lcsc}"],
+                )
+
+    def test_each_numeric_package_has_matching_and_wrong_cases(self):
+        cases = [
+            ("C4310", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C12891", "1206", "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"),
+            ("C13585", "1206", "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"),
+            ("C17414", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C17477", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C17630", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C17713", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C27834", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("C28323", "0805", "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"),
+            ("C49678", "0805", "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"),
+            ("C84256", "0805", "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder"),
+            ("C136349", "1206", "Fuse:Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder"),
+            ("C188070", "1206", "Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder"),
+            ("C999", "0603", "Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder"),
+        ]
+        for lcsc, package, footprint in cases:
+            with self.subTest(lcsc=lcsc):
+                raw_package = f"'{package}'" if package == "1206" else package
+                parts = {lcsc: "ANY"}
+                packages = {lcsc: raw_package}
+                findings = self.footprint_findings(
+                    [symbol("R1", "x", "ANY", lcsc, footprint=footprint)],
+                    parts,
+                    packages,
+                )
+                self.assertEqual(findings, [])
+                wrong = footprint.replace(f"_{package}_", "_9999_")
+                findings = self.footprint_findings(
+                    [symbol("R1", "x", "ANY", lcsc, footprint=wrong)],
+                    parts,
+                    packages,
+                )
+                self.assertEqual(
+                    findings,
+                    [f"R1: footprint {wrong} is not a {package} package ({lcsc})"],
+                )
+
+    def test_numeric_package_needs_underscores_on_both_sides(self):
+        cases = [
+            ("C1", "0805", "X_0805_Y", []),
+            ("C1", "0805", "X_0805Y", ["R1: footprint X_0805Y is not a 0805 package (C1)"]),
+            ("C2", "1206", "X_1206_Y", []),
+            ("C2", "1206", "X1206_Y", ["R1: footprint X1206_Y is not a 1206 package (C2)"]),
+            ("C3", "0603", "X_0603_Y", []),
+            ("C3", "0603", "X_0603", ["R1: footprint X_0603 is not a 0603 package (C3)"]),
+        ]
+        for lcsc, package, footprint, expected in cases:
+            with self.subTest(lcsc=lcsc, footprint=footprint):
+                findings = self.footprint_findings(
+                    [symbol("R1", "x", "ANY", lcsc, footprint=footprint)],
+                    {lcsc: "ANY"},
+                    {lcsc: package},
+                )
+                self.assertEqual(findings, expected)
+
+    def test_non_numeric_package_without_approved_footprint_is_a_finding(self):
+        cases = ["SO-20", "SMD", "0805-X"]
+        for package in cases:
+            with self.subTest(package=package):
+                findings = self.footprint_findings(
+                    [symbol("U1", "x", "ANY", "C1", footprint="Some:Footprint")],
+                    {"C1": "ANY"},
+                    {"C1": package},
+                )
+                self.assertEqual(
+                    findings,
+                    ["U1: C1 has no approved footprint; check the datasheet and add it to FOOTPRINTS"],
+                )
+
+    def test_unknown_lcsc_is_a_finding(self):
+        findings = self.footprint_findings(
+            [symbol("U1", "x", "ANY", "C99999", footprint="Package_TO_SOT_SMD:SOT-23-6")],
+            {},
+        )
+        self.assertEqual(
+            findings,
+            ["U1: C99999 has no approved footprint; check the datasheet and add it to FOOTPRINTS"],
+        )
+
+    def test_parts_entry_without_package_is_a_finding(self):
+        findings = self.footprint_findings(
+            [symbol("U1", "x", "ANY", "C1", footprint="Some:Footprint")],
+            {"C1": "ANY"},
+        )
+        self.assertEqual(
+            findings,
+            ["U1: C1 has no approved footprint; check the datasheet and add it to FOOTPRINTS"],
+        )
+
+    def test_symbol_without_lcsc_is_a_finding(self):
+        findings = self.footprint_findings(
+            [symbol("U1", "x", "ANY", "", footprint="Some:Footprint")],
+            {},
+        )
+        self.assertEqual(
+            findings,
+            ["U1:  has no approved footprint; check the datasheet and add it to FOOTPRINTS"],
+        )
+
+    def test_empty_footprint_property_is_a_finding(self):
+        findings = self.footprint_findings(
+            [symbol("U4", "x", "74HCT245D,653", "C5979", footprint="")],
+            {"C5979": "74HCT245D,653"},
+        )
+        self.assertEqual(
+            findings,
+            [
+                "U4: footprint  is not the approved Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm for C5979",
+            ],
+        )
+
+    def test_planted_wrong_footprints_give_their_messages(self):
+        cases = [
+            (
+                symbol(
+                    "U4", "x", "74HCT245D,653", "C5979",
+                    footprint="Package_SO:SOIC-20W_7.5x15.4mm_P1.27mm",
+                ),
+                {"C5979": "74HCT245D,653"},
+                None,
+                "U4: footprint Package_SO:SOIC-20W_7.5x15.4mm_P1.27mm is not the approved "
+                "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm for C5979",
+            ),
+            (
+                symbol(
+                    "R12", "330", "0805W8F3300T5E", "C17630",
+                    footprint="Resistor_SMD:R_0603_1608Metric_Pad1.00x1.40mm_HandSolder",
+                ),
+                {"C17630": "0805W8F3300T5E"},
+                {"C17630": "0805"},
+                "R12: footprint Resistor_SMD:R_0603_1608Metric_Pad1.00x1.40mm_HandSolder "
+                "is not a 0805 package (C17630)",
+            ),
+            (
+                symbol(
+                    "U1", "x", "ANY", "C99999",
+                    footprint="Package_TO_SOT_SMD:SOT-23-6",
+                ),
+                {},
+                None,
+                "U1: C99999 has no approved footprint; check the datasheet and add it to FOOTPRINTS",
+            ),
+        ]
+        for i, (sym, parts, packages, expected) in enumerate(cases):
+            with self.subTest(case=i):
+                findings = self.footprint_findings([sym], parts, packages)
+                self.assertEqual(findings, [expected])
+
+    def test_excluded_reference_prefixes_are_ignored(self):
+        cases = ["#1", "TP1", "H1"]
+        for ref in cases:
+            with self.subTest(ref=ref):
+                findings = self.footprint_findings(
+                    [symbol(ref, "x", "ANY", "C99999", footprint="Wrong:FP")],
+                    {},
+                )
+                self.assertEqual(findings, [])
+
+    def test_dnp_symbol_footprint_is_ignored(self):
+        findings = self.footprint_findings(
+            [symbol("R20", "10k", "0805W8F1002T5E", "C17414", dnp="yes", footprint="Wrong:FP")],
+            {"C17414": "0805W8F1002T5E"},
+            {"C17414": "0805"},
+        )
+        self.assertEqual(findings, [])
+
+    def test_symbol_without_footprint_property_is_ignored(self):
+        findings = self.footprint_findings([symbol("U1", "x", "ANY", "C99999")], {})
+        self.assertEqual(findings, [])
+
+    def test_footprint_findings_are_sorted_by_reference(self):
+        symbols = [
+            symbol("U2", "x", "ANY", "C5979", footprint="Wrong:FP"),
+            symbol("U1", "x", "ANY", "C5979", footprint="Wrong:FP"),
+        ]
+        findings = self.footprint_findings(symbols, {"C5979": "ANY"})
+        self.assertEqual([f.split(":")[0] for f in findings], ["U1", "U2"])
+
+    def test_find_does_not_check_footprint(self):
+        symbols = [symbol("U4", "x", "74HCT245D,653", "C5979", footprint="Wrong:FP")]
+        checked, findings = self.check(symbols, {"C5979": "74HCT245D,653"})
+        self.assertEqual((checked, findings), (1, []))
+
+    def test_report_fails_on_wrong_footprint(self):
+        self.write(
+            [
+                symbol(
+                    "U4", "x", "74HCT245D,653", "C5979",
+                    footprint="Package_SO:SOIC-20W_7.5x15.4mm_P1.27mm",
+                ),
+            ],
+            {"C5979": "74HCT245D,653"},
+        )
+        failed, text = value_check.report(self.root)
+        self.assertTrue(failed)
+        self.assertEqual(
+            text.splitlines(),
+            [
+                "VALUES: 1 parts, 1 wrong",
+                "  U4: footprint Package_SO:SOIC-20W_7.5x15.4mm_P1.27mm is not the approved "
+                "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm for C5979",
+            ],
+        )
 
 
 if __name__ == "__main__":

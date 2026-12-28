@@ -26,6 +26,8 @@ script. Paths and commands are from the repo root.
   [placement-constraints.yaml](placement-constraints.yaml), the place to look up any placement limit.
 - `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are too thin or hang on one via. A new load
   from 0.3 A needs a line in its `PATHS` table.
+- DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
+  correct the drawing with the next schematic change.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
   mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
@@ -37,4 +39,5 @@ script. Paths and commands are from the repo root.
 each part number with JLCPCB's name for its LCSC number. It still does not see a wrong part that is
 wrong consistently, for example `Value`, `MPN` and `LCSC` all changed to another resistor, nor the
 values of other parts. Compare every changed value with [design-decisions.md](design-decisions.md)
-and the datasheet by hand.
+and the datasheet by hand. An entry in `FOOTPRINTS` is an approval: a new entry means the datasheet
+drawing was read, and the check cannot see whether it was.

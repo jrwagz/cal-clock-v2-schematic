@@ -35,6 +35,23 @@ UNIT = {
     "m": Decimal("0.001"), "": Decimal(1), "pF": Decimal(1), "k": Decimal(1000), "nF": Decimal(1000),
     "M": Decimal(1_000_000), "uF": Decimal(1_000_000),
 }  # fmt: skip
+FOOTPRINTS = {
+    "C2913204": "CalClock:ESP32-S3-WROOM-1_Via0.3mm",
+    "C5979": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm",
+    "C146233": "CalClock:Everlight_ALS-PT19-315C",
+    "C460314": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    "C165948": "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk",
+    "C7519": "Package_TO_SOT_SMD:SOT-23-6",
+    "C193402": "Diode_SMD:D_SMF",
+    "C5246507": "Capacitor_SMD:CP_Elec_6.3x7.7",
+    "C30734": "Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical",
+    "C157996": "Connector_JST:JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal",
+    "C160390": "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical",
+    "C110293": "CalClock:SW_Alps_SKRTLAE010_4Pad",
+    "C318884": "CalClock:SW_XKB_TS-1187A_4Pad",
+    "C22461793": "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
+    "C2059691": "Package_TO_SOT_SMD:SOT-23-5",
+}
 
 
 def parse_value(kind, text):
@@ -107,9 +124,42 @@ def find(root):
     return checked, sorted(findings)
 
 
+def footprint_findings(root):
+    """Sorted findings for fitted symbols whose footprint does not match their LCSC part."""
+    parts_yaml = (Path(root) / "cost" / "parts.yaml").read_text()
+    packages, current = {}, None
+    for line in parts_yaml.splitlines():
+        if m := re.fullmatch(r"  (C\d+):", line):
+            current = m[1]
+        elif current and (m := re.fullmatch(r"    package: (.+)", line)):
+            packages[current] = m[1].strip().strip("'\"")
+    findings = []
+    for sheet in sorted(Path(root).glob("*.kicad_sch")):
+        for symbol in kids(sexpr(sheet.read_text()), "symbol"):
+            p = props(symbol)
+            ref = p.get("Reference", "")
+            if not ref or ref.startswith(("#", "TP", "H")):
+                continue
+            dnp = kids(symbol, "dnp")
+            if not (dnp and dnp[0][1] == "no") or "Footprint" not in p:
+                continue
+            fp, lcsc = p["Footprint"], p.get("LCSC", "")
+            if lcsc in FOOTPRINTS:
+                approved = FOOTPRINTS[lcsc]
+                if fp != approved:
+                    findings.append(f"{ref}: footprint {fp} is not the approved {approved} for {lcsc}")
+            elif (package := packages.get(lcsc, "")).isdigit():
+                if f"_{package}_" not in fp:
+                    findings.append(f"{ref}: footprint {fp} is not a {package} package ({lcsc})")
+            else:
+                findings.append(f"{ref}: {lcsc} has no approved footprint; check the datasheet and add it to FOOTPRINTS")
+    return sorted(findings)
+
+
 def report(root):
     """(failed, text) in the same shape as the other checks in check.py."""
     checked, findings = find(root)
+    findings = sorted(findings + footprint_findings(root))
     lines = [f"VALUES: {checked} parts, {len(findings)} wrong"]
     lines += [f"  {f}" for f in findings]
     return bool(findings), "\n".join(lines)
