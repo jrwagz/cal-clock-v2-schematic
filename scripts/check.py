@@ -10,6 +10,8 @@ Usage:
   uv run scripts/check.py --list   the same, and print every finding
 
   ERC, DRC   KiCad's own checks, errors and warnings, with schematic parity
+  SAVED      DRC again, on the copper pours as saved in the board file: a refill must not remove any finding,
+             and no pour may be empty
   PANEL      panel_check.py: panel zones and board-edge gaps
   PADS       no part of the rule "power path solid" has its own zone connection other than solid
   COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief
@@ -51,6 +53,7 @@ NOISE = ("Fontconfig", "wxApp")
 KNOWN = ROOT / "known-violations.txt"
 # Version line on the board: an F.SilkS text that is only "v" and a semantic version.
 SILK_VERSION = re.compile(r'(\(gr_text ")(v\d+\.\d+\.\d+[^"]*)("\s*\(at [^)]*\)\s*\(layer "F\.SilkS"\))')
+FILL = re.compile(r"\n\t\t\(filled_polygon\n.*?\n\t\t\)(?=\n)", re.S)  # the saved copper of a pour
 MIN_VERSION = (10, 0, 9)  # 10.0.9 made kicad-cli and the GUI agree on DRC
 
 
@@ -92,8 +95,30 @@ def erc(sch):
     return report(sch, "sch", "erc")
 
 
-def drc(board, parity=True):
-    return report(board, "pcb", "drc", "--refill-zones", *(["--schematic-parity"] if parity else []))
+def drc(board, parity=True, refill=True):
+    return report(board, "pcb", "drc", *(["--refill-zones"] if refill else []), *(["--schematic-parity"] if parity else []))
+
+
+def saved(board, fresh):
+    """Empty pours in the file, and DRC findings on the pours as saved that are not in `fresh`, the findings after a refill.
+
+    The other checks refill the pours in memory, so they do not see this. DRC alone misses an empty pour whose pads
+    are also joined by tracks (5V_NORTH).
+    """
+    pours = [z for z in kids(sexpr(board.read_text()), "zone") if not kids(z, "keepout")]
+    empty = [f"error pour_empty: {(kids(z, 'name') or [[0, 'no name']])[0][1]}" for z in pours if not kids(z, "filled_polygon")]
+    return Counter(empty) + (Counter(drc(board, parity=False, refill=False)) - Counter(fresh))
+
+
+def drc_twice(board, show=False):
+    fresh = drc(board)
+    failed, text = compare("DRC", fresh, show)
+    stale = saved(board, fresh)
+    kinds = Counter(l.split(":")[0] for l in stale.elements())
+    text += f"\nSAVED: {stale.total()} findings that a refill removes {dict(sorted(kinds.items())) or ''}"
+    if stale:
+        text += "\n  The pours in the board file are empty or stale. Refill the zones in KiCad and save the board."
+    return failed or bool(stale), text
 
 
 def panel(board):
@@ -200,10 +225,14 @@ def rules():
         shutil.copytree(ROOT / "CalClock.pretty", tmp / "CalClock.pretty")
 
         board = tmp / "calclock.kicad_pcb"
+        whole = board.read_text()
+        board.write_text(FILL.sub("", whole))  # all pours empty
+        empty = "".join(f"\nsaved {l}" for l in saved(board, []))
+        board.write_text(whole)
         solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join([solid] + drc(board, parity=False) + panel(board) + pads(board) + copper(board) + paths(board))
+        text = "\n".join([solid + empty] + drc(board, parity=False) + panel(board) + pads(board) + copper(board) + paths(board))
 
         for l in re.findall(r"rule 'screw head'.*?Track \[\+3V3\] on (\S+),", text):  # one break on each layer
             text += f"\nscrew head {l}"
@@ -226,6 +255,8 @@ def rules():
     # KiCad writes (rule 'name' ... or, for pair gaps, (name maximum ...
     dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
     others = [
+        "saved error unconnected_items",
+        "saved error pour_empty: 5V_NORTH",
         "power path solid: R18 pad 1",
         "power path solid: R18 pad 2",
         "pads: R18 pad 1 has its own zone connection 1",
@@ -271,7 +302,7 @@ def main():
     board = ROOT / "calclock.kicad_pcb"
     jobs = (
         lambda: compare("ERC", erc(ROOT / "calclock.kicad_sch"), show),
-        lambda: compare("DRC", drc(board), show),
+        lambda: drc_twice(board, show),
         lambda: compare("PANEL", panel(board), show),
         lambda: compare("PADS", pads(board), show),
         lambda: compare("COPPER", copper(board), show),

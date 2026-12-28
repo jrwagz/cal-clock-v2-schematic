@@ -8,6 +8,9 @@ script. Paths and commands are from the repo root.
   no longer occur. To see KiCad's own report:
   `kicad-cli sch erc --format json --severity-error --severity-warning --exit-code-violations calclock.kicad_sch`
   `kicad-cli pcb drc --format json --severity-error --severity-warning --schematic-parity --refill-zones --exit-code-violations calclock.kicad_pcb`
+- The other checks refill the pours in memory. So SAVED in `scripts/check.py` runs DRC once more without `--refill-zones`, and
+  fails on each finding that a refill removes, and on each pour without copper in the file. Refill the zones and save. It cannot be
+  waived. It does not see a stale pour that causes no finding; `scripts/fab_outputs.py` refills before it plots, so the order files are right.
 - **Owner approval is needed** to add a line to `known-violations.txt`, add
   a KiCad exclusion, lower a severity, or loosen a rule. List every change
   to `calclock.kicad_dru`, severities and `known-violations.txt` in the PR.
@@ -24,7 +27,7 @@ script. Paths and commands are from the repo root.
 - `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are too thin or hang on one via. A new load
   from 0.3 A needs a line in its `PATHS` table.
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
-  mask webs. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
+  mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
   treats that as an error. Give imported symbols real pin types.
 

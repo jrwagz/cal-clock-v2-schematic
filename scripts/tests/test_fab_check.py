@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 """fab_check.py on shapes with known answers. It does not need gerbonara: only read() does."""
 
+import math
 import sys
 import unittest
 from pathlib import Path
 
-from shapely import LineString, Point, box, unary_union
+from shapely import LineString, Point, Polygon, affinity, box, unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import check  # noqa: E402
 import fab_check  # noqa: E402
+from sexpr import kids, sexpr  # noqa: E402
 
 
 def dot(x):
@@ -58,6 +61,9 @@ class SlotTests(unittest.TestCase):
 
 
 PLATE = box(0, 0, 2, 2)
+OUTLINE = PLATE.buffer(0.05).difference(PLATE)
+WINDOW = box(0.5, 0.5, 1, 1)
+WINDOW_EDGE = WINDOW.buffer(0.02).difference(WINDOW)
 
 
 def apart(gap):
@@ -93,6 +99,8 @@ LIMITS = [
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", bridge(0.095), bridge(0.105)),
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", speck(0.095), speck(0.105)),
     ("F_Cu.gtl B_Cu.gbl", "Cu copper bridge or speck", speck(0.024), speck(0.016)),
+    ("F_Cu.gtl", "Cu copper, % of the board", box(0, 0, 2, 1.39), box(0, 0, 2, 1.41)),  # 69.5 and 70.5 %
+    ("B_Cu.gbl", "Cu copper, % of the board", box(0, 0, 2, 1.79), box(0, 0, 2, 1.81)),  # 89.5 and 90.5 %
     ("F_Mask.gts B_Mask.gbs", "Mask web between openings", apart(0.125), apart(0.135)),
     ("F_Mask.gts B_Mask.gbs", "Mask web between openings", apart(0.125), pinhole(0.05, 0.5)),
     ("PTH.drl", "plated slot width", slot(0.49, 1.5), slot(0.50, 1.5)),
@@ -104,9 +112,9 @@ LIMITS = [
 
 class CheckTests(unittest.TestCase):
     def failed(self, name, content):
-        files = dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {"PTH.drl": [], "NPTH.drl": []}
+        files = dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {"PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE}
         rows = fab_check.check(files | {name: content})
-        self.assertEqual(len(rows), 9)
+        self.assertEqual(len(rows), 11)
         return [rule for rule, *_, found in rows if found]
 
     def test_each_limit_from_both_sides(self):
@@ -116,6 +124,62 @@ class CheckTests(unittest.TestCase):
                     side = "" if name.endswith("drl") else name[0] + "."
                     self.assertEqual(self.failed(name, below), [side + rule])
                     self.assertEqual(self.failed(name, above), [])
+
+    def test_an_open_outline_stops(self):
+        for edge in (Polygon(), OUTLINE.difference(box(-1, 1, 1, 1.1))):
+            with self.assertRaises(SystemExit):
+                fab_check.share(PLATE, edge)
+
+    def test_an_open_outline_stops_beside_a_closed_window_too(self):
+        gap = box(-1, 1, 0.1, 1.1)
+        for edge in (OUTLINE.difference(gap).union(WINDOW_EDGE), OUTLINE.union(WINDOW_EDGE.difference(box(0, 0.7, 0.6, 0.8)))):
+            with self.assertRaises(SystemExit):
+                fab_check.share(PLATE, edge)
+
+    def test_a_window_is_not_board(self):
+        window, edge = WINDOW, OUTLINE.union(WINDOW_EDGE)
+        self.assertAlmostEqual(fab_check.share(PLATE.difference(window), edge), 100)
+        self.assertAlmostEqual(fab_check.share(box(0, 0, 2, 0.5), edge), 100 / 3.75)
+
+    def test_the_measured_share_is_shown_when_it_passes_too(self):
+        for copper, percent in ((PLATE, "100.0"), (box(0, 0, 2, 1), "50.0")):
+            files = dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), copper) | {"PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE}
+            shown = [source for rule, _, source, _ in fab_check.check(files) if "% of the board" in rule]
+            self.assertEqual(shown, [f"measured {percent}, see COPPER_SHARE"] * 2)
+
+
+def drawn(text, side):
+    """(copper, outline) of one side of the board file: pours, polygons, tracks, vias, and each pad as a rectangle. That is
+    within 1 % of the board area of the plotted layer, and needs no KiCad."""
+    board, name = sexpr(text), f"{side}.Cu"
+    xy = lambda node, key: [float(v) for v in kids(node, key)[0][1:3]]
+    line = lambda t, w: LineString([xy(t, "start"), xy(t, "end")]).buffer(w / 2)
+    filled = [f for z in kids(board, "zone") for f in kids(z, "filled_polygon")] + kids(board, "gr_poly")
+    out = [Polygon([[float(v) for v in p[1:3]] for p in kids(kids(f, "pts")[0], "xy")]).buffer(0) for f in filled if kids(f, "layer")[0][1] == name]
+    out += [line(t, xy(t, "width")[0]) for t in kids(board, "segment") if kids(t, "layer")[0][1] == name]
+    out += [Point(xy(v, "at")).buffer(xy(v, "size")[0] / 2) for v in kids(board, "via")]
+    for f in kids(board, "footprint"):
+        x0, y0, turn = (*(float(v) for v in kids(f, "at")[0][1:]), 0)[:3]
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        for p in kids(f, "pad"):
+            if p[2] != "np_thru_hole" and {name, "*.Cu"} & set(kids(p, "layers")[0]):
+                x, y, angle = (*(float(v) for v in kids(p, "at")[0][1:]), 0)[:3]
+                w, h = xy(p, "size")
+                pad = affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -angle, origin=(0, 0))
+                out.append(affinity.translate(pad, x0 + x * c + y * s, y0 + y * c - x * s))
+    edge = [line(g, 0.05) for g in kids(board, "gr_line") if kids(g, "layer")[0][1] == "Edge.Cuts"]
+    return unary_union(out), unary_union(edge)
+
+
+class BoardTests(unittest.TestCase):
+    def test_this_board_passes_and_without_its_pours_it_fails(self):
+        text = (check.ROOT / "calclock.kicad_pcb").read_text()
+        empty = check.FILL.sub("", text)
+        self.assertNotIn("(filled_polygon", empty)
+        for side, least in fab_check.COPPER_SHARE.items():
+            with self.subTest(side=side):
+                self.assertGreater(fab_check.share(*drawn(text, side)), least)
+                self.assertLess(fab_check.share(*drawn(empty, side)), least)
 
 
 if __name__ == "__main__":

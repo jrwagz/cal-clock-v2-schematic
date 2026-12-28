@@ -9,8 +9,8 @@
 Usage: uv run scripts/fab_check.py build/fab/production/calclock.zip
 
 DRC compares copper of different nets. This sees shapes, not nets, so it finds narrow gaps inside one net, thin
-copper bridges, short slots and thin solder mask webs. Everything else in the limits is DRC's: calclock.kicad_dru
-and Board Setup. Positions are KiCad sheet mm; panel coordinates are 40 less.
+copper bridges, short slots and thin solder mask webs. It also finds a missing copper pour. Everything else in the
+limits is DRC's: calclock.kicad_dru and Board Setup. Positions are KiCad sheet mm; panel coordinates are 40 less.
 
 How a gap is told from a harmless corner: close the shape by the limit. Each patch that this fills is a place where a
 disc of that size does not fit. Shape on two separate sides of the patch: a gap. All around it: a pinhole. On one side
@@ -32,6 +32,12 @@ SLOT_WIDTH = 0.50  # JLC "Min. Plated Slots Width", 2-layer; WAY "Plated slot"
 SLOT_RATIO = 2.0  # JLC "The length of the slot should be at least 2 times of the width"; WAY "Length to width"
 CUT_WIDTH = 1.0  # JLC "Min. Non-Plated Slots"; WAY 0.8
 MASK_WEB = 0.13  # JLC "Soldermask bridge", 1 oz, black; WAY 4.5 mil = 0.114
+# Copper on each layer, in % of the board area without its cut-outs, to find a pour that was not plotted. Ours, not a
+# fab's: from the order files of v0.1.0-alpha.10. F.Cu has 72.6, or 68.8 without its largest 5 V pour, 25.1 without its
+# ground pour and 18.5 without any pour. B.Cu has 95.0, or 2.6 without its ground pour. F.Cu's three small pours (0.2 to
+# 2.1) are too small to see here: SAVED in check.py finds those. After a deliberate change of the pours, measure again
+# and update this.
+COPPER_SHARE = {"F": 70, "B": 90}
 # No fab publishes these two. A shorter pinhole or slit changes nothing, etched or filled.
 DEEP = 0.3  # length from which a blind slit or a pinhole fails
 SMALL = 0.02  # width below which a pinhole never reaches the board
@@ -128,9 +134,18 @@ def around(solid):
     return box(*solid.bounds).buffer(1).difference(solid)
 
 
+def share(copper, edge):
+    """Copper in % of the board area. edge: the drawn outline. The board is the largest hole in it, less the closed cut-outs in that."""
+    lines = polygons(edge)
+    holes = sorted((Polygon(h) for p in lines for h in p.interiors), key=lambda h: h.area)
+    if not holes or not all(p.interiors for p in lines):  # an open outline beside a closed cut-out
+        raise SystemExit("fab_check.py: the outline in Edge_Cuts.gm1 is missing or not closed")
+    return 100 * copper.area / holes[-1].difference(unary_union(holes[:-1])).area
+
+
 def read(files):
     """The files that check() judges, as shapes and slots. files: {name after the last dash: text}."""
-    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs")}
+    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "Edge_Cuts.gm1")}
     return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")}
 
 
@@ -140,6 +155,8 @@ def check(files):
     out = []
     for name, copper, mask in (("F", "F_Cu.gtl", "F_Mask.gts"), ("B", "B_Cu.gbl", "B_Mask.gbs")):
         cu = files[copper]
+        percent, least = share(cu, files["Edge_Cuts.gm1"]), COPPER_SHARE[name]
+        out.append((f"{name}.Cu copper, % of the board", least, f"measured {percent:.1f}, see COPPER_SHARE", [f"{percent:.1f} %: less copper than expected, a pour may be missing"] if percent < least else []))
         out.append((f"{name}.Cu space inside one net", COPPER, JLC, place(bad(narrow(cu, COPPER)))))
         out.append((f"{name}.Cu copper bridge or speck", COPPER, JLC, place(bad(narrow(around(cu), COPPER), True))))
         webs = [h for h in narrow(files[mask], MASK_WEB) if h[0] == "gap"]

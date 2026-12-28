@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""Unit tests for the PADS check of check.py. They need no KiCad."""
+"""Unit tests for the PADS and SAVED checks of check.py. They need no KiCad."""
 
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -53,6 +54,41 @@ class PadsTests(unittest.TestCase):
         self.assertEqual(self.pads(part("R18")), ["pads: C1 is in the rule 'power path solid' but not on the board"])
         for rule in ("", RULE.replace("power path", "other"), RULE.replace("(rule", "# (rule")):
             self.assertEqual(len(self.pads(part("R18"), part("C1"), rule=rule)), 1, rule)
+
+
+class SavedTests(unittest.TestCase):
+    """DRC on the pours as saved. That KiCad reports emptied pours is tested by RULES in check.py."""
+
+    def drc_twice(self, refilled, as_saved, zones=""):
+        def report(source, *args):
+            return refilled if "--refill-zones" in args else as_saved
+
+        board, known = (mock.Mock(read_text=lambda text=text: text) for text in (f"(kicad_pcb {zones})", "DRC error a: known\n"))
+        with mock.patch.object(check, "report", report), mock.patch.object(check, "KNOWN", known):
+            return check.drc_twice(board)
+
+    def test_fresh_pours_pass(self):
+        failed, text = self.drc_twice(["error a: known"], ["error a: known"])
+        self.assertFalse(failed)
+        self.assertIn("SAVED: 0 findings", text)
+
+    def test_a_finding_that_a_refill_removes_fails(self):
+        failed, text = self.drc_twice(["error a: known"], ["error a: known", "error unconnected_items: x", "error unconnected_items: x"])
+        self.assertTrue(failed)
+        self.assertIn("SAVED: 2 findings that a refill removes {'error unconnected_items': 2}", text)
+        self.assertIn("Refill the zones", text)
+
+    def test_an_empty_pour_fails_without_a_drc_finding(self):
+        full, empty, keepout = '(zone (name "A") (filled_polygon))', '(zone (name "B"))', '(zone (name "C") (keepout))'
+        self.assertFalse(self.drc_twice(["error a: known"], [], full + keepout)[0])
+        failed, text = self.drc_twice(["error a: known"], [], full + empty + keepout)
+        self.assertTrue(failed)
+        self.assertIn("SAVED: 1 findings that a refill removes {'error pour_empty': 1}", text)
+
+    def test_a_finding_after_the_refill_still_fails(self):
+        failed, text = self.drc_twice(["error a: known", "error b: new"], ["error a: known", "error b: new"])
+        self.assertTrue(failed)
+        self.assertIn("SAVED: 0 findings", text)
 
 
 if __name__ == "__main__":

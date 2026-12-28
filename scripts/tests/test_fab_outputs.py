@@ -3,6 +3,7 @@
 
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -59,6 +60,71 @@ class FabOutputsTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             fab_outputs.order_rows({"R1": "C1"}, {})
         self.assertIn("No JLCPCB model and package in cost/parts.yaml for ['C1']", str(caught.exception))
+
+    def test_plot_refills_the_pours(self):
+        self.assertIn("-f", self.plot(["calclock.zip"]).args)
+
+    def plot(self, files):
+        with (tempfile.TemporaryDirectory() as tmp, mock.patch.object(fab_outputs, "run", return_value=(0, "why")) as run,
+              mock.patch.object(fab_outputs, "tool"), mock.patch.object(fab_outputs.os, "chdir")):  # fmt: skip
+            (Path(tmp) / "production").mkdir()
+            for name in files:
+                (Path(tmp) / "production" / name).touch()
+            fab_outputs.plot(Path(tmp) / "calclock.kicad_pcb")
+        return run.call_args
+
+    def test_plot_stops_when_the_tool_fails(self):
+        # The tool exits with 0 after an error. run() stops on another exit code, unless it gets check=False.
+        with self.assertRaises(SystemExit) as caught:
+            self.plot([])
+        self.assertIn("why\nFAILED", str(caught.exception))
+        self.assertTrue(self.plot(["calclock.zip"]).kwargs.get("check", True))
+
+    def refill(self, fills):
+        """Run GERBERS on a board with two pours that have old copper, and a rule area. fills: the pours that the refill fills."""
+
+        class Zone:
+            def __init__(self, name):
+                self.name, self.copper = name, name != "RULE"
+
+            def GetIsRuleArea(self):
+                return self.name == "RULE"
+
+            def GetZoneName(self):
+                return self.name
+
+            def GetLayerSet(self):
+                return mock.Mock(Seq=lambda: [0])
+
+            def HasFilledPolysForLayer(self, layer):
+                return True  # as KiCad 10 does for an empty pour
+
+            def GetFilledPolysList(self, layer):
+                return mock.Mock(OutlineCount=lambda: int(self.copper))
+
+            def UnFill(self):
+                self.copper = False
+
+        zones = [Zone(n) for n in ("GND", "5V", "RULE")]
+
+        class ProcessManager:
+            board = mock.Mock(Zones=lambda: zones)
+
+            def update_zone_fills(self):
+                for z in zones:
+                    z.copper = z.copper or z.name in fills
+
+        process = types.SimpleNamespace(ProcessManager=ProcessManager)
+        fakes = {"pcbnew": mock.MagicMock(), "plugins": types.SimpleNamespace(process=process), "plugins.process": process}
+        with mock.patch.dict(sys.modules, fakes), mock.patch("runpy.run_module"):
+            exec(fab_outputs.GERBERS, {})
+        ProcessManager().update_zone_fills()
+
+    def test_a_failed_refill_stops_the_plot(self):
+        self.refill(["GND", "5V"])
+        for fills, empty in (([], "GND.*5V"), (["GND"], r"\['5V'\]")):
+            with self.subTest(fills=fills), self.assertRaisesRegex(RuntimeError, empty):
+                self.refill(fills)
 
     def check_silk(self, files):
         with tempfile.TemporaryDirectory() as tmp:

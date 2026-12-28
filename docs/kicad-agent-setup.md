@@ -45,13 +45,14 @@ This takes 10 to 15 seconds. A good run has 0 findings on each line and ends lik
 ```text
 ERC: 0 findings, 0 not accepted
 DRC: 0 findings, 0 not accepted
+SAVED: 0 findings that a refill removes
 ...
-RULES: 45 tested, 0 dead
+RULES: 47 tested, 0 dead
 
 All checks pass.
 ```
 
-Then the script tests, which need no KiCad. They take about a minute and end with `Ran 384 tests` and `OK`:
+Then the script tests, which need no KiCad. They take about a minute and end with `Ran 399 tests` and `OK`:
 
 ```sh
 uv run --python 3.13 --with pyyaml==6.0.3 --with shapely==2.1.2 --with numpy==2.3.5 --with scipy==1.17.1 python -m unittest discover -s scripts/tests
@@ -208,7 +209,8 @@ Try "Move R20 by 0.1 mm, refill the zones and save", then run `check.py`. To sta
 | The first MCP edit of a schematic sheet rewrites the whole file | Before the edit, run `kicad-cli sch upgrade --force <sheet>` and commit. Run it again after the edit. About 75 changed lines of line style remain |
 | `sch_move_symbol` leaves the wires behind: ERC then finds unconnected pins | Move the wires too, or use KiCad. `sch_render_visual_diff` with the sheet name, in the same session, shows the change in red |
 | Schematic tools say "contains no symbols" | They look at the top sheet. Name a sheet: Power, MCU, HUB75 or Peripherals |
-| `project_quality_gate` says BLOCKED, "stored zone fill is stale", on a board that passes `check.py` | Ignore it. `check.py` refills first and decides |
+| `project_quality_gate` says BLOCKED, "stored zone fill is stale", on a board that passes `check.py` | Ignore it. `check.py` decides: its line SAVED runs DRC on the stored fill |
+| `check.py` says "SAVED: ... findings that a refill removes": the board was saved with empty or stale pours | Refill the zones and save, as in [section 6](#6-how-we-edit-the-board) |
 | The MCP server leaves `output/` (read-only mode) and `.kicad-mcp/` (schematic edits) in the repo. Git does not ignore them | Delete them. Never commit them |
 | KiCad and a script both change the same file. The last save wins | Close KiCad before a script or a git command changes the board |
 
