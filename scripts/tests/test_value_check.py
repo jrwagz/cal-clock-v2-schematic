@@ -143,6 +143,100 @@ class ValueCheckTests(unittest.TestCase):
                 self.assertTrue(findings[0].startswith(ref + ":"))
                 self.assertIn("Value", findings[0])
 
+    def test_empty_values_are_findings(self):
+        cases = [
+            ("R1", "0805W8F5101T5E", "C27834", "no"),
+            ("C1", "CC0805KRX7R9BB104", "C49678", "no"),
+            ("D1", "", "", "yes"),
+            ("U1", "", "", "yes"),
+            ("J1", "", "", "yes"),
+            ("SW1", "", "", "yes"),
+            ("F1", "", "", "yes"),
+        ]
+        for ref, mpn, lcsc, dnp in cases:
+            with self.subTest(ref=ref):
+                _, findings = self.check([symbol(ref, "", mpn, lcsc, dnp)])
+                self.assertEqual(findings, [f"{ref}: Value is empty"])
+
+    def test_value_of_spaces_is_empty(self):
+        cases = [
+            ("R1", "   ", "0805W8F5101T5E", "C27834", "no"),
+            ("D1", "   ", "", "", "yes"),
+        ]
+        for ref, value, mpn, lcsc, dnp in cases:
+            with self.subTest(ref=ref):
+                _, findings = self.check([symbol(ref, value, mpn, lcsc, dnp)])
+                self.assertEqual(findings, [f"{ref}: Value is empty"])
+
+    def test_mounting_hole_and_test_pad_without_value_have_no_finding(self):
+        symbols = [
+            symbol("H1", "", dnp="yes"),
+            symbol("TP1", "", dnp="yes"),
+        ]
+        _, findings = self.check(symbols, {})
+        self.assertEqual(findings, [])
+
+    def test_dielectric(self):
+        cases = [
+            ("CC0805KRX7R9BB104", "X7R"),
+            ("CC0805KRX5R9BB104", "X5R"),
+            ("CC0805KRNPO9BB104", "C0G"),
+            ("CC0805KRY5V9BB104", "Y5V"),
+            ("CL21A105KBFNNNE", "X5R"),
+            ("CL21B105KBFNNNE", "X7R"),
+            ("CL21C105KBFNNNE", "C0G"),
+            ("CL21F105KBFNNNE", "Y5V"),
+            ("CL21Z105KBFNNNE", None),
+            ("CC0805KRX8R9BB104", None),
+            ("HV0J687M0607PZ", "polymer"),
+            ("0805W8F5101T5E", None),
+            ("", None),
+        ]
+        for mpn, expected in cases:
+            with self.subTest(mpn=mpn):
+                self.assertEqual(value_check.dielectric(mpn), expected)
+
+    def test_y5v_capacitor_is_a_finding(self):
+        cases = [
+            ("C1", "100nF", "CC0805KRY5V9BB104", "no"),
+            ("C2", "1uF", "CL21F105KBFNNNE", "yes"),
+        ]
+        for ref, value, mpn, dnp in cases:
+            with self.subTest(mpn=mpn):
+                _, findings = self.check(
+                    [symbol(ref, value, mpn, "C1", dnp)],
+                    {"C1": mpn},
+                )
+                self.assertEqual(
+                    findings,
+                    [f"{ref}: {mpn} is Y5V; use X7R, X5R or C0G"],
+                )
+
+    def test_unknown_capacitor_dielectric_is_a_finding(self):
+        mpn = "CC0805KRX8R9BB104"
+        _, findings = self.check(
+            [symbol("C1", "100nF", mpn, "C1")],
+            {"C1": mpn},
+        )
+        self.assertEqual(
+            findings,
+            [
+                f"C1: cannot read the dielectric of {mpn}; "
+                "add it to dielectric() in scripts/value_check.py"
+            ],
+        )
+
+    def test_unreadable_capacitor_mpn_has_no_dielectric_finding(self):
+        mpn = "OTHER-CAPACITOR"
+        _, findings = self.check(
+            [symbol("C1", "100nF", mpn, "C1")],
+            {"C1": mpn},
+        )
+        self.assertEqual(
+            findings,
+            [f"C1: cannot read MPN {mpn!r}; add its pattern to scripts/value_check.py"],
+        )
+
     def test_unreadable_mpn_is_a_finding(self):
         cases = [
             ("R1", "5.1k", "OTHER-RESISTOR", "C1"),
@@ -323,7 +417,12 @@ class ValueCheckTests(unittest.TestCase):
                     parts,
                     packages,
                 )
-                self.assertEqual(findings, [])
+                expected = (
+                    ["R1: a 0603 part is smaller than 0805, the smallest size of this project"]
+                    if package == "0603"
+                    else []
+                )
+                self.assertEqual(findings, expected)
                 wrong = footprint.replace(f"_{package}_", "_9999_")
                 findings = self.footprint_findings(
                     [symbol("R1", "x", "ANY", lcsc, footprint=wrong)],
@@ -352,6 +451,69 @@ class ValueCheckTests(unittest.TestCase):
                     {lcsc: package},
                 )
                 self.assertEqual(findings, expected)
+
+    def test_small_chip_sizes_are_findings(self):
+        cases = [
+            ("R1", "01005", "Resistor_SMD:R_01005_0402Metric_Pad0.50x0.45mm_HandSolder"),
+            ("C1", "01005", "Capacitor_SMD:C_01005_0402Metric_Pad0.50x0.45mm_HandSolder"),
+            ("D1", "01005", "LED_SMD:LED_01005_0402Metric_Pad0.50x0.45mm_HandSolder"),
+            ("R2", "0201", "Resistor_SMD:R_0201_0603Metric_Pad0.70x0.55mm_HandSolder"),
+            ("C2", "0201", "Capacitor_SMD:C_0201_0603Metric_Pad0.70x0.55mm_HandSolder"),
+            ("D2", "0201", "LED_SMD:LED_0201_0603Metric_Pad0.70x0.55mm_HandSolder"),
+            ("R3", "0402", "Resistor_SMD:R_0402_1005Metric_Pad0.70x0.65mm_HandSolder"),
+            ("C3", "0402", "Capacitor_SMD:C_0402_1005Metric_Pad0.70x0.65mm_HandSolder"),
+            ("D3", "0402", "LED_SMD:LED_0402_1005Metric_Pad0.70x0.65mm_HandSolder"),
+            ("R4", "0603", "Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder"),
+            ("C4", "0603", "Capacitor_SMD:C_0603_1608Metric_Pad0.98x0.95mm_HandSolder"),
+            ("D4", "0603", "LED_SMD:LED_0603_1608Metric_Pad0.98x0.95mm_HandSolder"),
+        ]
+        for ref, size, footprint in cases:
+            with self.subTest(ref=ref, size=size):
+                findings = self.footprint_findings(
+                    [symbol(ref, "x", "ANY", "C1", footprint=footprint)],
+                    {"C1": "ANY"},
+                    {"C1": size},
+                )
+                self.assertEqual(
+                    findings,
+                    [f"{ref}: a {size} part is smaller than 0805, the smallest size of this project"],
+                )
+
+    def test_chip_sizes_0805_1206_and_2512_pass(self):
+        cases = [
+            ("0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
+            ("1206", "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"),
+            ("2512", "Resistor_SMD:R_2512_6332Metric_Pad3.20x2.80mm_HandSolder"),
+        ]
+        for size, footprint in cases:
+            with self.subTest(size=size):
+                findings = self.footprint_findings(
+                    [symbol("R1", "x", "ANY", "C1", footprint=footprint)],
+                    {"C1": "ANY"},
+                    {"C1": size},
+                )
+                self.assertEqual(findings, [])
+
+    def test_footprint_with_0603_without_metric_passes(self):
+        findings = self.footprint_findings(
+            [symbol("R1", "x", "ANY", "C1", footprint="Resistor_SMD:R_0603_1608_Pad0.98x0.95mm_HandSolder")],
+            {"C1": "ANY"},
+            {"C1": "0603"},
+        )
+        self.assertEqual(findings, [])
+
+    def test_unfitted_small_chip_has_no_finding(self):
+        findings = self.footprint_findings(
+            [
+                symbol(
+                    "R1", "x", "ANY", "C1", dnp="yes",
+                    footprint="Resistor_SMD:R_0402_1005Metric_Pad0.70x0.65mm_HandSolder",
+                ),
+            ],
+            {"C1": "ANY"},
+            {"C1": "0402"},
+        )
+        self.assertEqual(findings, [])
 
     def test_non_numeric_package_without_approved_footprint_is_a_finding(self):
         cases = ["SO-20", "SMD", "0805-X"]
@@ -428,8 +590,11 @@ class ValueCheckTests(unittest.TestCase):
                 ),
                 {"C17630": "0805W8F3300T5E"},
                 {"C17630": "0805"},
-                "R12: footprint Resistor_SMD:R_0603_1608Metric_Pad1.00x1.40mm_HandSolder "
-                "is not a 0805 package (C17630)",
+                [
+                    "R12: a 0603 part is smaller than 0805, the smallest size of this project",
+                    "R12: footprint Resistor_SMD:R_0603_1608Metric_Pad1.00x1.40mm_HandSolder "
+                    "is not a 0805 package (C17630)",
+                ],
             ),
             (
                 symbol(
@@ -444,7 +609,7 @@ class ValueCheckTests(unittest.TestCase):
         for i, (sym, parts, packages, expected) in enumerate(cases):
             with self.subTest(case=i):
                 findings = self.footprint_findings([sym], parts, packages)
-                self.assertEqual(findings, [expected])
+                self.assertEqual(findings, expected if isinstance(expected, list) else [expected])
 
     def test_excluded_reference_prefixes_are_ignored(self):
         cases = ["#1", "TP1", "H1"]
