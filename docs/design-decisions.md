@@ -191,7 +191,11 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   since Dec 23, 2026 and gives 0.9 mA, so D4 is dimmer. Power budget: 2.9 mA total
   typical, 3.5 mA at minimum Vf. Do not use green or blue on +3V3: Vf is too high.
 - J2 panel power is the **side-entry** JST B4PS-VH(LF)(SN) (C157996), to
-  keep the case shallow (decided Dec 22, 2026).
+  keep the case shallow (decided Dec 22, 2026). J2 pins 1–2 are GND and 3–4 are +5V_PANEL
+  (owner, Dec 27, 2026, #119). Use crossed C49384153 (1→4, 2→3, 3→2, 4→1).
+  With the expected panel pinout a straight cable reverses polarity and can destroy the panel.
+  Alternating wire colours do not indicate polarity. The cable rating is 1.5 A per contact,
+  3 A total. F1 at 4 A does not protect the cable.
 - Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
   chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
   R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
@@ -272,8 +276,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ## Assumptions baked into schematic v1 — verify before layout
 
-1. **VH-4P pin order** assumed 5V/5V/GND/GND (JST B4PS-VH, C157996) —
-   verify against the actual panel pigtail gender and pin order.
+1. **Panel VH-4P pin order** assumed +5V, +5V, GND, GND from the seller photo.
+   Measure panel polarity and cable continuity before connecting J2 (#119).
 2. **XL-5050RGBC-2812B-S pin order** (D2) checked against the XINGLIGHT datasheet
    (p. 11): 1=VDD 2=DOUT 3=VSS 4=DIN.
 3. **HUB75 J4**: standard pinout, pin 8 = GND (E unused, 1/16 scan).

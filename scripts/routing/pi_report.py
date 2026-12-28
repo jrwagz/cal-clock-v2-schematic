@@ -111,7 +111,7 @@ def report(name, net, src, snk):
     """One line for a case. The shunt R18 splits the path to J2 into +5V and +5V_PANEL: then the drop is that of the copper
     of both nets, as it was for one net. The drop in R18 itself is not copper and is not in it."""
     legs = [(net, src, snk)]
-    at_j2 = next((k for k, (r, _) in enumerate(snk) if r[0] == "J2.1"), None)
+    at_j2 = next((k for k, (r, _) in enumerate(snk) if r == PANEL), None)
     if net == "+5V" and at_j2 is not None and "+5V_PANEL" in d["ex"]:
         amps = snk[at_j2][1]
         legs = [(net, src, [(["R18.1"], i) if k == at_j2 else (r, i) for k, (r, i) in enumerate(snk)])]
@@ -131,15 +131,20 @@ def report(name, net, src, snk):
     )
 
 
+# Score historical boards with their original J2 polarity.
+PANEL, RETURN = ["J2.3", "J2.4"], ["J2.1", "J2.2"]
+if any(r == "J2.1" and n in ("+5V", "+5V_PANEL") for r, n, *_ in d.get("pads", [])):
+    PANEL, RETURN = RETURN, PANEL
+
 # name: (net, source pads, [(sink pads, amps), ...]). Edit currents here.
 CASES = {
     "VBUS J1 to F1": ("VBUS_RAW", ["J1.A4", "J1.A9"], [(["F1.1"], 2.55)]),
-    "+5V F1 to J2": ("+5V", ["F1.2"], [(["J2.1", "J2.2"], 2.5)]),
-    "+5V panel plus LDO": ("+5V", ["F1.2"], [(["J2.1", "J2.2"], 2.05), (["U2.1"], 0.5)]),
+    "+5V F1 to J2": ("+5V", ["F1.2"], [(PANEL, 2.5)]),
+    "+5V panel plus LDO": ("+5V", ["F1.2"], [(PANEL, 2.05), (["U2.1"], 0.5)]),
     "+5V bench feed at TP1": ("+5V", ["F1.2"], [(["TP1.1"], 1.0)]),
     "+5V logic": ("+5V", ["F1.2"], [(["U4.20"], 0.05), (["U5.20"], 0.05), (["D2.1"], 0.04)]),
     "+3V3 U2 to U3": ("+3V3", ["U2.3"], [(["U3.2"], 0.5)]),
-    "GND J2 to J1": ("GND", ["J2.3", "J2.4"], [(["J1.A1", "J1.A12", "J1.B1", "J1.B12"], 2.55)]),
+    "GND J2 to J1": ("GND", RETURN, [(["J1.A1", "J1.A12", "J1.B1", "J1.B12"], 2.55)]),
 }
 if __name__ == "__main__":
     for name, (net, src, snk) in CASES.items():

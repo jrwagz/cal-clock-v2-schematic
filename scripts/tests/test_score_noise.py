@@ -629,7 +629,7 @@ class CrosstalkTests(unittest.TestCase):
     def test_supply_after_the_shunt_is_not_a_signal(self):
         m = crowd()
         for net, y in (("+5V", -50.0), ("+5V_PANEL", -54.0)):
-            for name, x in (("R18.1" if net == "+5V" else "R18.2", 0.0), ("J2.1", 5.0)):  # two pads joined by a pour, without a track
+            for name, x in (("R18.1" if net == "+5V" else "R18.2", 0.0), ("J2.3", 5.0)):  # two pads joined by a pour, without a track
                 m["copper"].append(dict(kind="pad", net=net, layer="F", name=name, hole=False, at=None, polys=[[rect(x, y, x + 1, y + 1)]]))
         self.assertIsNone(noise.crosstalk(m)["noise_error"])
         self.assertFalse({"+5V", "+5V_PANEL"} & set(noise.Network(m).nets))
