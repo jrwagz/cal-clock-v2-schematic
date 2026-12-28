@@ -11,6 +11,8 @@ Usage: uv run scripts/fab_check.py build/fab/production/calclock.zip
 DRC compares copper of different nets. This sees shapes, not nets, so it finds narrow gaps inside one net, thin
 copper bridges, short slots and thin solder mask webs. It also finds a missing copper pour. Everything else in the
 limits is DRC's: calclock.kicad_dru and Board Setup. Positions are KiCad sheet mm; panel coordinates are 40 less.
+It also checks the order files: every file is present and not empty, each plated hole lies in copper, each solder
+hole is open in the mask, and no paste lies under the mask.
 
 How a gap is told from a harmless corner: close the shape by the limit. Each patch that this fills is a place where a
 disc of that size does not fit. Shape on two separate sides of the patch: a gap. All around it: a pinhole. On one side
@@ -42,6 +44,9 @@ COPPER_SHARE = {"F": 70, "B": 90}
 DEEP = 0.3  # length from which a blind slit or a pinhole fails
 SMALL = 0.02  # width below which a pinhole never reaches the board
 EPS = 1e-3  # arcs are drawn as polygons, so allow 1 um
+SOLDER_HOLE = 0.5  # smaller component holes are heat holes
+ORDER_FILES = ("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp", "B_Paste.gbp",
+               "F_Silkscreen.gto", "B_Silkscreen.gbo", "Edge_Cuts.gm1", "PTH.drl", "NPTH.drl")
 
 warnings.filterwarnings("ignore", ".*oriented_envelope", RuntimeWarning)  # shapely, on axis-aligned shapes
 
@@ -97,6 +102,33 @@ def slots(text):
     return out
 
 
+def holes(text):
+    """[(diameter, x, y, use)] of each round hole in a KiCad Excellon file, in file order."""
+    tools, tool, pending, out = {}, None, "", []
+    for line in text.splitlines():
+        if m := re.fullmatch(r";\s*#@! TA\.AperFunction,(.+)", line):
+            pending = m[1].split(",")[-1].strip()
+        elif m := re.fullmatch(r"T(\d+)C([\d.]+)", line):
+            tools[m[1]] = (float(m[2]), pending)
+            pending = ""
+        elif m := re.fullmatch(r"T(\d+)", line):
+            tool = tools.get(m[1])
+        elif m := re.fullmatch(r"(G0[01])?X([-\d.]+)Y([-\d.]+)", line):
+            if m[1] is None:
+                if tool is None:
+                    raise SystemExit(f"fab_check.py: hole without a tool: {line}")
+                out.append((tool[0], float(m[2]), float(m[3]), tool[1]))
+        elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC$", line):
+            raise SystemExit(f"fab_check.py does not know this drill line: {line}")
+    return out
+
+
+def missing(names):
+    """The order files absent from names, sorted."""
+    have = set(names)
+    return sorted(n for n in ORDER_FILES if n not in have)
+
+
 def narrow(solid, limit):
     """Places where the space around `solid` is narrower than limit: [(kind, width, length, x, y)]."""
     near = solid.buffer(2 * EPS)
@@ -143,10 +175,23 @@ def share(copper, edge):
     return 100 * copper.area / holes[-1].difference(unary_union(holes[:-1])).area
 
 
+def has_content(text):
+    """Whether a Gerber file has a line that draws an object."""
+    return any("D01*" in line or "D03*" in line for line in text.splitlines())
+
+
+def empty(files):
+    """The order files among those that should draw something that have no line that does."""
+    return sorted(n for n in ("F_Paste.gtp", "F_Silkscreen.gto", "B_Silkscreen.gbo") if not has_content(files[n]))
+
+
 def read(files):
-    """The files that check() judges, as shapes and slots. files: {name after the last dash: text}."""
-    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "Edge_Cuts.gm1")}
-    return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")}
+    """The files that check() judges, as shapes, slots and holes. files: {name after the last dash: text}."""
+    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "F_Paste.gtp", "Edge_Cuts.gm1")}
+    return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")} | {
+        "holes": holes(files["PTH.drl"]),
+        "empty": empty(files),
+    }
 
 
 def check(files):
@@ -163,16 +208,41 @@ def check(files):
         out.append((f"{name}.Mask web between openings", MASK_WEB, JLC, place(webs)))
     plated, cut = files["PTH.drl"], files["NPTH.drl"]
     where = lambda s: f"{s[0]:g} x {s[1]:g} at ({s[2]:.2f}, {-s[3]:.2f})"
-    return out + [
+    out += [
         ("plated slot width", SLOT_WIDTH, JLC, [where(s) for s in plated if s[0] < SLOT_WIDTH - EPS]),
         ("plated slot length / width", SLOT_RATIO, JLC, [where(s) for s in plated if s[1] / s[0] < SLOT_RATIO - EPS]),
         ("unplated slot width", CUT_WIDTH, JLC, [where(s) for s in cut if s[0] < CUT_WIDTH - EPS]),
     ]
+    outside, hidden = [], []
+    for name, copper, mask in (("F", "F_Cu.gtl", "F_Mask.gts"), ("B", "B_Cu.gbl", "B_Mask.gbs")):
+        cu, opening = files[copper].buffer(EPS), files[mask].buffer(EPS)
+        for diameter, x, y, use in files["holes"]:
+            disc = Point(x, y).buffer(diameter / 2, quad_segs=64)
+            if not cu.covers(disc):
+                outside.append(f"{name}.Cu: {diameter:g} at ({x:.2f}, {-y:.2f})")
+            if use == "ComponentDrill" and diameter > SOLDER_HOLE and not opening.covers(disc):
+                hidden.append(f"{name}.Mask: {diameter:g} at ({x:.2f}, {-y:.2f})")
+    out.append(("order file without content", 0, "ours", [f"{n} is empty" for n in files["empty"]]))
+    out.append(("plated hole outside copper", 0, "ours", outside))
+    out.append(("solder hole under mask", 0, "ours", hidden))
+    front = files["F_Mask.gts"].buffer(EPS)
+    paste = []
+    for p in polygons(files["F_Paste.gtp"]):
+        area = p.difference(front).area
+        if area > 0.0001:
+            at = p.representative_point()
+            paste.append(f"{area:.3f} mm2 at ({at.x:.2f}, {-at.y:.2f})")
+    out.append(("paste under mask", 0, "ours", paste))
+    return out
 
 
 def main():
     with zipfile.ZipFile(sys.argv[1]) as z:
-        rows = check(read({n.rsplit("-", 1)[1]: z.read(n).decode() for n in z.namelist() if "drl_map" not in n}))
+        named = [n for n in z.namelist() if "drl_map" not in n]
+        lost = missing(n.rsplit("-", 1)[1] for n in named)
+        if lost:
+            sys.exit("fab_check.py: the zip has no " + ", ".join(lost))
+        rows = check(read({n.rsplit("-", 1)[1]: z.read(n).decode() for n in named}))
     for rule, limit, source, found in rows:
         print(f"{'FAIL' if found else 'ok':5}{rule:32} at least {limit:g}  ({source})")
         print("".join(f"       {f}\n" for f in found), end="")
