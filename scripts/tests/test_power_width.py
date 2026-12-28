@@ -12,11 +12,10 @@ pcbnew.F_Cu = 0
 pcbnew.B_Cu = 31
 pcbnew.FromMM = lambda mm: mm
 pcbnew.ToMM = lambda value: value
-sys.modules["pcbnew"] = pcbnew
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import copper_paths  # noqa: E402
+with mock.patch.dict(sys.modules, {"pcbnew": pcbnew}):
+    import copper_paths  # noqa: E402
 
 # Written out, not read from PATHS, so a lost or changed row fails a test.
 EXPECTED_PATHS = (
@@ -135,6 +134,23 @@ class PowerWidthTests(unittest.TestCase):
             (0.5, []),
             (0.499, ["+5V, F1.2 to TP1.1: only 0.45 wide, need 0.5"]),
             (0.0, ["+5V, F1.2 to TP1.1: no copper"]),
+        )
+        for available, expected in cases:
+            with self.subTest(available=available):
+                found = self.supply(pads, paths, lambda a, b, w, available=available: (w <= available, []))
+                self.assertEqual(found, expected)
+
+    def test_panel_width_limit_reports_widest_way(self):
+        pads = [("F1", "2", "+5V"), ("R18", "1", "+5V")]
+        paths = [("F1.2", "R18.1", 2.5, 0.7)]
+        cases = (
+            (0.7, []),
+            (0.65, ["+5V, F1.2 to R18.1: only 0.65 wide, need 0.7"]),
+            (0.6, ["+5V, F1.2 to R18.1: only 0.6 wide, need 0.7"]),
+            (0.55, ["+5V, F1.2 to R18.1: only 0.55 wide, need 0.7"]),
+            (0.5, ["+5V, F1.2 to R18.1: only 0.5 wide, need 0.7"]),
+            (0.45, ["+5V, F1.2 to R18.1: only 0.45 wide, need 0.7"]),
+            (0.69, ["+5V, F1.2 to R18.1: only 0.65 wide, need 0.7"]),
         )
         for available, expected in cases:
             with self.subTest(available=available):

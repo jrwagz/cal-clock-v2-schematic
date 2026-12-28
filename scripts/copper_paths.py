@@ -160,7 +160,7 @@ def supply(board):
             continue
         good, single = net.ways(a, b, need)
         if not good:
-            least = next((w for w in (0.45, 0.4, 0.35, 0.3, 0.25, 0.2) if w < need and net.ways(a, b, w)[0]), 0)
+            least = next((w for w in (0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2) if w < need and net.ways(a, b, w)[0]), 0)
             out.append(f"{name}, {a} to {b}: only {least:g} wide, need {need:g}" if least else f"{name}, {a} to {b}: no copper")
             single = net.ways(a, b, least)[1] if least else []
         if amps >= 0.3:
