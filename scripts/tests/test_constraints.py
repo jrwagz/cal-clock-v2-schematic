@@ -549,6 +549,9 @@ CASES = [
     ("fiducials", "BROKEN", mark("FID3", 5, 52.99)),
     ("fiducials", "ok", marks(("FID2", 65, 25), ("FID3", 69, 53))),
     ("fiducials", "BROKEN", marks(("FID2", 66, 26), ("FID3", 69, 53))),
+    ("fiducials", "BROKEN", marks(("FID2", 65, 25.05), ("FID3", 69, 53))),
+    ("fiducials", "BROKEN", mark("FID1", -10, 5)),
+    ("fiducials", "BROKEN", mark("FID2", 90, 50)),
     ("fiducials", "BROKEN", lambda f: (mark("FID1", 5, 4.34)(f), add("track", "SIGNAL", "F", 5.5, 3.5, 6.5, 4.5)(f))),
     ("one-3v3-pad", "BROKEN", add("pad", "+3V3", "F", 1, 1, 2, 2, name="TP11.1")),
     ("one-3v3-pad", "BROKEN", drop_copper("TP2.1")),
@@ -690,6 +693,23 @@ class CheckTests(unittest.TestCase):
             result(mark("FID3", 5, 75.66), add("track", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5)),
             (False, "copper 0.50 mm from FID1, FID3 4.34 mm from an edge"),
         )
+        self.assertEqual(result(mark("FID1", -10, 5)), (False, "FID1 outside the board"))
+        self.assertEqual(result(mark("FID2", 90, 50)), (False, "FID2 outside the board"))
+        self.assertEqual(
+            result(marks(("FID2", 65, 25.05), ("FID3", 69, 53))),
+            (False, "20.0 mm off one line"),
+        )
+
+    def test_fiducials_names_faults_in_reference_order(self):
+        v = {"count": 3, "footprint": "Fiducial_1mm_Mask2mm", "clear_mm": 2.0, "edge_mm": 4.35, "spread_pct": 60, "off_line_mm": 20}
+        f = made_up_board()
+        order = ("FID3", "FID1", "FID2")
+        moved = {r: f.parts.pop(r) for r in order}
+        f.parts |= {r: moved[r] for r in order}
+        mark("FID1", 5, 4.34)(f)
+        mark("FID3", 5, 75.66)(f)
+        self.assertEqual(list(k for k in f.parts if k.startswith("FID")), ["FID3", "FID1", "FID2"])
+        self.assertEqual(con.fiducials(v, f), (False, "FID1 4.34 mm from an edge, FID3 4.34 mm from an edge"))
 
     def test_every_check_has_a_case_that_breaks_it(self):
         self.assertEqual({name for name, want, _ in CASES if want == "BROKEN"}, set(con.CHECKS))

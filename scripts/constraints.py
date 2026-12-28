@@ -460,7 +460,7 @@ def fiducials(v, f):
         return False, f"{len(marks)} marks on the front, need {v['count']}"
     tol = 0.001
     faults = []
-    outline = Polygon(f.geo["outline"]).exterior
+    outline = Polygon(f.geo["outline"])
     holes = [Polygon(h) for h in f.geo["holes"]]
     for ref in marks:
         centre = Point(f.parts[ref].at)
@@ -473,9 +473,12 @@ def fiducials(v, f):
         nearest = min(gaps, default=math.inf)
         if nearest < v["clear_mm"] / 2 - tol:
             faults.append(f"copper {nearest:.2f} mm from {ref}")
-        edge = min([centre.distance(outline), *(centre.distance(h) for h in holes)])
-        if edge < v["edge_mm"] - tol:
-            faults.append(f"{ref} {edge:.2f} mm from an edge")
+        if not (outline.covers(centre) and not any(h.contains(centre) for h in holes)):
+            faults.append(f"{ref} outside the board")
+        else:
+            edge = min([centre.distance(outline.exterior), *(centre.distance(h) for h in holes)])
+            if edge < v["edge_mm"] - tol:
+                faults.append(f"{ref} {edge:.2f} mm from an edge")
     xs = [f.parts[r].at[0] for r in marks]
     ys = [f.parts[r].at[1] for r in marks]
     b = bounds(f.geo["outline"])

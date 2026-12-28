@@ -244,7 +244,8 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("| Check | Now | Limit | Goal | Result | Change |", text)
         self.assertEqual(
             lines[-1],
-            'Report only: it blocks nothing. ERC, DRC, netlist and panel checks are in the check "checks".',
+            "The limits for ground and vias, the keys in gate.BLOCKING, now fail in check.py. "
+            'Everything else is still report only. ERC, DRC, netlist and panel checks are in the check "checks".',
         )
         self.assertTrue(text.endswith("\n"))
         self.assertIn("<details><summary>Board facts</summary>", text)

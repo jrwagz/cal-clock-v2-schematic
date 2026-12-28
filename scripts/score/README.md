@@ -4,7 +4,9 @@
 `build/score/comment.md` and `score.json`. Use `--base REF` to compare with
 another commit (both measured by the working tree's scripts), `--board FILE`
 for another board and `--out DIR` for another folder. Needs KiCad 10.0.9 or
-later. Report only: it exits 0 even when a limit is missed.
+later. The limits for ground and vias, the keys in `gate.BLOCKING`, now fail in
+`scripts/check.py`; everything else is still report only, and `report.py` exits
+0 even when a limit is missed.
 
 The limits come from the two-layer layout study of December 2026. The goals are
 targets for a new layout. Crosstalk is calculated, not measured: [noise.md](noise.md)
