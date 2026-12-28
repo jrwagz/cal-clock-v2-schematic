@@ -28,6 +28,57 @@ def load_floorplan():
 floorplan = load_floorplan()
 
 
+class FakeConnection:
+    def __init__(self, polls=None, messages=None):
+        self._polls = list(polls or [])
+        self._messages = list(messages or [])
+        self.closed = False
+
+    def poll(self):
+        if self._polls:
+            return self._polls.pop(0)
+        return False
+
+    def recv(self):
+        if not self._messages:
+            raise EOFError
+        return self._messages.pop(0)
+
+    def close(self):
+        self.closed = True
+
+
+class FakeProcess:
+    def __init__(self, alive):
+        self._alive = list(alive)
+        self.started = False
+        self.joined = False
+
+    def start(self):
+        self.started = True
+
+    def is_alive(self):
+        if len(self._alive) > 1:
+            return self._alive.pop(0)
+        return self._alive[0]
+
+    def join(self):
+        self.joined = True
+
+
+class FakeContext:
+    def __init__(self, pipes, alive):
+        self._pipes = list(pipes)
+        self._alive = list(alive)
+
+    def Pipe(self, duplex=False):
+        polls, messages = self._pipes.pop(0)
+        return FakeConnection(polls, messages), FakeConnection()
+
+    def Process(self, target, args):
+        return FakeProcess(self._alive.pop(0))
+
+
 def make_part(boxes=None, pads=None, gap=0.0, x=(0.0, 10.0), y=(0.0, 10.0),
               turns=None, **extra):
     part = {
@@ -542,6 +593,35 @@ class LegalityTests(FloorplanTestCase):
         self.assertEqual(ev.pad_net[("A", 3)], "N2")
 
 
+class JobRunnerTests(unittest.TestCase):
+    def run_jobs_with(self, pipes, alive, jobs):
+        ctx = FakeContext(pipes, alive)
+        with mock.patch.object(
+                floorplan.multiprocessing, "get_context",
+                return_value=ctx):
+            return floorplan._run_jobs("problem.json", jobs, 1)
+
+    def test_result_queued_before_exit_is_kept(self):
+        payload = {"index": 0, "seed": 1}
+        results = self.run_jobs_with(
+            [([False], [("ok", payload)])], [[False]],
+            [{"index": 0}])
+        self.assertEqual(results, [payload])
+
+    def test_eof_without_message_reports_dead_seed(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_jobs_with(
+                [([False], [])], [[False]], [{"index": 4}])
+        self.assertIn("seed 4 died", str(cm.exception))
+
+    def test_worker_error_after_exit_is_preserved(self):
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_jobs_with(
+                [([False], [("err", "seed 7 failed: boom")])],
+                [[False]], [{"index": 7}])
+        self.assertIn("boom", str(cm.exception))
+
+
 class SearchAndCliTests(FloorplanTestCase):
     def search_problem(self):
         parts = {
@@ -987,6 +1067,182 @@ class SearchAndCliTests(FloorplanTestCase):
         self.assertEqual(second["metrics"]["illegal"], 1)
         self.assertLess(second["metrics"]["total"],
                         first["metrics"]["total"])
+
+    def test_overflow_and_nonfinite_exit_two(self):
+        good_problem = self.write_json(
+            make_problem({"A": fixed_part()}), "overflow-good-problem.json")
+        good_plan = self.write_json(
+            {"place": {"A": [0.0, 0.0, 0]}, "slots": {}},
+            "overflow-good-plan.json")
+        huge = 10 ** 350
+        for label, value in (("huge", huge),
+                             ("inf", float("inf")),
+                             ("nan", float("nan"))):
+            with self.subTest(problem_edge=label):
+                data = make_problem({"A": fixed_part()})
+                data["edge"] = value
+                path = self.write_json(data, None)
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "score",
+                     str(path), str(good_plan)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(
+                    len(result.stderr.strip().splitlines()), 1)
+                self.assertIn("edge", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+            with self.subTest(plan_origin=label):
+                path = self.write_json(
+                    {"place": {"A": [value, 0.0, 0]}, "slots": {}}, None)
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "score",
+                     str(good_problem), str(path)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(
+                    len(result.stderr.strip().splitlines()), 1)
+                self.assertIn("A", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        for axis in ("x", "y"):
+            with self.subTest(problem_origin=axis):
+                data = make_problem(
+                    {"A": fixed_part(**{axis: (huge, huge)})})
+                path = self.write_json(data, None)
+                result = subprocess.run(
+                    [sys.executable, str(FLOORPLAN), "score",
+                     str(path), str(good_plan)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(
+                    len(result.stderr.strip().splitlines()), 1)
+                self.assertIn("A", result.stderr)
+                self.assertIn(axis, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        path = self.write_json(
+            {"place": {"A": [0.0, huge, 0]}, "slots": {}}, None)
+        result = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(good_problem), str(path)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1)
+        self.assertIn("A", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_negative_cross_cost_exit_two_zero_valid(self):
+        data = make_problem(
+            {"A": fixed_part(pads=[[1, "N", 0.0, 0.0]])},
+            cross={"cost": -1.0, "skip": []},
+        )
+        problem_path = self.write_json(data, "negative-cross.json")
+        plan_path = self.write_json(
+            {"place": {"A": [0.0, 0.0, 0]}, "slots": {}},
+            "negative-cross-plan.json")
+        score = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(problem_path), str(plan_path)],
+            capture_output=True, text=True)
+        self.assertEqual(score.returncode, 2)
+        self.assertEqual(len(score.stderr.strip().splitlines()), 1)
+        self.assertIn("cross.cost", score.stderr)
+        self.assertNotIn("Traceback", score.stderr)
+        search = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(problem_path), "--out", str(self.dir / "negative-cross-out"),
+             "--moves", "5", "--seeds", "1", "--jobs", "1"],
+            capture_output=True, text=True)
+        self.assertEqual(search.returncode, 2)
+        self.assertEqual(len(search.stderr.strip().splitlines()), 1)
+        self.assertIn("cross.cost", search.stderr)
+        self.assertNotIn("Traceback", search.stderr)
+
+        zero_problem = self.write_json(
+            make_problem(
+                {"A": fixed_part(pads=[[1, "N", 0.0, 0.0]])},
+                cross={"cost": 0.0, "skip": []}),
+            "zero-cross.json")
+        score_zero = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "score",
+             str(zero_problem), str(plan_path)],
+            capture_output=True, text=True)
+        self.assertEqual(score_zero.returncode, 0, score_zero.stderr)
+        search_zero = subprocess.run(
+            [sys.executable, str(FLOORPLAN), "search",
+             str(zero_problem), "--out", str(self.dir / "zero-cross-out"),
+             "--moves", "5", "--seeds", "1", "--jobs", "1"],
+            capture_output=True, text=True)
+        self.assertEqual(search_zero.returncode, 0, search_zero.stderr)
+
+    def test_output_cleanup_preserves_unrelated_and_input_files(self):
+        data = make_problem(
+            {"A": make_part(
+                boxes=[[0, 0, 1, 1]],
+                x=(0.0, 100.0), y=(0.0, 0.0), turns=[0])},
+            outline=[-100, -100, 300, 100], edge=0.0,
+            anchors=["A"],
+        )
+        problem_path = self.write_json(data, "cleanup-problem.json")
+        start_text = json.dumps(
+            {"place": {"A": [50.0, 0.0, 0]}, "slots": {}},
+            indent=2, sort_keys=True) + "\n"
+        outs = [self.dir / "cleanup-a", self.dir / "cleanup-b"]
+        for out in outs:
+            out.mkdir()
+            (out / "plan-notes.json").write_text(
+                '{"note": "keep me"}\n', encoding="utf-8")
+            (out / "plan-personal.svg").write_text(
+                "<svg>keep me</svg>\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(FLOORPLAN), "search",
+                 str(problem_path), "--out", str(out),
+                 "--moves", "0", "--seeds", "3", "--jobs", "1",
+                 "--seed", "1", "--keep", "3"],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                sorted(p.name for p in out.glob("plan-[0-9][0-9].json")),
+                ["plan-01.json", "plan-02.json", "plan-03.json"])
+            self.assertEqual(
+                (out / "plan-notes.json").read_text(encoding="utf-8"),
+                '{"note": "keep me"}\n')
+            self.assertEqual(
+                (out / "plan-personal.svg").read_text(encoding="utf-8"),
+                "<svg>keep me</svg>\n")
+        for name in ("plan-01.json", "plan-02.json", "plan-03.json",
+                     "plan-01.svg", "plan-02.svg", "plan-03.svg"):
+            self.assertEqual(
+                (outs[0] / name).read_bytes(),
+                (outs[1] / name).read_bytes(), name)
+        for out in outs:
+            (out / "plan-99.json").write_text(start_text, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(FLOORPLAN), "search",
+                 str(problem_path), "--out", str(out),
+                 "--moves", "0", "--seeds", "1", "--jobs", "1",
+                 "--seed", "1", "--keep", "3",
+                 "--start", str(out / "plan-99.json")],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            names = sorted(
+                p.name for p in out.glob("plan-[0-9][0-9].json"))
+            self.assertEqual(names, ["plan-01.json", "plan-99.json"])
+            self.assertFalse((out / "plan-02.svg").exists())
+            self.assertFalse((out / "plan-03.svg").exists())
+            self.assertEqual(
+                (out / "plan-99.json").read_text(encoding="utf-8"),
+                start_text)
+            self.assertEqual(
+                (out / "plan-notes.json").read_text(encoding="utf-8"),
+                '{"note": "keep me"}\n')
+            self.assertEqual(
+                (out / "plan-personal.svg").read_text(encoding="utf-8"),
+                "<svg>keep me</svg>\n")
+        self.assertEqual(
+            (outs[0] / "plan-01.json").read_bytes(),
+            (outs[1] / "plan-01.json").read_bytes())
+        self.assertEqual(
+            (outs[0] / "plan-01.svg").read_bytes(),
+            (outs[1] / "plan-01.svg").read_bytes())
 
     def test_moves_twice_identical_plan_files(self):
         data = make_problem(

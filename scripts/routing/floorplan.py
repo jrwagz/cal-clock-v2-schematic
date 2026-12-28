@@ -21,6 +21,7 @@ import math
 import multiprocessing
 import os
 import random
+import re
 import sys
 import time
 import traceback
@@ -36,6 +37,8 @@ PENALTY_SLOPE = 4.0
 MOVE_KINDS = (
     "shift", "random", "turn", "swap", "near", "token_move", "token_swap",
 )
+GENERATED_PLAN_RE = re.compile(
+    r"^plan-(?:0[1-9]|[1-9][0-9]+)\.(?:json|svg)$")
 
 
 class ProblemError(Exception):
@@ -54,10 +57,23 @@ def _is_num(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _finite_float(value):
+    if not _is_num(value):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return number
+
+
 def _num(value, what):
-    if not _is_num(value) or not math.isfinite(float(value)):
+    number = _finite_float(value)
+    if number is None:
         raise ProblemError(f"{what}: expected a finite number")
-    return float(value)
+    return number
 
 
 def _box(value, what):
@@ -95,7 +111,11 @@ def _number_str(value):
     if isinstance(value, bool):
         raise ProblemError("pad number: expected a number or string")
     if isinstance(value, int):
-        return str(value)
+        try:
+            return str(value)
+        except ValueError:
+            raise ProblemError(
+                "pad number: integer too large") from None
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ProblemError(
@@ -317,7 +337,7 @@ def load_problem(path):
     try:
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, OverflowError) as exc:
         raise ProblemError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ProblemError(f"{path}: top level must be an object")
@@ -501,6 +521,8 @@ def load_problem(path):
     if not isinstance(raw_cross, dict):
         raise ProblemError("cross: expected an object")
     cross_cost = _num(raw_cross.get("cost", 0.0), "cross.cost")
+    if cross_cost < 0:
+        raise ProblemError("cross.cost: must not be negative")
     if "skip" in raw_cross:
         cross_skip = set(_string_list(raw_cross["skip"], "cross.skip"))
     else:
@@ -564,7 +586,7 @@ def load_plan(path, problem):
     try:
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, OverflowError) as exc:
         raise PlanError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise PlanError(f"{path}: top level must be an object")
@@ -587,9 +609,10 @@ def load_plan(path, problem):
             raise PlanError(f"part {ref}: expected [x, y, turn]")
         vals = []
         for v in value:
-            if not _is_num(v) or not math.isfinite(float(v)):
+            number = _finite_float(v)
+            if number is None:
                 raise PlanError(f"part {ref}: expected finite numbers")
-            vals.append(float(v))
+            vals.append(number)
         place[ref] = vals
 
     raw_slots = data["slots"]
@@ -2374,28 +2397,51 @@ def _run_jobs(problem_path, jobs, max_workers):
             start_one()
         for proc in list(running):
             idx, conn = running[proc]
-            if conn.poll():
-                try:
-                    status, payload = conn.recv()
-                except EOFError:
-                    status, payload = "err", f"seed {jobs[idx]['index']} died"
-                conn.close()
-                proc.join()
-                del running[proc]
-                if status == "ok":
-                    results[idx] = payload
-                else:
-                    errors.append(payload)
-            elif not proc.is_alive():
-                conn.close()
-                proc.join()
-                del running[proc]
-                errors.append(f"seed {jobs[idx]['index']} died")
+            ready = conn.poll()
+            if not ready and proc.is_alive():
+                continue
+            # Either data is ready, or the worker has exited. After
+            # exit bytes can still be queued in the pipe: recv returns
+            # them, or EOFError if nothing was sent. The write end is
+            # closed, so this cannot block.
+            try:
+                status, payload = conn.recv()
+            except EOFError:
+                status, payload = "err", f"seed {jobs[idx]['index']} died"
+            except (OSError, ValueError) as exc:
+                status, payload = (
+                    "err", f"seed {jobs[idx]['index']} died: {exc}")
+            conn.close()
+            proc.join()
+            del running[proc]
+            if status == "ok":
+                results[idx] = payload
+            else:
+                errors.append(payload)
         if running:
             time.sleep(0.005)
     if errors:
         raise RuntimeError(errors[0])
     return results
+
+
+def _clean_outputs(out_dir, protected):
+    """Remove only stale generated plans, never input files or other files."""
+    for old in out_dir.iterdir():
+        if not GENERATED_PLAN_RE.fullmatch(old.name):
+            continue
+        if not (old.is_file() or old.is_symlink()):
+            continue
+        try:
+            resolved = old.resolve()
+        except OSError:
+            continue
+        if any(resolved == path for path in protected):
+            continue
+        try:
+            old.unlink()
+        except OSError:
+            pass
 
 
 def run_search(problem, problem_path, args):
@@ -2480,12 +2526,10 @@ def run_search(problem, problem_path, args):
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    for old in list(out_dir.glob("plan-*.json")) + list(
-            out_dir.glob("plan-*.svg")):
-        try:
-            old.unlink()
-        except OSError:
-            pass
+    protected = {Path(problem_path).resolve()}
+    if args.start is not None:
+        protected.add(Path(args.start).resolve())
+    _clean_outputs(out_dir, protected)
     table = [
         "# Floor plan search",
         "",
