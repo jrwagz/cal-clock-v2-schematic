@@ -19,6 +19,7 @@ Usage:
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
+  DRAWING    wires drawn through a symbol; reports only, never fails
   DESIGN RULES  rule_check.py: rules, severities, net classes, pours and pad overrides against design-rules.txt
   RULES      breaks a copy of the design on purpose; each rule must fire
 
@@ -39,6 +40,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import drawing_check
 import rule_check
 import value_check
 from sexpr import kids, props, sexpr
@@ -211,6 +213,10 @@ def values():
     return value_check.report(ROOT)
 
 
+def drawing():
+    return drawing_check.report(ROOT)
+
+
 def approved():
     return rule_check.report(ROOT)
 
@@ -310,6 +316,7 @@ def main():
         version,
         netlist,
         values,
+        drawing,
         approved,
         rules,
     )

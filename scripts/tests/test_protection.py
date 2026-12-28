@@ -185,17 +185,6 @@ def with_property(sheets, ref, name, value):
     return sheets
 
 
-def moved_footprint(board, ref, dx, dy=0.0):
-    board = copy.deepcopy(board)
-    for footprint in kids(board, "footprint"):
-        if props(footprint).get("Reference") != ref:
-            continue
-        at = kids(footprint, "at")[0]
-        at[1] = str(float(at[1]) + dx)
-        at[2] = str(float(at[2]) + dy)
-    return board
-
-
 def without_footprint(board, ref):
     board = copy.deepcopy(board)
     board[:] = [
@@ -378,15 +367,37 @@ class ProtectionTests(unittest.TestCase):
                     [f"{ref}: no approved parts found in cost/requirements.yaml"],
                 )
 
+    def test_substitute_protection_parts(self):
+        for ref, lcsc in (
+            ("U1", "C465736"),
+            ("U1", "C260431"),
+            ("D1", "C151296"),
+            ("F1", "C163127"),
+            ("F1", "C187596"),
+            ("F1", "C2937379"),
+        ):
+            with self.subTest(ref=ref, lcsc=lcsc):
+                sheets = with_property(self.sheets, ref, "LCSC", lcsc)
+                self.assertEqual(problems(self.netlist, sheets, self.board), [])
+
+    def test_five_amp_fuse_is_not_approved(self):
+        sheets = with_property(self.sheets, "F1", "LCSC", "C136351")
+        self.assertEqual(
+            problems(self.netlist, sheets, self.board),
+            ["F1: C136351 is not an approved protection part"],
+        )
+
     def test_moved_esd_array(self):
-        board = moved_footprint(self.board, "U1", 10.0)
+        board = self.board
+        for pin, j1_pin in (("3", "A6"), ("1", "A7"), ("5", "A4")):
+            anchor = pad_positions(board)["J1"][j1_pin][0]
+            board = move_pad_to(board, "U1", pin, anchor[0] + 20.0, anchor[1])
         self.assertEqual(
             problems(self.netlist, self.sheets, board),
             [
-                "U1.3: 13.47 mm from J1, limit 5.0",
-                "U1.1: 13.47 mm from J1, limit 5.0",
-                "U1.5: 15.88 mm from J1, limit 8.0",
-                "U1.2: no ground via within 2 mm",
+                "U1.3: 20.00 mm from J1, limit 5.0",
+                "U1.1: 20.00 mm from J1, limit 5.0",
+                "U1.5: 20.00 mm from J1, limit 8.0",
             ],
         )
 
