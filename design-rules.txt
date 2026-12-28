@@ -159,7 +159,7 @@ net class 5V: net +5V
 net class 5V: net +5V_PANEL
 net class 5V: net VBUS_RAW
 net class 3V3: clearance 0.2 track_width 0.4 via_diameter 0.6 via_drill 0.3 diff_pair_width 0.2 diff_pair_gap 0.25 priority 3
-net class 3V3: narrowest track on the board 0.2
+net class 3V3: narrowest track on the board 0.3
 net class 3V3: net +3V3
 net class pattern USB_D? USB
 net class pattern HUB_CLK* HUB_CLK
@@ -185,18 +185,26 @@ custom rule body gap, tall or hot-air parts (severity warning) (condition (A.Ref
 custom rule USB pair (severity error) (condition A.inDiffPair('USB_D')) (constraint diff_pair_gap (min 0.19mm) (max 0.21mm)) (constraint diff_pair_uncoupled (max 12mm)) (constraint skew (max 1mm))
 custom rule HUB_CLK and 5V track spacing (severity error) (condition (A.hasNetclass('HUB_CLK') || A.hasNetclass('5V')) && A.Type == 'Track' && B.Type == 'Track' && A.Net != B.Net) (constraint clearance (min 0.4mm))
 custom rule screw head (severity error) (condition A.Type == 'Pad' && A.memberOfFootprint('H*') && B.NetName != 'GND') (constraint hole_clearance (min 1.7mm))
+override FID1 pad  clearance 0.6
+override FID1 pad  solder_mask_margin 0.5
+override FID2 pad  clearance 0.6
+override FID2 pad  solder_mask_margin 0.5
+override FID3 pad  clearance 0.6
+override FID3 pad  solder_mask_margin 0.5
 override H5 attr allow_missing_courtyard
 override H5 pad  clearance 0.5
 override R18 pad 1 zone_connect 2
 override R18 pad 2 zone_connect 2
+override TP17 pad 1 thermal_bridge_width 0.5
 override U3 pad 41 zone_connect 2
+zone 3V3 on F.Cu: net +3V3 clearance 0.25 pads thermal spoke 0.8 gap 0.3 min width 0.25 priority 4
 zone 5V on F.Cu: net +5V clearance 0.25 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 4
-zone 5V_NORTH on F.Cu: net +5V clearance 0.25 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 4
 zone 5V_PANEL on F.Cu: net +5V_PANEL clearance 0.25 pads thermal spoke 1 gap 0.3 min width 0.25 priority 4
+zone 5V_W on F.Cu: net +5V clearance 0.25 pads thermal spoke 0.6 gap 0.3 min width 0.25 priority 4
 zone GND_B on B.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.2 priority 0
 zone GND_F on F.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.2 priority 0
-zone LOGO_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) box [36.6, 59.35, 72.9, 92.45] area 1201.5
-zone SERIAL_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour allowed) (footprints not_allowed) box [122.6, 103.6, 134.6, 116.6] area 156.0
+zone LOGO_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) box [111.1, 95.2, 134.6, 116.6] area 502.9
+zone SERIAL_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour allowed) (footprints not_allowed) box [36.7, 76.0, 48.7, 89.0] area 156.0
 zone VBUS on F.Cu: net VBUS_RAW clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 5
 zone in SW1 SKRT_NO_TRACKS on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed) size [1.2, 2.0] area 2.4
 zone in U3 - on F.Cu B.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) size [21.0, 48.0] area 1008.0
