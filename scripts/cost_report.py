@@ -324,9 +324,10 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
     level = force_tier or tier(d, qty, pricing, parts)
     # JLCPCB adds the rails for its own assembly line. Boards for self-assembly have none.
     rails = pricing["pcba"][level].get("rails_mm", 0) if option == "pcba" else 0
-    width = d.width + rails
+    # They go along the two longer edges, so the shorter dimension grows.
+    width, height = (d.width, d.height + rails) if d.width > d.height else (d.width + rails, d.height)
     pcb, src = pricing["pcb"], pricing["pcb"]["source"]
-    for key, name, cost, note in bare(pcb, d.layers, width, d.height, qty, d.finish, d.mask):
+    for key, name, cost, note in bare(pcb, d.layers, width, height, qty, d.finish, d.mask):
         add("pcb", key, name, cost, note, src)
     add("pcb", "silk", "Silkscreen colour", look_up(pcb["silkscreen"], d.silk, "silkscreen colour"), d.silk, src)
     if d.layers > 2:
@@ -339,7 +340,7 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
 
     land = pricing["landed"]
     w = land["weight"]
-    grams = w["bare_fixed"] + w["bare_per_m2"] * width * d.height * qty / 1e6
+    grams = w["bare_fixed"] + w["bare_per_m2"] * width * height * qty / 1e6
     if option == "self":
         kit = pricing["self_assembly"]
         add("pcba", "stencil", "Solder paste stencil", kit["stencil"]["price"], "one, no frame", kit["source"])
@@ -365,7 +366,7 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${joint['hand_solder_order']} per order", joint["source"])
     add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", fees["source"])
     if "packing" in rate:
-        cost = rate["packing"] + rate["packing_per_cm2"] * width * d.height / 100 * build
+        cost = rate["packing"] + rate["packing_per_cm2"] * width * height / 100 * build
         add("pcba", "packing", "Packing", cost, "", src)
     for lcsc, refs in fitted.items():
         part, name = parts["parts"][lcsc], ", ".join(refs)
@@ -666,7 +667,7 @@ def assumptions(pricing, parts):
         "One version of the script prices both sides, so a change to its formulas does not show as a change.",
         "Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see cost/README.md. "
         "That quote did not cover shipping and duty of assembled boards, or assembly of 5 boards.",
-        "5 boards get JLCPCB's special board price only up to 100 x 100 mm. In its assembly option the edge rails count too, so a 100 mm wide board does not get it there.",
+        "5 boards get JLCPCB's special board price up to 100 x 100 mm. In its assembly option the edge rails count too: they add 10 mm to the shorter side of the board.",
         "Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
         "One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand in both options; that labor is not priced.",
         "One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
@@ -691,6 +692,9 @@ def self_check(pricing):
     own = estimate(a, 20, pricing, parts, option="self")
     railed = estimate(replace(a, width=85.5), 20, pricing, parts, option="self")
     assert subtotal(estimate(a, 20, pricing, parts), "pcb") == subtotal(railed, "pcb") > subtotal(own, "pcb"), "only option 1 has rails"
+    first = lambda w, h: estimate(replace(a, width=w, height=h), 5, pricing, parts)[0].cost
+    special = pricing["pcb"]["special"]["layers"][4]
+    assert first(100, 75.5) == first(75.5, 100) == special < first(100, 95), "the rails add to the shorter side, and the special price stops at 100 mm"
     assert abs(subtotal(own, "pcba_parts") - 40) < 0.001 and subtotal(own, "pcba_assembly") == pricing["self_assembly"]["stencil"]["price"]
     six, more = replace(a, layers=6), replace(a, bom={"R1": "C1", "U1": "C2"})
     assert move(six, "pcb") > 0 and abs(move(six, "pcba")) < 0.001, "a layer change must move only the PCB"

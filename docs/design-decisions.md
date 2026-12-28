@@ -244,14 +244,15 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 27, 2026 model gives $19.35 per prototype board at 20
-  and $14.50 at 50, landed, assembled by JLCPCB, without any charge for the window. Production without the prototype parts, on the narrower board of Dec 25, 2026: $17.73 and $13.17, or $18.26 and $13.56 with J5. `docs/cost-review.md` ranks what could
+  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 27, 2026 model gives $19.38 per prototype board at 20
+  and $14.53 at 50, landed, assembled by JLCPCB. Production without the prototype parts: $18.21 and $13.64, or $18.75 and $14.03 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
-  Dec 23, 2026: Economic was greyed out). JLC adds edge rails and fiducials itself (85.5 x 75.5 mm for the 75.5 mm wide board of that quote).
+  Dec 23, 2026: Economic was greyed out). JLC adds two 5 mm edge rails and fiducials itself, which make the shorter side longer:
+  on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). U3 passes the top edge, so the rail there needs room for it.
   Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
   "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and

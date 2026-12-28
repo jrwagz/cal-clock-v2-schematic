@@ -46,7 +46,7 @@ quantity: {smallest: 5, assembled_at_least: 2, min: 20, max: 50}
 pcb:
   source: quote
   thickness_mm: 1.6  # the only thickness these prices are for
-  # Area is width x length x quantity, so the window in the board saves nothing. No charge for a window is known, and none is in the model.
+  # Area is width x length x quantity, so the window in the board saves nothing. The window and the unplated holes cost nothing extra: test order of Dec 27, 2026.
   # batch replaces the values above it from 50 boards.
   layers:
     2: {engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film: 0.4, film_per_m2: 4.8}}
@@ -117,8 +117,8 @@ pcba:
   # Standard, corrected on Dec 23, 2026 from own_quote (setup 25.56, stencil 8.21, feeder 1.53).
   # Its lines add up to its total with this packing fee, and without the fixture fee and the
   # 0.48 minimum per board that the fee table lists. It did not have confirm_placement either,
-  # which is an option that we want. rails_mm: JLCPCB adds edge rails with
-  # fiducials, which make the board this much longer.
+  # which is an option that we want. rails_mm: JLCPCB adds two edge rails with
+  # fiducials, which make the shorter side of the board this much longer (order page, Dec 27, 2026: 100 x 75.5 becomes 100 x 85.5).
   standard: {source: own_quote, setup: 25.75, stencil: 8.27, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
 
 # Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
