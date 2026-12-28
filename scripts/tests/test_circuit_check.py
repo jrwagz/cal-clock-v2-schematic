@@ -127,10 +127,10 @@ class CircuitCheckTests(unittest.TestCase):
         )
         extra_missing_net = {
             "HUB_OE_MCU": [
-                "buffer: U5.2 is not on a net",
+                "buffer: U4.4 is not on a net",
                 "testpad: HUB_OE_MCU has no test pad",
             ],
-            "RGB_DATA_MCU": ["buffer: U5.3 is not on a net"],
+            "RGB_DATA_MCU": ["buffer: U5.9 is not on a net"],
             "EN": [
                 "pull: EN has no 100nF to 10uF capacitor to GND",
                 "testpad: EN has no test pad",
@@ -285,8 +285,8 @@ class CircuitCheckTests(unittest.TestCase):
 
     def test_each_buffer_input_pin_must_be_on_a_net(self):
         route_extras = {
-            ("U5", 4): ["route: HUB_CLK_MCU has 1 pins, need exactly 2"],
-            ("U5", 5): ["route: HUB_LAT_MCU has 1 pins, need exactly 2"],
+            ("U5", 8): ["route: HUB_CLK_MCU has 1 pins, need exactly 2"],
+            ("U4", 5): ["route: HUB_LAT_MCU has 1 pins, need exactly 2"],
         }
         for ref in ("U4", "U5"):
             for num in (2, 3, 4, 5, 6, 7, 8, 9):
@@ -485,15 +485,15 @@ class CircuitCheckTests(unittest.TestCase):
     # Point-to-point routes.
     def test_point_to_point_nets_have_exactly_two_pins(self):
         cases = (
-            ("HUB_CLK_MCU", "U3.18"),
+            ("HUB_CLK_MCU", "U3.6"),
             ("HUB_CLK_BUF", "R17.1"),
             ("HUB_CLK", "J4.13"),
-            ("HUB_LAT_MCU", "U3.19"),
+            ("HUB_LAT_MCU", "U3.22"),
             ("HUB_LAT", "J4.14"),
         )
         extra_missing_net = {
-            "HUB_CLK_MCU": ["buffer: U5.4 is not on a net"],
-            "HUB_LAT_MCU": ["buffer: U5.5 is not on a net"],
+            "HUB_CLK_MCU": ["buffer: U5.8 is not on a net"],
+            "HUB_LAT_MCU": ["buffer: U4.5 is not on a net"],
         }
         for net, pin in cases:
             with self.subTest(net=net, case="one pin"):
