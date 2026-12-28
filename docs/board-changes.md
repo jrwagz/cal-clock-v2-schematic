@@ -45,7 +45,11 @@ Paths and commands are from the repo root.
 - **A PR that mainly changes routing must also embed before/after snapshots of
   the most important copper layer (F.Cu or B.Cu), zoomed in, plus the whole-board
   context picture.** Run `uv run scripts/routing/snapshot.py` and look at the
-  pictures in `renders/routing/`. It picks the layer and area that changed most;
+  pictures in `renders/routing/`. The default pictures color copper by net with
+  stable colors across both revisions and both layers, for pours, pads, tracks
+  and vias. GND is muted, unassigned copper is neutral, and common HUB signals are
+  distinct. They need KiCad's Python (`pcbnew`): set `KICAD_PYTHON` as for
+  `scripts/check.py`. It picks the layer and area that changed most;
   use `--layer` or `--box` if the important change is elsewhere or the zoom is too
   wide to read. Name the layer in the PR. Embed `before.png` and `after.png` side
   by side as above, then `context.png` (`width="49%"`) below.
