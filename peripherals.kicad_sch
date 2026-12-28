@@ -1610,7 +1610,7 @@
 		)
 		(uuid "114a85e4-940d-442d-8000-d6d679e35d97")
 	)
-	(text "GPIO5, active low. Side-push switch, pressed from the case side."
+	(text "GPIO4, active low. Side-push switch, pressed from the case side."
 		(exclude_from_sim no)
 		(at 15.24 105.918 0)
 		(effects
@@ -1656,7 +1656,7 @@
 		)
 		(uuid "53de3986-1555-444d-b77a-b4135f3f3c61")
 	)
-	(text "Addressable, +5V. GPIO39 to U5 (3.3 V to 5 V) to R12 to DIN. Placement open."
+	(text "Addressable, +5V. GPIO5 to U5 (3.3 V to 5 V) to R12 to DIN. Placement open."
 		(exclude_from_sim no)
 		(at 129.54 105.918 0)
 		(effects
@@ -1690,7 +1690,7 @@
 		)
 		(uuid "b0084fdc-902c-4dba-9389-0b16120d520c")
 	)
-	(text "R13 holds the U5 input low until firmware drives GPIO39, so the LED stays dark at boot."
+	(text "R13 holds the U5 input low until firmware drives GPIO5, so the LED stays dark at boot."
 		(exclude_from_sim no)
 		(at 129.54 108.712 0)
 		(effects
@@ -1758,7 +1758,7 @@
 		)
 		(uuid "da9b9c31-f4cb-4b78-b8fd-fdb176432176")
 	)
-	(text "U6 current through R16 makes the ALS_OUT voltage, read on GPIO4 (ADC1). C11 filters it. More ohms: more sensitive, saturates sooner."
+	(text "U6 current through R16 makes the ALS_OUT voltage, read on GPIO2 (ADC1). C11 filters it. More ohms: more sensitive, saturates sooner."
 		(exclude_from_sim no)
 		(at 15.24 29.718 0)
 		(effects
@@ -1769,7 +1769,7 @@
 		)
 		(uuid "db91465e-215a-4959-bea1-c31c9ddd3909")
 	)
-	(text "Not behind the diffuser without a window. R20 is not fitted: GPIO6 low adds it for daylight, GPIO6 floating leaves R16 alone."
+	(text "Not behind the diffuser without a window. R20 is not fitted: GPIO1 low adds it for daylight, GPIO1 floating leaves R16 alone."
 		(exclude_from_sim no)
 		(at 15.24 32.512 0)
 		(effects
@@ -4500,7 +4500,7 @@
 				)
 			)
 		)
-		(property "Note" "GPIO5, active low; side-push at left board edge, case needs a side plunger; frame grounded"
+		(property "Note" "GPIO4, active low; side-push at left board edge, case needs a side plunger; frame grounded"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -5230,7 +5230,7 @@
 				)
 			)
 		)
-		(property "Note" "Not fitted. GPIO6 drives ALS_RANGE low for daylight, floats it for dim rooms"
+		(property "Note" "Not fitted. GPIO1 drives ALS_RANGE low for daylight, floats it for dim rooms"
 			(at 128.27 81.28 0)
 			(hide yes)
 			(show_name no)
