@@ -459,6 +459,55 @@ def test_pads(v, f):
     return all(have[n] >= k for n, k in v["pads_per_net"].items()), ", ".join(f"{n} {have[n]}" for n in v["pads_per_net"])
 
 
+def fiducials(v, f):
+    marks = sorted(r for r, p in f.parts.items() if p.footprint == v["footprint"] and not p.back)
+    if len(marks) != v["count"]:
+        return False, f"{len(marks)} marks on the front, need {v['count']}"
+    tol = 0.001
+    faults = []
+    outline = Polygon(f.geo["outline"])
+    holes = [Polygon(h) for h in f.geo["holes"]]
+    for ref in marks:
+        centre = Point(f.parts[ref].at)
+        gaps = [
+            centre.distance(Polygon(p[0], p[1:]))
+            for e in f.geo["copper"]
+            if e["layer"] == "F" and e["name"] != ref + "."
+            for p in e["polys"]
+        ]
+        nearest = min(gaps, default=math.inf)
+        if nearest < v["clear_mm"] / 2 - tol:
+            faults.append(f"copper {nearest:.2f} mm from {ref}")
+        if not (outline.covers(centre) and not any(h.contains(centre) for h in holes)):
+            faults.append(f"{ref} outside the board")
+        else:
+            edge = min([centre.distance(outline.exterior), *(centre.distance(h) for h in holes)])
+            if edge < v["edge_mm"] - tol:
+                faults.append(f"{ref} {edge:.2f} mm from an edge")
+    xs = [f.parts[r].at[0] for r in marks]
+    ys = [f.parts[r].at[1] for r in marks]
+    b = bounds(f.geo["outline"])
+    w = (max(xs) - min(xs)) / (b[2] - b[0]) * 100
+    h = (max(ys) - min(ys)) / (b[3] - b[1]) * 100
+    if w < v["spread_pct"] - tol or h < v["spread_pct"] - tol:
+        faults.append(f"spread {w:.0f} x {h:.0f} %")
+    far = max(
+        ((a, c) for i, a in enumerate(marks) for c in marks[i + 1 :]),
+        key=lambda pair: math.dist(f.parts[pair[0]].at, f.parts[pair[1]].at),
+    )
+    rest = next(r for r in marks if r not in far)
+    p1, p2 = (f.parts[r].at for r in far)
+    x0, y0 = f.parts[rest].at
+    (x1, y1), (x2, y2) = p1, p2
+    length = math.dist(p1, p2)
+    off = abs((x2 - x1) * (y1 - y0) - (x1 - x0) * (y2 - y1)) / length if length else 0.0
+    if off < v["off_line_mm"] - tol:
+        faults.append(f"{off:.1f} mm off one line")
+    if faults:
+        return False, ", ".join(faults)
+    return True, f"{', '.join(marks)}, spread {w:.0f} x {h:.0f} %, {off:.1f} mm off one line"
+
+
 def one_3v3_pad(v, f):
     n = pads_per_net(f)[v["net"]]
     return n == v["pads"], f"{n}"
@@ -572,6 +621,7 @@ CHECKS = {
     "serial-clear": keepout("SERIAL_RESERVE"),
     "serial-corner": serial_corner,
     "test-pads": test_pads,
+    "fiducials": fiducials,
     "one-3v3-pad": one_3v3_pad,
     "no-clock-pad": no_clock_pad,
     "version-text": version_text,

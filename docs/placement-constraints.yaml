@@ -529,6 +529,22 @@ constraints:
           old: no pads for EN, BOOT_IO0, ALS_OUT and PANEL_I
           reason: The owner wants them on the prototype.
 
+    - id: fiducials
+      rule: There are exactly this many marks on the front, no other front copper is inside a circle of clear_mm
+        diameter around a mark, each centre is at least edge_mm from the board edge and every cutout, the box around
+        the centres covers at least spread_pct of the board's width and of its height, and the marks do not stand on
+        one line.
+      values: {count: 3, footprint: Fiducial_1mm_Mask2mm, clear_mm: 2.0, edge_mm: 4.35, spread_pct: 60, off_line_mm: 20}
+      level: wish
+      basis: decision
+      source: owner, Dec 28, 2026; sizes and edge distance from https://jlcpcb.com/blog/fiducial-marks; spread_pct and
+        off_line_mm are our own
+      why: The placement machine corrects position, turn and stretch with them. JLCPCB adds marks on its rails; marks on
+        the board also work without rails and at another assembler. It becomes hard in the pull request that brings the
+        marks.
+      check: constraints.py
+      changed: []
+
     - id: one-3v3-pad
       rule: There is only one 3.3 V sense pad.
       values: {net: +3V3, pads: 1}

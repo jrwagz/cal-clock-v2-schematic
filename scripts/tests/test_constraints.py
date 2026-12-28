@@ -207,6 +207,7 @@ LIMITS = {
     "serial-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "footprints"]},
     "serial-corner": {"box": [70, 20, 82, 33], "tolerance_mm": 0.05},
     "test-pads": {"pads_per_net": {"+5V": 1, "GND": 2}},
+    "fiducials": {"count": 3, "footprint": "Fiducial_1mm_Mask2mm", "clear_mm": 2.0, "edge_mm": 4.35, "spread_pct": 60, "off_line_mm": 20},
     "one-3v3-pad": {"net": "+3V3", "pads": 1},
     "no-clock-pad": {"nets": ["HUB_CLK", "HUB_CLK_MCU"]},
     "version-text": {"lines": 1},
@@ -252,6 +253,7 @@ def made_up_board():
 
     every = ["tracks", "vias", "pads", "copperpour", "footprints"]
     antenna = SimpleNamespace(points=corners(40, -6, 60, 2), bans=list(every))
+    fiducial_at = {"FID1": (5, 5), "FID2": (95, 15), "FID3": (5, 75)}
     parts = {
         "J4": part(20, 20, back=True),
         "J2": part(50, 50, "SIDE_ENTRY"),
@@ -260,6 +262,7 @@ def made_up_board():
         "D2": part(30, 5),
         "D3": part(20, 60, angle=270.0),
     }
+    parts |= {r: part(x, y, "Fiducial_1mm_Mask2mm") for r, (x, y) in fiducial_at.items()}
     parts |= {h: part(*LIMITS["screw-holes"][h], drills=[3.2], bare=[3.2]) for h in con.SCREWS}
     parts["H5"] = part(10, 50, drills=[5.0], bare=[5.0])
     panel = """J4 pin 1 is 0.20 mm from the panel header
@@ -291,6 +294,7 @@ board edge is 1.50 mm from the panel 5 V connector, need inf"""
         "copper": [pin("J4.1", 20, 20), pin("J4.2", 22, 20), pin("J4.15", 20, 34)]
         + [copper("pad", net, "F", 60 + i, 60, 60.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
         + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in con.SCREWS)]
+        + [copper("pad", "", "F", x - 0.5, y - 0.5, x + 0.5, y + 0.5, name=r + ".") for r, (x, y) in fiducial_at.items()]
         + [copper("pad", "", "F", 7.5, 47.5, 12.5, 52.5, name="H5."), copper("zone", "GND", "B", 13, 40, 20, 60)]  # exactly 0.5 from the hole
         + [copper("pad", "GPIO35", "F", 60, 23, 61, 24, name="J6.1")]
         + [copper("pad", "GPIO36", "F", 62, 23, 63, 24, name="J6.2")]
@@ -347,6 +351,25 @@ def drop_copper(name):
 
 def part(ref, **new):
     return lambda f: vars(f.parts.setdefault(ref, copy.deepcopy(f.parts["D2"]))).update(new)
+
+
+def mark(ref, x, y):
+    """Move a fiducial and its pad."""
+
+    def change(f):
+        f.parts[ref].at = (x, y)
+        pad = next(e for e in f.geo["copper"] if e["name"] == ref + ".")
+        pad["polys"] = [[corners(x - 0.5, y - 0.5, x + 0.5, y + 0.5)]]
+
+    return change
+
+
+def marks(*moves):
+    def change(f):
+        for ref, x, y in moves:
+            mark(ref, x, y)(f)
+
+    return change
 
 
 def zone(name, *at):
@@ -508,6 +531,33 @@ CASES = [
     ("test-pads", "ok", add("pad", "GND", "F", 1, 1, 2, 2, name="TP11.1")),
     ("test-pads", "BROKEN", drop_copper("TP1.1")),
     ("test-pads", "BROKEN", drop_copper("TP10.1")),
+    ("fiducials", "ok", lambda f: None),
+    ("fiducials", "BROKEN", lambda f: f.parts.pop("FID3")),
+    ("fiducials", "BROKEN", part("FID4", footprint="Fiducial_1mm_Mask2mm", at=(50, 40))),
+    ("fiducials", "BROKEN", part("FID3", back=True)),
+    ("fiducials", "BROKEN", part("FID3", footprint="OTHER")),
+    ("fiducials", "ok", add("track", "SIGNAL", "F", 6, 4, 7, 6)),
+    ("fiducials", "BROKEN", add("track", "SIGNAL", "F", 5.99, 4, 7, 6)),
+    ("fiducials", "BROKEN", add("track", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5)),
+    ("fiducials", "BROKEN", add("via", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5)),
+    ("fiducials", "BROKEN", add("pad", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5, name="R9.1")),
+    ("fiducials", "BROKEN", add("zone", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5)),
+    ("fiducials", "BROKEN", add("drawing", "", "F", 5.5, 4.5, 6.5, 5.5)),
+    ("fiducials", "ok", add("track", "SIGNAL", "B", 5.5, 4.5, 6.5, 5.5)),
+    ("fiducials", "ok", mark("FID3", 5, 75.65)),
+    ("fiducials", "BROKEN", mark("FID3", 5, 75.66)),
+    ("fiducials", "ok", mark("FID2", 95, 35.65)),
+    ("fiducials", "BROKEN", mark("FID2", 95, 35.66)),
+    ("fiducials", "ok", mark("FID2", 65, 15)),
+    ("fiducials", "BROKEN", mark("FID2", 64.99, 15)),
+    ("fiducials", "ok", mark("FID3", 5, 53)),
+    ("fiducials", "BROKEN", mark("FID3", 5, 52.99)),
+    ("fiducials", "ok", marks(("FID2", 65, 25), ("FID3", 69, 53))),
+    ("fiducials", "BROKEN", marks(("FID2", 66, 26), ("FID3", 69, 53))),
+    ("fiducials", "BROKEN", marks(("FID2", 65, 25.05), ("FID3", 69, 53))),
+    ("fiducials", "BROKEN", mark("FID1", -10, 5)),
+    ("fiducials", "BROKEN", mark("FID2", 90, 50)),
+    ("fiducials", "BROKEN", lambda f: (mark("FID1", 5, 4.34)(f), add("track", "SIGNAL", "F", 5.5, 3.5, 6.5, 4.5)(f))),
     ("one-3v3-pad", "BROKEN", add("pad", "+3V3", "F", 1, 1, 2, 2, name="TP11.1")),
     ("one-3v3-pad", "BROKEN", drop_copper("TP2.1")),
     ("one-3v3-pad", "ok", add("pad", "+3V3", "F", 1, 1, 2, 2, name="R9.1")),
@@ -581,6 +631,90 @@ class CheckTests(unittest.TestCase):
         for i, (name, want, change) in enumerate(CASES):
             with self.subTest(case=i, name=name, want=want):
                 self.assertEqual(self.results(change)[name], want)
+
+    def test_fiducials_exact_messages(self):
+        v = {"count": 3, "footprint": "Fiducial_1mm_Mask2mm", "clear_mm": 2.0, "edge_mm": 4.35, "spread_pct": 60, "off_line_mm": 20}
+
+        def result(*changes):
+            f = made_up_board()
+            for change in changes:
+                change(f)
+            return con.fiducials(v, f)
+
+        clean = (True, "FID1, FID2, FID3, spread 90 x 88 %, 58.2 mm off one line")
+        self.assertEqual(result(), clean)
+        self.assertEqual(result(lambda f: f.parts.pop("FID3")), (False, "2 marks on the front, need 3"))
+        self.assertEqual(
+            result(part("FID4", footprint="Fiducial_1mm_Mask2mm", at=(50, 40))),
+            (False, "4 marks on the front, need 3"),
+        )
+        self.assertEqual(result(part("FID3", back=True)), (False, "2 marks on the front, need 3"))
+        self.assertEqual(result(part("FID3", footprint="OTHER")), (False, "2 marks on the front, need 3"))
+        self.assertEqual(result(add("track", "SIGNAL", "F", 6, 4, 7, 6)), clean)
+        self.assertEqual(result(add("track", "SIGNAL", "F", 5.99, 4, 7, 6)), (False, "copper 0.99 mm from FID1"))
+        for kind, net, name in (
+            ("track", "SIGNAL", ""),
+            ("via", "SIGNAL", ""),
+            ("pad", "SIGNAL", "R9.1"),
+            ("zone", "SIGNAL", ""),
+            ("drawing", "", ""),
+        ):
+            with self.subTest(kind=kind):
+                self.assertEqual(
+                    result(add(kind, net, "F", 5.5, 4.5, 6.5, 5.5, name=name)),
+                    (False, "copper 0.50 mm from FID1"),
+                )
+        self.assertEqual(result(add("track", "SIGNAL", "B", 5.5, 4.5, 6.5, 5.5)), clean)
+        self.assertEqual(
+            result(mark("FID3", 5, 75.65)),
+            (True, "FID1, FID2, FID3, spread 90 x 88 %, 58.6 mm off one line"),
+        )
+        self.assertEqual(result(mark("FID3", 5, 75.66)), (False, "FID3 4.34 mm from an edge"))
+        self.assertEqual(
+            result(mark("FID2", 95, 35.65)),
+            (True, "FID1, FID2, FID3, spread 90 x 88 %, 64.1 mm off one line"),
+        )
+        self.assertEqual(result(mark("FID2", 95, 35.66)), (False, "FID2 4.34 mm from an edge"))
+        self.assertEqual(
+            result(mark("FID2", 65, 15)),
+            (True, "FID1, FID2, FID3, spread 60 x 88 %, 49.5 mm off one line"),
+        )
+        self.assertEqual(result(mark("FID2", 55, 15)), (False, "spread 50 x 88 %"))
+        self.assertEqual(
+            result(mark("FID3", 5, 53)),
+            (True, "FID1, FID2, FID3, spread 90 x 60 %, 44.2 mm off one line"),
+        )
+        self.assertEqual(result(mark("FID3", 5, 45)), (False, "spread 90 x 50 %"))
+        self.assertEqual(
+            result(marks(("FID2", 65, 25), ("FID3", 69, 53))),
+            (True, "FID1, FID2, FID3, spread 64 x 60 %, 20.0 mm off one line"),
+        )
+        self.assertEqual(result(marks(("FID2", 66, 26), ("FID3", 69, 53))), (False, "19.8 mm off one line"))
+        self.assertEqual(
+            result(mark("FID1", 5, 4.34), add("track", "SIGNAL", "F", 5.5, 3.5, 6.5, 4.5)),
+            (False, "copper 0.50 mm from FID1, FID1 4.34 mm from an edge"),
+        )
+        self.assertEqual(
+            result(mark("FID3", 5, 75.66), add("track", "SIGNAL", "F", 5.5, 4.5, 6.5, 5.5)),
+            (False, "copper 0.50 mm from FID1, FID3 4.34 mm from an edge"),
+        )
+        self.assertEqual(result(mark("FID1", -10, 5)), (False, "FID1 outside the board"))
+        self.assertEqual(result(mark("FID2", 90, 50)), (False, "FID2 outside the board"))
+        self.assertEqual(
+            result(marks(("FID2", 65, 25.05), ("FID3", 69, 53))),
+            (False, "20.0 mm off one line"),
+        )
+
+    def test_fiducials_names_faults_in_reference_order(self):
+        v = {"count": 3, "footprint": "Fiducial_1mm_Mask2mm", "clear_mm": 2.0, "edge_mm": 4.35, "spread_pct": 60, "off_line_mm": 20}
+        f = made_up_board()
+        order = ("FID3", "FID1", "FID2")
+        moved = {r: f.parts.pop(r) for r in order}
+        f.parts |= {r: moved[r] for r in order}
+        mark("FID1", 5, 4.34)(f)
+        mark("FID3", 5, 75.66)(f)
+        self.assertEqual(list(k for k in f.parts if k.startswith("FID")), ["FID3", "FID1", "FID2"])
+        self.assertEqual(con.fiducials(v, f), (False, "FID1 4.34 mm from an edge, FID3 4.34 mm from an edge"))
 
     def test_every_check_has_a_case_that_breaks_it(self):
         self.assertEqual({name for name, want, _ in CASES if want == "BROKEN"}, set(con.CHECKS))
