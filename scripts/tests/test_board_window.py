@@ -79,6 +79,7 @@ b.rules = []
 fits = lambda x, y: b.gnd_via_fits(x + 40, y + 40)
 out["rings"] = [[[x - 40, y - 40] for x, y in r] for r in b.rings]
 out["vias"] = [fits(*p) for p in ((93, 40), (91.35, 40), (91.25, 40), (78, 41), (65, 40), (65.2, 40), (10.05, 55.5), (9.95, 55.5))]
+out["tracks"] = [b.gnd_track_fits(x + 40, 50 + 40, x + 40, 60 + 40, 0.3) for x in (9.9, 9.8)]  # the stud's hole ends at x 9.2
 # For stitch.py: the edge, and one ground hole to start from. All the copper of the design takes a minute
 b = board()
 for t in list(b.GetTracks()):
@@ -112,6 +113,17 @@ def stitched(tmp):
     return said(KPY, "-c", STITCHED, board)
 
 
+def exported(tmp):
+    """What the router and the score read about the edge of the board."""
+    board, items, score = Path(tmp) / "w.kicad_pcb", Path(tmp) / "items.json", Path(tmp) / "score"
+    score.mkdir()
+    for kind in ("kicad_pro", "kicad_dru"):
+        shutil.copy(SCRIPTS.parent / f"calclock.{kind}", board.with_suffix("." + kind))
+    for command in ((SCRIPTS / "routing" / "grid_export.py", board, items), (SCRIPTS / "score" / "geometry.py", board, score)):
+        subprocess.run([str(c) for c in (KPY, *command)], check=True, capture_output=True)
+    return json.loads(items.read_text()), json.loads((score / "geometry.json").read_text())
+
+
 class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -122,6 +134,7 @@ class WindowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cls.out = said(KPY, "-c", CODE, SCRIPTS, tmp)
             cls.vias = stitched(tmp)
+            cls.items, cls.geometry = exported(tmp)
 
     def new(self, name):
         """Findings that the good board does not have."""
@@ -157,6 +170,18 @@ class WindowTests(unittest.TestCase):
 
     def test_ground_vias_keep_off_the_window_and_the_stud(self):
         self.assertEqual(self.out["vias"], [True, True, False, False, True, False, True, False])
+
+    def test_ground_tracks_keep_off_the_stud(self):
+        self.assertEqual(self.out["tracks"], [True, False])
+
+    def test_the_router_gets_the_window_and_the_stud(self):
+        window = [[[105.9, 68.5], [105.9, 93.5], [130.5, 93.5], [130.5, 68.5]]]
+        self.assertEqual(self.items["holes"], window)
+        rings = [i["poly"] for i in self.items["items"] if i.get("keep") and i["poly"] and math.dist(i["poly"][0], (46.7, 95.5)) < 3.1]
+        self.assertEqual([round(math.dist(p, (46.7, 95.5)), 3) for p in rings[0]], [3.0] * 48)
+
+    def test_the_score_gets_the_window(self):
+        self.assertEqual(self.geometry["holes"], [[[65.9, 28.5], [65.9, 53.5], [90.5, 53.5], [90.5, 28.5]]])
 
     def test_ground_vias_run_along_the_window(self):
         """Along its top and its bottom, 1 mm from it. The vias of the outer edge are too far away to do this."""
