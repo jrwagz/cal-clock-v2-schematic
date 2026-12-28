@@ -78,7 +78,7 @@ b.Add(twin)
 via(50, 70, d=0.5)
 via(50, 70.5)
 # serial number keepout
-via(70.2, 111.3)
+via(128.6, 110.1)
 # antenna keepout in U3
 track("GND", pcbnew.F_Cu, 85, 38, 92, 38)
 # component hole ring
@@ -135,7 +135,7 @@ track("BOOT_IO0", pcbnew.F_Cu, 105.3, 77.1, 104.7, 77.1, 0.2)
 via(105.3, 85, name="BOOT_IO0")
 for t in list(b.GetTracks()):
     name = t.GetNetname().lstrip("/")
-    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 7:
+    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 1.0 and T(t.GetLength()) > 7:
         t.SetWidth(F(0.3))
 
 b.Save(sys.argv[1])
