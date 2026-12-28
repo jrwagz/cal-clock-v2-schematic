@@ -18065,8 +18065,8 @@
 		(uuid "9f6a8dc7-aee1-4015-bb59-8d95c20426ca")
 	)
 	(gr_line
-		(start 85.855 107.3)
-		(end 101.655 107.3)
+		(start 70.79 107.53)
+		(end 86.6 107.53)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -18075,8 +18075,8 @@
 		(uuid "c2d4efa5-df7b-4d33-b0a6-8fcba5f4f753")
 	)
 	(gr_line
-		(start 85.855 120.6)
-		(end 85.855 107.3)
+		(start 70.79 120.83)
+		(end 70.79 107.53)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -18105,8 +18105,8 @@
 		(uuid "43b6278f-1bb3-43ff-b2f0-9e19a947db33")
 	)
 	(gr_line
-		(start 101.655 107.3)
-		(end 101.655 120.6)
+		(start 86.6 107.53)
+		(end 86.6 120.83)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -18115,8 +18115,8 @@
 		(uuid "ed75a28c-86d5-40d9-8c99-694a078f9f40")
 	)
 	(gr_line
-		(start 101.655 120.6)
-		(end 85.855 120.6)
+		(start 86.6 120.83)
+		(end 70.79 120.83)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -18931,7 +18931,7 @@
 		)
 	)
 	(gr_text "J2 MATED PLUG"
-		(at 93.755 119.6 0)
+		(at 78.695 119.83 0)
 		(layer "Dwgs.User")
 		(uuid "939d25dc-f004-4f2b-9cbd-15f40f45632c")
 		(effects
