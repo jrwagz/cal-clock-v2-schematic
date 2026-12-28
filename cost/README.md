@@ -29,6 +29,20 @@ last earlier day with a reading, and savings from good substitutes (part price w
 A substitute approved by the owner in `requirements.yaml` counts as a backup in the risk even if it changes something.
 `--no-fetch` reports from `FILE` alone; `--requirements FILE`, `--since YYYY-MM-DD` and `--today YYYY-MM-DD` (with `--no-fetch`) adjust the run.
 
+## Show the rating of a substitute
+
+A new or changed substitute in `requirements.yaml` shows in its `note`, for every hard need that has a number:
+
+- its own value, with the conditions that matter (temperature, supply, load);
+- the maker's datasheet for exactly that part number, and the page.
+
+If the value misses the need, do not list the part. If the datasheet does not give the value, say so in the note and the pull request.
+A second reviewer reads the same page independently, and the pull request says who read what.
+This rule is for reviewers: no script checks it, and it does not block a merge.
+
+Example: U1 needs a stand-off of at least 5.25 V on pin 5. For C465736 write "VCC (pin 5) 0.9 to 5.5 V, -40 to 85 C. TI SLLS682P, p.4 and 5."
+The UMW USBLC6-2SC6 gives 5 V, so it is not listed.
+
 ## The two options
 
 1. **JLCPCB assembles:** boards, assembly and parts from JLCPCB.

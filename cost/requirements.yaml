@@ -72,7 +72,7 @@ lines:
     pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
     substitutes:
       - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}
-      - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi"}
+      - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi. VIH 2.0 V at 4.5 and 5.5 V; A to B delay 28 ns maximum up to 85 C, at 5 V +/-10 percent and 50 pF. Datasheet MC74HCT245A/D Rev. 13, p.3."}
       - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C."}
     combine:
       U4: "One 16-bit chip could do the job of U4 and U5, which carry 14 signals. With leads, those come with 0.635 mm pin pitch or less, below the parts standard, and are hard to solder by hand."
@@ -107,7 +107,7 @@ lines:
       - {what: Capacitors, value: "stable with 10 uF in and 22 uF out, both ceramic", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "C3 and C4 are ceramic."}
     pads: "SOT-223-3 with tab on pin 2"
     substitutes:
-      - {part: C500795, mpn: AP7361C-33E-13, change: none, checked: datasheet, misses: [], note: "Diodes, the same maker, so not an independent source. Dearer. No other maker's part with this pin order and ceramic stability was found. Rejected: BL9110-330BPFB and TLV76133 (1117 pin order), MIC39100 (output capacitor ESR)."}
+      - {part: C500795, mpn: AP7361C-33E-13, change: none, checked: datasheet, misses: [], note: "Diodes, the same maker, so not an independent source. Dearer. No other maker's part with this pin order and ceramic stability was found. Rejected: BL9110-330BPFB and TLV76133 (1117 pin order), MIC39100 (output capacitor ESR). Input 2.2 to 6.0 V and output up to 1.0 A (p.4). Dropout 140 mV maximum at 0.3 A, 340 mV typical at 1 A, both at 25 C (p.5); no maximum is given at 0.5 A. Datasheet DS37274 Rev. 5-2."}
     combine:
       U2: "No other chip can supply 3.3 V. The module has no 5 V input."
     only_source: null
@@ -122,7 +122,7 @@ lines:
       - {what: Shell tabs, value: end inside a 1.6 mm board, level: hard, basis: calculated, source: "docs/placement-constraints.yaml, board-thickness", why: "They may sit over the panel frame."}
     pads: "HRO TYPE-C-31-M-12 land pattern: shell slots 8.64 mm apart, pegs 5.78 mm apart"
     substitutes:
-      - {part: C5337088, mpn: TYPE-C-31-M-12A, change: none, checked: datasheet, misses: [], note: "HRO, the same maker. Same slot and peg spacing."}
+      - {part: C5337088, mpn: TYPE-C-31-M-12A, change: none, checked: datasheet, misses: [], note: "HRO, the same maker. Same slot and peg spacing. Rated 6 A, 20 V, -30 to 80 C; no temperature is given for the 6 A. Drawing TYPE-C-31-M-12A Rev. A, p.1."}
       - {part: C53055681, mpn: TYPE-C16P0010-01, change: none, checked: datasheet, misses: [], note: "LXWCONN. Rated 3 A, below the 5 A of the fitted part. Not a ready swap: the owner wants a sample tried first (Dec 25, 2026). Same slot and peg spacing. Check body overhang at the board edge on the sample."}
     only_source: null
 
@@ -169,7 +169,7 @@ lines:
       - {what: Standoff, value: at least 5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V", why: "It must not conduct in normal use."}
     pads: "D_SMF (SOD-123FL)"
     substitutes:
-      - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse"}
+      - {part: C151296, mpn: SMF5.0A (Littelfuse), change: none, checked: datasheet, misses: [], note: "Littelfuse. Stand-off 5.0 V, exactly the need, with up to 400 uA of leakage there; breakdown from 6.40 V at 10 mA. All at 25 C. SMF series datasheet, revised 06/07/17, p.2."}
     only_source: null
 
   - id: bulk-cap
@@ -184,7 +184,7 @@ lines:
       - {what: Height, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
     pads: "D6.3 mm can, footprint CP_Elec_6.3x7.7"
     substitutes:
-      - {part: C48970632, mpn: RYHV6.3V680UF6*7, change: none, checked: datasheet, misses: [], note: "Same maker, so not an independent source."}
+      - {part: C48970632, mpn: RYHV6.3V680UF6*7, change: none, checked: datasheet, misses: [], note: "Same maker, so not an independent source. Rated 6.3 V, -55 to 105 C (p.1 and 2). Height 7.7 mm, no tolerance given (p.1). Honor RYHV datasheet."}
       - {part: C54321567, mpn: MA6.3V470M6X8, change: value, checked: datasheet, misses: [Starting value], approved: "owner, Dec 25, 2026", note: "jieerrui, 470 uF, D6.3x7.7. Cheaper. The best second source found."}
       - {part: C5373410, mpn: 4716R30607TR, change: value, checked: datasheet, misses: [Starting value], approved: "owner, Dec 25, 2026", note: "NJCON, 470 uF, D6.3x7.7. Cheaper."}
     only_source: null
@@ -213,7 +213,7 @@ lines:
       - {what: Height with plug, value: at most 11.4 mm, level: hard, basis: assumed, source: "docs/placement-constraints.yaml, part-height", why: "Case depth."}
     pads: "JST_VH_B4PS-VH_1x04_P3.96mm_Horizontal, 1.7 mm holes"
     substitutes:
-      - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing. Other VH clones read have a shorter body or mating pin."}
+      - {part: C239419, mpn: A3963WR-4P, change: none, checked: datasheet, misses: [], note: "CJT. Cheaper. Same length, body and pin row as the JST drawing. Other VH clones read have a shorter body or mating pin. 10 A with AWG 16 wire. Height with plug not confirmed: the drawing gives only the header, 8.75 +/-0.20 mm (JST: 8.5). Measure it with a plug before use. Drawing A3963WR-XP Rev. A0, p.1."}
     only_source: null
 
   - id: user-button
@@ -267,7 +267,7 @@ lines:
       - {what: Size, value: "0805, pin 1 cathode", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering; footprint."}
     pads: "LED_0805_2012Metric hand-solder"
     substitutes:
-      - {part: C2295, mpn: KT-0805R, change: none, checked: datasheet, misses: [], note: "KENTO. Brightness may differ."}
+      - {part: C2295, mpn: KT-0805R, change: none, checked: datasheet, misses: [], note: "KENTO. Brightness may differ. 1.8 to 2.4 V at 10 mA and 25 C (p.3); the highest bin ends at 2.4 +/-0.05 V at 20 mA (p.4). Datasheet of the 0805 red LED, A.0, 2018-12-06; it does not print the part number."}
     only_source: null
 
   - id: r-5k1
@@ -316,7 +316,7 @@ lines:
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
     pads: "R_0805 hand-solder"
     substitutes:
-      - {part: C105878, mpn: RC0805FR-07330RL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
+      - {part: C105878, mpn: RC0805FR-07330RL, change: none, checked: datasheet, misses: [], note: "YAGEO. 0.125 W up to 70 C ambient, less above (p.5 and 7). Code 07 is the standard power version (p.2). Datasheet RC_L, Aug. 2, 2022, V.12."}
     only_source: null
 
   - id: r-1k5
@@ -367,7 +367,7 @@ lines:
       - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U7.5", why: "Then the output cannot exceed the ADC pin's limit."}
     pads: "SOT-23-5"
     substitutes:
-      - {part: C192764, mpn: INA180A2IDBVR, change: none, checked: datasheet, misses: [], note: "TI. The same chip without the automotive grade. Cheaper, low stock on Dec 25, 2026."}
+      - {part: C192764, mpn: INA180A2IDBVR, change: none, checked: datasheet, misses: [], note: "TI. The same chip without the automotive grade. Cheaper, low stock on Dec 25, 2026. Common mode -0.2 to 26 V (p.7), independent of its supply (p.1). Datasheet SBOS741H."}
     combine:
       U7: "Prototype only. R18 gives about 25 mV at 2.5 A, too little for the ADC of U3 on its own."
     only_source: null
@@ -393,7 +393,7 @@ lines:
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
     pads: "C_0805 hand-solder"
     substitutes:
-      - {part: C1711, mpn: CL21B104KBCNNNC, change: none, checked: datasheet, misses: [], note: "Samsung"}
+      - {part: C1711, mpn: CL21B104KBCNNNC, change: none, checked: datasheet, misses: [], note: "Samsung. 50 V, X7R (p.27). Samsung MLCC catalogue, November 2015."}
     only_source: null
 
   - id: c-1u
