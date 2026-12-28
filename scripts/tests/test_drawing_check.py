@@ -5,11 +5,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import drawing_check  # noqa: E402
-from sexpr import kids, sexpr  # noqa: E402
+from sexpr import kids, props, sexpr  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BOX_LIB = '(symbol "Test:Box" (symbol "Box_0_1" (rectangle (start -1 -5) (end 2 3))))'
@@ -88,6 +89,48 @@ class BodyBoxTests(unittest.TestCase):
                 for got, want in zip(box, expected):
                     self.assertAlmostEqual(got, want, places=9)
 
+    def test_unit_zero_and_body_style_zero_selection(self):
+        unit_zero = (
+            '(symbol "Test:Box"'
+            ' (symbol "Box_2_0" (rectangle (start -1 -5) (end 2 3))))'
+        )
+        for unit, style, expected in [
+            (2, 1, (99, 97, 102, 105)),
+            (2, 2, (99, 97, 102, 105)),
+        ]:
+            with self.subTest(lib="Box_2_0", unit=unit, style=style):
+                sheet = parse_sheet(
+                    [unit_zero], [placed(unit=unit, style=style)]
+                )
+                box = box_for(sheet)
+                self.assertIsNotNone(box)
+                for got, want in zip(box, expected):
+                    self.assertAlmostEqual(got, want, places=9)
+        for style in (1, 2):
+            with self.subTest(lib="Box_2_0", unit=1, style=style):
+                sheet = parse_sheet([unit_zero], [placed(unit=1, style=style)])
+                self.assertIsNone(box_for(sheet))
+
+        style_zero = (
+            '(symbol "Test:Box"'
+            ' (symbol "Box_0_2" (rectangle (start -1 -5) (end 2 3))))'
+        )
+        for unit in (1, 2):
+            with self.subTest(lib="Box_0_2", unit=unit, style=2):
+                sheet = parse_sheet(
+                    [style_zero], [placed(unit=unit, style=2)]
+                )
+                box = box_for(sheet)
+                self.assertIsNotNone(box)
+                for got, want in zip(box, (99, 97, 102, 105)):
+                    self.assertAlmostEqual(got, want, places=9)
+        for unit in (1, 2):
+            with self.subTest(lib="Box_0_2", unit=unit, style=1):
+                sheet = parse_sheet(
+                    [style_zero], [placed(unit=unit, style=1)]
+                )
+                self.assertIsNone(box_for(sheet))
+
     def test_no_graphics_is_none(self):
         lib = (
             '(symbol "Test:Empty"'
@@ -162,9 +205,26 @@ class CrossingsTests(unittest.TestCase):
             (99, 95, 99, 107),  # along the edge
             (95, 100, 99, 100),  # ends on the edge
             (98, 98, 100, 96),  # sloping past a corner outside
+            (95, 100, 98, 100.5),  # extended line crosses, wire does not
         ]
         for w in wires:
             with self.subTest(wire=w):
+                self.assertEqual(self.check(w), [])
+
+    def test_margin(self):
+        for w in [
+            (95, 97.02, 105, 97.02),  # just inside the top edge
+            (95, 100, 99.02, 100),  # ends just inside the left edge
+        ]:
+            with self.subTest(found=w):
+                found = self.check(w)
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0], ("R1", (w[0], w[1]), (w[2], w[3])))
+        for w in [
+            (95, 97.005, 105, 97.005),  # within the margin of the top edge
+            (95, 100, 99.005, 100),  # within the margin of the left edge
+        ]:
+            with self.subTest(not_found=w):
                 self.assertEqual(self.check(w), [])
 
     def test_power_symbol_is_ignored(self):
@@ -198,12 +258,45 @@ class ReportTests(unittest.TestCase):
             "  test.kicad_sch: wire (95, 100) to (105, 100) through R1",
         )
 
+    def test_sheets_are_sorted(self):
+        for name, x0 in (("c", 83), ("a", 81), ("b", 82)):
+            (self.root / f"{name}.kicad_sch").write_text(
+                "(kicad_sch\n"
+                f"  (lib_symbols {BOX_LIB})\n"
+                f"  {placed()}\n"
+                f"  {wire(x0, 100, x0 + 30, 100)}\n"
+                ")\n"
+            )
+        paths = [self.root / f"{name}.kicad_sch" for name in ("c", "a", "b")]
+        with patch.object(Path, "glob", return_value=paths):
+            failed, text = drawing_check.report(self.root)
+        self.assertIs(failed, False)
+        self.assertEqual(
+            text,
+            "DRAWING: 3 wires through a symbol (report only)\n"
+            "  a.kicad_sch: wire (81, 100) to (111, 100) through R1\n"
+            "  b.kicad_sch: wire (82, 100) to (112, 100) through R1\n"
+            "  c.kicad_sch: wire (83, 100) to (113, 100) through R1",
+        )
+
 
 class RealSheetTests(unittest.TestCase):
     def test_wire_across_r1_adds_only_r1(self):
         sheet = sexpr((ROOT / "power.kicad_sch").read_text())
         before = drawing_check.crossings(sheet)
-        sheet.append(sexpr("(wire (pts (xy 110 53.34) (xy 122 53.34)))"))
+        library = library_of(sheet)
+        r1 = next(
+            symbol
+            for symbol in kids(sheet, "symbol")
+            if props(symbol).get("Reference") == "R1"
+        )
+        x0, y0, x1, y1 = drawing_check.body_box(r1, library)
+        mid_y = (y0 + y1) / 2
+        sheet.append(
+            sexpr(
+                f"(wire (pts (xy {x0 - 0.5} {mid_y}) (xy {x1 + 0.5} {mid_y})))"
+            )
+        )
         after = drawing_check.crossings(sheet)
         self.assertEqual(len(after), len(before) + 1)
         added = [c for c in after if c not in before]
