@@ -1,0 +1,86 @@
+(footprint "StudHole_5.0mm_NPTH"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Hole 5.0 mm, not plated, for a plastic stud of the panel frame. No courtyard, because R1 and J1 stand close to the hole on purpose: the rule here is 0.5 mm of clearance to copper")
+	(tags "hole stud")
+	(property "Reference" "REF**"
+		(at 0 -5.95 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "a4948c03-7607-4d2b-8b3b-c0b011a5ffdb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "StudHole_5.0mm_NPTH"
+		(at 0 5.95 0)
+		(layer "F.Fab")
+		(uuid "a2896736-fdbe-42b0-a15d-53861aa00bb0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "22c73955-7906-4cd4-b7cb-65d98e934bdf")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6994a421-a3c5-43f9-98c5-5b7a9a816153")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr board_only exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center 0 0)
+		(end 5 0)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(fill no)
+		(layer "Cmts.User")
+		(uuid "7e5440dd-8454-40ca-8ae9-5e392be5ff01")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "49ed945e-51ae-4d5e-b38c-1bec1850ac44")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "" np_thru_hole circle
+		(at 0 0)
+		(size 5 5)
+		(drill 5)
+		(layers "*.Cu" "*.Mask")
+		(clearance 0.5)
+		(uuid "9bc6ba22-dc79-4250-b512-fd4197f93e9a")
+	)
+	(embedded_fonts no)
+)
