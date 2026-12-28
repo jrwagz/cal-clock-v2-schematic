@@ -40,7 +40,7 @@ If the value misses the need, do not list the part. If the datasheet does not gi
 A second reviewer reads the same page independently, and the pull request says who read what.
 This rule is for reviewers: no script checks it, and it does not block a merge.
 
-Example: U1 needs a stand-off of at least 5.25 V on pin 5. For C465736 write "VCC (pin 5) 0.9 to 5.5 V, -40 to 85 C. TI SLLS682P, p.5."
+Example: U1 needs a stand-off of at least 5.25 V on pin 5. For C465736 write "VCC (pin 5) 0.9 to 5.5 V, -40 to 85 C. TI SLLS682P, p.4 and 5."
 The UMW USBLC6-2SC6 gives 5 V, so it is not listed.
 
 ## The two options
