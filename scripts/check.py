@@ -16,6 +16,7 @@ Usage:
   PADS       no part of the rule "power path solid" has its own zone connection other than solid
   COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief
   PATHS      copper_paths.py: no leftover copper, and each 5 V and 3.3 V path is wide enough without one via alone
+  LAYOUT     score/gate.py: the layout-score limits for ground and vias
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
@@ -133,6 +134,12 @@ def copper(board):
 
 def paths(board):
     return [f"paths: {l}" for l in run(KPY, HERE / "copper_paths.py", board)[1].splitlines() if l]
+
+
+def layout(board):
+    """Run the layout score gate and keep only its finding lines."""
+    _, text = run("uv", "run", "-q", HERE / "score" / "gate.py", board)
+    return [l for l in text.splitlines() if l.startswith("layout: ")]
 
 
 def pads(board):
@@ -313,6 +320,7 @@ def main():
         lambda: compare("PADS", pads(board), show),
         lambda: compare("COPPER", copper(board), show),
         lambda: compare("PATHS", paths(board), show),
+        lambda: compare("LAYOUT", layout(board), show),
         version,
         netlist,
         values,
