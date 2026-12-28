@@ -114,6 +114,7 @@ class DriftTests(unittest.TestCase):
     def test_router_keepout(self):
         text = (con.ROOT / "scripts" / "routing" / "common.py").read_text()
         self.assertEqual(float(re.search(r"^SCREW_KEEPOUT = ([\d.]+)", text, re.M)[1]), VALUES["screw-keepout"]["router_radius_mm"])
+        self.assertEqual(ast.literal_eval(re.search(r"^SCREWS = (.*)", text, re.M)[1]), con.SCREWS)
 
     def test_prototype_parts_match_bom(self):
         text = (con.ROOT / "BOM.md").read_text()
@@ -134,6 +135,11 @@ class DriftTests(unittest.TestCase):
             ("screw-holes", "H1"),
             ("screw-holes", "H2"),
             ("screw-holes", "H3"),
+            ("screw-holes", "H4"),
+            ("stud-hole", "H5"),
+            ("stud-hole", "tolerance_mm"),
+            ("stud-hole", "hole_mm"),
+            ("stud-hole", "body_gap_mm"),
             ("screw-holes", "tolerance_mm"),
             ("tails-in-opening", "opening_box"),
             ("tails-in-opening", "gap_mm"),
@@ -167,7 +173,8 @@ class DriftTests(unittest.TestCase):
 LIMITS = {
     "j4-pin-1": {"pin_1": [20, 20], "tolerance_mm": 0.2},
     "j4-direction": {"pin_2_from_pin_1": [2, 0], "pin_15_from_pin_1": [0, 14], "tolerance_mm": 0.2},
-    "screw-holes": {"H1": [10, 10], "H2": [10, 70], "H3": [90, 70], "tolerance_mm": 0.1, "hole_mm": 3.2},
+    "screw-holes": {"H1": [10, 10], "H2": [10, 70], "H3": [90, 70], "H4": [90, 10], "tolerance_mm": 0.1, "hole_mm": 3.2},
+    "stud-hole": {"H5": [10, 50], "tolerance_mm": 0.1, "hole_mm": 5.0, "plated": False, "copper_gap_mm": 0.5, "body_gap_mm": 0.5},
     "tails-in-opening": {"opening_box": [5, 5, 95, 75], "gap_mm": 1.4, "exempt": ["U3", "J1"]},
     "tails-off-shroud": {"shroud_box": [15, 15, 25, 40], "gap_mm": 1.1},
     "edge-off-5v-connector": {"connector_box": [101, 30, 120, 50], "gap_mm": 0.5},
@@ -178,6 +185,8 @@ LIMITS = {
     "board-max-size": {"width_mm": 110},
     "straight-edges": {"allowed_angles_deg": [0, 90]},
     "board-corner": {"left_x": 0, "top_y": 0, "tolerance_mm": 0.01},
+    "board-far-corner": {"right_x": 100, "bottom_y": 80, "tolerance_mm": 0.01},
+    "connector-window": {"window_box": [84, 40, 96, 60], "tolerance_mm": 0.01},
     "j1-left-edge": {"side": "left", "past_edge_mm": 0.3, "tolerance_mm": 0.1},
     "sw1-left-edge": {"side": "left", "past_edge_mm": 0.09, "tolerance_mm": 0.1},
     "u3-top-edge": {"side": "top", "past_edge_mm": 6.0, "tolerance_mm": 0.1},
@@ -195,6 +204,7 @@ LIMITS = {
     "serial-size": {"size_mm": [12, 13], "tolerance_mm": 0.05},
     "serial-square": {"side_mm": 10, "tolerance_mm": 0.05},
     "serial-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "footprints"]},
+    "serial-corner": {"box": [70, 20, 82, 33], "tolerance_mm": 0.05},
     "test-pads": {"pads_per_net": {"+5V": 1, "GND": 2}},
     "one-3v3-pad": {"net": "+3V3", "pads": 1},
     "no-clock-pad": {"nets": ["HUB_CLK", "HUB_CLK_MCU"]},
@@ -237,7 +247,7 @@ def made_up_board():
     """A board that keeps every limit above."""
 
     def part(x, y, footprint="PART", **more):
-        return SimpleNamespace(**{"at": (x, y), "angle": 0.0, "back": False, "footprint": footprint, "drills": [], "keepouts": []} | more)
+        return SimpleNamespace(**{"at": (x, y), "angle": 0.0, "back": False, "footprint": footprint, "drills": [], "bare": [], "keepouts": []} | more)
 
     every = ["tracks", "vias", "pads", "copperpour", "footprints"]
     antenna = SimpleNamespace(points=corners(40, -6, 60, 2), bans=list(every))
@@ -249,11 +259,16 @@ def made_up_board():
         "D2": part(30, 5),
         "D3": part(20, 60, angle=270.0),
     }
-    parts |= {h: part(*LIMITS["screw-holes"][h], drills=[3.2]) for h in ("H1", "H2", "H3")}
+    parts |= {h: part(*LIMITS["screw-holes"][h], drills=[3.2], bare=[3.2]) for h in con.SCREWS}
+    parts["H5"] = part(10, 50, drills=[5.0], bare=[5.0])
     panel = """J4 pin 1 is 0.20 mm from the panel header
 H1 is 0.00 mm from the panel insert
 H2 is 0.10 mm from the panel insert
 H3 is 0.00 mm from the panel insert
+H4 is 0.05 mm from the panel insert
+H5 is 0.10 mm from the panel stud
+C1 body is 0.50 mm from the stud hole, need inf
+C2 body is 7.10 mm from the stud hole, need inf
 J2.1 at (47.0, 54.3): pin tail is over the panel frame or less than inf mm inside its opening (1.40)
 J2.2 at (51.0, 54.3): pin tail is over the panel frame or less than inf mm inside its opening (8.98)
 J2.1 at (47.0, 54.3): pin tail 1.10 mm from the panel header, need inf
@@ -268,11 +283,14 @@ board edge is 1.50 mm from the panel 5 V connector, need inf"""
     geo = {
         "layers": ["F", "B"],
         "outline": corners(0, 0, 100, 80),
+        "holes": [corners(84, 40, 96, 60)],
         "thickness": 1.6,
         "module": [40, -4, 60, 20],
+        "names": [],
         "copper": [pin("J4.1", 20, 20), pin("J4.2", 22, 20), pin("J4.15", 20, 34)]
         + [copper("pad", net, "F", 60 + i, 60, 60.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
-        + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in ("H1", "H2", "H3"))]
+        + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in con.SCREWS)]
+        + [copper("pad", "", "F", 7.5, 47.5, 12.5, 52.5, name="H5."), copper("zone", "GND", "B", 13, 40, 20, 60)]  # exactly 0.5 from the hole
         + [copper("pad", U3_NETS.get(gpio, f"IO{gpio}"), "F", 20 + p, 72, 20.5 + p, 73, name=f"U3.{p}") for p, gpio in con.U3_GPIO.items()]
         + [copper("track", "+5V", "B", 13, 10, 14, 11)],  # exactly 3.0 from H1
     }
@@ -360,6 +378,18 @@ CASES = [
     ("screw-holes", "BROKEN", line("H2 is 0.10", "H2 is 0.11")),
     ("screw-holes", "BROKEN", line("H3 is")),
     ("screw-holes", "BROKEN", part("H3", drills=[3.0])),
+    ("screw-holes", "BROKEN", line("H4 is 0.05", "H4 is 0.20")),
+    ("screw-holes", "BROKEN", line("H4 is")),
+    ("screw-holes", "BROKEN", part("H4", drills=[3.0])),
+    ("stud-hole", "BROKEN", line("H5 is 0.10", "H5 is 0.11")),
+    ("stud-hole", "BROKEN", lambda f: f.parts.pop("H5")),
+    ("stud-hole", "BROKEN", part("H5", drills=[4.8], bare=[4.8])),
+    ("stud-hole", "BROKEN", part("H5", bare=[])),  # plated, or with a ring
+    ("stud-hole", "BROKEN", line("C1 body is 0.50", "C1 body is 0.49")),
+    ("stud-hole", "BROKEN", add("zone", "GND", "F", 12.9, 40, 20, 60)),  # ground counts too
+    ("stud-hole", "BROKEN", add("track", "SIGNAL", "B", 9, 45, 11, 47.1)),
+    ("stud-hole", "BROKEN", add("pad", "GND", "F", 9, 52.9, 11, 54, name="R9.1")),
+    ("stud-hole", "ok", add("track", "SIGNAL", "F", 9, 45, 11, 46.9)),
     ("tails-in-opening", "BROKEN", line("(1.40)", "(1.39)")),
     ("tails-in-opening", "BROKEN", line("(8.98)", "(-0.50)")),
     ("tails-off-shroud", "BROKEN", line("tail 1.10", "tail 1.09")),
@@ -383,6 +413,16 @@ CASES = [
     ("straight-edges", "ok", geo(outline=[(0, 0), (90, 0), (90, 40), (100, 40), (100, 80), (0, 80)])),
     ("straight-edges", "BROKEN", geo(outline=[(0, 0), (100, 0), (100, 79), (99, 80), (0, 80)])),
     ("straight-edges", "BROKEN", geo(outline=[(0, 1), (100, 1), (100, 80), (1, 80)])),  # only the last edge
+    ("straight-edges", "BROKEN", geo(holes=[[(84, 40), (96, 40), (96, 59), (95, 60), (84, 60)]])),
+    ("board-far-corner", "ok", geo(outline=corners(0, 0, 100.009, 79.991))),
+    ("board-far-corner", "BROKEN", geo(outline=corners(0, 0, 99.98, 80))),
+    ("board-far-corner", "BROKEN", geo(outline=corners(0, 0, 100, 80.02))),
+    ("connector-window", "ok", geo(holes=[corners(84.009, 40, 96, 60)])),
+    ("connector-window", "BROKEN", geo(holes=[corners(84.02, 40, 96, 60)])),
+    ("connector-window", "BROKEN", geo(holes=[corners(84, 40, 96, 59.98)])),
+    ("connector-window", "BROKEN", geo(holes=[])),
+    ("connector-window", "BROKEN", geo(holes=[corners(84, 40, 96, 60), corners(40, 40, 42, 42)])),
+    ("connector-window", "BROKEN", geo(holes=[[(84, 40), (96, 40), (96, 50), (90, 50), (90, 60), (84, 60)]])),  # a corner is missing
     ("board-corner", "ok", geo(outline=corners(0.009, -0.009, 100, 80))),
     ("board-corner", "BROKEN", geo(outline=corners(0.02, 0, 100, 80))),
     ("board-corner", "BROKEN", geo(outline=corners(0, -0.02, 100, 80))),
@@ -421,6 +461,7 @@ CASES = [
     ("screw-keepout", "BROKEN", add("track", "+3V3", "1", 10, 66, 11, 67.1)),
     ("screw-keepout", "BROKEN", add("zone", "+3V3", "B", 89, 66, 91, 67.1)),
     ("screw-keepout", "BROKEN", add("pad", "", "F", 11, 10, 12, 11, name="R9.1")),
+    ("screw-keepout", "BROKEN", add("track", "+3V3", "F", 86, 10, 87.1, 11)),  # beside H4
     ("screw-keepout", "ok", add("track", "GND", "F", 12, 10, 14, 11)),
     ("logo-size", "ok", zone("LOGO_RESERVE", 30, 25, 50, 55)),  # turned: logo-orientation says so
     ("logo-size", "ok", zone("LOGO_RESERVE", 30, 25, 60.04, 45)),
@@ -443,6 +484,7 @@ CASES = [
     ("logo-clear", "NOT MEASURED", lambda f: f.zones.pop("LOGO_RESERVE")),
     ("serial-size", "BROKEN", zone("SERIAL_RESERVE", 70, 20, 82, 32)),
     ("serial-size", "BROKEN", zone("SERIAL_RESERVE", 90, 20, 102, 33)),
+    ("serial-size", "BROKEN", zone("SERIAL_RESERVE", 74, 45, 86, 58)),  # partly in the window
     ("serial-square", "BROKEN", lambda f: f.squares.clear()),
     ("serial-square", "BROKEN", lambda f: f.squares.append([70.5, 20.5, 80.5, 30.5])),
     ("serial-square", "BROKEN", lambda f: f.squares[0].__setitem__(2, 80.9)),
@@ -451,6 +493,11 @@ CASES = [
     ("serial-clear", "BROKEN", add("track", "GND", "F", 75, 25, 76, 26)),
     ("serial-clear", "ok", add("zone", "GND", "F", 75, 25, 76, 26)),  # the pour is allowed
     ("serial-clear", "BROKEN", finding(IN_AREA.format(SERIAL))),
+    ("serial-corner", "ok", zone("SERIAL_RESERVE", 70.04, 20.04, 82.04, 33.04)),
+    ("serial-corner", "BROKEN", zone("SERIAL_RESERVE", 69.9, 20, 81.9, 33)),
+    ("serial-corner", "BROKEN", zone("SERIAL_RESERVE", 70, 20.1, 82, 33.1)),
+    ("serial-corner", "ok", geo(names=[{"ref": "R1", "text": [66, 20, 69, 21]}])),
+    ("serial-corner", "BROKEN", geo(names=[{"ref": "R1", "text": [68, 20, 71, 21]}])),
     ("test-pads", "ok", add("pad", "GND", "F", 1, 1, 2, 2, name="TP11.1")),
     ("test-pads", "BROKEN", drop_copper("TP1.1")),
     ("test-pads", "BROKEN", drop_copper("TP10.1")),
@@ -494,7 +541,8 @@ CASES = [
 
 BOARD_TEXT = """(kicad_pcb
   (footprint "Lib:SOCKET" (layer "B.Cu") (at 60 61 180) (property "Reference" "J4")
-    (pad "1" thru_hole circle (at 0 0) (size 2 2) (drill 1.1)) (pad "" np_thru_hole oval (at 0 0) (drill oval 2 1))
+    (pad "1" thru_hole circle (at 0 0) (size 2 2) (drill 1.1)) (pad "" np_thru_hole oval (at 0 0) (size 2 1) (drill oval 2 1))
+    (pad "" np_thru_hole circle (at 0 0) (size 5 5) (drill 5)) (pad "" np_thru_hole circle (at 0 0) (size 6 6) (drill 5))
     (zone (keepout (tracks not_allowed) (vias allowed)) (polygon (pts (xy 41 42) (xy 43 42) (xy 43 45)))))
   (footprint "PLAIN" (layer "F.Cu") (at 50 50) (property "Reference" "R1"))
   (gr_rect (start 61 62) (end 71 72) (fill yes) (layer "F.SilkS"))
@@ -529,7 +577,7 @@ class CheckTests(unittest.TestCase):
 
     def test_without_panel_check_nothing_of_it_is_ok(self):
         r = self.results(lambda f: setattr(f, "panel", None))
-        gone = ["j4-pin-1", "screw-holes", "tails-in-opening", "tails-off-shroud", "edge-off-5v-connector", "edge-off-5v-margin"]
+        gone = ["j4-pin-1", "screw-holes", "stud-hole", "tails-in-opening", "tails-off-shroud", "edge-off-5v-connector", "edge-off-5v-margin"]
         gone += ["body-to-edge", *con.EDGE_PARTS.values()]
         self.assertEqual({i for i, result in r.items() if result == "NOT MEASURED"}, set(gone))
         with self.assertRaisesRegex(ValueError, "panel_check.py stopped"):
@@ -650,7 +698,8 @@ class ProgramTests(unittest.TestCase):
     def test_read_board(self):
         f = con.read_board(BOARD_TEXT)
         j4, r1 = f.parts["J4"], f.parts["R1"]
-        self.assertEqual((j4.at, j4.angle, j4.back, j4.footprint, j4.drills), ((20, 21), 180, True, "SOCKET", [1.1]))
+        self.assertEqual((j4.at, j4.angle, j4.back, j4.footprint, j4.drills), ((20, 21), 180, True, "SOCKET", [1.1, 5, 5]))
+        self.assertEqual(j4.bare, [5])  # not the plated one, not the slot, not the one with a ring
         self.assertEqual((r1.at, r1.angle, r1.back, r1.footprint, r1.keepouts), ((10, 10), 0, False, "PLAIN", []))
         self.assertEqual((j4.keepouts[0].points, j4.keepouts[0].bans), ([(1, 2), (3, 2), (3, 5)], ["tracks"]))
         self.assertEqual(f.squares, [[21, 22, 31, 32], [0, 0, 1, 2]])
@@ -688,8 +737,8 @@ class ProgramTests(unittest.TestCase):
         self.assertEqual(seen["name"], "calclock.kicad_pcb")
         # Every gap is asked for, and every zone comes from the file.
         self.assertEqual(seen["panel"], con.panel_limits(c) | con.REPORT_ALL)
-        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v == math.inf}, {"OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP"})
-        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v < 0}, {"J4_TOL", "INSERT_TOL", "AT_EDGE_TOL"})
+        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v == math.inf}, {"OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP", "STUD_GAP"})
+        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v < 0}, {"J4_TOL", "INSERT_TOL", "STUD_TOL", "AT_EDGE_TOL"})
 
 
 if __name__ == "__main__":

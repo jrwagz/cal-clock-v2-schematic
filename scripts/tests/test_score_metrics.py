@@ -588,5 +588,40 @@ class EdgeTests(unittest.TestCase):
             self.assertLess(metrics.measure(board(**{side: [(0.5, 5, 39.5, 29.5)]}))["edge_mm"], 100)
 
 
+class WindowTests(unittest.TestCase):
+    """A closed window in the board, x 24 to 34, y 12 to 20. The pours stay 0.5 away from it."""
+
+    def measure(self, back=(), **more):
+        m = board(back=[(23.5, 11.5, 34.5, 20.5), *back], front=[(23.5, 11.5, 34.5, 20.5)], **more)
+        return metrics.measure(m | {"holes": [rect(24, 12, 34, 20)]})
+
+    def test_a_window_is_not_a_cut_and_not_missing_ground(self):
+        got = self.measure()
+        self.assertEqual(got["cut_mm"], 0)
+        self.assertAlmostEqual(got["plane_pct"], 100 * (39 * 29 - 11 * 9) / (40 * 30 - 10 * 8), 1)
+
+    def test_a_cut_that_starts_at_the_window_counts(self):
+        got = self.measure(back=[(12, 15, 23.6, 15.5)])
+        self.assertAlmostEqual(got["cut_mm"], 23.45 - 12, 0)  # without the 0.55 beside the edge
+        self.assertAlmostEqual(got["cut_at"][0], 17.7, 0)
+
+    def test_missing_ground_beside_the_window_counts(self):
+        got = self.measure(back=[(34.4, 11.5, 37, 20.5)])
+        self.assertGreater(got["cut_mm"], 9)
+        self.assertLess(got["plane_pct"], self.measure()["plane_pct"] - 1.5)
+
+    def test_a_signal_over_missing_ground_at_the_window_is_bare(self):
+        got = self.measure(back=[(12, 9.5, 24, 10.5)], tracks=[track("SIG", "F", 13, 10, 23, 10)])
+        self.assertAlmostEqual(got["bare_mm"]["SIG"], 10, 1)
+
+    def test_the_edge_of_the_window_needs_vias_too(self):
+        x_y = [(x, y) for x in range(1, 40, 6) for y in (1, 29)] + [(x, y) for x in (1, 39.2) for y in range(1, 30, 6)]
+        around = [e for x, y in x_y for e in via("GND", x, y)]
+        far = self.measure(items=around)
+        self.assertEqual(far["edge_mm"], 36)  # all of the window's edge: its nearest via is more than 5 mm away
+        near = self.measure(items=around + [e for x, y in ((23, 16), (35, 16), (29, 11), (29, 21)) for e in via("GND", x, y)])
+        self.assertLess(near["edge_mm"], 15)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ from pcbnew import ToMM as T
 
 COPPER = {"F": F_Cu, "1": In1_Cu, "2": In2_Cu, "B": B_Cu}
 VIA_D, VIA_H = 0.6, 0.3  # standard via: pad and drill diameter
-SCREWS = ("H1", "H2", "H3")
+SCREWS = ("H1", "H2", "H3", "H4")
 SCREW_KEEPOUT = 3.3  # mm radius; the same as the DRC rule "screw head"
 
 
@@ -30,15 +30,27 @@ def is_via(t):
     return t.GetClass() == "PCB_VIA"
 
 
-def outline(b):
-    """Board outline, clockwise as drawn on screen, from the top-left corner."""
+def edge_rings(b):
+    """The closed lines of the board edge: the outline, then each window in it. Drilled holes are not here.
+
+    Each starts at its top-left corner. The outline runs clockwise on screen and a window the other way
+    round, so the board is always on the same side of the line.
+    """
     p = pcbnew.SHAPE_POLY_SET()
     b.GetBoardPolygonOutlines(p, False)
-    pts = [tuple(round(c, 3) for c in xy(v)) for v in p.Outline(0).CPoints()]
-    if sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(pts, pts[1:] + pts[:1])) < 0:
-        pts.reverse()
-    i = pts.index(min(pts, key=lambda q: q[0] + q[1]))
-    return pts[i:] + pts[:i]
+    out = []
+    for n, c in enumerate([p.Outline(0), *(p.Hole(0, i) for i in range(p.HoleCount(0)))]):
+        pts = [tuple(round(c, 3) for c in xy(v)) for v in c.CPoints()]
+        if (sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(pts, pts[1:] + pts[:1])) < 0) == (n == 0):
+            pts.reverse()
+        i = pts.index(min(pts, key=lambda q: q[0] + q[1]))
+        out.append(pts[i:] + pts[:i])
+    return out[:1] + sorted(out[1:])
+
+
+def outline(b):
+    """Board outline, clockwise as drawn on screen, from the top-left corner."""
+    return edge_rings(b)[0]
 
 
 def inside(p, x, y):
@@ -47,6 +59,17 @@ def inside(p, x, y):
         if (c > y) != (e > y) and x < (d - a) * (y - c) / (e - c) + a:
             r = not r
     return r
+
+
+def edge_dist(rings, x, y):
+    """Distance from a point on the board to its nearest edge, windows included. Negative off the board."""
+    d = min(seg_dist(x, y, *p, *q) for r in rings for p, q in zip(r, r[1:] + r[:1]))
+    return d if inside(rings[0], x, y) and not any(inside(r, x, y) for r in rings[1:]) else -d
+
+
+def own_clearance(q):
+    """The clearance set on a pad itself, in mm. The hole for the panel's stud has one."""
+    return T(q.GetLocalClearance() or 0)
 
 
 def seg_dist(x, y, a, c, d, e):
@@ -61,7 +84,8 @@ class Board:
     def __init__(self, path):
         self.b = b = pcbnew.LoadBoard(str(path))
         self.fp = {f.GetReference(): f for f in b.GetFootprints()}
-        self.ol = outline(b)
+        self.rings = edge_rings(b)
+        self.ol = self.rings[0]
         self.pads = []
         for f in b.GetFootprints():
             for q in f.Pads():
@@ -155,8 +179,8 @@ class Board:
 
     def gnd_via_fits(self, x, y, clear=0.2, track_extra=0.0, own_pad=0.1, avoid_pours=True):
         """True if a GND via at (x, y) clears everything, including rule areas."""
-        r, ol = VIA_D / 2, self.ol
-        if not inside(ol, x, y) or min(seg_dist(x, y, *p, *q) for p, q in zip(ol, ol[1:] + ol[:1])) < 0.5 + r:
+        r = VIA_D / 2
+        if edge_dist(self.rings, x, y) < 0.5 + r:
             return False
         for a, d, n in self.vias:
             if math.hypot(a - x, d - y) < (0.59 if n == "GND" else 2 * r + self.clearance(n, clear)):
@@ -170,7 +194,7 @@ class Board:
                 c = F(own_pad if n == "GND" else self.clearance(n, clear))
                 if any(q.GetEffectiveShape(l).Collide(circle, c) for l in ls):
                     return False
-                if h and math.hypot(px - x, py - y) < h + r + 0.26:
+                if h and math.hypot(px - x, py - y) < h + r + max(0.26, own_clearance(q)):
                     return False
         keep = list(self.rules)
         if avoid_pours:
@@ -180,7 +204,7 @@ class Board:
     def gnd_track_fits(self, x0, y0, x1, y1, width, clear=0.2):
         s = pcbnew.SHAPE_SEGMENT(V(x0, y0), V(x1, y1), F(width))
         if any(
-            n != "GND" and F_Cu in ls and q.GetEffectiveShape(F_Cu).Collide(s, F(self.clearance(n, clear)))
+            n != "GND" and F_Cu in ls and q.GetEffectiveShape(F_Cu).Collide(s, F(max(self.clearance(n, clear), own_clearance(q))))
             for *_, n, ls, q, _h, _x, _y in self.pads
         ):
             return False

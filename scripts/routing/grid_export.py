@@ -14,7 +14,7 @@ import sys
 from collections import defaultdict
 
 import pcbnew
-from common import B_Cu, F_Cu, SCREW_KEEPOUT, SCREWS, T, inside, outline, xy
+from common import B_Cu, F_Cu, SCREW_KEEPOUT, SCREWS, T, edge_rings, inside, own_clearance, xy
 
 b = pcbnew.LoadBoard(sys.argv[1])
 LY = [F_Cu, B_Cu]
@@ -90,11 +90,20 @@ for z in b.Zones():
     else:
         objs.append((None, d))
 for ref in SCREWS:
+    if not b.FindFootprintByReference(ref):  # H4 is new: the board before the change has three
+        continue
     x, y = xy(b.FindFootprintByReference(ref).GetPosition())
     ring = [(math.cos(i * math.pi / 24), math.sin(i * math.pi / 24)) for i in range(48)]
     items.append(
         dict(net="", layers=[0, 1], keep=True, poly=[[x + SCREW_KEEPOUT * c, y + SCREW_KEEPOUT * s] for c, s in ring])
     )
+
+for f in b.GetFootprints():  # a hole that asks for more room than the net classes: the one for the panel's stud
+    for q in f.Pads():
+        if q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and own_clearance(q):
+            (x, y), r = xy(q.GetPosition()), T(q.GetDrillSize().x) / 2 + own_clearance(q)
+            ring = [[x + r * math.cos(i * math.pi / 24), y + r * math.sin(i * math.pi / 24)] for i in range(48)]
+            items.append(dict(net="", layers=[0, 1], keep=True, poly=ring))
 
 
 def touch(a, b):
@@ -132,4 +141,5 @@ for n, os in g.items():
     for i, o in enumerate(os):
         o[1]["cl"] = fd(i)
         items.append(o[1])
-json.dump(dict(outline=outline(b), items=items), open(sys.argv[2], "w"))
+rings = edge_rings(b)
+json.dump(dict(outline=rings[0], holes=rings[1:], items=items), open(sys.argv[2], "w"))

@@ -155,7 +155,8 @@ def line_runs(parts):
 def edge_without_via(outline, ground, holes):
     """[mm, where it ends]: the longest board edge without a ground via, on edge where every layer in ground has copper.
 
-    Elsewhere a via has nothing to join. Measured in steps along the outline, so notches count too.
+    Elsewhere a via has nothing to join. Measured in steps along the outline, so notches count too. outline is one
+    closed line: a window in the board has its own.
     """
     ring = LinearRing(outline)
     count = int(ring.length / EDGE_STEP)
@@ -189,7 +190,9 @@ def measure(m):
     xs = [p[0] for p in outline]
     ys = [p[1] for p in outline]
     board_mm = [round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2)]
-    board_poly = Polygon(outline)
+    # A window is not board, so it is no cut and no missing ground. Copper that is missing beside it still counts.
+    windows = [[tuple(p) for p in ring] for ring in m.get("holes") or []]
+    board_poly = Polygon(outline, windows)
     if not board_poly.is_valid:
         board_poly = board_poly.buffer(0)
 
@@ -363,8 +366,9 @@ def measure(m):
                 marked.add(idx)
     ground_pieces = len({find(idx) for idx in marked})
 
-    edge_mm, edge_at = edge_without_via(
-        outline, [ground[layer] for layer in facing], {tuple(e["at"]) for e in entries if e["net"] == "GND" and e.get("hole")}
+    ground_holes = {tuple(e["at"]) for e in entries if e["net"] == "GND" and e.get("hole")}
+    edge_mm, edge_at = max(
+        (edge_without_via(line, [ground[layer] for layer in facing], ground_holes) for line in [outline, *windows]), key=lambda found: found[0]
     )
 
     # Plane coverage.

@@ -44,6 +44,8 @@ FILE = ROOT / "docs" / "placement-constraints.yaml"
 FIELDS = {"id", "rule", "values", "level", "basis", "source", "why", "check", "changed"}
 OPTIONAL = {"applies", "measure", "question"}
 BASES = {"measured", "datasheet", "photo", "assumed", "decision"}
+SCREWS = ("H1", "H2", "H3", "H4")
+STUD = "H5"  # the hole for the plastic stud of the panel frame
 EDGE_PARTS = {"J1": "j1-left-edge", "SW1": "sw1-left-edge", "U3": "u3-top-edge"}
 # Pad of the ESP32-S3-WROOM-1 (U3) to GPIO. Espressif's datasheet v1.8, table 3-1; a unit test compares it with the
 # symbol in CalClock.kicad_sym. Pads 1, 2, 3, 40 and 41 are power, ground and reset.
@@ -53,8 +55,8 @@ U3_GPIO = {
     28: 35, 29: 36, 30: 37, 31: 38, 32: 39, 33: 40, 34: 41, 35: 42, 36: 44, 37: 43, 38: 2, 39: 1,
 }  # fmt: skip
 # With these, panel_check.py reports every distance, not only the bad ones.
-REPORT_ALL = dict.fromkeys(("OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP"), math.inf)
-REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "AT_EDGE_TOL"), -1)
+REPORT_ALL = dict.fromkeys(("OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP", "STUD_GAP"), math.inf)
+REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "STUD_TOL", "AT_EDGE_TOL"), -1)
 PANEL_RUN = (
     "import json, sys, pcbnew, panel_check as p; vars(p).update(json.loads(sys.argv[2])); "
     "print('PANEL' + json.dumps(p.check(pcbnew.LoadBoard(sys.argv[1]))))"
@@ -90,13 +92,17 @@ def mistakes(doc):
 
 def panel_limits(c):
     """The constants of panel_check.py, from the constraints file. c: values by id."""
-    screws = c["screw-holes"]
+    screws, stud = c["screw-holes"], c["stud-hole"]
     tolerances = sorted({c[i]["tolerance_mm"] for i in EDGE_PARTS.values()})
     return {
         "J4_PIN1": c["j4-pin-1"]["pin_1"],
         "J4_TOL": c["j4-pin-1"]["tolerance_mm"],
-        "INSERTS": {h: screws[h] for h in ("H1", "H2", "H3")},
+        "INSERTS": {h: screws[h] for h in SCREWS},
         "INSERT_TOL": screws["tolerance_mm"],
+        "STUD": {STUD: stud[STUD]},
+        "STUD_TOL": stud["tolerance_mm"],
+        "STUD_MM": stud["hole_mm"],
+        "STUD_GAP": stud["body_gap_mm"],
         "OPENING": c["tails-in-opening"]["opening_box"],
         "OPENING_GAP": c["tails-in-opening"]["gap_mm"],
         "NO_TAILS": c["tails-in-opening"]["exempt"],
@@ -159,6 +165,8 @@ def read_board(text):
             back=kids(f, "layer")[0][1] == "B.Cu",
             footprint=f[1].split(":")[-1],
             drills=drills,
+            # Holes without copper: not plated, and the pad is no bigger than the drill
+            bare=[float(kids(p, "drill")[0][1]) for p in kids(f, "pad") if p[2] == "np_thru_hole" and [kids(p, "drill")[0][1]] * 2 == kids(p, "size")[0][1:3]],
             keepouts=[area(z) for z in kids(f, "zone") if kids(z, "keepout")],
         )
     squares = []
@@ -232,8 +240,28 @@ def j4_direction(v, f):
 def screw_holes(v, f):
     off = panel(f, r"^(H\d) is ([\d.]+) mm from the panel insert")
     holes = {d for h in off for d in f.parts[h].drills}
-    good = len(off) == 3 and max(off.values()) <= v["tolerance_mm"] and holes == {v["hole_mm"]}
+    good = set(off) == set(SCREWS) and max(off.values()) <= v["tolerance_mm"] and holes == {v["hole_mm"]}
     return good, ", ".join(f"{h} {d:g} mm off" for h, d in off.items()) + f", holes {sorted(holes)}"
+
+
+def stud_hole(v, f):
+    """Position and bodies from panel_check.py, the hole from the board file, the copper measured here."""
+    if STUD not in f.parts:
+        return False, f"no {STUD}"
+    off = panel(f, rf"^({STUD}) is ([\d.]+) mm from the panel stud")[STUD]
+    bodies = panel(f, r"^(\S+) body is (-?[\d.]+) mm from the stud hole")
+    centre, part = Point(f.parts[STUD].at), f.parts[STUD]
+    copper = {}
+    for e in f.geo["copper"]:
+        if e["name"] != STUD + ".":
+            for p in e["polys"]:
+                name = e["name"] or f"{e['kind']} {e['net'] or 'no net'}"
+                copper[name] = min(copper.get(name, math.inf), round(centre.distance(Polygon(p[0], p[1:])) - v["hole_mm"] / 2, 3))
+    good_copper, copper_text = smallest(copper, v["copper_gap_mm"])
+    good_body, body_text = smallest(bodies, v["body_gap_mm"])
+    hole = part.drills == part.bare == [v["hole_mm"]]
+    text = f"{off:g} mm off, hole {part.drills}{'' if hole else ' (wrong size, plated or with a ring)'}, copper {copper_text}, body {body_text}"
+    return off <= v["tolerance_mm"] and hole and good_copper and good_body, text
 
 
 def tails_in_opening(v, f):
@@ -280,15 +308,32 @@ def board_size(v, f):
 
 
 def straight_edges(v, f):
-    o = f.geo["outline"]
-    bad = sum(min(abs(a[0] - b[0]), abs(a[1] - b[1])) > 0.001 for a, b in zip(o, o[1:] + o[:1]))
-    return not bad, f"{bad} of {len(o)} edges slanted or curved"
+    sides = [s for o in (f.geo["outline"], *f.geo["holes"]) for s in zip(o, o[1:] + o[:1])]
+    bad = sum(min(abs(a[0] - b[0]), abs(a[1] - b[1])) > 0.001 for a, b in sides)
+    return not bad, f"{bad} of {len(sides)} edges slanted or curved"
 
 
 def board_corner(v, f):
     x, y = bounds(f.geo["outline"])[:2]
     good = max(abs(x - v["left_x"]), abs(y - v["top_y"])) <= v["tolerance_mm"]
     return good, f"left x {x:g}, top y {y:g}"
+
+
+def board_far_corner(v, f):
+    x, y = bounds(f.geo["outline"])[2:]
+    good = max(abs(x - v["right_x"]), abs(y - v["bottom_y"])) <= v["tolerance_mm"]
+    return good, f"right x {x:g}, bottom y {y:g}"
+
+
+def connector_window(v, f):
+    """One window, and it is the whole box: its area says that no corner is missing."""
+    holes = f.geo["holes"]
+    if len(holes) != 1:
+        return False, f"{len(holes)} windows"
+    b = bounds(holes[0])
+    off = max(abs(p - q) for p, q in zip(b, v["window_box"]))
+    full = abs(Polygon(holes[0]).area - (b[2] - b[0]) * (b[3] - b[1])) < 0.01
+    return off <= v["tolerance_mm"] and full, f"window {b}" + ("" if full else ", not a rectangle")
 
 
 def two_layers(v, f):
@@ -356,7 +401,9 @@ def antenna_keepout(v, f):
 
 def screw_keepout(v, f):
     gaps = {}
-    for h in ("H1", "H2", "H3"):
+    for h in SCREWS:
+        if h not in f.parts:  # screw_holes says so
+            continue
         at = Point(f.parts[h].at)
         for e in f.geo["copper"]:
             if e["net"] != "GND" and e["name"] != h + ".":
@@ -366,12 +413,19 @@ def screw_keepout(v, f):
     return smallest(gaps, v["radius_mm"])
 
 
+def serial_corner(v, f):
+    b = bounds(f.zones["SERIAL_RESERVE"].points)
+    off = max(abs(p - q) for p, q in zip(b, v["box"]))
+    names = sorted(n["ref"] for n in f.geo["names"] if box(*n["text"]).intersects(box(*b)))
+    return off <= v["tolerance_mm"] and not names, f"box {show([round(p, 3) for p in b])}" + (f", with the names {', '.join(names)} in it" if names else "")
+
+
 def area_size(name):
     def check(v, f):
         b = bounds(f.zones[name].points)
         size = b[2] - b[0], b[3] - b[1]
         wrong = max(abs(p - q) for p, q in zip(sorted(size), sorted(v["size_mm"]))) > v["tolerance_mm"]
-        off = not Polygon(f.geo["outline"]).buffer(0.001).covers(box(*b))
+        off = not Polygon(f.geo["outline"], f.geo["holes"]).buffer(0.001).covers(box(*b))
         return not wrong and not off, f"{size[0]:.2f} x {size[1]:.2f} at ({b[0]:.2f}, {b[1]:.2f})" + (", not completely on the board" if off else "")
 
     return check
@@ -473,6 +527,7 @@ CHECKS = {
     "j4-pin-1": j4_pin_1,
     "j4-direction": j4_direction,
     "screw-holes": screw_holes,
+    "stud-hole": stud_hole,
     "tails-in-opening": tails_in_opening,
     "tails-off-shroud": tails_off_shroud,
     "edge-off-5v-connector": off_connector,
@@ -483,6 +538,8 @@ CHECKS = {
     "board-max-size": board_size,
     "straight-edges": straight_edges,
     "board-corner": board_corner,
+    "board-far-corner": board_far_corner,
+    "connector-window": connector_window,
     "j1-left-edge": past_edge("J1"),
     "sw1-left-edge": past_edge("SW1"),
     "u3-top-edge": past_edge("U3"),
@@ -500,6 +557,7 @@ CHECKS = {
     "serial-size": area_size("SERIAL_RESERVE"),
     "serial-square": serial_square,
     "serial-clear": keepout("SERIAL_RESERVE"),
+    "serial-corner": serial_corner,
     "test-pads": test_pads,
     "one-3v3-pad": one_3v3_pad,
     "no-clock-pad": no_clock_pad,

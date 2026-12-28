@@ -286,7 +286,7 @@ def name_places(geometry):
     from shapely.geometry import Polygon, box
 
     names = geometry.get("names") or []
-    outline = Polygon([tuple(p) for p in geometry.get("outline") or []])
+    outline = Polygon([tuple(p) for p in geometry.get("outline") or []], geometry.get("holes") or [])
     if not outline.is_valid:
         outline = outline.buffer(0)
     allowed = outline.buffer(0.01)

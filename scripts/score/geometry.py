@@ -17,7 +17,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "routing"))
 
-from common import COPPER, T, outline
+from common import COPPER, T, edge_rings
 
 SHIFT = 40.0
 ERROR = pcbnew.FromMM(0.002)
@@ -238,11 +238,13 @@ def main():
             }
         )
 
+    edge = [[[r(x - SHIFT), r(y - SHIFT)] for x, y in ring] for ring in edge_rings(b)]
     geo = {
         "layers": layers,
         "facing": facing,
         "thickness": r(T(b.GetDesignSettings().GetBoardThickness())),
-        "outline": [[r(x - SHIFT), r(y - SHIFT)] for x, y in outline(b)],
+        "outline": edge[0],
+        "holes": edge[1:],
         "module": module,
         "logo": logo,
         "copper": copper,

@@ -45,15 +45,16 @@ for x, y, net in served:
     else:
         missing.append(f"{net} ({x:.1f}, {y:.1f})")
 counts.append(len(gnd()))
-for (x0, y0), (x1, y1) in zip(B.ol, B.ol[1:] + B.ol[:1]):
-    length = math.dist((x0, y0), (x1, y1))
-    k = int(length / 2)
-    for i in range(k + 1):
-        # 1 mm in from the edge; the outline runs clockwise on screen
-        x = x0 + (x1 - x0) * i / k - (y1 - y0) / length
-        y = y0 + (y1 - y0) * i / k + (x1 - x0) / length
-        if fits(x, y) and nearest((x, y)) > EDGE_PITCH:
-            B.via("GND", x, y)
+for line in B.rings:
+    for (x0, y0), (x1, y1) in zip(line, line[1:] + line[:1]):
+        length = math.dist((x0, y0), (x1, y1))
+        k = int(length / 2)
+        for i in range(k + 1):
+            # 1 mm in from the edge; the outline runs clockwise on screen
+            x = x0 + (x1 - x0) * i / k - (y1 - y0) / length
+            y = y0 + (y1 - y0) * i / k + (x1 - x0) / length
+            if fits(x, y) and nearest((x, y)) > EDGE_PITCH:
+                B.via("GND", x, y)
 counts.append(len(gnd()))
 left, top = min(p[0] for p in B.ol), min(p[1] for p in B.ol)
 right, bottom = max(p[0] for p in B.ol), max(p[1] for p in B.ol)

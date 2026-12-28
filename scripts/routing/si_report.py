@@ -15,7 +15,7 @@ import math
 import sys
 
 import pcbnew
-from common import B_Cu, COPPER, F_Cu, SCREWS, T, outline, seg_dist, xy
+from common import B_Cu, COPPER, F_Cu, SCREWS, T, edge_rings, outline, seg_dist, xy
 
 COPPER_ONLY = "--copper-only" in sys.argv
 if COPPER_ONLY:
@@ -226,7 +226,7 @@ for g in (*CLK_NETS, "USB_DP", "USB_DN"):
     print(g, "same-layer neighbours, by distance limit (mm):", sorted(set(r)))
 # USB / CLK: distance to the board edge, to the nearest hole in the plane (another
 # net's via or pin; the planes have no splits), and to the nearest foreign copper
-ol = outline(b)
+rings = edge_rings(b)
 for g in ("USB_DP", "USB_DN", *CLK_NETS):
     edge, hole, near = 1e9, 1e9, (1e9, "")
     for t in b.GetTracks():
@@ -236,7 +236,7 @@ for g in ("USB_DP", "USB_DN", *CLK_NETS):
         n = max(1, int(math.dist(s, e) / 0.2))
         for i in range(n + 1):
             x, y = s[0] + (e[0] - s[0]) * i / n, s[1] + (e[1] - s[1]) * i / n
-            edge = min(edge, *(seg_dist(x, y, *p, *q) for p, q in zip(ol, ol[1:] + ol[:1])))
+            edge = min(edge, *(seg_dist(x, y, *p, *q) for r in rings for p, q in zip(r, r[1:] + r[:1])))
             hole = min(hole, min(math.dist((x, y), v) for m, l in own.items() if m not in (g, "GND") for v, _ in l))
         for u in b.GetTracks():
             if u.GetNetname() not in (g, "GND") and u.IsOnLayer(t.GetLayer()):

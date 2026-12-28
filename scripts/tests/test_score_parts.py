@@ -374,6 +374,15 @@ class NamePlaceTests(unittest.TestCase):
         self.assertIsNone(result["name_far"])
         self.assertEqual(result["names_off"], [])
 
+    def test_name_in_a_window_is_off_board(self):
+        names = [
+            {"ref": "U1", "text": [1, 1, 2, 2], "pads": [1, 1, 2, 2]},
+            {"ref": "U3", "text": [5, 5, 6, 6], "pads": [5, 5, 6, 6]},  # in the window
+            {"ref": "U4", "text": [7, 5, 9, 6], "pads": [7, 5, 9, 6]},  # partly in it
+        ]
+        result = parts.name_places(geometry(names=names) | {"holes": [rect(4, 4, 8, 8)]})
+        self.assertEqual(result["names_off"], ["U3", "U4"])
+
     def test_tie_goes_to_first_reference(self):
         names = [
             {"ref": "U3", "text": [5, 0, 6, 1], "pads": [0, 0, 1, 1]},

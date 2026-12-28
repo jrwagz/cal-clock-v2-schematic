@@ -3,7 +3,7 @@
 // Usage (normally via run.py): node route.js items.json tracks.json
 const fs = require("fs");
 const [, , inp, out] = process.argv;
-const { outline: OL, items } = JSON.parse(fs.readFileSync(inp));
+const { outline: OL, holes: HOLES = [], items } = JSON.parse(fs.readFileSync(inp));
 // Grid pitch in mm. Halving it takes about 4x the time.
 const G = 0.1;
 const X0 = Math.min(...OL.map((p) => p[0])),
@@ -98,7 +98,8 @@ for (let j = 0; j < NY; j++)
     const x = X0 + i * G,
       y = Y0 + j * G,
       k = j * NX + i;
-    const d = inside(OL, x, y) ? edist(OL, x, y) : -1;
+    let d = inside(OL, x, y) ? edist(OL, x, y) : -1;
+    for (const h of HOLES) d = inside(h, x, y) ? -1 : Math.min(d, edist(h, x, y)); // windows in the board
     if (d < 0.65) edgeB[k] = 1;
     if (d < 0.85) edgeV[k] = 1;
   }
