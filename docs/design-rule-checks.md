@@ -39,4 +39,5 @@ script. Paths and commands are from the repo root.
 each part number with JLCPCB's name for its LCSC number. It still does not see a wrong part that is
 wrong consistently, for example `Value`, `MPN` and `LCSC` all changed to another resistor, nor the
 values of other parts. Compare every changed value with [design-decisions.md](design-decisions.md)
-and the datasheet by hand.
+and the datasheet by hand. An entry in `FOOTPRINTS` is an approval: a new entry means the datasheet
+drawing was read, and the check cannot see whether it was.
