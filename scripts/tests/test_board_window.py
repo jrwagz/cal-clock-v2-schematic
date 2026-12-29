@@ -88,6 +88,10 @@ for f in list(b.GetFootprints()):
     if f.GetReference() != "J2":
         b.Delete(f)
 pcbnew.SaveBoard(sys.argv[2] + "/s.kicad_pcb", b)
+t = pcbnew.PCB_TRACK(b)  # and a signal through the free middle of the board
+t.SetStart(pcbnew.VECTOR2I_MM(65, 75)), t.SetEnd(pcbnew.VECTOR2I_MM(85, 75)), t.SetWidth(pcbnew.FromMM(0.2)), t.SetNet(b.FindNet("HUB_A"))
+b.Add(t)
+pcbnew.SaveBoard(sys.argv[2] + "/t.kicad_pcb", b)
 print("OUT" + json.dumps(out))
 """
 
@@ -106,10 +110,10 @@ def said(*command):
     return json.loads(found[0][3:])
 
 
-def stitched(tmp):
+def stitched(tmp, name="s", *options):
     """The ground vias of the board after stitch.py."""
     board = Path(tmp) / "stitched.kicad_pcb"
-    subprocess.run([KPY, SCRIPTS / "routing" / "stitch.py", Path(tmp) / "s.kicad_pcb", board], check=True, capture_output=True)
+    subprocess.run([KPY, SCRIPTS / "routing" / "stitch.py", Path(tmp) / f"{name}.kicad_pcb", board, *options], check=True, capture_output=True)
     return said(KPY, "-c", STITCHED, board)
 
 
@@ -134,11 +138,20 @@ class WindowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cls.out = said(KPY, "-c", CODE, SCRIPTS, tmp)
             cls.vias = stitched(tmp)
+            cls.beside = {nets: stitched(tmp, "t", "--beside", nets) for nets in ("^HUB_", "^NONE$")}
             cls.items, cls.geometry = exported(tmp)
 
     def new(self, name):
         """Findings that the good board does not have."""
         return [l for l in self.out[name] if l not in self.out["good"]]
+
+    def test_vias_beside_a_net(self):
+        """On both sides of the track along y 35, x 25 to 45, and only for the nets of the option."""
+        near = lambda nets, side: sorted(x for x, y in self.beside[nets] if 26 < x < 44 and 0.7 < (y - 35) * side < 1.15)
+        for side in (-1, 1):
+            xs = near("^HUB_", side)
+            self.assertLess(max(b - a for a, b in zip([26, *xs], [*xs, 44])), 3.6, side)
+            self.assertLess(len(near("^NONE$", side)), 4)
 
     def test_the_good_board_has_no_finding_about_its_holes(self):
         said = "\n".join(self.out["good"])

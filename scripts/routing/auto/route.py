@@ -14,6 +14,7 @@ OUT_DIR/calclock.kicad_pcb, with OUT_DIR/N/ for each set of prices. Exits 1 if a
 import argparse
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -52,26 +53,32 @@ def left_open(text):
     return ["no summary"] if nets is None else sorted(nets)
 
 
+def supplies(config, with_signals):
+    """The supplies that route.js routes together with the signals, or those that are routed before them."""
+    return {n: s for n, s in config["supplies"].items() if s.get("with_signals", False) == with_signals}
+
+
 def options(config, change):
     """The options of route.js for one try: its noise rules are added, its other keys replace those of `signals`."""
-    s = config["signals"]
-    return s | change | {"noise": s["noise"] + change.get("noise", [])}
+    s = config["signals"] | change
+    wide = [{"nets": f"^{re.escape(n)}$", "w": v["width"], "c": s["track"]["c"], "twin": v.get("twin", False)} for n, v in supplies(config, True).items()]
+    return s | {"noise": config["signals"]["noise"] + change.get("noise", []), "classes": wide + s["classes"]}
 
 
 def outside_steps(c):
     """(name, program of KiCadRoutingTools, its arguments, nets that get no fence)"""
-    pair, supplies, front = c["pair"], c["supplies"], c["front"]
+    pair, first, front = c["pair"], supplies(c, False), c["front"]
     size = "--clearance 0.2 --via-size 0.6 --via-drill 0.3 --grid-step 0.1 --escalation board --layers F.Cu B.Cu".split()
     track = [*"--no-bga-zones --track-width 0.2 --class-track-widths --same-net-pad-clearance 0.1 --keep-input-copper".split(), *size]
-    track += ["--via-cost", c["via_cost"], "--power-nets", *supplies, "--power-nets-widths", *(s["width"] for s in supplies.values())]
-    ours = [*pair["nets"], *supplies, "GND"]
+    track += ["--via-cost", c["via_cost"], "--power-nets", *first, "--power-nets-widths", *(s["width"] for s in first.values())]
+    ours = [*pair["nets"], *first, "GND"]
     done = lambda *nets: ["!" + n for n in ("GND", *nets)]  # without this the tool rips finished nets
     front_only = ["--layer-costs", 1, -1]
     return {
         "pair": ("route_diff.py", ["--nets", *pair["nets"], "--track-width", pair["width"], "--diff-pair-gap", pair["gap"], *size,
                                    *front_only, "--diff-pair-intra-match"], ours),
         "front": ("route.py", ["--nets", *front, *done(*pair["nets"]), *track, *front_only], [*ours, *front]),
-        "supplies": ("route.py", ["--nets", *supplies, *done(*pair["nets"], *front), *track, "--layer-costs", 1, c["back_cost"]], ours),
+        "supplies": ("route.py", ["--nets", *first, *done(*pair["nets"], *front), *track, "--layer-costs", 1, c["back_cost"]], ours),
     }  # fmt: skip
 
 
@@ -136,7 +143,7 @@ class Chain:
         text = run("node", ROUTING / "route.js", items, tracks, opts, check=False)[1]  # an incomplete board is judged too
         run(KPY, ROUTING / "grid_import.py", folder / "supplied.kicad_pcb", tracks, signals)
         run(KPY, HERE / "copper.py", "pours", self.file, signals, poured)
-        text += "\n" + run(KPY, ROUTING / "stitch.py", poured, board, "--avoid-names")[1]
+        text += "\n" + run(KPY, ROUTING / "stitch.py", poured, board, "--avoid-names", "--cut-necks", "--beside", self.c["ground"]["beside"])[1]
         (folder / "route.txt").write_text(text)
         return board
 

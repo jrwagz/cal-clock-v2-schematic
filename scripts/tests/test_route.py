@@ -229,6 +229,13 @@ class Options(unittest.TestCase):
         self.assertEqual(len(vias(route(items, PLAIN | {"back_cost": 60})[1], "A")), 0)
         self.assertEqual(len(vias(route(items, PLAIN | {"back_cost": 1, "via_factor": [{"nets": "^A$", "factor": 20}]})[1], "A")), 0)
 
+    def test_back_factor(self):
+        """The dear back of the test above, but not for the net of the rule."""
+        items = [wall(9.8, 2.5, 10.2, 12, (0,)), pad("A", 7, 8, 0), pad("A", 13, 8, 1)]
+        for nets, hops in (("^A$", 2), ("^B$", 0)):
+            _, out, _ = route(items, PLAIN | {"back_cost": 60, "back_factor": [{"nets": nets, "factor": 1 / 60}]})
+            self.assertEqual(len(vias(out, "A")), hops, nets)
+
     def test_unknown_option_is_an_error(self):
         code, out, text = route(two_lines(), PLAIN | {"back_kost": 1})
         self.assertNotEqual(code, 0)
@@ -308,6 +315,21 @@ class Noise(unittest.TestCase):
         _, out, _ = route(items, PLAIN | {"noise": [self.rule]})
         self.assertLess(length(tracks(out, "A")), 16.2)
 
+    def test_plated_pads_count_for_a_rule_with_pads(self):
+        """A track on the back passes the pin of a connector. Pads without a hole and pads on the front stay free."""
+        for pads, hole, moves in ((True, True, True), (False, True, False), (True, False, False)):
+            pin = pad("B", 10, 6.8, 0, layers=(0, 1) if hole else (1,)) | {"hole": [10, 6.8, 0.15, 0.15] if hole else None}
+            rule = {"a": ".*", "b": ".*", "layer": 1, "gap": 1.4, "cost": 20, "pads": pads}
+            _, out, _ = route([pad("A", 2, 6, 0, layers=(1,)), pad("A", 18, 6, 1, layers=(1,)), pin], PLAIN | {"back_cost": 1, "noise": [rule]})
+            self.assertEqual(min(from_point((10, 6.8), s) for s in tracks(out, "A", 1)) > 1.6, moves, (pads, hole))
+
+    def test_into_the_own_pad_and_not_along_it(self):
+        """A long pad beside a track of another net: the noise price must not keep the track outside, 0.005 mm from its own pad."""
+        items = [pad("A", 5, 1, 0), pad("A", 5.205, 6, 1, 0.6, 6), bar("B", (6.2, 2), (6.2, 3.6), 0.2)]
+        o = PLAIN | {"noise": [{"a": ".*", "b": ".*", "gap": 1.2, "cost": 30}]}
+        beside = lambda out: length([s for s in tracks(out, "A") if s["a"][0] == s["b"][0] and 4.7 < s["a"][0] < 4.85 and max(s["a"][1], s["b"][1]) > 3.5])
+        self.assertLess(beside(route(items, o | {"slide": 10})[1]), 0.01)
+        self.assertGreater(beside(route(items, o)[1]), 1)  # without the option nothing changes
 
     def test_layer_of_a_rule(self):
         """A rule with a layer prices that layer only."""
@@ -348,6 +370,93 @@ class Over(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not here")
+class Repair(unittest.TestCase):
+    def test_less_copper_on_the_back(self):
+        """Six nets of three pads each on 12 x 10 mm. The seeds were found by trying many."""
+        for seed in (0, 25, 18):
+            r = random.Random(seed)
+            spots = [(x, y) for x in range(1, 13, 2) for y in range(1, 10, 2)]
+            r.shuffle(spots)
+            items = [pad(n, *spots.pop(), c) for n in "ABCDEF" for c in (0, 1, 2)]
+            options = PLAIN | {"back_cost": 20, "via_factor": [{"nets": ".*", "factor": 4}]}
+            before, after = (route(items, options | {"repair": turns}, size=(12, 10)) for turns in (0, 3))
+            back = lambda out: sum(length(tracks(out, n, 1)) for n in "ABCDEF")
+            self.assertEqual((after[0], unjoined(items, after[1])), (0, set()), seed)
+            self.assertLess(back(after[1]), 0.8 * back(before[1]), seed)
+            lines = [s for s in after[1] if "via" not in s]
+            for s in lines:  # tracks that come too near or cross do so within 0.1 mm of an end or a grid point
+                steps = max(1, round(max(abs(s["a"][k] - s["b"][k]) for k in (0, 1)) * 10))
+                for p in ([s["a"][k] + (s["b"][k] - s["a"][k]) * i / steps for k in (0, 1)] for i in range(steps + 1)):
+                    self.assertFalse([q for q in lines if s["net"] != q["net"] and s["l"] == q["l"] and from_point(p, q) < 0.39], seed)
+
+    def test_wide_net_keeps_clear(self):
+        """Net A is 0.6 mm wide. Alone, it does not see that it comes too near a thin net. The seeds were found by trying many."""
+        for seed in (26, 53, 99):
+            r = random.Random(seed)
+            spots = [(x, y) for x in range(1, 13, 2) for y in range(1, 10, 2)]
+            r.shuffle(spots)
+            items = [pad(n, *spots.pop(), c) for n in "ABCDEF" for c in (0, 1, 2)]
+            options = PLAIN | {"back_cost": 20, "classes": [{"nets": "^A$", "w": 0.6, "c": 0.2}], "repair": 2}
+            code, out, _ = route(items, options, size=(12, 10))
+            self.assertEqual(code, 0, seed)
+            thin = [s for n in "BCDEF" for layer in (0, 1) for s in tracks(out, n, layer)]
+            wide = tracks(out, "A", 0) + tracks(out, "A", 1)
+            near = [from_point(s[end], t) for a in wide for b in thin if a["l"] == b["l"] for s, t in ((a, b), (b, a)) for end in "ab"]
+            self.assertGreater(min(near), 0.55, seed)  # 0.6, less the rounding of the grid at a corner
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class Twins(unittest.TestCase):
+    """A supply that hops under a wall, 0.6 mm wide."""
+
+    CLASS = {"nets": "^A$", "w": 0.6, "c": 0.2}
+
+    def hop(self, twin, *more):
+        items = [wall(9.8, 0, 10.2, 12, (0,)), pad("A", 5, 6, 0), pad("A", 15, 6, 1), *more]
+        code, out, text = route(items, PLAIN | {"back_cost": 1, "classes": [self.CLASS | {"twin": twin}]})
+        return items, out, code
+
+    def test_two_vias_joined_on_both_layers(self):
+        for twin, count in ((False, 2), (True, 4)):
+            items, out, code = self.hop(twin)
+            self.assertEqual((code, len(vias(out, "A")), unjoined(items, out)), (0, count, set()))
+        a, b = vias(out, "A")[:2]
+        self.assertAlmostEqual(math.dist(a, b), 0.7, delta=0.02)
+        for layer in (0, 1):
+            self.assertTrue(any({tuple(s["a"]), tuple(s["b"])} == {tuple(a), tuple(b)} for s in tracks(out, "A", layer)), layer)
+
+    def test_both_vias_keep_clear(self):
+        """A channel on the back: 2 mm wide has room for a pair in any direction, 1.2 mm only for a single via."""
+        for half, single, pair in ((1.0, 0, 0), (0.6, 0, 1)):
+            sides = [wall(0, 0, 20, 6 - half, (1,)), wall(0, 6 + half, 20, 12, (1,)), wall(0, 0, 20, 6 - half, (0,)), wall(0, 6 + half, 20, 12, (0,))]
+            self.assertEqual([self.hop(t, *sides)[2] for t in (False, True)], [single, pair], half)
+
+    def test_signals_keep_clear_of_both(self):
+        """B wants to pass where the second via stands."""
+        _, out, code = self.hop(True, pad("B", 1, 6.9, 0), pad("B", 19, 6.9, 1), wall(0, 8.5, 20, 12, (0, 1)))
+        self.assertEqual(code, 0)
+        for v in vias(out, "A"):
+            for s in tracks(out, "B"):
+                self.assertGreaterEqual(from_point(v, s) - 0.3 - 0.1, 0.19)
+
+    def test_vias_of_two_hops_keep_own_via(self):
+        """Two lanes on the back beside a thin wall, joined by a bridge on the front: at its ends the pairs face each other."""
+        items = [wall(9.95, 0, 10.05, 12, (1,)), pad("A", 9.3, 10, 0, layers=(1,)), pad("A", 10.7, 10, 1, layers=(1,))]
+        code, out, _ = route(items, PLAIN | {"back_cost": 1, "own_via": 1.0, "classes": [self.CLASS | {"twin": True}]})
+        v = vias(out, "A")
+        self.assertEqual((code, len(v), unjoined(items, out)), (0, 4, set()))
+        self.assertGreaterEqual(min(math.dist(a, b) for a in v[:2] for b in v[2:]), 1.0 - 1e-6)
+
+    def test_both_vias_keep_from_the_board_edge(self):
+        """The pads lie 0.9 mm from the edge. A single via may stand there, 0.85 mm is its limit, but not a pair across the way."""
+        items = [wall(9.8, 0, 10.2, 12, (0,)), pad("A", 5, 0.9, 0), pad("A", 15, 0.9, 1)]
+        for twin, count in ((False, 2), (True, 4)):
+            code, out, _ = route(items, PLAIN | {"back_cost": 1, "classes": [self.CLASS | {"twin": twin}]})
+            v = vias(out, "A")
+            self.assertEqual((code, len(v)), (0, count))
+            self.assertGreaterEqual(min(min(x, 20 - x, y, 12 - y) for x, y in v), 0.85 - 1e-6, twin)
+
+
 class OwnVias(unittest.TestCase):
     def test_holes_of_one_net_keep_apart(self):
         """0.3 mm holes, 0.28 mm between them: two vias of one net stand on the same place or 0.58 mm apart."""

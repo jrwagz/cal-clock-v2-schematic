@@ -188,7 +188,7 @@ def pours(B, supplies):
                         t.SetWidth(F(width))
             area.Fracture()  # a zone outline has no holes
         for i in range(area.OutlineCount()):
-            B.zone(f"{net.strip('+')}_{i}", net, F_Cu, [xy(p) for p in area.Outline(i).CPoints()], 10 + rank)
+            B.zone(f"{net.strip('+')}_{i}", net, F_Cu, [xy(p) for p in area.Outline(i).CPoints()], 10 + rank, spoke=spec.get("spoke", 0.5))
     for layer, name in ((F_Cu, "GND_F"), (B_Cu, "GND_B")):
         B.zone(name, "GND", layer, B.ol, 0, min_width=0.2, clearance=0.2)
 

@@ -185,11 +185,38 @@ else:
             self.assertEqual(len(vias(B, "V")), 4)
             self.assertGreaterEqual(min(x for x, _ in vias(B, "V")), 0.85)
 
+    class NeckTests(unittest.TestCase):
+        def test_ground_that_nearly_meets_between_two_pads(self):
+            """0.565 mm between the pads leaves 0.165 mm for the ground, less than its least width: two tongues with a gap between them.
+
+            With 0.05 mm of overlap the gap is too narrow for a fab, with 0.4 mm it is wide enough."""
+            for overlap, cuts, options in ((-0.05, 1, ["--cut-necks"]), (0.4, 0, ["--cut-necks"]), (-0.05, 0, [])):
+                B = made({"A1": ("S", 20, 15), "A2": ("P", 21.165, 15.6 - overlap), "C1": ("GND", 35, 25)}, [("GND", 0.5, [(35, 25), (35, 24)])])
+                B.via("GND", 35, 24)
+                for layer, name in ((pcbnew.F_Cu, "GND_F"), (pcbnew.B_Cu, "GND_B")):
+                    B.zone(name, "GND", layer, B.ol, 0, min_width=0.2, clearance=0.2)
+                src, dst = (str(Path(TMP.name).resolve() / f"neck{n}.kicad_pcb") for n in "ab")
+                B.save(src)
+                p = subprocess.run([sys.executable, str(SCRIPTS / "routing/stitch.py"), src, dst, *options], capture_output=True, text=True)
+                said = [l for l in p.stdout.splitlines() if l.startswith("Necks")]
+                self.assertTrue(said, p.stderr)
+                self.assertEqual(said[0].count("("), cuts, (overlap, options, said))
+                gap = pcbnew.SHAPE_CIRCLE(AT(20.58, 15.33), F(0.1))
+                ground = [z for z in pcbnew.LoadBoard(dst).Zones() if z.GetZoneName() == "GND_F"][0].GetFilledPolysList(pcbnew.F_Cu)
+                if overlap < 0:  # without the option the tongues stay
+                    self.assertEqual(ground.Collide(gap, 0), not options)
+
     class PourTests(unittest.TestCase):
         def test_by_track_never_narrows(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
             copper.pours(B, {"V": {"width": 0.8, "pour": 4, "by_track": {"A1.1": 0.4}}})
             self.assertEqual([t.GetWidth() for t in B.b.GetTracks()], [F(0.8)])
+
+        def test_spoke_width(self):
+            for more, width in (({}, 0.5), ({"spoke": 1.0}, 1.0)):
+                B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
+                copper.pours(B, {"V": {"width": 0.8, "pour": 4} | more})
+                self.assertEqual({z.GetThermalReliefSpokeWidth() for z in B.b.Zones() if z.GetNetname() == "V"}, {F(width)})
 
         def test_pour_along_the_track_but_not_at_the_free_pad(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.2, [(5, 15), (6, 15)]), ("V", 0.8, [(6, 15), (25, 15)]), ("V", 0.8, [(25, 20), (30, 20)], pcbnew.B_Cu)])
