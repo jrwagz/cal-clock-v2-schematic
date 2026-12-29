@@ -45,8 +45,9 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   this placement, so no HUB75 line needs a via. R17, the clock resistor, marked CLK, is below U5, between its pin 12 and J4
   pin 13. Strips of ground with vias run between many of the panel lines.
 - R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between F1 and J2. Its pads are solid in both pours, set on the pads.
-  U7 pin 3 has its own track to R18, but its pad also touches the +5V pour, so current for the logic shifts the reading a little: about
-  0.3 mV of 21 mV at 2.1 A (calculated). That is inside the +/-0.06 V of `panel-verification.md`; calibration on the prototype removes the fixed part.
+  U7 pins 3 and 4 measure at R18: each has its own track to it, and two areas (`U7_SENSE_P`, `U7_SENSE_N`) keep the +5V and +5V_PANEL
+  pours away from the pins. What copper still adds to the reading is 0.1 mV or less of 21 mV at 2.1 A (calculated; 0.3 to 0.5 mV when the +5V pour
+  touched pin 3). `scripts/pad_copper.py` fails if a pour touches either pin. Calibration on the prototype removes the fixed part.
   U7 and C14 are above it, clear of J2's plug. The amplifier's output runs up to R19, left of J4, and PANEL_I from there past the
   test pad TP15 (IO9) to GPIO9. C13 is on that line below U3, 6.6 mm from the pin.
 - [J6](README.md#expansion-header-j6) sits between U3 and the right edge, below BOOT, pin 1 at (62.13, 22.7), pin 15 at (79.91, 22.7).
@@ -170,7 +171,7 @@ differential over the back alone (a second solver gives 117), and about 101 with
 71.3 mm, D- 71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 4.68 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.
+**+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 4.89 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.
 About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to the buffers, J6 and U2 (LDO) goes up between J4 and the window.
 On its way to U2 it passes behind signals in two tracks on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 29 mV at 0.5 A with the panel on, which is harmless:
 the LDO has more than 1 V to spare. **+3V3.** 4.1 mV from U2 to U3 at 0.5 A.
@@ -184,6 +185,36 @@ for 10 mm before R19, and USB D+ for 18 mm after it. Its noise is not calculated
 its readings with the clock, the LED and USB on and off.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
+
+## Heat
+
+Calculated, not measured. Listed: every part that can make more than about 20 mW.
+
+- **Typical:** 5.0 V at J1, panel 0.5 A and module 0.20 A (both assumed), HUB75 clock 10 MHz. Total at J1: 0.74 A, with
+  0.04 A for the LEDs. The buffers add 0.01 A, 0.04 A at worst: left out.
+- **Worst:** 5.5 V at J1, no drop on the way, panel at the firmware cap of 2.1 A, module at its Wi-Fi peak of 0.35 A (assumed), 0.15 A from J6 at 3.3 V
+  and 0.05 A at 5 V, D2 full white, 20 MHz. Total 2.69 A. Wi-Fi peaks are short, so the average of U2 and U3 is lower.
+
+| Part | Formula | Typical | Worst | Source of the numbers |
+|---|---|---|---|---|
+| U3, radio module | 3.3 V x I | 0.20 A: **0.66 W** | 0.35 A: **1.16 W**, of which about 0.1 W leaves as radio waves | Module datasheet, table 12: 355 mA peak at 20.5 dBm |
+| U2, regulator | (Vin - 3.3 V) x I | 1.65 V x 0.20 A: **0.33 W** | 2.2 V x 0.50 A: **1.10 W**. J6 empty: 0.77 W | AP2114 Rev. 2.2 |
+| F1, fuse | I² x R | 0.74 A, 35 mohm cold: **19 mW** | 2.69 A, 50 mohm warm (assumed): **0.36 W** | JDT datasheet; [F1 table](docs/design-decisions.md#circuit) |
+| D2, RGB LED | 5 V x (3 x 12 mA x brightness + 0.6 mA) | 10 % white (assumed): **21 mW** | 36.6 mA at 5.5 V: **0.20 W**, part of it light | XINGLIGHT datasheet, p. 5 |
+| U5, buffer | V² x f x (30 pF + 50 pF) per output, plus the extra supply current of 3.3 V inputs | Clock 10 MHz, 4 colour lines 2.5 MHz average: **42 mW** | Clock 20 MHz, 4 lines 10 MHz: **0.15 W** | Nexperia datasheet, CPD and delta ICC; load of 50 pF assumed |
+| U4, buffer | As U5 | 2 colour lines: **11 mW** | **55 mW** | As U5 |
+| J1, USB-C | I² x R, 4 + 4 contacts in parallel | **11 mW** | **0.14 W**, shared with the plug | 40 mohm per contact assumed; HRO's drawing gives no value |
+| J2, panel power | I² x R, 2 + 2 contacts | 10 mohm: **3 mW** | 20 mohm, aged: **88 mW** | JST VH: 10 mohm new, 20 after tests |
+| R18, shunt (prototypes) | I² x 10 mohm | **3 mW** | 2.1 A: **44 mW** | Rated 1 W |
+| Copper of the supply paths | I x drop | **7 mW** | **60 mW**, spread over the board | "Routing and PI/SI" above |
+| **Sum** | | **1.1 W** | **3.4 W** | |
+
+Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U6, U7, R12 and the pull resistors.
+
+**U2 is the one to watch.** With the datasheet's 128 °C/W without a heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C
+with 5.5 V at J1. At the worst load it would be 141 °C warmer, and still 99 °C with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts.
+The limits of J6 ([README](README.md#what-j6-can-deliver)) assume about 1.53 V across U2. A supply near 5.5 V leaves less room than that.
+The board's copper helps by an unmeasured amount. The tests of U2 and F1 in the closed case are in [`panel-verification.md`](panel-verification.md#supply-tests).
 
 ## Consequence of the orientation
 

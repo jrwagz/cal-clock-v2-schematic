@@ -14,7 +14,8 @@ Usage:
              and no pour may be empty
   PANEL      panel_check.py: panel zones and board-edge gaps
   PADS       no part of the rule "power path solid" has its own zone connection other than solid
-  COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief
+  COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief,
+             and no pour touches the inputs of the current sensor
   PATHS      copper_paths.py: no leftover copper, and each 5 V and 3.3 V path is wide enough without one via alone
   LAYOUT     score/gate.py: the layout-score limits for ground and vias
   VERSION    the version on the silkscreen against the VERSION file
@@ -284,6 +285,8 @@ def rules():
         "copper: D1.1 is not on the board",
         "copper: J4.4 is solid in GND_B on B.Cu",
         "copper: C5 has one solid pad",
+        "copper: U7.3 touches the pour 5V on F.Cu",
+        "copper: U7.4 touches the pour 5V_PANEL on F.Cu",
         "warning track_dangling",
         "warning via_dangling",
         "paths: HUB_CLK_BUF: track F.Cu (24.95, 34.40) to (24.95, 46.20) is there 2 times",

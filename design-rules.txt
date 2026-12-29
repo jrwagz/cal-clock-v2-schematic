@@ -205,6 +205,8 @@ zone GND_B on B.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min wid
 zone GND_F on F.Cu: net GND clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.2 priority 0
 zone LOGO_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) box [111.1, 95.2, 134.6, 116.6] area 502.9
 zone SERIAL_RESERVE on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour allowed) (footprints not_allowed) box [36.7, 76.0, 48.7, 89.0] area 156.0
+zone U7_SENSE_N on F.Cu: keepout (tracks allowed) (vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed) box [61.85, 105.3, 63.65, 107.85] area 4.6
+zone U7_SENSE_P on F.Cu: keepout (tracks allowed) (vias allowed) (pads allowed) (copperpour not_allowed) (footprints allowed) box [59.55, 105.3, 61.4, 107.85] area 4.7
 zone VBUS on F.Cu: net VBUS_RAW clearance 0.2 pads thermal spoke 0.5 gap 0.3 min width 0.25 priority 5
 zone in SW1 SKRT_NO_TRACKS on F.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed) size [1.2, 2.0] area 2.4
 zone in U3 - on F.Cu B.Cu: keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints not_allowed) size [21.0, 48.0] area 1008.0
