@@ -86,18 +86,25 @@ class CostReportTests(unittest.TestCase):
         joints = sum(design.smt[r] for r in design.assembled()) * 20 * pricing["pcba"]["joints"]["smt_joint"]
 
         def smt(d):
-            item = next(i for i in cost_report.estimate(d, 20, pricing, parts) if i.key == "smt")
-            return item.cost
+            return next(i for i in cost_report.estimate(d, 20, pricing, parts) if i.key == "smt")
 
         economic = design
         standard = replace(design, mask="Black")
         self.assertEqual(cost_report.tier(economic, 20, pricing, parts), "economic")
         self.assertEqual(cost_report.tier(standard, 20, pricing, parts), "standard")
         self.assertNotIn("smt_order", pricing["pcba"]["economic"])
-        self.assertAlmostEqual(smt(economic), joints, places=2)
-        self.assertAlmostEqual(smt(standard), joints + pricing["pcba"]["standard"]["smt_order"], places=2)
+        joint_source = pricing["sources"][pricing["pcba"]["joints"]["source"]]["url"]
+        order_source = pricing["sources"][pricing["pcba"]["standard"]["smt_order_source"]]["url"]
+        economic_smt = smt(economic)
+        standard_smt = smt(standard)
+        self.assertAlmostEqual(economic_smt.cost, joints, places=2)
+        self.assertEqual(economic_smt.source, joint_source)
+        self.assertAlmostEqual(standard_smt.cost, joints + pricing["pcba"]["standard"]["smt_order"], places=2)
+        self.assertEqual(standard_smt.source, order_source)
         del pricing["pcba"]["standard"]["smt_order"]
-        self.assertAlmostEqual(smt(standard), joints, places=2)
+        standard_smt = smt(standard)
+        self.assertAlmostEqual(standard_smt.cost, joints, places=2)
+        self.assertEqual(standard_smt.source, joint_source)
 
     def test_baking(self):
         pricing, parts = self.pricing, make_parts()

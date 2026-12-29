@@ -153,7 +153,7 @@ pcba:
   # lists; that holds up to 100 boards. It did not have confirm_placement either, which is an
   # option that we want. rails_mm: JLCPCB adds two edge rails with fiducials, which make the
   # shorter side of the board this much longer (order page, Dec 27, 2026: 100 x 75.5 becomes 100 x 85.5).
-  standard: {source: own_quote, setup: 25.75, stencil: 8.27, smt_order: 0.62, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
+  standard: {source: own_quote, setup: 25.75, stencil: 8.27, smt_order: 0.62, smt_order_source: own_quote_100, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
 
 # Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
 self_assembly:

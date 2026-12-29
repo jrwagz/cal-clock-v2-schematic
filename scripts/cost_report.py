@@ -383,8 +383,9 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
     add("pcba", "stencil", "Stencil", rate["stencil"], level.title(), src)
     smt, tht = (sum(j[r] for r in d.assembled()) for j in (d.smt, d.tht))
     smt_order = rate.get("smt_order", 0)
+    smt_source = rate.get("smt_order_source", joint["source"]) if smt_order else joint["source"]
     add("pcba", "smt", "SMT placement", smt_order + smt * build * joint["smt_joint"],
-        f"{smt} joints per board" + (f", plus ${smt_order} per order" if smt_order else ""), joint["source"])
+        f"{smt} joints per board" + (f", plus ${smt_order} per order" if smt_order else ""), smt_source)
     if tht:
         cost = joint["hand_solder_order"] + tht * build * joint["hand_joint"]
         add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${joint['hand_solder_order']} per order", joint["source"])

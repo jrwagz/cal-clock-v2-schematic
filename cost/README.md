@@ -138,8 +138,10 @@ To read the newer values again:
 - `baking`: the order page after saving the order to the cart adds a "Baking" line once per order for
   parts at moisture level 5 or higher. Today that is D2 (`C22461793`), $7.94 per order, the same at 5,
   20, 50 and 100 boards.
-- `smt_order`: the fixed part of the order page's "SMT Assembly" line per order: the line less
-  `smt_joint` x joints per board x boards. On Dec 28, 2026 it was $0.62 per order; Economic has none.
+- `smt_order`: a fitted number, not a line on the page. Take the "SMT Assembly" line at every quantity,
+  subtract `smt_joint` x joints per board x boards, and use the value that keeps every quantity within
+  $0.70. On Dec 28, 2026 the remainders went from $0.69 to $1.30, and 0.62 (the fixed part of a straight
+  line through the nine values) is what we use. Economic has none.
 - `assembled_small`: the order page weight below 20 assembled boards is 160 g more than the formula,
   which puts 5, 10 and 15 boards in the right shipping step. From 20 boards on, the formula fits
   within 33 g.
@@ -163,26 +165,24 @@ Bare boards: 57 live quotes of Dec 23 and 28, 2026 are in `pricing.yaml`. The fo
 them within 1%.
 
 **Our own files on JLCPCB's order page:** Dec 28, 2026, v0.1.0-alpha.11, 100 x 85.5 mm with edge rails,
-2 layers, Standard assembly, one side, not ordered. The order page's PCB + assembly total is below; the
-baking charge of $7.94 is added when the order is saved to the cart, and our estimate includes it.
+2 layers, Standard assembly, one side, not ordered. The totals below are PCB + assembly, without J4 and
+without the $7.94 for baking, which JLCPCB adds in the cart, before shipping and duty, with the part
+prices of Dec 28, 2026.
 
-| Boards | Order page, PCB + assembly | Our estimate, with baking |
+| Boards | Order page | Our estimate |
 |--:|--:|--:|
-| 5 | $132.24 | $140.22 |
-| 10 | $170.36 | $178.74 |
-| 15 | $220.88 | $228.54 |
-| 20 | $264.17 | $271.76 |
-| 25 | $303.12 | $313.91 |
-| 30 | $331.28 | $342.63 |
-| 50 | $490.12 | $498.37 |
-| 75 | $672.63 | $685.59 |
-| 100 | $810.85 | $825.38 |
+| 5 | $132.24 | $132.07 |
+| 10 | $170.36 | $170.33 |
+| 15 | $220.88 | $220.75 |
+| 20 | $264.17 | $264.04 |
+| 25 | $303.12 | $302.98 |
+| 30 | $331.28 | $331.15 |
+| 50 | $490.12 | $489.76 |
+| 75 | $672.63 | $672.50 |
+| 100 | $810.85 | $810.58 |
 
-The PCB and assembly fees agree at all nine quantities within a few dollars, except that today's
-`cost/parts.yaml` prices differ a little from the page's component line at some quantities. What is
-left open: duty was never seen on a real order; the free placement confirmation from about $600 is not
-modelled (the page showed $0 at 75 and 100 boards, while the report charges $0.45); SMT placement is up
-to $0.70 low at 100 boards; and panels of several boards were not checked.
+All nine are within 0.2%. The largest difference in one line is SMT placement, up to $0.70 low. The page
+showed $0 for the placement confirmation at 75 and 100 boards, where we charge $0.45.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
 of Oct 13, 2026, for another board:
