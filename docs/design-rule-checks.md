@@ -45,6 +45,9 @@ script. Paths and commands are from the repo root.
 
 ## What the checks do not see
 
+[review-checklist.yaml](review-checklist.yaml) lists 570 design rules from 30 checklists: 133 name the check that covers them, 437 are questions
+for the person who reviews, sorted into the stages parts, schematic, layout, enclosure, bring-up and production.
+
 `scripts/check.py` now compares the value of every resistor and capacitor with its part number, and
 each part number with JLCPCB's name for its LCSC number. It still does not see a wrong part that is
 wrong consistently, for example `Value`, `MPN` and `LCSC` all changed to another resistor, nor the
