@@ -101,7 +101,7 @@ no-fill areas at the current sensor, test pads and fiducials, so some findings a
 |---|---|---|---|---|
 | Today's board (v0.1.0-alpha.11) | **none**, with all three sets of prices | **5 of 5** | 33 % | 214 s |
 | Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | **5 of 5** | 33 % | 241 s |
-| Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 46 % | 516 s |
+| Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 46 % | 503 s |
 
 Times are for three boards at once on a laptop. The first two placements are nearly the same, so they are not independent proof.
 
