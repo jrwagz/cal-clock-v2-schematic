@@ -125,6 +125,29 @@ else:
             self.assertGreaterEqual(len(top), 4)
             self.assertLess(max(b - a for a, b in zip(top, top[1:])), 11)
 
+    class FreeTests(unittest.TestCase):
+        """Room for a track of V along y = 15, 0.6 mm wide."""
+
+        def fits(self, B, **k):
+            return copper.free(B, pcbnew.SHAPE_SEGMENT(AT(10, 15), AT(20, 15), F(0.6)), pcbnew.F_Cu, "V", **k)
+
+        def test_pads_of_others(self):
+            for net, y, to_pads, fits in (("S", 15.8, 0.25, False), ("S", 15.9, 0.25, True), ("S", 15.9, 0.35, False), ("V", 15.4, 0.25, True)):
+                self.assertEqual(self.fits(made({"A1": (net, 15, y)}), to_pads=to_pads), fits, (net, y, to_pads))
+
+        def test_rule_areas(self):
+            for y, fits in ((15, False), (18, True)):
+                B = made({"A1": ("V", 5, 5)})
+                z = pcbnew.ZONE(B.b)
+                z.SetIsRuleArea(True), z.SetLayer(pcbnew.F_Cu), z.SetDoNotAllowTracks(True)
+                z.Outline().NewOutline()
+                for x, dy in ((14, -1), (16, -1), (16, 1), (14, 1)):
+                    z.Outline().Append(AT(x, y + dy))
+                B.b.Add(z)
+                path = tempfile.mktemp(".kicad_pcb", dir=TMP.name)
+                B.save(path)
+                self.assertEqual(self.fits(Board(path)), fits, y)
+
     class TwinTests(unittest.TestCase):
         CONFIG = {"supplies": {"V": {"twin": True}, "W": {"width": 0.6}}}
 
@@ -150,12 +173,24 @@ else:
 
         def test_no_room(self):
             ring = [(8.8, 13.8), (11.2, 13.8), (11.2, 16.2), (8.8, 16.2), (8.8, 13.8)]
-            for near in (("S", 0.2, ring), ("P", 0.3, [(9.5, 5), (9.5, 25)])):
+            for near in (("S", 0.2, ring), ("S", 0.2, ring, pcbnew.B_Cu), ("P", 0.3, [(9.5, 5), (9.5, 25)])):
                 B = self.board(near)
                 copper.twins(B, self.CONFIG)
                 self.assertEqual(len(vias(B, "V")), 1, near[0])
 
+        def test_not_at_the_board_edge(self):
+            B = self.board()
+            B.via("V", 1.2, 15)
+            copper.twins(B, self.CONFIG)
+            self.assertEqual(len(vias(B, "V")), 4)
+            self.assertGreaterEqual(min(x for x, _ in vias(B, "V")), 0.85)
+
     class PourTests(unittest.TestCase):
+        def test_by_track_never_narrows(self):
+            B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
+            copper.pours(B, {"V": {"width": 0.8, "pour": 4, "by_track": {"A1.1": 0.4}}})
+            self.assertEqual([t.GetWidth() for t in B.b.GetTracks()], [F(0.8)])
+
         def test_pour_along_the_track_but_not_at_the_free_pad(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.2, [(5, 15), (6, 15)]), ("V", 0.8, [(6, 15), (25, 15)]), ("V", 0.8, [(25, 20), (30, 20)], pcbnew.B_Cu)])
             copper.pours(B, {"V": {"width": 0.8, "pour": 4, "back_width": 0.5, "by_track": {"A1.1": 0.4}}})

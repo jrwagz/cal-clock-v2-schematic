@@ -575,17 +575,21 @@ for (let it = 0; it < O.rounds; it++) {
   if (!left) break;
   pf = Math.min(pf * 1.4, 60);
 }
-// Prices depend on where the others ended: three more rounds, and keep the last one without an overlap.
-let best = { ...P };
+// Prices depend on where the others ended: three more rounds. Keep the last one without an overlap, unless it leaves
+// more nets without a way.
+let best = { ...P },
+  open = new Set(failed); // the nets without a way in `best`
 for (let it = 0; it < 3 && !left && priced.length; it++) {
   for (const n of priced) again(n);
-  if (!rest.some((n) => conflicts(n, P[n], false))) best = { ...P };
+  if (failed.size > open.size || rest.some((n) => conflicts(n, P[n], false))) continue;
+  best = { ...P };
+  open = new Set(failed);
 }
 for (const n of rest) emit(n, best[n]);
 fs.writeFileSync(out, JSON.stringify(segs));
 console.log("segs", segs.length, "vias", segs.filter((s) => s.via).length);
-if (left) for (const n of rest) if (conflicts(n, P[n], false)) failed.add(n);
-if (failed.size) {
-  console.log("ROUTING INCOMPLETE: " + [...failed].join(", "));
+if (left) for (const n of rest) if (conflicts(n, P[n], false)) open.add(n);
+if (open.size) {
+  console.log("ROUTING INCOMPLETE: " + [...open].join(", "));
   process.exit(1);
 }

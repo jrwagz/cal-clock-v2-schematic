@@ -52,6 +52,14 @@ def dist(s, q):
     return min(math.dist(a, b) for a in pts(s) for b in pts(q))
 
 
+def from_point(p, s):
+    """Distance from a point to a segment's centre line."""
+    (x, y), (ax, ay), (bx, by) = p, s["a"], s["b"]
+    t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+    t = max(0, min(1, t))
+    return math.dist(p, (ax + t * (bx - ax), ay + t * (by - ay)))
+
+
 tracks = lambda out, net, layer=None: [s for s in out if s["net"] == net and "via" not in s and layer in (None, s["l"])]
 vias = lambda out, net: [s["via"] for s in out if s["net"] == net and "via" in s]
 length = lambda ts: sum(math.dist(s["a"], s["b"]) for s in ts)
@@ -64,9 +72,35 @@ def near(out, a, b, gap):
         steps = max(1, round(math.dist(s["a"], s["b"]) / 0.1))
         for i in range(steps):
             p = [s["a"][k] + (s["b"][k] - s["a"][k]) * (i + 0.5) / steps for k in (0, 1)]
-            dot = {"a": p, "b": p}
-            n += 0.1 * any(dist(dot, q) - s["w"] / 2 - q["w"] / 2 < gap - 1e-6 for q in tracks(out, b, 0))
+            n += 0.1 * any(from_point(p, q) - s["w"] / 2 - q["w"] / 2 < gap - 1e-6 for q in tracks(out, b, 0))
     return n
+
+
+def unjoined(items, out):
+    """The nets with a pad that the tracks do not reach, read from the copper alone. Not for overlapping nets."""
+    left = set()
+    for net in {i["net"] for i in items if i["net"]}:
+        cells = {}  # (layer, x, y) in 0.1 mm: the pieces of copper there
+        for i in (i for i in items if i["net"] == net):
+            (x0, y0), _, (x1, y1), _ = i["poly"]
+            for x in range(math.ceil(x0 * 10), math.floor(x1 * 10) + 1):
+                for y in range(math.ceil(y0 * 10), math.floor(y1 * 10) + 1):
+                    for l in i["layers"]:
+                        cells.setdefault((l, x, y), set()).add(i["cl"])
+        pads = set().union(*cells.values())
+        for n, s in enumerate(s for s in out if s["net"] == net):
+            ends = [s["via"]] * 2 if "via" in s else [s["a"], s["b"]]
+            (ax, ay), (bx, by) = [[round(v * 10) for v in e] for e in ends]
+            steps = max(abs(bx - ax), abs(by - ay), 1)
+            for i in range(steps + 1):
+                for l in (0, 1) if "via" in s else (s["l"],):
+                    cells.setdefault((l, ax + (bx - ax) * i // steps, ay + (by - ay) * i // steps), set()).add(f"piece {n}")
+        joined = {min(pads)}
+        while more := [c for c in cells.values() if c & joined and c - joined]:
+            joined.update(*more)
+        if pads - joined:
+            left.add(net)
+    return left
 
 
 def two_lines(apart=0.5):
@@ -107,6 +141,19 @@ class Failed(unittest.TestCase):
         code, _, text = route([*crossing(), *lid, pad("SHUT", 19.3, 11.3, 0, 0.3, 0.3), pad("SHUT", 1, 0.9, 1, 0.3, 0.3)], PLAIN)
         self.assertGreater(text.count("conflict cells"), 5, text)
         self.assertEqual((code, text.strip().splitlines()[-1]), (1, "ROUTING INCOMPLETE: SHUT"))
+
+    def test_names_the_nets_that_its_copper_leaves_open(self):
+        """Wide via spacing makes a net fail in one round and not in another. The boards were found by trying many."""
+        for seed, open_ in ((86, 0), (21, 1), (191, 0), (281, 0)):  # fails: only early; in the kept round; in the last round; in a later round without an overlap
+            r = random.Random(seed)
+            items = [wall(x, y, x + r.uniform(0.3, 2.5), y + r.uniform(0.3, 2.5), (r.randrange(2),)) for x, y in ((r.uniform(0.5, 8), r.uniform(0.5, 6)) for _ in range(6))]
+            items += [pad(f"N{n}", r.uniform(1, 9), r.uniform(1, 7), c, 0.4, 0.4, (r.randrange(2),)) for n in range(4) for c in range(3)]
+            noise = [{"a": ".*", "b": ".*", "gap": 0.6, "cost": 4}]
+            code, out, text = route(items, PLAIN | {"back_cost": 30, "rounds": 15, "own_via": 3.0, "noise": noise}, size=(10, 8))
+            last = text.strip().splitlines()[-1]
+            named = set(last.removeprefix("ROUTING INCOMPLETE: ").split(", ")) if last.startswith("ROUTING INCOMPLETE") else set()
+            self.assertEqual((code, len(named)), (min(open_, 1), open_), (seed, last))
+            self.assertEqual(named, unjoined(items, out), seed)
 
     def test_walled_in_net_is_reported(self):
         box = [wall(1, 1, 5, 1.4), wall(1, 4.6, 5, 5), wall(1, 1, 1.4, 5), wall(4.6, 1, 5, 5)]
@@ -151,6 +198,21 @@ class Options(unittest.TestCase):
             for b in [*tracks(out, "B", 0), {"a": [6, 5.8], "b": [14, 5.8]}]:
                 self.assertGreaterEqual(dist(k, b) - 0.2, 0.8 - 1e-6)
 
+    def test_fixed_copper_keeps_its_own_gap_and_clearance(self):
+        """The rule of the net that is on the board already counts too."""
+        items = [pad("A", 2, 6, 0), pad("A", 18, 6, 1), bar("Z", (6, 6.4), (14, 6.4), 0.2)]
+        for rule, least in (({"gaps": [{"nets": "^Z", "gap": 0.8}]}, 0.8), ({"classes": [{"nets": "^Z", "w": 0.2, "c": 0.5}]}, 0.5)):
+            code, out, text = route(items, PLAIN | rule)
+            self.assertEqual(code, 0, text)
+            self.assertGreaterEqual(min(dist(s, {"a": [6, 6.4], "b": [14, 6.4]}) for s in tracks(out, "A", 0)) - 0.2, least - 1e-6)
+
+    def test_wide_track_at_the_board_edge(self):
+        """Copper stays 0.5 mm inside the edge, although the way nearer to it is cheaper."""
+        o = PLAIN | {"classes": [{"nets": "^A$", "w": 1.0, "c": 0.2}], "soft": [{"layer": 0, "box": [0, 0.95, 20, 12], "cost": 3}]}
+        code, out, text = route([pad("A", 2, 0.95, 0, 0.6, 0.7), pad("A", 18, 0.95, 1, 0.6, 0.7)], o)
+        self.assertEqual(code, 0, text)
+        self.assertGreaterEqual(min(y for s in tracks(out, "A") for _, y in (s["a"], s["b"])), 1.0)
+
     def test_soft_area(self):
         items = [pad("A", 2, 6, 0), pad("A", 18, 6, 1)]
         straight = route(items, PLAIN)[1]
@@ -189,10 +251,36 @@ class Noise(unittest.TestCase):
         self.assertLess(near(out, "A", "B", 1.2), 4)
 
     def test_either_side_moves(self):
-        """The other net has the room: the rule prices B beside A as well as A beside B."""
-        shut = [wall(1, 4.5, 19, 5.5, (0,))]
+        """A lies fixed: the rule prices B beside A as well as A beside B."""
+        a = {"net": "A", "l": 0, "w": 0.2, "a": [4, 6], "b": [16, 6]}
+        items = [bar("A", a["a"], a["b"], 0.2), pad("B", 2, 6.7, 0), pad("B", 18, 6.7, 1)]
+        self.assertGreater(near([a, *route(items, PLAIN)[1]], "B", "A", 1.2), 11)
+        self.assertLess(near([a, *route(items, PLAIN | {"noise": [self.rule]})[1]], "B", "A", 1.2), 4)
+
+    def test_own_fixed_track_is_free(self):
+        """Otherwise the way to its own track would be dear, and the net would leave the front."""
+        items = [pad("A", 10, 10, 0), bar("A", (10, 2), (10, 6), 0.2, cl=1)]
+        code, out, text = route(items, PLAIN | {"back_cost": 1, "noise": [{"a": ".*", "b": ".*", "gap": 3, "cost": 10}]})
+        self.assertEqual((code, vias(out, "A")), (0, []), text)
+
+    def test_first_net_moves_away_from_a_later_one(self):
+        """A is routed before B is there, and only A has room to move."""
+        shut = [wall(1, 7.2, 19, 8.2, (0, 1))]
         _, out, _ = route([*shut, *two_lines(0.4)], PLAIN | {"noise": [self.rule]})
         self.assertLess(near(out, "A", "B", 1.2), 4)
+
+    def test_nets_without_an_overlap_move_while_others_overlap(self):
+        """Six nets through one gap: the three rounds at the end alone leave 9 mm of them side by side."""
+        r = random.Random(49)
+        y = [0.7 + 1.1 * i for i in range(7)]
+        other = y[:]
+        r.shuffle(other)
+        items = [wall(4.5, 0, 5.5, 2.2), wall(4.5, 5.8, 5.5, 8)]
+        for i in range(6):
+            items += [pad(f"N{i}", 1, y[i], 0, 0.4, 0.4), pad(f"N{i}", 9, other[i], 1, 0.4, 0.4)]
+        code, out, text = route(items, PLAIN | {"back_cost": 1, "noise": [{"a": ".*", "b": ".*", "gap": 0.8, "cost": 4}]}, size=(10, 8))
+        self.assertEqual(code, 0, text)
+        self.assertLess(sum(near(out, f"N{i}", f"N{j}", 0.8) for i in range(6) for j in range(6) if i != j), 5)
 
     def test_fixed_copper_counts(self):
         items = [pad("A", 2, 6, 0), pad("A", 18, 6, 1), bar("B", (4, 6.7), (16, 6.7), 0.2)]

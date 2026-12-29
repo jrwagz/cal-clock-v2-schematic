@@ -97,6 +97,9 @@ class FenceTests(unittest.TestCase):
     def test_keeps_the_best(self):
         self.assertEqual(self.outside({25: ["A", "B"], 12: ["A"], 0: ["A", "C"]}), ([25, 12, 0], 12))
 
+    def test_crashed_run_does_not_count_with_the_board_before(self):
+        self.assertEqual(self.outside({25: ["A", "B"], 12: None, 0: ["A", "B", "C"]}), ([25, 12, 0], 25))
+
     def test_run_without_a_board(self):
         self.assertEqual(self.outside({25: None, 0: ["A"]}), ([25, 0], 0))
         with self.assertRaises(SystemExit):
@@ -108,7 +111,7 @@ class RankTests(unittest.TestCase):
         best_first = [
             ({"DRC": 0, "PATHS": 0}, 2, 90),
             ({"DRC": 0, "PATHS": 1}, 5, 10),
-            ({"DRC": 0, "PATHS": 2}, 5, 10),
+            ({"DRC": 0, "PATHS": 3}, 5, 10),
             ({"DRC": 1, "PATHS": 1}, 5, 10),
         ]
         self.assertEqual(sorted(reversed(best_first), key=auto.rank), best_first)
