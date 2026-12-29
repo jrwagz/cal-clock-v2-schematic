@@ -15,7 +15,9 @@ h1{font-size:28px;line-height:1.1;margin:0 0 20px}
 h2{font-size:19px;margin:40px 0 8px}
 a{color:var(--bar)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--rule);z-index:1}
-fieldset{display:flex;border:1px solid var(--rule);border-radius:8px;padding:0;margin:0;overflow:hidden}
+.quantity{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.boards{font-size:15px}
+fieldset{display:flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:8px;padding:0;margin:0;overflow:hidden;min-inline-size:0}
 fieldset label{cursor:pointer;position:relative}
 fieldset input{position:absolute;opacity:0}
 fieldset span{display:block;padding:8px 12px;font-size:15px}
@@ -49,7 +51,7 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 <main>
 <h1>CalClock cost breakdown</h1>
 <form class="controls" id="controls">
-  <fieldset id="qty"><legend>Quantity</legend></fieldset>
+  <div class="quantity"><span class="boards">Boards</span><fieldset id="qty"><legend>Quantity</legend></fieldset></div>
   <fieldset id="option"><legend>Who assembles</legend></fieldset>
   <fieldset id="unit"><legend>Unit</legend></fieldset>
   <label id="only"><input type="checkbox" name="changed"> Only what changed</label>
@@ -81,7 +83,7 @@ const radios = (name, values, on) => $(name).insertAdjacentHTML('beforeend', val
   `<label><input type="radio" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}</span></label>`).join(''))
 
 const qtys = Object.keys(D.quantities)
-radios('qty', qtys.map(q => [q, q + ' boards']), qtys.includes('20') ? '20' : qtys.at(-1))
+radios('qty', qtys.map(q => [q, q]), qtys.includes('20') ? '20' : qtys.at(-1))
 radios('option', Object.entries(D.options), 'pcba')
 radios('unit', [['each', 'Per board'], ['order', 'Whole order']], 'each')
 $('only').hidden = $('whybox').hidden = D.same

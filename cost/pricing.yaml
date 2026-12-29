@@ -9,6 +9,10 @@ sources:
     url: https://cart.jlcpcb.com/quote?stencilLayer=4&stencilWidth=75.5&stencilLength=75.5&stencilCounts=20
     read: 2026-12-23
     what: Live JLCPCB quote page, ship to US, not logged in, no Gerber file
+  quote_100:
+    url: https://cart.jlcpcb.com/quote?stencilLayer=4&stencilWidth=75.5&stencilLength=75.5&stencilCounts=20
+    read: 2026-12-28
+    what: "Live JLCPCB quote page, ship to US, not logged in, no Gerber file; 2 layers, black mask, 1.6 mm, up to 100 boards, film and shipping to 14.5 kg"
   pcba:
     url: https://jlcpcb.com/help/article/pcb-assembly-price
     read: 2026-12-23
@@ -38,22 +42,21 @@ sources:
     read: 2026-12-23
     what: JLCPCB's pre-collected US import rate (page dated Dec 22, 2026)
 
-# Quantities these prices cover. 5 is JLCPCB's smallest board order; it can assemble as few
-# as 2 of them. From 6 to 19 it uses other special prices, and above 50 the price per
-# square metre falls, so the script refuses those numbers.
-quantity: {smallest: 5, assembled_at_least: 2, min: 20, max: 50}
+# Quantities these prices cover: every order size that JLCPCB sells up to 100 boards. 5 is its
+# smallest board order; it can assemble as few as 2 of them. 4 and 6 layers are priced to 50.
+quantity: {smallest: 5, assembled_at_least: 2, order_sizes: [5, 10, 15, 20, 25, 30, 50, 75, 100]}
 
 pcb:
   source: quote
   thickness_mm: 1.6  # the only thickness these prices are for
   # Area is width x length x quantity, so the window in the board saves nothing. The window and the unplated holes cost nothing extra: test order of Dec 27, 2026.
-  # batch replaces the values above it from 50 boards.
+  # batch replaces the values above it from 50 boards. film_per_board_m2 is 280 x the area of one board in m2.
   layers:
-    2: {engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film: 0.4, film_per_m2: 4.8}}
-    4: {engineering: 25.0, board_per_m2: 123.5}
-    6: {engineering: 33.0, board_per_m2: 129.3}
-  # 5 boards up to this size: one flat price in place of the engineering fee and the boards.
-  special: {qty: 5, max_mm: 100, layers: {2: 2.0, 4: 8.0, 6: 32.0}}
+    2: {max_qty: 100, engineering: 4.0, board_per_m2: 96.5, batch: {engineering: 8.0, board_per_m2: 74.6, test: 16.5, test_per_m2: 8.4, film_per_board_m2: 280}}
+    4: {max_qty: 50, engineering: 25.0, board_per_m2: 123.5}
+    6: {max_qty: 50, engineering: 33.0, board_per_m2: 129.3}
+  # 5 and 10 boards up to this size: one flat price in place of the engineering fee and the boards.
+  special: {max_mm: 100, layers: {2: {5: 2.0, 10: 5.0}, 4: {5: 8.0, 10: 14.0}, 6: {5: 32.0}}}
   finish:  # base + per_m2 x area
     ENIG: {base: 16.54, per_m2: 23.3}
     HASL: {base: 0, per_m2: 0}  # with lead
@@ -104,6 +107,28 @@ pcb:
     # own_quote: the same board with the edge rails that JLCPCB adds
     - {layers: 4, w: 85.5, h: 75.5, qty: 20, finish: ENIG, mask: Black, total: 68.60}
     - {layers: 4, w: 85.5, h: 75.5, qty: 50, finish: ENIG, mask: Black, total: 97.00}
+    # quote_100: 2 layers, black mask, 1.6 mm
+    - {layers: 2, w: 75.5, h: 100, qty: 10, finish: HASL, mask: Black, total: 5.00}
+    - {layers: 2, w: 75.5, h: 100, qty: 15, finish: HASL, mask: Black, total: 14.90}
+    - {layers: 2, w: 75.5, h: 100, qty: 20, finish: HASL, mask: Black, total: 18.60}
+    - {layers: 2, w: 75.5, h: 100, qty: 25, finish: HASL, mask: Black, total: 22.20}
+    - {layers: 2, w: 75.5, h: 100, qty: 30, finish: HASL, mask: Black, total: 25.80}
+    - {layers: 2, w: 75.5, h: 100, qty: 50, finish: HASL, mask: Black, total: 58.00}
+    - {layers: 2, w: 75.5, h: 100, qty: 75, finish: HASL, mask: Black, total: 73.70}
+    - {layers: 2, w: 75.5, h: 100, qty: 100, finish: HASL, mask: Black, total: 89.30}
+    - {layers: 2, w: 85.5, h: 100, qty: 10, finish: HASL, mask: Black, total: 5.00}
+    - {layers: 2, w: 85.5, h: 100, qty: 15, finish: HASL, mask: Black, total: 16.40}
+    - {layers: 2, w: 85.5, h: 100, qty: 20, finish: HASL, mask: Black, total: 20.50}
+    - {layers: 2, w: 85.5, h: 100, qty: 25, finish: HASL, mask: Black, total: 24.60}
+    - {layers: 2, w: 85.5, h: 100, qty: 30, finish: HASL, mask: Black, total: 28.70}
+    - {layers: 2, w: 85.5, h: 100, qty: 50, finish: HASL, mask: Black, total: 62.40}
+    - {layers: 2, w: 85.5, h: 100, qty: 75, finish: HASL, mask: Black, total: 80.20}
+    - {layers: 2, w: 85.5, h: 100, qty: 100, finish: HASL, mask: Black, total: 97.90}
+    - {layers: 2, w: 85.5, h: 100, qty: 10, finish: ENIG, mask: Black, total: 23.60}
+    - {layers: 2, w: 85.5, h: 100, qty: 20, finish: ENIG, mask: Black, total: 41.10}
+    - {layers: 2, w: 85.5, h: 100, qty: 50, finish: ENIG, mask: Black, total: 88.90}
+    - {layers: 2, w: 85.5, h: 100, qty: 75, finish: ENIG, mask: Black, total: 111.60}
+    - {layers: 2, w: 85.5, h: 100, qty: 100, finish: ENIG, mask: Black, total: 134.30}
 
 pcba:
   source: pcba
@@ -141,6 +166,6 @@ landed:
   # and 50 boards.
   weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 36, assembled_per_m2: 7100}
   shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
-    source: quote
-    up_to_g: {500: 25.68, 1000: 30.60, 1500: 37.05, 2000: 41.70, 2500: 38.40, 3000: 44.10, 3500: 49.49, 4000: 54.71, 4500: 59.99, 5000: 65.30, 5500: 69.56, 6000: 74.85, 7000: 85.31}
+    source: quote_100
+    up_to_g: {500: 25.54, 1000: 30.43, 1500: 36.85, 2000: 41.47, 2500: 38.20, 3000: 43.86, 3500: 49.22, 4000: 54.41, 4500: 59.67, 5000: 64.95, 5500: 69.19, 6000: 74.45, 6500: 79.64, 7000: 84.86, 7500: 90.04, 8000: 95.35, 8500: 100.29, 9000: 104.44, 9500: 108.53, 10000: 112.71, 10500: 117.79, 11000: 121.03, 11500: 124.61, 12000: 128.06, 12500: 131.53, 13000: 135.25, 13500: 138.86, 14000: 142.41, 14500: 145.92}
   duty: {rate: 0.35, stencil_rate: 0.90, source: duty}  # on boards, assembly and parts, not on shipping

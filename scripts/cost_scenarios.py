@@ -118,7 +118,7 @@ def main():
         rows.append((cost, f"| {', '.join(refs)} ({code}) | {parts['parts'][code]['class']} | {' | '.join(map(cr.money, cost + fees))} |"))
     print("\n".join(text for _, text in sorted(rows, key=lambda r: -r[0][0])))
 
-    sweep = (20, 25, 30, 40, 50)
+    sweep = (20, 25, 30, 50)
     print("\n| Per board | " + " | ".join(f"{q}" for q in sweep) + " |\n|---|" + "--:|" * len(sweep))
     for name, d in (("Today", now), ("With the N8R8 module", n8r8(now))):
         print(f"| {name}, JLCPCB assembles | " + " | ".join(cr.money(per_unit(d, q, pricing, parts)) for q in sweep) + " |")
