@@ -212,6 +212,12 @@ else:
             copper.pours(B, {"V": {"width": 0.8, "pour": 4, "by_track": {"A1.1": 0.4}}})
             self.assertEqual([t.GetWidth() for t in B.b.GetTracks()], [F(0.8)])
 
+        def test_spoke_width(self):
+            for more, width in (({}, 0.5), ({"spoke": 1.0}, 1.0)):
+                B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
+                copper.pours(B, {"V": {"width": 0.8, "pour": 4} | more})
+                self.assertEqual({z.GetThermalReliefSpokeWidth() for z in B.b.Zones() if z.GetNetname() == "V"}, {F(width)})
+
         def test_pour_along_the_track_but_not_at_the_free_pad(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.2, [(5, 15), (6, 15)]), ("V", 0.8, [(6, 15), (25, 15)]), ("V", 0.8, [(25, 20), (30, 20)], pcbnew.B_Cu)])
             copper.pours(B, {"V": {"width": 0.8, "pour": 4, "back_width": 0.5, "by_track": {"A1.1": 0.4}}})
