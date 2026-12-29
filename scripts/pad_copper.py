@@ -20,6 +20,9 @@ SOLID = {
     **dict.fromkeys(("U2.1", "U2.2"), "LDO current and heat"),
     "U3.41": "radio module ground pad",
 }
+# Pads that no pour may touch: U7 senses at the shunt R18, and only a track from there may reach it. The no-fill areas
+# U7_SENSE_P and U7_SENSE_N keep the pours away. Not covered: a pour that touches such a track on its way.
+POUR_FREE = dict.fromkeys(("U7.3", "U7.4"), "current sensor, joins R18 by its own track")
 SMALL = ("_0402_", "_0603_", "_0805_", "_1206_")
 UNEVEN_OK = {"C1"}  # the rule "power path solid" includes it, and its VBUS pour is small
 
@@ -36,19 +39,28 @@ def widths(pad, layer, zone):
     return [w for w in pieces if w > 0.05]
 
 
+def touches(pad, layer, zone):
+    shape = pcbnew.SHAPE_POLY_SET()
+    pad.TransformShapeToPolygon(shape, layer, F(0.005), F(0.002), pcbnew.ERROR_INSIDE)
+    shape.BooleanIntersection(zone.GetFilledPolysList(layer))
+    return shape.OutlineCount() > 0
+
+
 def check(b):
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     zones = [z for z in b.Zones() if not z.GetIsRuleArea()]
-    out, missing = set(), set(SOLID)
+    out, missing = set(), {**SOLID, **POUR_FREE}
     for f in b.GetFootprints():
         solid_pads = []
         for pad in f.Pads():
             who, joints = f"{f.GetReference()}.{pad.GetNumber()}", []
-            missing.discard(who)
+            missing.pop(who, None)
             for z in zones:
                 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
                     if z.GetNetCode() != pad.GetNetCode() or not (z.IsOnLayer(layer) and pad.IsOnLayer(layer)):
                         continue
+                    if who in POUR_FREE and touches(pad, layer, z):
+                        out.add(f"{who} touches the pour {z.GetZoneName()} on {b.GetLayerName(layer)}, must not: {POUR_FREE[who]}")
                     if w := widths(pad, layer, z):
                         solid = max(w) > 1.3 * T(z.GetThermalReliefSpokeWidth())  # wider than any spoke
                         joints.append(solid)
@@ -63,7 +75,7 @@ def check(b):
         if any(s in f.GetFPIDAsString() for s in SMALL) and f.GetReference() not in UNEVEN_OK:
             if len(solid_pads) == 2 and solid_pads[0] != solid_pads[1]:
                 out.add(f"{f.GetReference()} has one solid pad: uneven heat, it can stand up in the oven")
-    return sorted(out) + [f"{who} is not on the board, must be solid" for who in sorted(missing)]
+    return sorted(out) + [f"{who} is not on the board: {missing[who]}" for who in sorted(missing)]
 
 
 if __name__ == "__main__":

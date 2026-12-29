@@ -67,6 +67,11 @@ fp["R18"].FindPadByNumber("1").SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_THE
 for ref, num, connection in (("J4", "4", "FULL"), ("C5", "2", "FULL"), ("F1", "2", "NONE")):
     fp[ref].FindPadByNumber(num).SetLocalZoneConnection(getattr(pcbnew, f"ZONE_CONNECTION_{connection}"))
 fp["D1"].FindPadByNumber("1").SetNumber("9")  # and a pad of its list that is gone
+# and the pours back at the current sensor: without its no-fill areas, and with pin 4 moved down to the edge of its pour
+for z in b.Zones():
+    if z.GetZoneName().startswith("U7_SENSE_"):
+        z.SetDoNotAllowZoneFills(False)
+fp["U7"].FindPadByNumber("4").Move(V(0, 1.6))
 
 # copper_paths.py: one +5V via left where there were two. Before the breaks below, which open the whole path.
 twin = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and spot(t) == (82.5, 65.05))

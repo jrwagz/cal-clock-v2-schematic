@@ -47,7 +47,7 @@ ERC: 0 findings, 0 not accepted
 DRC: 0 findings, 0 not accepted
 SAVED: 0 findings that a refill removes
 ...
-RULES: 47 tested, 0 dead
+RULES: 49 tested, 0 dead
 
 All checks pass.
 ```
