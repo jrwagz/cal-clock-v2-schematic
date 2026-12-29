@@ -360,6 +360,82 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values())
         self.assertNotIn("Copper from each supply capacitor to its pin", text)
 
+    def test_distances_table(self):
+        distances = [
+            {
+                "label": "Row A",
+                "value": 1.5,
+                "where": "NET",
+                "guide": ("at most", 2.4),
+                "unit": "mm",
+            },
+            {
+                "label": "Row B",
+                "value": 3.0,
+                "where": "P1",
+                "guide": ("at most", 2.4),
+                "unit": "mm",
+            },
+            {
+                "label": "Row C",
+                "value": None,
+                "where": "",
+                "guide": ("exactly", 1),
+                "unit": "",
+            },
+        ]
+        text = report.markdown(
+            values(cap_paths={"C9": 13.6}, distances=distances)
+        )
+        block = "\n".join(
+            [
+                "<details><summary>Distances from design checklists</summary>",
+                "",
+                "| Check | Now | Guide | Result | Where |",
+                "|---|---|---|---|---|",
+                "| Row A | 1.5 mm | at most 2.4 mm | ok | NET |",
+                "| Row B | 3.0 mm | at most 2.4 mm | look | P1 |",
+                "| Row C | not measured | exactly 1 | **not measured** |  |",
+                "",
+                "The guides are our own. Information only: nothing fails.",
+                "",
+                "</details>",
+            ]
+        )
+        self.assertIn(block, text)
+        self.assertLess(
+            text.index("Copper from each supply capacitor to its pin"),
+            text.index("Distances from design checklists"),
+        )
+
+    def test_distances_table_omitted_without_key(self):
+        text = report.markdown(values())
+        self.assertNotIn("Distances from design checklists", text)
+        self.assertNotIn("The guides are our own", text)
+
+    def test_distances_do_not_change_rank_or_summary(self):
+        distances = [
+            {
+                "label": "Row A",
+                "value": 99.0,
+                "where": "NET",
+                "guide": ("at most", 0),
+                "unit": "mm",
+            }
+        ]
+        plain = values()
+        extra = values(distances=distances)
+        self.assertEqual(report.rank(extra), report.rank(plain))
+        self.assertEqual(report.judge(extra), report.judge(plain))
+        self.assertEqual(
+            report.markdown(extra).splitlines()[2],
+            report.markdown(plain).splitlines()[2],
+        )
+        self.assertEqual(
+            report.markdown(extra, extra, "main").splitlines()[2],
+            report.markdown(plain, plain, "main").splitlines()[2],
+        )
+
     def test_part_facts_do_not_change_rank_or_summary(self):
         plain = values()
         extra = values(

@@ -366,6 +366,40 @@ def markdown(now, base=None, base_name=""):
             "</details>",
         ]
 
+    if "distances" in now:
+        dist_cols = ["Check", "Now", "Guide", "Result", "Where"]
+        lines += [
+            "",
+            "<details><summary>Distances from design checklists</summary>",
+            "",
+            "| " + " | ".join(dist_cols) + " |",
+            "|" + "|".join(["---"] * len(dist_cols)) + "|",
+        ]
+        for row in now.get("distances") or []:
+            value = row.get("value")
+            guide = row.get("guide")
+            unit = row.get("unit", "")
+            if value is None:
+                result = "**not measured**"
+            elif met(value, guide):
+                result = "ok"
+            else:
+                result = "look"
+            cells = [
+                row["label"],
+                _fmt_value(value, unit),
+                _fmt_rule(guide, unit),
+                result,
+                row.get("where") or "",
+            ]
+            lines.append("| " + " | ".join(cells) + " |")
+        lines += [
+            "",
+            "The guides are our own. Information only: nothing fails.",
+            "",
+            "</details>",
+        ]
+
     fact_cols = ["Board fact", "Now"] + (["Base"] if base is not None else [])
     lines += [
         "",
@@ -416,6 +450,7 @@ def measure_board(board, work_dir):
     copper = work_dir / "copper.json"
     run(KPY, SCRIPTS / "routing" / "si_report.py", filled, copper, "--copper-only")
     _, pi_text = run("uv", "run", "-q", SCRIPTS / "routing" / "pi_report.py", copper, check=False)
+    import distances
     import metrics
     import parts
 
@@ -424,6 +459,7 @@ def measure_board(board, work_dir):
     values = metrics.measure(geometry)
     values.update(drops(pi_text))
     values["cap_paths"] = parts.capacitor_paths(geometry)
+    values["distances"] = distances.measure_all(geometry)
     values["cap_gnd_mm"], values["cap_gnd_at"] = parts.ground_via(geometry) or (None, None)
     places = parts.name_places(geometry)
     values["name_far"] = places["name_far"]
