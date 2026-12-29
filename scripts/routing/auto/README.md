@@ -94,22 +94,24 @@ We take only tracks and vias from its files, because it also changes drawings: i
 
 ## What it reached
 
-Measured on Dec 28, 2026 with the checks of this repository. "Older" placements were made before today's
+Measured on Dec 28, 2026 with this version and the checks of this repository. "Older" placements were made before today's
 no-fill areas at the current sensor, test pads and fiducials, so some findings are not about the copper.
 
 | Placement | Failed checks | Goals met | Share of the limits | Time |
 |---|---|---|---|---|
-| Today's board (v0.1.0-alpha.10) | **none**, with all three sets of prices | **5 of 5** | 33 % | 209 s |
-| Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | **5 of 5** | 33 % | 198 s |
+| Today's board (v0.1.0-alpha.11) | **none**, with all three sets of prices | **5 of 5** | 33 % | 214 s |
+| Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | **5 of 5** | 33 % | 241 s |
 | Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 46 % | 516 s |
 
-Times are for three boards at once on a laptop.
+Times are for three boards at once on a laptop. The first two placements are nearly the same, so they are not independent proof.
+
+**Not tried again with this version:** a tight older placement. Before, VBUS_RAW and PANEL_I_AMP stayed open there, with 2 of 5 goals.
 
 ## What it cannot do
 
 - **It does not replace a review.** Look at the copper in KiCad before you use it.
-- **It does not always finish.** On a tight older placement a supply and the current signal stayed open (not tried again since the repair pass). Then move parts.
-- With another pin map it still misses the longest cut in the ground and signals without facing ground: the bus lanes must cross there.
+- **It does not always finish.** If nets stay open, move parts.
+- On the placement with another pin map it still misses the longest cut in the ground and signals without facing ground: the bus lanes must cross there.
 - The prices were tuned on a few placements of this clock. On another placement another set of prices can be best.
 - It judges a board without its schematic. Before a result becomes the board of the repository, run all of `scripts/check.py`
   on it. Two of its checks know the names of today's pours: DESIGN RULES lists the new ones, which needs the owner's yes, and
