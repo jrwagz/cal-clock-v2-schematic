@@ -439,6 +439,23 @@ class Twins(unittest.TestCase):
             for s in tracks(out, "B"):
                 self.assertGreaterEqual(from_point(v, s) - 0.3 - 0.1, 0.19)
 
+    def test_vias_of_two_hops_keep_own_via(self):
+        """Two lanes on the back beside a thin wall, joined by a bridge on the front: at its ends the pairs face each other."""
+        items = [wall(9.95, 0, 10.05, 12, (1,)), pad("A", 9.3, 10, 0, layers=(1,)), pad("A", 10.7, 10, 1, layers=(1,))]
+        code, out, _ = route(items, PLAIN | {"back_cost": 1, "own_via": 1.0, "classes": [self.CLASS | {"twin": True}]})
+        v = vias(out, "A")
+        self.assertEqual((code, len(v), unjoined(items, out)), (0, 4, set()))
+        self.assertGreaterEqual(min(math.dist(a, b) for a in v[:2] for b in v[2:]), 1.0 - 1e-6)
+
+    def test_both_vias_keep_from_the_board_edge(self):
+        """The pads lie 0.9 mm from the edge. A single via may stand there, 0.85 mm is its limit, but not a pair across the way."""
+        items = [wall(9.8, 0, 10.2, 12, (0,)), pad("A", 5, 0.9, 0), pad("A", 15, 0.9, 1)]
+        for twin, count in ((False, 2), (True, 4)):
+            code, out, _ = route(items, PLAIN | {"back_cost": 1, "classes": [self.CLASS | {"twin": twin}]})
+            v = vias(out, "A")
+            self.assertEqual((code, len(v)), (0, count))
+            self.assertGreaterEqual(min(min(x, 20 - x, y, 12 - y) for x, y in v), 0.85 - 1e-6, twin)
+
 
 class OwnVias(unittest.TestCase):
     def test_holes_of_one_net_keep_apart(self):
