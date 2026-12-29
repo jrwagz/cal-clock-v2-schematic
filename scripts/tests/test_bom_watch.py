@@ -97,6 +97,77 @@ class BomWatchTests(unittest.TestCase):
             {"date": "2026-12-25", "part": "C2", "error": "offline"},
         )
 
+    def test_row_without_lcsc_shop(self):
+        expected = {
+            "date": "2026-12-25",
+            "part": "C2",
+            "mpn": "M",
+            "jlc_stock": 100,
+            "lcsc_stock": None,
+            "class": "Basic",
+            "cycle": None,
+            "no_buy": None,
+            "prices": {"1": 0.03, "50": 0.02},
+        }
+        self.assertEqual(bom_watch.row("2026-12-25", "C2", RAW_PART, None), expected)
+        self.assertEqual(bom_watch.row("2026-12-25", "C2", RAW_PART, {}), expected)
+
+    def test_row_without_part(self):
+        self.assertEqual(
+            bom_watch.row("2026-12-25", "C2", None, RAW_SHOP),
+            {"date": "2026-12-25", "part": "C2", "error": "no price for C2"},
+        )
+
+    def test_read_part_without_lcsc_shop(self):
+        part = dict(RAW_PART, stockCount=0)
+        with patch.object(bom_watch.cr, "fetch_raw", return_value=(part, None)):
+            got = bom_watch.read_part("2026-12-28", "C2")
+        self.assertNotIn("error", got)
+        self.assertEqual(got["jlc_stock"], 0)
+        self.assertIsNone(got["lcsc_stock"])
+        self.assertIsNone(got["cycle"])
+
+    def test_state_out_when_lcsc_shop_missing(self):
+        yesterday = {
+            "date": "2026-12-27",
+            "part": "C2",
+            "mpn": "M",
+            "jlc_stock": 1000,
+            "lcsc_stock": 1000,
+            "class": "Basic",
+            "cycle": "normal",
+            "no_buy": None,
+            "prices": {"1": 0.03, "50": 0.02},
+        }
+        part = dict(RAW_PART, stockCount=0)
+        with patch.object(bom_watch.cr, "fetch_raw", return_value=(part, None)):
+            today = bom_watch.read_part("2026-12-28", "C2")
+        watch = {"low_cover": 10, "low_stock": 0, "lead_days": 60}
+        rows = [yesterday, today]
+        self.assertEqual(
+            bom_watch.assess(rows, 50, watch, "2026-12-28", False),
+            {"state": "out", "stock": 0, "days_left": None},
+        )
+        self.assertEqual(
+            bom_watch.assess(rows, 50, watch, "2026-12-28", True),
+            {"state": "unknown", "stock": None, "days_left": None},
+        )
+
+    def test_main_part_without_lcsc_shop(self):
+        part = dict(RAW_PART, stockCount=0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.jsonl"
+            out = io.StringIO()
+            with patch.object(bom_watch.cr, "fetch_raw", return_value=(part, None)), \
+                    contextlib.redirect_stdout(out):
+                code = bom_watch.main(["--history", str(path), "--parts", "C2"])
+            self.assertEqual(code, 0)
+            self.assertEqual(out.getvalue().strip(), "Read 1 parts, 0 failed")
+            rows = bom_watch.read_history(path)
+            self.assertEqual(len(rows), 1)
+            self.assertNotIn("error", rows[0])
+            self.assertEqual(rows[0]["jlc_stock"], 0)
+
     def test_merge(self):
         old = [
             {"date": "2026-12-24", "part": "C10", "mpn": "old"},

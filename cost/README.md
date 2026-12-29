@@ -24,6 +24,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 | `requirements.yaml` | What each `BOM.md` line must do, its substitutes, and why each chip stays separate; no stock or prices | Hand |
 
 `uv run scripts/bom_watch.py --history FILE` reads today's stock and price of every fitted part and substitute, and adds one JSON row per part and day to `FILE`.
+A part that LCSC does not list keeps its JLCPCB stock, and its LCSC stock is empty.
 `--report DIR` writes `report.md` and `report.json` after reading the stock: risk per line, what changed since the
 last earlier day with a reading, and savings from good substitutes (part price with duty, without the work of the change).
 A substitute approved by the owner in `requirements.yaml` counts as a backup in the risk even if it changes something.
