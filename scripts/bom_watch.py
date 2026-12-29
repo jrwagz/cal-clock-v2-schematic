@@ -52,7 +52,7 @@ def row(day, lcsc, part, shop, error=None):
     date = day.isoformat() if hasattr(day, "isoformat") else str(day)
     if error is None and (isinstance(part, BaseException) or (isinstance(part, str) and shop is None)):
         error, part = str(part), None
-    if error is None and (not part or not shop):
+    if error is None and not part:
         error = f"no price for {lcsc}"
     if error is not None:
         return {"date": date, "part": lcsc, "error": str(error)}
@@ -62,9 +62,9 @@ def row(day, lcsc, part, shop, error=None):
         "part": lcsc,
         "mpn": part["componentModelEn"],
         "jlc_stock": part["stockCount"],
-        "lcsc_stock": shop["stockNumber"],
+        "lcsc_stock": shop["stockNumber"] if shop else None,
         "class": kind,
-        "cycle": shop.get("productCycle"),
+        "cycle": shop.get("productCycle") if shop else None,
         "no_buy": part.get("noBuyReason"),
         "prices": {
             str(p["startNumber"]): p["productPrice"]
