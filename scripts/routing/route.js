@@ -266,10 +266,12 @@ const prices = (n, l) =>
       const m = r.across ? 1 - l : l;
       return [r.cost, r.a.test(n) && r.near.b[m], r.b.test(n) && r.near.a[m]];
     });
-// Cells of a net's own pads: 0 inside, where its neighbours do not matter, and 1 where a track would leave a slit
+// For `slide`, the cells of a net's own pads: 0 inside, where its neighbours do not matter, and 1 where a track would leave a slit
 // beside the pad that is too narrow for a fab (0.1 mm).
-const pads = new Map();
+const pads = new Map(),
+  NONE = new Map();
 function ownPads(n) {
+  if (!O.slide) return NONE;
   if (!pads.has(n)) {
     const at = new Map(),
       half = cls(n).w / 2;

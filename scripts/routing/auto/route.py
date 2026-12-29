@@ -143,7 +143,7 @@ class Chain:
         text = run("node", ROUTING / "route.js", items, tracks, opts, check=False)[1]  # an incomplete board is judged too
         run(KPY, ROUTING / "grid_import.py", folder / "supplied.kicad_pcb", tracks, signals)
         run(KPY, HERE / "copper.py", "pours", self.file, signals, poured)
-        text += "\n" + run(KPY, ROUTING / "stitch.py", poured, board, "--avoid-names", "--beside", self.c["ground"]["beside"])[1]
+        text += "\n" + run(KPY, ROUTING / "stitch.py", poured, board, "--avoid-names", "--cut-necks", "--beside", self.c["ground"]["beside"])[1]
         (folder / "route.txt").write_text(text)
         return board
 

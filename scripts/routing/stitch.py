@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 """Stage 4: add GND return vias at layer changes and stitching vias, then fill.
 
-Usage (normally via run.py): stitch.py in.kicad_pcb out.kicad_pcb [--avoid-names] [--beside NETS]
+Usage (normally via run.py): stitch.py in.kicad_pcb out.kicad_pcb [--avoid-names] [--beside NETS] [--cut-necks]
 --avoid-names puts no via under a printed name
 --beside puts vias along both sides of the tracks of these nets (a regular expression): only a ground strip with vias
 carries return current, and so lowers the noise between its neighbours
+--cut-necks cuts gaps that no fab can etch out of the ground pours
 """
 
 import math
@@ -119,7 +120,7 @@ def necks(zone):
 
 
 cut = []
-for _ in range(3):
+for _ in range(3 if "--cut-necks" in sys.argv else 0):
     pcbnew.ZONE_FILLER(B.b).Fill(B.b.Zones())
     found = [(z, p) for z in B.b.Zones() if z.GetNetname() == "GND" and not z.GetIsRuleArea() for p in necks(z)]
     for z, p in found:

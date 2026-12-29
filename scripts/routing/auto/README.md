@@ -65,7 +65,7 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `back_cost` | Price of a step on the back | 1 |
 | `noise` | Price `cost` for net `a` closer than `gap` to net `b`, on both layers or on one `layer` (0 front, 1 back). `across`: near a track of net `b` on the other layer instead. `pads`: plated pads of net `b` count too | none |
 | `over` | Price for running over a track on the other layer | 0 |
-| `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch | 0 |
+| `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch. If set, `noise` does not count inside own pads | 0 |
 | `own_via` | Smallest distance between two vias of one net, in mm | 0.58 |
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
