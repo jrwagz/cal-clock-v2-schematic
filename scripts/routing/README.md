@@ -29,6 +29,9 @@ four-layer board and its part places. The two-layer copper of Dec 28, 2026 did n
 `run.py --check`, `impedance.py` and `snapshot.py` work on it. The steps below apply again only after
 `critical.py` is redrawn for two layers.
 
+To route a placement on two layers without drawn coordinates, use [`auto/`](auto/README.md). It is for comparing
+placements and for a first draft.
+
 ## After moving a part
 
 1. Move it in KiCad, save, and close the board.
@@ -52,10 +55,10 @@ resistors) normally needs no edits. The board outline is read from the board.
 |---|---|
 | USB, CC, VBUS, +5V, +3V3 trunk, pours, LDO vias | `critical.py` |
 | Number of GND vias at a part | `GND_VIAS` in `critical.py` |
-| Track width and clearance | `cls` and `icl` in `route.js`, and the net classes in `calclock.kicad_pro` |
+| Track width and clearance | `track`, `classes` and `gaps` in `FOUR_LAYER` in `route.js`, and the net classes in `calclock.kicad_pro` |
 | Fewer vias or shorter tracks | `VC` in `route.js` |
-| Areas to avoid | `soft` in `route.js`, or a rule area on the board (hard limit) |
-| Which nets route first | `first` in `route.js` |
+| Areas to avoid | `soft` in `FOUR_LAYER`, or a rule area on the board (hard limit) |
+| Which nets route first | `first` in `FOUR_LAYER` |
 | Screw-head keepout | `SCREW_KEEPOUT` in `common.py` |
 | Stitching via spacing | constants at the top of `stitch.py` |
 | Currents and paths in the voltage-drop report | `CASES` in `pi_report.py` |
@@ -67,7 +70,8 @@ resistors) normally needs no edits. The board outline is read from the board.
 
 `critical.py`, `grid_export.py`, `route.js`, `grid_import.py`, `stitch.py`, then
 the checks: DRC, `netcheck.py`, `si_report.py`, `pi_report.py`. `common.py` holds
-the shared helpers.
+the shared helpers. `route.js` also takes an options file, which `run.py` does not use:
+[`auto/README.md`](auto/README.md#options-of-routejs) lists the options.
 
 ## Try many floor plans
 
@@ -92,7 +96,7 @@ still needs routing and the layout score before it is used.
 
 - The router uses F.Cu and B.Cu only, on a 0.1 mm grid. It does not match
   lengths or route pairs. The USB pair is drawn in `critical.py`.
-- If it prints `ROUTING INCOMPLETE`, nets still overlap or have no path. Give
-  them more room, or raise the pass limit and time cap in `route.js`.
+- If it prints `ROUTING INCOMPLETE`, the nets it names still overlap or have no
+  path. Give them more room, or raise `rounds` in `route.js`.
 - The voltage-drop report covers copper only, not F1 or connectors.
 - Freerouting 2.1.0 was tried first and stalled with internal errors.

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 """Stage 4: add GND return vias at layer changes and stitching vias, then fill.
 
-Usage (normally via run.py): stitch.py in.kicad_pcb out.kicad_pcb
+Usage (normally via run.py): stitch.py in.kicad_pcb out.kicad_pcb [--avoid-names]
+--avoid-names puts no via under a printed name
 """
 
 import math
@@ -14,6 +15,8 @@ EDGE_PITCH = 5.0  # minimum spacing to other GND vias along the board edge
 FIELD_PITCH = 4.5  # same, for the interior
 
 B = Board(sys.argv[1])
+if "--avoid-names" in sys.argv:
+    B.avoid_names()
 holes = [(p[8], p[9]) for p in B.pads if p[4] == "GND" and p[7]]
 
 

@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""Tests of scripts/routing/auto/copper.py on a made-up board of 40 x 30 mm.
+
+They need KiCad's Python. Under another Python, one test runs this file in KiCad's, or skips itself where KiCad is missing.
+"""
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "routing/auto")]
+
+try:
+    import pcbnew
+except ImportError:
+    pcbnew = None
+
+if pcbnew is None:
+
+    class InKiCad(unittest.TestCase):
+        def test_in_kicads_python(self):
+            from check import KPY
+
+            try:
+                there = subprocess.run([KPY, "-c", "import pcbnew"], capture_output=True).returncode == 0
+            except OSError:
+                there = False
+            if not there:
+                self.skipTest("KiCad's Python is not here")
+            p = subprocess.run([KPY, __file__], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+else:
+    import copper
+    from common import Board, is_via, xy
+    from pcbnew import FromMM as F
+
+    AT = pcbnew.VECTOR2I_MM
+    TMP = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(TMP.cleanup)
+
+    def made(pads, tracks=()):
+        """A Board with one-pad parts {name: (net, x, y)} and tracks (net, width, points, layer)."""
+        path = tempfile.mktemp(".kicad_pcb", dir=TMP.name)
+        b = pcbnew.NewBoard(path)
+        ring = [(0, 0), (40, 0), (40, 30), (0, 30)]
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            s = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_SEGMENT)
+            s.SetLayer(pcbnew.Edge_Cuts), s.SetStart(AT(*p)), s.SetEnd(AT(*q))
+            b.Add(s)
+        for net in {"GND", *(n for n, *_ in pads.values()), *(n for n, *_ in tracks)}:
+            b.Add(pcbnew.NETINFO_ITEM(b, net))
+        for ref, (net, x, y) in pads.items():
+            f = pcbnew.FOOTPRINT(b)
+            f.SetReference(ref)
+            b.Add(f)
+            p = pcbnew.PAD(f)
+            p.SetNumber("1"), p.SetSize(AT(0.6, 0.6)), p.SetShape(pcbnew.PAD_SHAPE_RECT)
+            p.SetAttribute(pcbnew.PAD_ATTRIB_SMD), p.SetLayerSet(pcbnew.PAD.SMDMask())
+            f.Add(p)
+            f.SetPosition(AT(x, y))
+            f.Reference().SetVisible(False)
+            p.SetNet(b.FindNet(net))
+        b.Save(path)
+        B = Board(path)
+        B.avoid_names()
+        for t in tracks:
+            B.track(*t)
+        return B
+
+    fences = lambda B: [z for z in B.b.Zones() if z.GetZoneName().startswith("FENCE:")]
+    covers = lambda zs, x, y: any(z.Outline().Contains(AT(x, y)) for z in zs)
+    vias = lambda B, net: [xy(t.GetPosition()) for t in B.b.GetTracks() if is_via(t) and t.GetNetname() == net]
+
+    class FenceTests(unittest.TestCase):
+        PADS = {"A1": ("S", 5, 5), "A2": ("S", 15, 5), "A3": ("S", 35, 5), "P1": ("P", 10, 6), "P2": ("P", 10, 14)}
+
+        def test_only_short_ways_and_only_tracks(self):
+            B = made(self.PADS)
+            copper.fence(B, 12, ["P"])
+            self.assertTrue(covers(fences(B), 7, 5))
+            self.assertFalse(covers(fences(B), 25, 5), "20 mm is longer than 12")
+            for z in fences(B):
+                self.assertEqual((z.GetDoNotAllowTracks(), z.GetDoNotAllowVias(), z.GetDoNotAllowZoneFills(), z.IsOnLayer(pcbnew.B_Cu)), (True, False, False, False))
+
+        def test_room_at_the_pads_of_free_nets(self):
+            B = made(self.PADS)
+            copper.fence(B, 12, ["P*"])
+            self.assertFalse(covers(fences(B), 10, 5), "0.7 mm from pad P1")
+            self.assertFalse(any("FENCE:P" == z.GetZoneName() for z in fences(B)))
+
+        def test_no_length_no_fence(self):
+            B = made(self.PADS)
+            copper.fence(B, 0, ["P"])
+            self.assertEqual(fences(B), [])
+
+    class TakeTests(unittest.TestCase):
+        def test_tracks_come_and_drawings_stay(self):
+            """The outside tool moved the copper of the logo to the silkscreen."""
+            pads = {"A1": ("S", 5, 5), "A2": ("S", 15, 5)}
+            B, other = made(pads, [("S", 0.2, [(5, 9), (15, 9)])]), made(pads, [("S", 0.3, [(5, 5), (15, 5)])])
+            other.via("S", 10, 5)
+            for board, layer in ((B, pcbnew.F_Cu), (other, pcbnew.F_SilkS)):
+                s = pcbnew.PCB_SHAPE(board.b, pcbnew.SHAPE_T_SEGMENT)
+                s.SetLayer(layer), s.SetStart(AT(20, 20)), s.SetEnd(AT(25, 20))
+                board.b.Add(s)
+            path = str(Path(TMP.name) / "routed.kicad_pcb")
+            other.save(path)
+            copper.take(B, path)
+            lines = [t for t in B.b.GetTracks() if not is_via(t)]
+            self.assertEqual([(xy(t.GetStart()), xy(t.GetEnd()), t.GetWidth()) for t in lines], [((5, 5), (15, 5), F(0.3))])
+            self.assertEqual(vias(B, "S"), [(10, 5)])
+            self.assertEqual({d.GetLayer() for d in B.b.GetDrawings()}, {pcbnew.F_Cu, pcbnew.Edge_Cuts})
+
+    class GroundTests(unittest.TestCase):
+        def test_a_via_at_each_pad_and_along_the_edge(self):
+            B = made({"C1": ("GND", 20, 15), "C2": ("GND", 10, 15)})
+            copper.ground(B, {"skip": ["C2"], "vias": {"C1": 2}, "edge": 9})
+            near = lambda x, y: sum(abs(u - x) < 3 and abs(v - y) < 3 for u, v in vias(B, "GND"))
+            self.assertEqual((near(20, 15), near(10, 15)), (2, 0))
+            top = sorted(u for u, v in vias(B, "GND") if abs(v - 1) < 0.01)
+            self.assertGreaterEqual(len(top), 4)
+            self.assertLess(max(b - a for a, b in zip(top, top[1:])), 11)
+
+    class TwinTests(unittest.TestCase):
+        CONFIG = {"supplies": {"V": {"twin": True}, "W": {"width": 0.6}}}
+
+        def board(self, *tracks):
+            B = made({"A1": ("V", 5, 5)} | {f"X{n}": (n, 35, 3 + 4 * i) for i, n in enumerate("SPNW")}, [("V", 0.8, [(10, 15), (20, 15)], pcbnew.B_Cu), *tracks])
+            B.via("V", 10, 15), B.via("W", 30, 25)
+            return B
+
+        def test_a_second_via_joined_on_both_sides(self):
+            B = self.board()
+            copper.twins(B, self.CONFIG)
+            (a, b), links = vias(B, "V"), [t for t in B.b.GetTracks() if not is_via(t) and t.GetWidth() == F(0.6)]
+            self.assertTrue(0.69 < ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 < 1.7)
+            self.assertEqual({t.GetLayer() for t in links}, {pcbnew.F_Cu, pcbnew.B_Cu})
+            self.assertEqual(len(vias(B, "W")), 1)
+
+        def test_not_near_other_tracks(self):
+            B = self.board(("P", 0.3, [(9, 5), (9, 25)]), ("S", 0.2, [(11.2, 5), (11.2, 25)]), ("W", 0.2, [(5, 14.2), (15, 14.2)]))
+            copper.twins(B, self.CONFIG)
+            for x, y in vias(B, "V"):
+                self.assertTrue(9.15 + 0.39 <= x - 0.3 and x + 0.3 <= 11.1 - 0.39 and y - 0.3 >= 14.3 + 0.39, (x, y))
+            self.assertEqual(len(vias(B, "V")), 2)
+
+        def test_no_room(self):
+            ring = [(8.8, 13.8), (11.2, 13.8), (11.2, 16.2), (8.8, 16.2), (8.8, 13.8)]
+            for near in (("S", 0.2, ring), ("P", 0.3, [(9.5, 5), (9.5, 25)])):
+                B = self.board(near)
+                copper.twins(B, self.CONFIG)
+                self.assertEqual(len(vias(B, "V")), 1, near[0])
+
+    class PourTests(unittest.TestCase):
+        def test_pour_along_the_track_but_not_at_the_free_pad(self):
+            B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.2, [(5, 15), (6, 15)]), ("V", 0.8, [(6, 15), (25, 15)]), ("V", 0.8, [(25, 20), (30, 20)], pcbnew.B_Cu)])
+            copper.pours(B, {"V": {"width": 0.8, "pour": 4, "back_width": 0.5, "by_track": {"A1.1": 0.4}}})
+            pour = [z for z in B.b.Zones() if z.GetNetname() == "V"]
+            self.assertTrue(covers(pour, 15, 16.8) and covers(pour, 5, 16))
+            self.assertFalse(covers(pour, 15, 17.2) or covers(pour, 5, 15) or covers(pour, 5.4, 15))
+            widths = {(xy(t.GetStart()), t.GetLayer()): t.GetWidth() for t in B.b.GetTracks()}
+            self.assertEqual(widths, {((5, 15), pcbnew.F_Cu): F(0.4), ((6, 15), pcbnew.F_Cu): F(0.8), ((25, 20), pcbnew.B_Cu): F(0.5)})
+            self.assertEqual([z.GetFirstLayer() for z in B.b.Zones() if z.GetNetname() == "GND"], [pcbnew.F_Cu, pcbnew.B_Cu])
+
+
+if __name__ == "__main__":
+    unittest.main()

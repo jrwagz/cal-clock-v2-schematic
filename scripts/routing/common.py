@@ -106,6 +106,8 @@ class Board:
                 )
         self.rules = [z for z in b.Zones() if z.GetIsRuleArea()]
         self.rules += [z for f in b.GetFootprints() for z in f.Zones()]
+        self.names = None
+        self._least = {}
         self.vias, self.tracks = [], []
         for t in b.GetTracks():
             self._note(t)
@@ -115,6 +117,13 @@ class Board:
             self.vias.append((*xy(t.GetPosition()), t.GetNetname()))
         else:
             self.tracks.append((*xy(t.GetStart()), *xy(t.GetEnd()), T(t.GetWidth()) / 2, t.GetNetname(), t.GetLayer()))
+
+    def avoid_names(self):
+        """From now on no GND via under a printed name on the front: it would be hard to read."""
+        self.names = pcbnew.SHAPE_POLY_SET()
+        for t in [d for d in self.b.GetDrawings() if d.GetClass() == "PCB_TEXT"] + [f.Reference() for f in self.b.GetFootprints()]:
+            if t.GetLayer() == pcbnew.F_SilkS and t.IsVisible():
+                t.TransformShapeToPolygon(self.names, pcbnew.F_SilkS, 0, 5000, pcbnew.ERROR_OUTSIDE)
 
     def clear_copper(self):
         """Delete every track, via and copper pour. Rule areas stay."""
@@ -175,7 +184,9 @@ class Board:
 
     def clearance(self, net, least):
         """The net class clearance, or `least` if that is more."""
-        return max(least, T(self.net(net).GetNetClassSlow().GetClearance())) if net else least
+        if net and net not in self._least:  # a KiCad lookup is slow, and this runs in the innermost loop
+            self._least[net] = T(self.net(net).GetNetClassSlow().GetClearance())
+        return max(least, self._least[net]) if net else least
 
     def gnd_via_fits(self, x, y, clear=0.2, track_extra=0.0, own_pad=0.1, avoid_pours=True):
         """True if a GND via at (x, y) clears everything, including rule areas."""
@@ -189,6 +200,8 @@ class Board:
             if n != "GND" and seg_dist(x, y, a, d, e, g) < w + r + self.clearance(n, clear) + track_extra:
                 return False
         circle = pcbnew.SHAPE_CIRCLE(V(x, y), F(r))
+        if self.names is not None and self.names.Collide(circle, 0):
+            return False
         for a, d, e, g, n, ls, q, h, px, py in self.pads:
             if a - 1 < x < e + 1 and d - 1 < y < g + 1:
                 c = F(own_pad if n == "GND" else self.clearance(n, clear))
