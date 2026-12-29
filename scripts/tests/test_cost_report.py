@@ -76,6 +76,74 @@ class CostReportTests(unittest.TestCase):
                 feeders = [(i.key, i.cost) for i in items if i.key.startswith("feeder")]
                 self.assertEqual(feeders, expected)
 
+    def test_smt_order(self):
+        pricing = self.pricing
+        parts = make_parts()
+        design = cost_report.Design(
+            layers=4, width=75.5, height=75.5, thickness=1.6, finish="HASL", mask="Green", silk="White",
+            bom={"R1": "C1", "U1": "C2"}, smt={"R1": 2, "U1": 8}, tht={"R1": 0, "U1": 0},
+        )  # fmt: skip
+        joints = sum(design.smt[r] for r in design.assembled()) * 20 * pricing["pcba"]["joints"]["smt_joint"]
+
+        def smt(d):
+            return next(i for i in cost_report.estimate(d, 20, pricing, parts) if i.key == "smt")
+
+        economic = design
+        standard = replace(design, mask="Black")
+        self.assertEqual(cost_report.tier(economic, 20, pricing, parts), "economic")
+        self.assertEqual(cost_report.tier(standard, 20, pricing, parts), "standard")
+        self.assertNotIn("smt_order", pricing["pcba"]["economic"])
+        joint_source = pricing["sources"][pricing["pcba"]["joints"]["source"]]["url"]
+        order_source = pricing["sources"][pricing["pcba"]["standard"]["smt_order_source"]]["url"]
+        economic_smt = smt(economic)
+        standard_smt = smt(standard)
+        self.assertAlmostEqual(economic_smt.cost, joints, places=2)
+        self.assertEqual(economic_smt.source, joint_source)
+        self.assertAlmostEqual(standard_smt.cost, joints + pricing["pcba"]["standard"]["smt_order"], places=2)
+        self.assertEqual(standard_smt.source, order_source)
+        del pricing["pcba"]["standard"]["smt_order"]
+        standard_smt = smt(standard)
+        self.assertAlmostEqual(standard_smt.cost, joints, places=2)
+        self.assertEqual(standard_smt.source, joint_source)
+
+    def test_baking(self):
+        pricing, parts = self.pricing, make_parts()
+        part = {**parts["parts"]["C2"], "class": "Extended"}
+        parts["parts"]["C22461793"] = part
+        design = cost_report.Design(
+            layers=4, width=75.5, height=75.5, thickness=1.6, finish="HASL", mask="Black", silk="White",
+            bom={"R1": "C1", "D2": "C22461793"}, smt={"R1": 2, "D2": 4}, tht={"R1": 0, "D2": 0},
+        )  # fmt: skip
+
+        for qty in (5, 20):
+            with self.subTest(qty=qty):
+                baking = [i for i in cost_report.estimate(design, qty, pricing, parts) if i.key == "baking"]
+                self.assertEqual(len(baking), 1)
+                self.assertEqual((baking[0].name, baking[0].cost, baking[0].note), ("Baking", 7.94, "D2"))
+
+        no_part = replace(design, bom={"R1": "C1"}, smt={"R1": 2}, tht={"R1": 0})
+        self.assertFalse(any(i.key == "baking" for i in cost_report.estimate(no_part, 20, pricing, parts)))
+
+        with patch.object(cost_report, "BY_HAND", {"D2"}):
+            self.assertFalse(any(i.key == "baking" for i in cost_report.estimate(design, 20, pricing, parts)))
+
+        self.assertFalse(any(i.key == "baking" for i in cost_report.estimate(design, 20, pricing, parts, option="self")))
+
+    def test_shipping_step_at_nineteen_assembled_boards(self):
+        pricing, parts = self.pricing, make_parts()
+        pricing["landed"]["shipping"]["up_to_g"] = {2050: 10.0, 5000: 20.0}
+        design = cost_report.Design(
+            layers=2, width=75.5, height=75.5, thickness=1.6, finish="HASL", mask="Black", silk="White",
+            bom={"R1": "C1", "U1": "C2"}, smt={"R1": 2, "U1": 8}, tht={"R1": 0, "U1": 0},
+        )  # fmt: skip
+
+        def shipping(build):
+            items = cost_report.estimate(design, 20, pricing, parts, build=build)
+            return next(i.cost for i in items if i.key == "shipping")
+
+        self.assertEqual(shipping(19), 20.0)
+        self.assertEqual(shipping(20), 10.0)
+
     def test_shipping(self):
         pricing = self.pricing
         pricing["landed"]["shipping"]["up_to_g"] = {500: 10.0, 1000: 20.0, 1500: 15.0}
@@ -379,14 +447,15 @@ class CostReportTests(unittest.TestCase):
             if line.startswith("| ") and line.split("|")[1].strip().isdigit()
         ]
 
-    def test_main_writes_all_quantities_and_release_subset(self):
+    def test_main_writes_all_quantities_and_release_all(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.run_main(tmp, ["cost_report.py", "--base", "HEAD"])
             out = Path(tmp)
             release = (out / "release.md").read_text()
-            self.assertEqual(self.release_rows(release), ["5", "20", "50"])
+            expected = [str(q) for q in self.pricing["quantity"]["order_sizes"]]
+            self.assertEqual(self.release_rows(release), expected)
             quantities = json.loads((out / "cost.json").read_text())["quantities"]
-            self.assertEqual(list(quantities), [str(q) for q in self.pricing["quantity"]["order_sizes"]])
+            self.assertEqual(list(quantities), expected)
 
     def test_main_drops_unpriced_quantities_for_old_four_layer_design(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -451,6 +520,8 @@ def sample_runs(rows):
             cost_report.Item("pcba", "pcba", "Parts", r.get("pcba", 0), "", "", ""),
             cost_report.Item("landed", "landed", "Shipping", r.get("landed", 0), "", "", ""),
         ]
+        if r.get("baking"):
+            items.append(cost_report.Item("pcba", "baking", "Baking", r["baking"], "D2", "", ""))
         if r.get("hand"):
             items.append(cost_report.Item("pcba", "j4", "Hand-solder part, not assembled: J4", r["hand"], "", "", ""))
         runs[q] = {"pcba": {"items": items}, "self": {"items": items}}
@@ -557,6 +628,21 @@ class ReleaseSummaryTests(unittest.TestCase):
         got = cost_report.release_summary(runs, quote, coupons, "9", datetime.date(2026, 12, 26))
         self.assertIn("| 20 | $108.94 | none | $1.00 | $109.94 | $5.50 |", got)
         self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26.", got)
+        estimated = sample_runs({20: {"pcb": 1, "pcba": 100, "baking": 7.94, "landed": 1}})
+        quoted = {"version": "8", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {}}
+        got = cost_report.release_summary(estimated, quoted, coupons, "8", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $108.94 (estimate) | none | $1.00 | $109.94 | $5.50 |", got)
+        self.assertIn("- Coupon: none that fits. Coupons read on 2026-12-26.", got)
+
+    def test_release_summary_baking_item_counts_once(self):
+        quote = {"version": "9", "read": datetime.date(2026, 12, 26), "baking": 7.94, "boards": {20: {"pcb": 17.55, "pcba": 238.45}}}
+        runs = sample_runs({20: {"pcb": 1, "pcba": 1, "baking": 7.94, "landed": 127.86}})
+        quoted = cost_report.release_summary(runs, quote, sample_coupons(), "9", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $263.94 | -$20.00 | $127.86 | $371.80 | $18.59 |", quoted)
+        self.assertNotIn("271.88", quoted)
+        estimated = cost_report.release_summary(runs, quote, sample_coupons(), "8", datetime.date(2026, 12, 26))
+        self.assertIn("| 20 | $9.94 (estimate) |", estimated)
+        self.assertNotIn("$17.88", estimated)
 
     def test_release_summary_mixed_and_dedupes_coupons(self):
         coupons = sample_coupons([

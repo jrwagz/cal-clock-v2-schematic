@@ -21,6 +21,10 @@ sources:
     url: https://github.com/jrwagz/cal-clock-v2-schematic/pull/25#issuecomment-8012773409
     read: 2026-12-23
     what: JLCPCB quote for our own v0.1.0-alpha.1 files, 20 and 50 boards, logged in, not ordered
+  own_quote_100:
+    url: https://cart.jlcpcb.com/quote
+    read: 2026-12-28
+    what: JLCPCB order page for the files of our v0.1.0-alpha.11, nine quantities from 5 to 100 boards, not ordered
   economic:
     url: https://jlcpcb.com/capabilities/pcb-assembly-capabilities
     read: 2026-12-23
@@ -135,16 +139,21 @@ pcba:
   confirm_placement: 0.45
   # Corrected on Dec 23, 2026 from own_quote. The fee table's older figures are in brackets.
   joints: {source: own_quote, hand_solder_order: 3.61, hand_joint: 0.0165, smt_joint: 0.0017}  # (3.58, 0.0164, 0.0016)
+  # Per order, for parts of moisture level 5 or higher. JLCPCB adds it when the order is saved
+  # to the cart; the same at 5, 20, 50 and 100 boards on Dec 28, 2026.
+  baking: {source: own_quote_100, price: 7.94, parts: [C22461793]}
   # feeder: per SMT part number. Economic charges Extended parts only, and not "Preferred"
   # ones; Standard charges every one. The quote charged 22 feeders for our 22 SMT part
   # numbers, so the through-hole J2 paid none.
   economic: {setup: 8.18, stencil: 1.53, feeder: 3.07}
   # Standard, corrected on Dec 23, 2026 from own_quote (setup 25.56, stencil 8.21, feeder 1.53).
-  # Its lines add up to its total with this packing fee, and without the fixture fee and the
-  # 0.48 minimum per board that the fee table lists. It did not have confirm_placement either,
-  # which is an option that we want. rails_mm: JLCPCB adds two edge rails with
-  # fiducials, which make the shorter side of the board this much longer (order page, Dec 27, 2026: 100 x 75.5 becomes 100 x 85.5).
-  standard: {source: own_quote, setup: 25.75, stencil: 8.27, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
+  # smt_order: fixed part of the SMT Assembly line per order, shown by the Dec 28, 2026 order
+  # page at all nine quantities from 5 to 100 boards. Its lines add up to its total with this
+  # packing fee, and without the fixture fee and the 0.48 minimum per board that the fee table
+  # lists; that holds up to 100 boards. It did not have confirm_placement either, which is an
+  # option that we want. rails_mm: JLCPCB adds two edge rails with fiducials, which make the
+  # shorter side of the board this much longer (order page, Dec 27, 2026: 100 x 75.5 becomes 100 x 85.5).
+  standard: {source: own_quote, setup: 25.75, stencil: 8.27, smt_order: 0.62, smt_order_source: own_quote_100, feeder: 1.55, packing: 0.50, packing_per_cm2: 0.00003, rails_mm: 10}
 
 # Option 2, the owner assembles: a stainless steel stencil without a frame, 280 x 380 mm, one per order.
 self_assembly:
@@ -163,8 +172,11 @@ landed:
   # assembled_per_m2 x area) x boards that JLCPCB assembles, where area is the size of one board
   # with its rails, in m2. The bare part fits the quote page. The two assembled numbers fit
   # JLCPCB's order page of Dec 26 and 27, 2026 at 85.5 x 75.5 mm and 100 x 85.5 mm, for 5, 20
-  # and 50 boards.
-  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 36, assembled_per_m2: 7100}
+  # and 50 boards. Below 20 assembled boards the weight is assembled_small.grams more: the
+  # Dec 28 order page showed 880, 1530 and 2200 g at 5, 10 and 15 boards, 132 to 186 g above
+  # the formula, and within 33 g from 20 boards on. Without the 160 g, 10 boards fall in the
+  # 1.5 kg shipping step instead of 2 kg.
+  weight: {bare_fixed: 115, bare_per_m2: 3500, assembled_each: 36, assembled_per_m2: 7100, assembled_small: {below: 20, grams: 160}}
   shipping:  # UPS Express Saver DDP, the page's default; the next weight up is charged
     source: quote_100
     up_to_g: {500: 25.54, 1000: 30.43, 1500: 36.85, 2000: 41.47, 2500: 38.20, 3000: 43.86, 3500: 49.22, 4000: 54.41, 4500: 59.67, 5000: 64.95, 5500: 69.19, 6000: 74.45, 6500: 79.64, 7000: 84.86, 7500: 90.04, 8000: 95.35, 8500: 100.29, 9000: 104.44, 9500: 108.53, 10000: 112.71, 10500: 117.79, 11000: 121.03, 11500: 124.61, 12000: 128.06, 12500: 131.53, 13000: 135.25, 13500: 138.86, 14000: 142.41, 14500: 145.92}

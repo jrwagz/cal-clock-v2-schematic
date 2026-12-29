@@ -13,8 +13,8 @@ Usage:
   uv run scripts/cost_report.py --refresh-parts    read every part price again
 
 Writes build/cost/comment.md (the short PR comment), cost.html (the breakdown page, from
-cost/page.html), cost.json, cost.csv and release.md (what an order costs at 5, 20 and 50
-boards, with the best coupon, for the release notes). Reads the board, the schematics, BOM.md,
+cost/page.html), cost.json, cost.csv and release.md (what an order costs at every quantity,
+with the best coupon, for the release notes). Reads the board, the schematics, BOM.md,
 cost/pricing.yaml, cost/parts.yaml, cost/coupons.yaml and cost/quote.yaml. Both sides of a
 delta use today's price files, so it shows the design change; a change of the price files
 is a separate line. Report only: findings do not change the exit code. Exits 1 if it cannot
@@ -55,7 +55,6 @@ BUCKETS = ("pcb", "pcba", "landed")
 GROUPS = {"pcb": "Bare boards", "pcba_assembly": "Assembly labor and fees", "pcba_parts": "Parts", "landed": "Shipping and duty"}
 OPTIONS = {"pcba": "JLCPCB assembles", "self": "Self-assembled"}
 HEADLINE_QTY = 20
-RELEASE_QTYS = (5, 20, 50)
 
 
 @dataclass(frozen=True)
@@ -383,10 +382,17 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
     add("pcba", "setup", "Setup", rate["setup"], f"{level.title()}, one side", src)
     add("pcba", "stencil", "Stencil", rate["stencil"], level.title(), src)
     smt, tht = (sum(j[r] for r in d.assembled()) for j in (d.smt, d.tht))
-    add("pcba", "smt", "SMT placement", smt * build * joint["smt_joint"], f"{smt} joints per board", joint["source"])
+    smt_order = rate.get("smt_order", 0)
+    smt_source = rate.get("smt_order_source", joint["source"]) if smt_order else joint["source"]
+    add("pcba", "smt", "SMT placement", smt_order + smt * build * joint["smt_joint"],
+        f"{smt} joints per board" + (f", plus ${smt_order} per order" if smt_order else ""), smt_source)
     if tht:
         cost = joint["hand_solder_order"] + tht * build * joint["hand_joint"]
         add("pcba", "tht", "Through-hole soldering", cost, f"{tht} joints per board, plus ${joint['hand_solder_order']} per order", joint["source"])
+    if baking := fees.get("baking"):
+        needs = in_order(r for r, c in d.assembled().items() if c in baking["parts"])
+        if needs:
+            add("pcba", "baking", "Baking", baking["price"], ", ".join(needs), baking["source"])
     add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", fees["source"])
     if "packing" in rate:
         cost = rate["packing"] + rate["packing_per_cm2"] * width * height / 100 * build
@@ -404,6 +410,8 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         add("pcba", f"part {lcsc}", f"{kind}: {', '.join(refs)}", n * each, note)
 
     grams += (w["assembled_each"] + w["assembled_per_m2"] * width * height / 1e6) * build
+    if (small := w.get("assembled_small")) and build < small["below"]:
+        grams += small["grams"]
     return items + landed(items, grams, "boards, assembly and parts", pricing)
 
 
@@ -638,7 +646,7 @@ def release_summary(runs, quote, coupons, version, day):
             estimate = False
         else:
             pcb = subtotal(items, "pcb")
-            pcba = sum(i.cost for i in items if i.bucket == "pcba" and not i.name.startswith("Hand-solder part"))
+            pcba = sum(i.cost for i in items if i.bucket == "pcba" and not i.name.startswith("Hand-solder part") and i.name != "Baking")
             estimated_q.append(q)
             estimate = True
         goods = pcb + pcba + baking
@@ -692,8 +700,8 @@ def assumptions(pricing, parts):
     return [
         f"Prices come from the files in cost/, not from a live quote: fees read on {fees}, parts on {parts['read']}. Both sides of a change use the same prices.",
         "One version of the script prices both sides, so a change to its formulas does not show as a change.",
-        "Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see cost/README.md. "
-        "Assembly fees were checked against a real quote only at 20 and 50 boards, and that quote did not cover shipping and duty of assembled boards.",
+        "Boards, assembly fees and weight were checked against JLCPCB's order page on Dec 28, 2026, at all nine "
+        "quantities from 5 to 100 boards with our own files: see cost/README.md. Duty was never seen on a real order.",
         "5 and 10 boards get JLCPCB's special board price up to 100 x 100 mm, where the layer count has one. "
         "In its assembly option the edge rails count too: they add 10 mm to the shorter side of the board.",
         "Reordering the same design saves only the stencil, and only if the stencil storage was bought with the first order.",
@@ -836,8 +844,7 @@ def main():
     (OUT / "cost.json").write_text(json.dumps(data, indent=1) + "\n")
     # No "<" in the data, so no text from the design can end the script element.
     (OUT / "cost.html").write_text(PAGE.read_text().replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c")))
-    release_runs = {q: runs[q] for q in RELEASE_QTYS if q in runs}
-    (OUT / "release.md").write_text(release_summary(release_runs, quote, coupons, version, datetime.date.today()))
+    (OUT / "release.md").write_text(release_summary(runs, quote, coupons, version, datetime.date.today()))
     print(text)
     where = OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT
     print(f"Wrote comment.md, cost.html, cost.json, cost.csv and release.md in {where}/", file=sys.stderr)

@@ -13,7 +13,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 - `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
   assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
 - `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
-- `release.md`: what an order costs at 5, 20 and 50 boards only, with the best coupon. `scripts/release.py` puts it into the release notes.
+- `release.md`: what an order costs at every quantity in `pricing.yaml` (5 to 100 boards), with the best coupon. `scripts/release.py` puts it into the release notes.
 
 | File | Holds | Updated by |
 |---|---|---|
@@ -57,8 +57,9 @@ are not priced, so compare the saving per board with the work on one board.
 ## Read a delta
 
 - **PCB** moves with board size, layers, finish and mask colour. **PCBA** moves with parts
-  and solder joints, and is split into assembly labor and fees (setup, stencil, feeders, soldering,
-  packing) and parts (including J4, which is soldered by hand; order it from LCSC, because it is not in the JLCPCB files). **Shipping and duty** follow both, because duty is 35% of everything.
+  and solder joints, and is split into assembly labor and fees (setup, stencil, SMT order fee, feeders,
+  soldering, packing, baking) and parts (including J4, which is soldered by hand; order it from LCSC,
+  because it is not in the JLCPCB files). **Shipping and duty** follow both, because duty is 35% of everything.
 - Both sides use the price files of the current branch, so the change in brackets is the design change only.
 - **Price updates** is a separate line. It is the base branch's design at the new prices, less the same design at
   the base branch's own prices. It shows only when the price files moved a cost.
@@ -124,13 +125,26 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 | Values | Where |
 |---|---|
 | `pcba` | The `pcba` URL: the fee table |
-| `joints`, `standard`, `assembled_each` | A quote for our own files, logged in. These replace the fee table where the two differ |
+| `joints`, `standard`, `baking`, `assembled_each`, `assembled_small` | A quote or the order page for our own files, logged in. These replace the fee table where the two differ |
 | `economic_boards` | The `economic` URL: "PCB Specs for Economic PCB Assembly" |
 | `confirm_production_file` | The quote page: set "Confirm Production file" to Yes |
 | `self_assembly` | The quote page, "SMT Stencil": price and weight of the smallest size without a frame |
 | `serial_qr` | The `mark` URL |
 | `shipping` | The quote page, "Shipping Estimate", source `quote_100`. It shows one weight at a time, so raise the PCB quantity to reach the next one, up to 14.5 kg |
 | `duty` | The `duty` URL, section 2.1. The rates are in a picture: use the SMT row, and Stencil for `stencil_rate` |
+
+To read the newer values again:
+
+- `baking`: the order page after saving the order to the cart adds a "Baking" line once per order for
+  parts at moisture level 5 or higher. Today that is D2 (`C22461793`), $7.94 per order, the same at 5,
+  20, 50 and 100 boards.
+- `smt_order`: a fitted number, not a line on the page. Take the "SMT Assembly" line at every quantity,
+  subtract `smt_joint` x joints per board x boards, and use the value that keeps every quantity within
+  $0.70. On Dec 28, 2026 the remainders went from $0.69 to $1.30, and 0.62 (the fixed part of a straight
+  line through the nine values) is what we use. Economic has none.
+- `assembled_small`: the order page weight below 20 assembled boards is 160 g more than the formula,
+  which puts 5, 10 and 15 boards in the right shipping step. From 20 boards on, the formula fits
+  within 33 g.
 
 ### 4. Finish
 
@@ -141,13 +155,34 @@ PR which prices moved.
 
 `release.md` uses `coupons.yaml` and `quote.yaml`. Before an order, or when the report says coupons are
 older than 7 days, read the coupon page and update the confirmed coupons, `app_discount` and `read` in
-`coupons.yaml`. After uploading the files of a version to JLCPCB's order page, put the `pcb` and `pcba`
-prices for 5, 20 and 50 boards without J4 in `quote.yaml`, set `version` to that `VERSION`, and set `read`.
+`coupons.yaml`. After uploading the files of a version to JLCPCB's order page, put the `pcb`, `pcba` and `baking`
+prices for all nine quantities (5, 10, 15, 20, 25, 30, 50, 75 and 100 boards) without J4 in
+`quote.yaml`, set `version` to that `VERSION`, and set `read`.
 
 ## Check against real quotes
 
 Bare boards: 57 live quotes of Dec 23 and 28, 2026 are in `pricing.yaml`. The formulas reproduce all of
 them within 1%.
+
+**Our own files on JLCPCB's order page:** Dec 28, 2026, v0.1.0-alpha.11, 100 x 85.5 mm with edge rails,
+2 layers, Standard assembly, one side, not ordered. The totals below are PCB + assembly, without J4 and
+without the $7.94 for baking, which JLCPCB adds in the cart, before shipping and duty, with the part
+prices of Dec 28, 2026.
+
+| Boards | Order page | Our estimate |
+|--:|--:|--:|
+| 5 | $132.24 | $132.07 |
+| 10 | $170.36 | $170.33 |
+| 15 | $220.88 | $220.75 |
+| 20 | $264.17 | $264.04 |
+| 25 | $303.12 | $302.98 |
+| 30 | $331.28 | $331.15 |
+| 50 | $490.12 | $489.76 |
+| 75 | $672.63 | $672.50 |
+| 100 | $810.85 | $810.58 |
+
+All nine are within 0.2%. The largest difference in one line is SMT placement, up to $0.70 low. The page
+showed $0 for the placement confirmation at 75 and 100 boards, where we charge $0.45.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
 of Oct 13, 2026, for another board:
@@ -199,11 +234,13 @@ probably include other lines. The prices stay as they are.
 
 - The PCB lines leave out the "Confirm production file" option ($1.05), which the quote did not have.
   The report includes it.
-- SMT placement: the rate is the quote's, but JLCPCB counted about 166 joints per board and the script
-  counts 148. The reason is not known. It is worth $0.61 per 20 boards.
+- SMT placement: the rate is the Dec 23 quote's. With the $0.62 per-order fee from the Dec 28 page, all
+  nine quantities are within $0.70; the small gap and the joint count on the earlier alpha.1 quote are not
+  explained.
 - Heavier but cheaper shipping is not a mistake: JLCPCB's price for 2.5 kg is below its price for 2 kg.
-- **Still to check:** shipping and duty of assembled boards (they show only in the cart or at checkout),
-  and assembly fees at any quantity other than 20 and 50 boards.
+- Shipping of 100 assembled boards in the cart was $135.25, the same as the table.
+- **Still to check:** duty on a real order (it was never seen on a real order; it shows only at checkout),
+  and the free placement confirmation from about $600.
 
 ## Limits
 
@@ -214,4 +251,11 @@ probably include other lines. The prices stay as they are.
 - Reordering the same design saves only the stencil, and only if the stencil storage was bought with
   the first order.
 - No PCBWay price: it has no price list that can be kept up to date by hand.
+- The fee table's fixture fee and $0.48 minimum per board did not appear on our files up to 100 boards,
+  so the model leaves them out. Check them if an order shows them.
+- The free placement confirmation from about $600 is not modelled: the report charges $0.45 at every
+  quantity, though the page showed $0 at 75 and 100 boards.
+- Panels of several boards are not priced.
+- Baking applies only to assembled parts at moisture level 5 or higher (`C22461793`, D2), once per order.
+- Duty was never seen on a real order; it is JLCPCB's published rate.
 - Labour for J4, sales tax and card fees are left out; coupons are only in `release.md`.
