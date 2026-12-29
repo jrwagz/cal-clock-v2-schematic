@@ -47,9 +47,20 @@ class LeftOpenTests(unittest.TestCase):
 
 class ConfigTests(unittest.TestCase):
     def test_tries_add_noise_rules_and_replace_the_rest(self):
-        config = {"signals": {"noise": [1], "over": 0, "rounds": 9}}
-        self.assertEqual(auto.options(config, {"noise": [2], "over": 4}), {"noise": [1, 2], "over": 4, "rounds": 9})
+        config = {"signals": {"noise": [1], "over": 0, "rounds": 9, "classes": []}, "supplies": {}}
+        self.assertEqual(auto.options(config, {"noise": [2], "over": 4}), {"noise": [1, 2], "over": 4, "rounds": 9, "classes": []})
         self.assertEqual(auto.options(config, {}), config["signals"])
+
+    def test_supply_with_the_signals(self):
+        """route.js gets its width, as the first class, and the outside tool leaves it alone, so signals get fences and room before it."""
+        signals = {"noise": [], "track": {"w": 0.2, "c": 0.2}, "classes": [{"nets": ".*", "w": 0.3, "c": 0.3}]}
+        both = {"+5V": {"width": 0.8, "twin": True}, "+3V": {"width": 0.6, "with_signals": True, "twin": True}, "+1V": {"width": 0.4, "with_signals": True}}
+        config = CONFIG | {"signals": signals, "supplies": both}
+        classes = auto.options(config, {})["classes"]
+        self.assertEqual(classes, [{"nets": "^\\+3V$", "w": 0.6, "c": 0.2, "twin": True}, {"nets": "^\\+1V$", "w": 0.4, "c": 0.2, "twin": False}, *signals["classes"]])
+        for name, (_, args, free) in auto.outside_steps(config).items():
+            self.assertFalse({"+3V", "+1V", "!+3V"} & {*map(str, args), *free}, name)
+        self.assertIn("+5V", auto.outside_steps(config)["supplies"][1])
 
     def test_finished_nets_are_protected(self):
         """The outside tool rips up nets of earlier steps unless they are named with a "!"."""

@@ -9,13 +9,16 @@ const PLAIN = {
   classes: [],
   gaps: [],
   via_factor: [],
+  back_factor: [],
   first: [],
   soft: [],
   back_cost: 1,
   noise: [],
   over: 0,
+  slide: 0,
   own_via: 0.58,
   rounds: 60,
+  repair: 0,
 };
 // Without a file: the four-layer board that critical.py was drawn for. Keep the widths and clearances
 // in step with the net classes in calclock.kicad_pro and with calclock.kicad_dru, which DRC enforces.
@@ -37,6 +40,7 @@ if (unknown.length) {
   process.exit(2);
 }
 const O = { ...PLAIN, ...given };
+const TWIN = 0.35; // the two vias of a `twin` class stand this far from the middle, in a free circle
 const HALF = O.track.w / 2; // half width of another net's track, when only this net's width is known
 const { outline: OL, holes: HOLES = [], items } = JSON.parse(fs.readFileSync(inp));
 // Grid pitch in mm. Halving it takes about 4x the time.
@@ -93,7 +97,7 @@ function stamp(p, r, fn) {
 const cache = new Map();
 // Largest distance cached; must exceed any clearance used below.
 const RM = Math.max(
-  0.9,
+  0.9 + (O.classes.some((c) => c.twin) ? TWIN : 0),
   Math.max(0.6, ...O.classes.map((c) => c.w)) / 2 +
     Math.max(O.track.c, 0.27, ...O.classes.map((c) => c.c), ...O.gaps.map((g) => g.gap)) +
     0.1,
@@ -131,14 +135,16 @@ const cls = (n) => {
     known.set(n, {
       ...(hit(O.classes)[0] ?? O.track),
       gap: Math.max(0, ...hit(O.gaps).map((r) => r.gap)),
+      more: hit(O.classes)[0]?.twin ? TWIN : 0, // the room that its vias need beyond a single via
       via: hit(O.via_factor)[0]?.factor ?? 1,
+      back: hit(O.back_factor)[0]?.factor ?? 1,
     });
   }
   return known.get(n);
 };
 const wideGap = (n, it) => (!it.pad && !it.hole && !it.zone && it.net ? Math.max(cls(n).gap, cls(it.net).gap) : 0);
 const edgeD = new Float64Array(N),
-  edgeV = new Uint8Array(N);
+  edgeV = (more) => Uint8Array.from(edgeD, (d) => d < 0.85 + more);
 for (let j = 0; j < NY; j++)
   for (let i = 0; i < NX; i++) {
     const x = X0 + i * G,
@@ -147,7 +153,6 @@ for (let j = 0; j < NY; j++)
     let d = inside(OL, x, y) ? edist(OL, x, y) : -1;
     for (const h of HOLES) d = inside(h, x, y) ? -1 : Math.min(d, edist(h, x, y)); // windows in the board
     edgeD[k] = d;
-    if (d < 0.85) edgeV[k] = 1;
   }
 const nets = {};
 for (const it of items)
@@ -158,21 +163,21 @@ const todo = Object.keys(nets).filter((n) => new Set(nets[n].map((i) => i.cl)).s
 const extra = []; // frozen routed copper {net,layers,poly,hole}
 // Cells where this net can never go: fixed copper, keepouts, holes, board edge.
 function masks(n) {
-  const { w, c } = cls(n);
+  const { w, c, more } = cls(n);
   const edgeB = Uint8Array.from(edgeD, (d) => d < Math.max(0.65, 0.5 + w / 2));
   const T = [edgeB, edgeB.slice()],
-    V = Uint8Array.from(edgeV);
+    V = edgeV(more);
   for (const it of items.concat(extra)) {
     if (it.net === n && !it.keep) {
-      if (it.hole) hs(it, it.hole[3] + 0.15 + 0.26, (k) => (V[k] = 1));
-      if (it.pad && !it.hole) cst(it, 0.45, (k) => (V[k] = 1));
+      if (it.hole) hs(it, it.hole[3] + 0.15 + 0.26 + more, (k) => (V[k] = 1));
+      if (it.pad && !it.hole) cst(it, 0.45 + more, (k) => (V[k] = 1));
       continue;
     }
     const own = it.zone ? 0.27 : it.npth ? 0.25 : it.net ? cls(it.net).c : 0.2;
     const cc = it.keep ? 0.02 : Math.max(c, own, wideGap(n, it)) + 0.006;
     for (const l of it.layers) cst(it, w / 2 + cc, (k) => (T[l][k] = 1));
-    cst(it, 0.3 + cc, (k) => (V[k] = 1));
-    if (it.hole) hs(it, it.hole[3] + 0.15 + 0.27, (k) => (V[k] = 1));
+    cst(it, 0.3 + more + cc, (k) => (V[k] = 1));
+    if (it.hole) hs(it, it.hole[3] + 0.15 + 0.27 + more, (k) => (V[k] = 1));
   }
   return { T, V };
 }
@@ -203,27 +208,54 @@ for (let k = 0; k < N; k++) {
 const field = () => [new Uint16Array(N), new Uint16Array(N)];
 const rules = [...O.noise, ...(O.over ? [{ a: ".*", b: ".*", gap: 0.1, cost: O.over, across: true }] : [])].map((r) => {
   const a = field();
-  return { ...r, a: new RegExp(r.a), b: new RegExp(r.b), near: { a, b: r.a === r.b ? a : field() } };
+  return { ...r, a: new RegExp(r.a), b: new RegExp(r.b), near: { a, b: r.a === r.b ? a : field() }, cells: new Map(), paths: new WeakMap() };
 });
 const fixedTracks = {};
 for (const it of items)
   if (!it.pad && !it.zone && !it.keep && !it.hole && it.layers.length == 1) (fixedTracks[it.net] ??= []).push(it);
+const drilled = {}; // the plated pads, for rules with `pads`
+for (const it of items) if (it.pad && it.hole && it.net) (drilled[it.net] ??= []).push(it);
+// The cells near a fixed piece of copper, for rule r.
+function around(r, it) {
+  if (!r.cells.has(it)) {
+    const K = [];
+    stamp(it.poly, r.gap + HALF, (k) => K.push(k));
+    r.cells.set(it, Int32Array.from(K));
+  }
+  return r.cells.get(it);
+}
+// The same for a path of net n, on both layers: l * N + cell.
+const seenAt = new Uint32Array(2 * N);
+let seenGen = 0;
+function beside(r, n, path) {
+  if (!r.paths.has(path)) {
+    const K = [],
+      ds = disc(r.gap + cls(n).w / 2 + HALF);
+    seenGen++;
+    for (const c of path.flat()) {
+      const l = c >= N ? N : 0,
+        x = (c - l) % NX,
+        y = ((c - l) / NX) | 0;
+      for (const [i, j] of ds) {
+        const k = l + (y + j) * NX + x + i;
+        if (x + i < 0 || y + j < 0 || x + i >= NX || y + j >= NY || seenAt[k] == seenGen) continue;
+        seenAt[k] = seenGen;
+        K.push(k);
+      }
+    }
+    r.paths.set(path, Int32Array.from(K));
+  }
+  return r.paths.get(path);
+}
 // Count (sgn 1) or forget (-1) a net's tracks: those on the board already, or a new path.
 function near(n, path, sgn) {
   for (const r of rules)
     for (const f of new Set([r.a.test(n) && r.near.a, r.b.test(n) && r.near.b])) {
       if (!f) continue;
-      if (!path)
-        for (const it of fixedTracks[n] ?? []) stamp(it.poly, r.gap + HALF, (k) => (f[it.layers[0]][k] += sgn));
-      else {
-        const ds = disc(r.gap + cls(n).w / 2 + HALF);
-        for (const c of path.flat()) {
-          const l = c >= N ? 1 : 0,
-            x = (c - l * N) % NX,
-            y = ((c - l * N) / NX) | 0;
-          for (const [i, j] of ds) if (x + i >= 0 && y + j >= 0 && x + i < NX && y + j < NY) f[l][(y + j) * NX + x + i] += sgn;
-        }
-      }
+      if (!path) {
+        for (const it of fixedTracks[n] ?? []) for (const k of around(r, it)) f[it.layers[0]][k] += sgn;
+        for (const it of (r.pads && drilled[n]) || []) for (const l of it.layers) for (const k of around(r, it)) f[l][k] += sgn;
+      } else for (const k of beside(r, n, path)) f[k >= N ? 1 : 0][k % N] += sgn;
     }
 }
 // What net n pays on layer l: [cost, counts of one side, counts of the other side].
@@ -234,11 +266,40 @@ const prices = (n, l) =>
       const m = r.across ? 1 - l : l;
       return [r.cost, r.a.test(n) && r.near.b[m], r.b.test(n) && r.near.a[m]];
     });
+// Cells of a net's own pads: 0 inside, where its neighbours do not matter, and 1 where a track would leave a slit
+// beside the pad that is too narrow for a fab (0.1 mm).
+const pads = new Map();
+function ownPads(n) {
+  if (!pads.has(n)) {
+    const at = new Map(),
+      half = cls(n).w / 2;
+    for (const it of nets[n])
+      if (it.pad)
+        for (const l of it.layers)
+          stamp(it.poly, half + 0.1, (k, d) => {
+            if (d < -0.06) at.set(l * N + k, 0);
+            else if (d > half && !at.has(l * N + k)) at.set(l * N + k, 1);
+          });
+    pads.set(n, at);
+  }
+  return pads.get(n);
+}
+// What a step to cell k costs beyond its layer.
+function surcharge(pay, own, l, k) {
+  const at = own.get(l * N + k);
+  if (at === 0) return 0;
+  let sum = at ? O.slide : 0;
+  for (let i = 0; i < pay.length; i++) if ((pay[i][1] && pay[i][1][k]) || (pay[i][2] && pay[i][2][k])) sum += pay[i][0];
+  return sum;
+}
 const g = new Float32Array(2 * N),
   from = new Int32Array(2 * N),
   st = new Uint32Array(2 * N),
   cl = new Uint32Array(2 * N);
-let gen = 0;
+const step = new Float64Array(2 * N), // price of a step to this cell, for the net of this stepGen
+  stepAt = new Uint32Array(2 * N);
+let gen = 0,
+  stepGen = 0;
 class Heap {
   constructor() {
     this.k = [];
@@ -319,8 +380,12 @@ function route(n, m, pf) {
   const tree = new Set(gs.shift());
   const path = [];
   const pay = [prices(n, 0), prices(n, 1)];
+  const { via, back, more } = cls(n),
+    own = ownPads(n);
+  const apartMin = O.own_via + 2 * more;
   const noVia = new Uint8Array(N); // too near to another via of this net: `own_via`
   let tries = 0;
+  stepGen++;
   while (gs.length) {
     gen++;
     const H = new Heap();
@@ -387,9 +452,11 @@ function route(n, m, pf) {
         const kk = ny * NX + nx,
           cc = l * N + kk;
         if (cl[cc] == gen || m.T[l][kk]) continue;
-        let nc = 0;
-        for (const [cost, p, q] of pay[l]) if ((p && p[kk]) || (q && q[kk])) nc += cost;
-        const ng = g[c] + (d & 1 ? 1.414 : 1) * (S0[l][kk] + hist[l][kk] + nc) * (1 + pf * occT[l][kk]) + turn * 1.5;
+        if (stepAt[cc] != stepGen) {
+          stepAt[cc] = stepGen;
+          step[cc] = S0[l][kk] * (l ? back : 1) + hist[l][kk] + surcharge(pay[l], own, l, kk);
+        }
+        const ng = g[c] + (d & 1 ? 1.414 : 1) * step[cc] * (1 + pf * occT[l][kk]) + turn * 1.5;
         if (st[cc] != gen || ng < g[cc] - 1e-4) {
           st[cc] = gen;
           g[cc] = ng;
@@ -400,7 +467,7 @@ function route(n, m, pf) {
       if (!m.V[k] && !m.T[1 - l][k] && !noVia[k]) {
         const cc = (1 - l) * N + k;
         if (cl[cc] != gen) {
-          const ng = g[c] + VC * cls(n).via * (1 + histV[k]) * (1 + pf * occV[k]);
+          const ng = g[c] + VC * via * (1 + histV[k]) * (1 + pf * occV[k]);
           if (st[cc] != gen || ng < g[cc] - 1e-4) {
             st[cc] = gen;
             g[cc] = ng;
@@ -415,14 +482,15 @@ function route(n, m, pf) {
     for (let c = end; c >= 0; c = from[c]) p.push(c);
     const vias = p.filter((c, i) => i && c >= N != p[i - 1] >= N).map((c) => c % N);
     const apart = (a, b) => Math.hypot((a % NX) - (b % NX), ((a / NX) | 0) - ((b / NX) | 0)) * G;
-    const close = vias.reverse().find((v, i) => vias.slice(0, i).some((u) => u != v && apart(u, v) < O.own_via - 1e-6));
+    const close = vias.reverse().find((v, i) => vias.slice(0, i).some((u) => u != v && apart(u, v) < apartMin - 1e-6));
     if (close !== undefined) {
       if (++tries > 20) return { path, fail: gs.length };
       noVia[close] = 1;
+      for (const [i, j] of disc((more * tries) / 5)) noVia[Math.min(N - 1, Math.max(0, close + j * NX + i))] = 1; // twins need more room: the next cell is no better
       continue; // search this branch again
     }
     for (const v of vias)
-      for (const [i, j] of disc(O.own_via)) {
+      for (const [i, j] of disc(apartMin)) {
         const x = (v % NX) + i,
           y = ((v / NX) | 0) + j;
         if ((i || j) && x >= 0 && y >= 0 && x < NX && y < NY) noVia[y * NX + x] = 1;
@@ -436,15 +504,23 @@ function route(n, m, pf) {
   return { path, fail: 0 };
 }
 // Add (sgn 1) or remove (-1) the area this net's copper denies to other nets.
+const denied = new WeakMap();
 function occ(n, path, sgn) {
-  const w = cls(n).w,
+  if (!denied.has(path)) denied.set(path, denies(n, path));
+  const [front, back, vias] = denied.get(path);
+  for (const k of front) occT[0][k] += sgn;
+  for (const k of back) occT[1][k] += sgn;
+  for (const k of vias) occV[k] += sgn;
+}
+function denies(n, path) {
+  const { w, more } = cls(n),
     c = Math.max(cls(n).c, cls(n).gap);
   const seen = [new Set(), new Set()],
     sv = new Set();
   const dT = disc(w / 2 + c + HALF),
     dV = disc(w / 2 + c + 0.3),
-    vT = disc(0.3 + c + HALF),
-    vV = disc(0.3 + c + 0.3);
+    vT = disc(0.3 + more + c + HALF),
+    vV = disc(0.3 + more + c + 0.3);
   const put = (k, ds, S) => {
     const x = k % NX,
       y = (k / NX) | 0;
@@ -466,8 +542,7 @@ function occ(n, path, sgn) {
         put(k, vV, sv);
       }
     }
-  for (const l of [0, 1]) for (const k of seen[l]) occT[l][k] += sgn;
-  for (const k of sv) occV[k] += sgn;
+  return [...seen, sv].map((c) => Int32Array.from(c));
 }
 function conflicts(n, path, mark) {
   let c = 0;
@@ -488,7 +563,7 @@ function conflicts(n, path, mark) {
 }
 const segs = [];
 function emit(n, path) {
-  const { w } = cls(n);
+  const { w, more } = cls(n);
   const xy = (k) => [+(X0 + (k % NX) * G).toFixed(3), +(Y0 + ((k / NX) | 0) * G).toFixed(3)];
   for (const p of path) {
     let s = 0;
@@ -500,7 +575,16 @@ function emit(n, path) {
       if (brk) {
         if (i - 1 > s) segs.push({ net: n, w, l: p[s] >= N ? 1 : 0, a: xy(p[s] % N), b: xy(p[i - 1] % N) });
         if (i < p.length && p[i] >= N != p[i - 1] >= N) {
-          segs.push({ net: n, via: xy(p[i] % N) });
+          const at = xy(p[i] % N);
+          if (more) {
+            // Two vias across the way on the back, joined on both layers: together they make the slot in the ground hardly longer.
+            const [a, b] = p[i] >= N ? [p[i], p[i + 1] ?? p[i]] : [p[i - 2] ?? p[i - 1], p[i - 1]];
+            const [bx, by] = [(b % NX) - (a % NX), (((b % N) / NX) | 0) - (((a % N) / NX) | 0)];
+            const long = Math.hypot(bx, by) || 1;
+            const [dx, dy] = b == a ? [more, 0] : [(-by / long) * more, (bx / long) * more];
+            const [u, v] = [-1, 1].map((s) => [+(at[0] + s * dx).toFixed(3), +(at[1] + s * dy).toFixed(3)]);
+            segs.push({ net: n, via: u }, { net: n, via: v }, ...[0, 1].map((l) => ({ net: n, w, l, a: u, b: v })));
+          } else segs.push({ net: n, via: at });
           s = i;
         } else s = i - 1;
       }
@@ -521,7 +605,7 @@ const box = (a, b, w) => {
 // The nets of `first` are routed first and then fixed. The rest negotiate: overlaps
 // are allowed at first and get more expensive each pass until none are left.
 const t0 = Date.now();
-for (const n in fixedTracks) near(n, null, 1);
+for (const n in { ...fixedTracks, ...drilled }) near(n, null, 1);
 const first = [...new Set(O.first.flatMap((r) => todo.filter((n) => new RegExp(r).test(n))))];
 const failed = new Set(); // nets with a pad that no way reaches
 function lay(n, m, pf) {
@@ -584,6 +668,85 @@ for (let it = 0; it < 3 && !left && priced.length; it++) {
   if (failed.size > open.size || rest.some((n) => conflicts(n, P[n], false))) continue;
   best = { ...P };
   open = new Set(failed);
+}
+// What the path of net n costs beside all others, without the prices for overlaps.
+function price(n) {
+  near(n, P[n], -1); // until the end of the sum: its own tracks are free
+  near(n, null, -1);
+  const pay = [prices(n, 0), prices(n, 1)];
+  const { via, back } = cls(n),
+    own = ownPads(n);
+  let sum = 0;
+  for (const p of P[n])
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]],
+        l = b >= N ? 1 : 0,
+        k = b % N;
+      if (a >= N != b >= N) sum += VC * via;
+      else {
+        const straight = Math.abs(a - b) == 1 || Math.abs(a - b) == NX;
+        sum += (straight ? 1 : 1.414) * (S0[l][k] * (l ? back : 1) + surcharge(pay[l], own, l, k));
+      }
+    }
+  near(n, null, 1);
+  near(n, P[n], 1);
+  return sum;
+}
+// Repair: the first way without overlaps is often a poor one, because early nets took the room and nobody asks for it back.
+// Each net on the back in turn may push the others aside, and they look for new ways. Keep that only if all together get cheaper.
+if (O.repair && !left && !open.size) {
+  const put = (to) => {
+    for (const n of rest) if (P[n] !== to[n]) occ(n, P[n], -1), near(n, P[n], -1), (P[n] = to[n]), occ(n, P[n], 1), near(n, P[n], 1);
+  };
+  const total = () => rest.reduce((sum, n) => sum + price(n), 0);
+  // Ask all nets: only the thinner of two sees that they are too close.
+  const clean = () => !failed.size && !rest.some((m) => conflicts(m, P[m], false));
+  put(best);
+  let cost = total();
+  const first = cost;
+  for (let turn = 0, gain = true; turn < O.repair && gain; turn++) {
+    gain = false;
+    const onBack = (n) => P[n].flat().filter((c) => c >= N).length;
+    for (const n of rest.filter(onBack).sort((a, b) => onBack(b) - onBack(a) || (a < b ? -1 : 1))) {
+      for (const f of [hist[0], hist[1], histV]) f.fill(0);
+      pf = 0.5;
+      again(n);
+      for (let it = 0; it < 14; it++) {
+        const over = rest.filter((m) => conflicts(m, P[m], true));
+        if (!over.length || (it > 4 && total() >= cost - 1)) break; // by now the rest only gets dearer
+        // The net that asked goes last, so that the others move first
+        for (const m of over.sort((a, b) => (a == n) - (b == n))) again(m);
+        pf *= 1.7;
+      }
+      const now = clean() ? total() : Infinity;
+      if (now < cost - 1) {
+        console.log("repair", turn, n, cost.toFixed(0), "to", now.toFixed(0), ((Date.now() - t0) / 1000).toFixed(0) + "s");
+        cost = now;
+        best = { ...P };
+        gain = true;
+      } else {
+        put(best);
+        failed.clear();
+      }
+    }
+    // Then each net alone: a way that was right when its neighbours stood elsewhere may be a detour now.
+    for (const n of rest) {
+      for (const f of [hist[0], hist[1], histV]) f.fill(0);
+      pf = 1e4;
+      again(n);
+      const now = clean() ? total() : Infinity;
+      if (now < cost - 1) {
+        cost = now;
+        best = { ...P };
+        gain = true;
+      } else {
+        put(best);
+        failed.clear();
+      }
+    }
+    console.log("alone:", cost.toFixed(0), ((Date.now() - t0) / 1000).toFixed(0) + "s");
+  }
+  console.log("repair:", first.toFixed(0), "to", cost.toFixed(0), ((Date.now() - t0) / 1000).toFixed(0) + "s");
 }
 for (const n of rest) emit(n, best[n]);
 fs.writeFileSync(out, JSON.stringify(segs));

@@ -185,6 +185,27 @@ else:
             self.assertEqual(len(vias(B, "V")), 4)
             self.assertGreaterEqual(min(x for x, _ in vias(B, "V")), 0.85)
 
+    class NeckTests(unittest.TestCase):
+        def test_ground_that_nearly_meets_between_two_pads(self):
+            """0.565 mm between the pads leaves 0.165 mm for the ground, less than its least width: two tongues with a gap between them.
+
+            With 0.05 mm of overlap the gap is too narrow for a fab, with 0.4 mm it is wide enough."""
+            for overlap, cuts in ((-0.05, 1), (0.4, 0)):
+                B = made({"A1": ("S", 20, 15), "A2": ("P", 21.165, 15.6 - overlap), "C1": ("GND", 35, 25)}, [("GND", 0.5, [(35, 25), (35, 24)])])
+                B.via("GND", 35, 24)
+                for layer, name in ((pcbnew.F_Cu, "GND_F"), (pcbnew.B_Cu, "GND_B")):
+                    B.zone(name, "GND", layer, B.ol, 0, min_width=0.2, clearance=0.2)
+                src, dst = (str(Path(TMP.name).resolve() / f"neck{n}.kicad_pcb") for n in "ab")
+                B.save(src)
+                p = subprocess.run([sys.executable, str(SCRIPTS / "routing/stitch.py"), src, dst], capture_output=True, text=True)
+                said = [l for l in p.stdout.splitlines() if l.startswith("Necks")]
+                self.assertTrue(said, p.stderr)
+                self.assertEqual(said[0].count("("), cuts, (overlap, said))
+                gap = pcbnew.SHAPE_CIRCLE(AT(20.58, 15.33), F(0.1))
+                ground = [z for z in pcbnew.LoadBoard(dst).Zones() if z.GetZoneName() == "GND_F"][0].GetFilledPolysList(pcbnew.F_Cu)
+                if cuts:
+                    self.assertFalse(ground.Collide(gap, 0))
+
     class PourTests(unittest.TestCase):
         def test_by_track_never_narrows(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])

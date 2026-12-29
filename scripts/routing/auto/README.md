@@ -10,7 +10,7 @@ export KRT_WRAP="..."          # optional: the command that starts a program in 
 uv run scripts/routing/auto/route.py PLACED.kicad_pcb OUT_DIR
 ```
 
-It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes three to five minutes. The result is
+It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes three to ten minutes. The result is
 `OUT_DIR/calclock.kicad_pcb`. `OUT_DIR/N/judge.txt` lists all findings for each set of prices. It exits 1 if a check fails
 on the best board. All old tracks, vias and pours are left out; rule areas and drawings stay.
 
@@ -20,10 +20,10 @@ on the best board. All old tracks, vias and pours are left out; rule areas and d
 |---|---|---|
 | 1 | KiCadRoutingTools | The USB pair, first, because it has the least freedom |
 | 2 | `copper.py` | Ground vias at the pads and along the board edge |
-| 3 | KiCadRoutingTools | Nets that must stay on the front, then the supplies |
+| 3 | KiCadRoutingTools | Nets that must stay on the front, then the wide supplies |
 | 4 | `copper.py` | A second via beside each supply via |
-| 5 | `../route.js` | All signals, once for each set of prices in `tries` |
-| 6 | `copper.py`, `../stitch.py` | Supply pours, ground on both sides, stitching vias |
+| 5 | `../route.js` | All signals, with the supplies marked `with_signals`, once for each set of prices in `tries`. Then the repair pass |
+| 6 | `copper.py`, `../stitch.py` | Supply pours, ground on both sides, stitching vias, also beside the bus |
 | 7 | The checks of this repository | Judge each board and keep the best |
 
 In steps 1 and 3, thin areas without tracks ("fences") lie on the short ways that later nets need. If a net
@@ -40,9 +40,9 @@ rules, net classes and limits of this repository.
 | Key | Meaning |
 |---|---|
 | `pair` | The two nets, their width and gap in mm |
-| `ground` | `skip`: parts or pads without automatic ground vias. `vias`: number at a part, if not 1. `edge`: spacing along the edge in mm |
+| `ground` | `skip`: parts or pads without automatic ground vias. `vias`: number at a part, if not 1. `edge`: spacing along the edge in mm. `beside`: nets with ground vias along both sides of their tracks |
 | `front` | Nets for the front only |
-| `supplies` | In routing order. `width` of the track; `pour`: total width of the pour; `back_width`: widest track on the back; `twin`: second vias; `by_track`: pads that no pour may touch, and the width of their track |
+| `supplies` | In routing order. `with_signals`: `route.js` routes it together with the signals, so that it goes round them instead of cutting them off. Use it for a supply with many pads and little current. `width` of the track; `pour`: total width of the pour; `spoke`: width of its spokes at pads with a thermal relief, 0.5 if not given; `back_width`: widest track on the back; `twin`: second vias; `by_track`: pads that no pour may touch, and the width of their track |
 | `back_cost`, `via_cost` | Prices for the supplies in KiCadRoutingTools |
 | `fence` | Longest fenced way in mm, tried in this order. 0 means no fences |
 | `signals` | Options of `route.js` for all tries |
@@ -56,16 +56,19 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | Option | Meaning | Default |
 |---|---|---|
 | `track` | Width `w` and clearance `c` in mm | 0.2, 0.2 |
-| `classes` | The same for some `nets` | none |
+| `classes` | The same for some `nets`. `twin`: two vias side by side at each layer change | none |
 | `gaps` | Larger `gap` to the tracks of some `nets` | none |
 | `via_factor` | Price `factor` for the vias of some `nets` | 1 |
+| `back_factor` | `back_cost` times `factor` for some `nets` | 1 |
 | `first` | Nets that route first | none |
 | `soft` | Areas to avoid: `layer`, `box`, `cost` | none |
 | `back_cost` | Price of a step on the back | 1 |
-| `noise` | Price `cost` for net `a` closer than `gap` to net `b`, on both layers or on one `layer` (0 front, 1 back) | none |
+| `noise` | Price `cost` for net `a` closer than `gap` to net `b`, on both layers or on one `layer` (0 front, 1 back). `across`: near a track of net `b` on the other layer instead. `pads`: plated pads of net `b` count too | none |
 | `over` | Price for running over a track on the other layer | 0 |
+| `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch | 0 |
 | `own_via` | Smallest distance between two vias of one net, in mm | 0.58 |
 | `rounds` | Rounds until it gives up | 60 |
+| `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
 
 If nets still have no way after the last round, it writes what it has, names them in `ROUTING INCOMPLETE: ...` and exits 1.
 
@@ -96,18 +99,17 @@ no-fill areas at the current sensor, test pads and fiducials, so some findings a
 
 | Placement | Failed checks | Goals met | Share of the limits | Time |
 |---|---|---|---|---|
-| Today's board (v0.1.0-alpha.10) | **none**, with all three sets of prices | 3 of 5 | 38 % | 170 s |
-| Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | 3 of 5 | 39 % | 168 s |
-| Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 48 % | 233 s |
-| Older, tight | VBUS_RAW and PANEL_I_AMP stay open, and most checks fail | 2 of 5 | none | 182 s |
+| Today's board (v0.1.0-alpha.10) | **none**, with all three sets of prices | **5 of 5** | 33 % | 209 s |
+| Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | **5 of 5** | 33 % | 198 s |
+| Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 46 % | 516 s |
 
 Times are for three boards at once on a laptop.
 
 ## What it cannot do
 
 - **It does not replace a review.** Look at the copper in KiCad before you use it.
-- **It does not always finish.** On the tight placement in the table a supply and the current signal stay open. Then move parts.
-- Two goals of the layout score were missed on every board: the longest cut in the ground, and signals without ground below.
+- **It does not always finish.** On a tight older placement a supply and the current signal stayed open (not tried again since the repair pass). Then move parts.
+- With another pin map it still misses the longest cut in the ground and signals without facing ground: the bus lanes must cross there.
 - The prices were tuned on a few placements of this clock. On another placement another set of prices can be best.
 - It judges a board without its schematic. Before a result becomes the board of the repository, run all of `scripts/check.py`
   on it. Two of its checks know the names of today's pours: DESIGN RULES lists the new ones, which needs the owner's yes, and
