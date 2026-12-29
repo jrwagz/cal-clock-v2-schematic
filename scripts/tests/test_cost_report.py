@@ -6,7 +6,9 @@ import datetime
 import io
 import json
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -97,8 +99,8 @@ class CostReportTests(unittest.TestCase):
             return next(i.cost for i in items if i.key == "shipping")
 
         cases = [
-            (75.5, {5: 30.60, 20: 38.40, 50: 69.56}),
-            (100, {5: 30.60, 20: 44.10, 50: 85.31}),
+            (75.5, {5: 30.43, 20: 38.20, 50: 69.19}),
+            (100, {5: 30.43, 20: 43.86, 50: 79.64}),
         ]
         for width, expected in cases:
             for qty, cost in expected.items():
@@ -254,6 +256,167 @@ class CostReportTests(unittest.TestCase):
         with patch.object(cost_report.urllib.request, "urlopen", side_effect=fake):
             got = cost_report.fetch_part("C2")
         self.assertEqual(got, cost_report.shape(part, shop))
+
+    def test_bare_matches_quote_100_totals(self):
+        rows = {
+            (75.5, "HASL"): {10: 5.00, 15: 14.90, 20: 18.60, 25: 22.20, 30: 25.80, 50: 58.00, 75: 73.70, 100: 89.30},
+            (85.5, "HASL"): {10: 5.00, 15: 16.40, 20: 20.50, 25: 24.60, 30: 28.70, 50: 62.40, 75: 80.20, 100: 97.90},
+            (85.5, "ENIG"): {10: 23.60, 20: 41.10, 50: 88.90, 75: 111.60, 100: 134.30},
+        }
+        for (width, finish), quantities in rows.items():
+            for qty, expected in quantities.items():
+                with self.subTest(width=width, finish=finish, qty=qty):
+                    got = sum(row[2] for row in cost_report.bare(self.pricing["pcb"], 2, width, 100, qty, finish, "Black"))
+                    self.assertLess(abs(got / expected - 1), 0.005, (got, expected))
+
+    def test_can_price(self):
+        def design(layers, width=75.5, height=75.5):
+            return cost_report.Design(layers, width, height, 1.6, "HASL", "Black", "White", {}, {}, {})
+
+        cases = [
+            (design(2), 5, True),
+            (design(2), 10, True),
+            (design(2), 75, True),
+            (design(2), 100, True),
+            (design(2), 12, False),
+            (design(2), 125, False),
+            (design(4), 10, True),
+            (design(4), 50, True),
+            (design(4), 75, False),
+            (design(6), 10, False),
+            (design(6, 100, 95), 10, False),
+            (design(6, 110, 100), 10, True),
+            (design(8), 20, True),
+        ]
+        for d, qty, expected in cases:
+            with self.subTest(layers=d.layers, width=d.width, qty=qty):
+                self.assertEqual(cost_report.can_price(d, qty, self.pricing), expected)
+
+    def test_estimate_rejects_quantity_not_sold(self):
+        design = cost_report.Design(2, 75.5, 75.5, 1.6, "HASL", "Black", "White", {}, {}, {})
+        with self.assertRaises(SystemExit) as caught:
+            cost_report.estimate(design, 60, self.pricing, make_parts())
+        self.assertIn("60", str(caught.exception))
+
+    def test_markdown_table(self):
+        def one(cost, old):
+            item = cost_report.Item("pcb", "x", "Boards", cost, "", "", "")
+            return {"items": [item], "old": [replace(item, cost=old)], "why": [], "prices": 0}
+
+        runs = {
+            5: {"pcba": one(50, 60), "self": one(25, 35)},
+            20: {"pcba": one(200, 180), "self": one(100, 80)},
+        }
+        same = cost_report.markdown(True, runs, [])
+        self.assertEqual(
+            "\n".join(same.splitlines()[:6]),
+            "### Fabrication cost: no design change\n"
+            "\n"
+            "| Boards | JLCPCB assembles | Self-assembled |\n"
+            "|--:|--:|--:|\n"
+            "| 5 | $10.00 | $5.00 |\n"
+            "| 20 | **$10.00** | $5.00 |",
+        )
+        changed = cost_report.markdown(False, runs, [])
+        self.assertEqual(
+            "\n".join(changed.splitlines()[:6]),
+            "### Fabrication cost: +$1.00 per board at 20\n"
+            "\n"
+            "| Boards | JLCPCB assembles | Self-assembled |\n"
+            "|--:|--:|--:|\n"
+            "| 5 | $10.00 (-$2.00) | $5.00 (-$2.00) |\n"
+            "| 20 | **$10.00 (+$1.00)** | $5.00 (+$1.00) |",
+        )
+
+    def test_findings_names_only_smallest_shortage(self):
+        pricing, parts = self.pricing, make_parts()
+        parts["parts"]["C1"]["stock"] = 54
+        design = cost_report.Design(
+            2, 75.5, 75.5, 1.6, "HASL", "Black", "White",
+            {"R1": "C1"}, {"R1": 2}, {"R1": 0},
+        )  # fmt: skip
+        text = "\n".join(cost_report.findings(design, [20, 50, 100], pricing, parts, {"C1": "Basic"}))
+        self.assertIn("but 50 boards need 55.", text)
+        self.assertNotIn("100 boards need", text)
+
+    def test_findings_names_only_smallest_lcsc_shortage(self):
+        pricing, parts = self.pricing, make_parts()
+        parts["parts"]["C1"]["lcsc"]["stock"] = 54
+        design = cost_report.Design(
+            2, 75.5, 75.5, 1.6, "HASL", "Black", "White",
+            {"R1": "C1"}, {"R1": 2}, {"R1": 0},
+        )  # fmt: skip
+        text = "\n".join(cost_report.findings(design, [20, 50, 100], pricing, parts, {"C1": "Basic"}))
+        self.assertIn("Self-assembled:", text)
+        self.assertIn("but 50 boards need 60.", text)
+        self.assertNotIn("100 boards need", text)
+
+    @staticmethod
+    def load_with_layers(new=None, old=None):
+        real_load = cost_report.load
+
+        def fake(ref=None):
+            design, notes = real_load(ref)
+            layers = old if ref is not None else new
+            if layers is not None:
+                design = replace(design, layers=layers)
+            return design, notes
+
+        return fake
+
+    def run_main(self, tmp, argv, new=None, old=None):
+        with patch.object(cost_report, "OUT", Path(tmp)), patch.object(sys, "argv", argv), patch.object(
+            cost_report, "load", side_effect=self.load_with_layers(new, old)
+        ):
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                cost_report.main()
+
+    @staticmethod
+    def release_rows(release):
+        return [
+            line.split("|")[1].strip()
+            for line in release.splitlines()
+            if line.startswith("| ") and line.split("|")[1].strip().isdigit()
+        ]
+
+    def test_main_writes_all_quantities_and_release_subset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_main(tmp, ["cost_report.py", "--base", "HEAD"])
+            out = Path(tmp)
+            release = (out / "release.md").read_text()
+            self.assertEqual(self.release_rows(release), ["5", "20", "50"])
+            quantities = json.loads((out / "cost.json").read_text())["quantities"]
+            self.assertEqual(list(quantities), [str(q) for q in self.pricing["quantity"]["order_sizes"]])
+
+    def test_main_drops_unpriced_quantities_for_old_four_layer_design(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_main(tmp, ["cost_report.py", "--base", "HEAD"], old=4)
+            out = Path(tmp)
+            quantities = list(json.loads((out / "cost.json").read_text())["quantities"])
+            self.assertNotIn("75", quantities)
+            self.assertNotIn("100", quantities)
+            findings = json.loads((out / "cost.json").read_text())["findings"]
+            self.assertIn("No price for 75, 100 boards with 4 layers.", findings)
+
+    def test_main_names_each_unpriced_quantity_once_for_both_four_layer_designs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_main(tmp, ["cost_report.py", "--base", "HEAD"], new=4, old=4)
+            findings = json.loads((Path(tmp) / "cost.json").read_text())["findings"]
+            note = "No price for 75, 100 boards with 4 layers."
+            self.assertEqual(findings.count(note), 1)
+
+    def test_main_stops_when_no_requested_quantity_can_be_priced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                self.run_main(tmp, ["cost_report.py", "--base", "HEAD", "--qty", "75", "100"], new=4, old=4)
+
+    def test_main_keeps_priced_quantity_in_release_when_another_is_dropped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_main(tmp, ["cost_report.py", "--base", "HEAD", "--qty", "5", "100"], new=4, old=4)
+            release = (Path(tmp) / "release.md").read_text()
+            self.assertEqual(self.release_rows(release), ["5"])
+            quantities = list(json.loads((Path(tmp) / "cost.json").read_text())["quantities"])
+            self.assertEqual(quantities, ["5"])
 
 
 def six_coupons():

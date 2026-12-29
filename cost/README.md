@@ -1,18 +1,19 @@
 # Cost estimate
 
-`uv run scripts/cost_report.py` estimates what 5, 20 and 50 boards cost at JLCPCB, and how
-a change moves that. JLCPCB makes at least 5 boards per order, but can assemble as few as 2
-of them; "What if" on the breakdown page shows that saving. It is an estimate for comparing
-designs, not a quote.
+`uv run scripts/cost_report.py` estimates what 5, 10, 15, 20, 25, 30, 50, 75 and 100 boards
+cost at JLCPCB (every order size it sells up to 100), and how a change moves that. JLCPCB makes
+at least 5 boards per order, but can assemble as few as 2 of them; "What if" on the breakdown
+page shows that saving. It is an estimate for comparing designs, not a quote.
 
 The script writes to `build/cost/`, and CI does the same on every PR:
 
-- `comment.md`: the PR comment. Cost per board, the change, its three largest causes, and only the notes that
-  the PR adds. Keep it this short: details go on the page.
+- `comment.md`: the PR comment. One row per quantity and one column per option (`JLCPCB assembles`,
+  `Self-assembled`), with cost per board and the change in brackets; JLCPCB at 20 boards is bold. Then
+  the change's three largest causes, and only the notes that the PR adds. Keep it this short: details go on the page.
 - `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
   assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
 - `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
-- `release.md`: what an order costs at each quantity, with the best coupon. `scripts/release.py` puts it into the release notes.
+- `release.md`: what an order costs at 5, 20 and 50 boards only, with the best coupon. `scripts/release.py` puts it into the release notes.
 
 | File | Holds | Updated by |
 |---|---|---|
@@ -67,8 +68,12 @@ are not priced, so compare the saving per board with the work on one board.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
   and Standard assembly. The report then says which one it used. A part with `standard_only` keeps the
   order in Standard whatever the board is: today U3 and D2.
+- The table has one row for each quantity that `pricing.yaml` prices: 5, 10, 15, 20, 25, 30, 50, 75
+  and 100 boards. Read a new row as the whole order at that quantity, per board; compare its bracketed
+  change with the same row only, because fixed fees move the price per board between quantities.
+  Quantities it cannot price, such as 4 or 6 layers above 50 boards, are left out and named in the notes.
 - Fixed fees make small orders dearer per unit. Use 20 and 50 for decisions; 5 is the price of
-  a first prototype order.
+  a first prototype order, and 10 has its own special board price.
 
 ## Refresh the prices
 
@@ -95,17 +100,23 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
    flag at the top is the US and the currency is USD.
 2. Set 1.6 mm, black mask, the board's finish (HASL with lead), tented vias and 1 oz copper. Leave the rest alone. Leave PCB
    Assembly off, and choose the build time that costs $0.
-3. Read "Charge Details" for 75.5 x 75.5 mm and for 100 x 100 mm, at 5, 20 and 50 boards. The
-   lines are Engineering fee, Surface Finish, Board, and a colour fee.
+3. Read "Charge Details" for 75.5 x 75.5 mm and 100 x 100 mm, and for 2 layers at 75.5 x 100 and
+   85.5 x 100 mm, at every quantity in `quantity.order_sizes`. The lines are Engineering fee,
+   Surface Finish, Board, Electrical test, Film, and a colour fee.
 4. Work out the numbers:
    - `board_per_m2` = Board / area, where area = width x length x quantity in m2.
    - `finish`: `per_m2` = change in Surface Finish / change in area between two quotes;
      `base` = Surface Finish - `per_m2` x area.
    - `engineering` and `mask` are copied as they are.
-   - `special` is the flat price that 5 boards up to 100 x 100 mm get. Quote 110 x 100 mm too,
-     to see that it stops.
-5. Put the new totals in `quotes`. The script stops if its formulas miss one by over 1%.
-6. Repeat with 2 and 6 layers, HASL, or green mask if a design may use them. A full refresh
+   - `special` is the flat price that 5 and 10 boards up to 100 x 100 mm get, by layer count. Quote
+     110 x 100 mm too, to see that it stops. 6 layers have no 10-board price, so `can_price` leaves
+     that row out.
+   - `max_qty` is the highest quantity priced for each layer count: 100 for 2 layers, 50 for 4 and 6.
+   - From 50 boards, the 2-layer `batch` replaces engineering, board and test, and adds `film_per_board_m2`
+     (280): film costs 280 x the area of one board in m2, whatever the quantity.
+5. Put the new totals in `quotes`. The script stops if its formulas miss one by over 1%. Read
+   shipping again and put it under source `quote_100`.
+6. Repeat with 4 and 6 layers up to 50 boards, HASL, or green mask if a design may use them. A full refresh
    covers every row in `quotes`; delete a row that you did not read again.
 
 ### 3. Assembly, shipping and duty (by hand, about 5 minutes)
@@ -118,7 +129,7 @@ JLCPCB publishes no price list. The formulas in `pricing.yaml` are fitted to the
 | `confirm_production_file` | The quote page: set "Confirm Production file" to Yes |
 | `self_assembly` | The quote page, "SMT Stencil": price and weight of the smallest size without a frame |
 | `serial_qr` | The `mark` URL |
-| `shipping` | The quote page, "Shipping Estimate". It shows one weight at a time, so raise the PCB quantity to reach the next one |
+| `shipping` | The quote page, "Shipping Estimate", source `quote_100`. It shows one weight at a time, so raise the PCB quantity to reach the next one, up to 14.5 kg |
 | `duty` | The `duty` URL, section 2.1. The rates are in a picture: use the SMT row, and Stencil for `stencil_rate` |
 
 ### 4. Finish
@@ -135,7 +146,7 @@ prices for 5, 20 and 50 boards without J4 in `quote.yaml`, set `version` to that
 
 ## Check against real quotes
 
-Bare boards: 36 live quotes of Dec 23, 2026 are in `pricing.yaml`. The formulas reproduce all of
+Bare boards: 57 live quotes of Dec 23 and 28, 2026 are in `pricing.yaml`. The formulas reproduce all of
 them within 1%.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
@@ -192,10 +203,15 @@ probably include other lines. The prices stay as they are.
   counts 148. The reason is not known. It is worth $0.61 per 20 boards.
 - Heavier but cheaper shipping is not a mistake: JLCPCB's price for 2.5 kg is below its price for 2 kg.
 - **Still to check:** shipping and duty of assembled boards (they show only in the cart or at checkout),
-  and assembly of 5 boards.
+  and assembly fees at any quantity other than 20 and 50 boards.
 
 ## Limits
 
-- 5 boards, or 20 to 50; 1.6 mm, one-sided. Other values stop the script instead of giving a guess.
+- The priced quantities are 5, 10, 15, 20, 25, 30, 50, 75 and 100 boards; 1.6 mm, one-sided. Other
+  values stop the script instead of giving a guess. `--qty` leaves out quantities without a price and
+  names them in a note; it stops only when none is left. 4 and 6 layers are priced only to 50 boards,
+  and 6-layer boards at 10 boards up to 100 x 100 mm have no special price.
+- Reordering the same design saves only the stencil, and only if the stencil storage was bought with
+  the first order.
 - No PCBWay price: it has no price list that can be kept up to date by hand.
 - Labour for J4, sales tax and card fees are left out; coupons are only in `release.md`.

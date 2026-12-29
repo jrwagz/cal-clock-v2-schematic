@@ -7,14 +7,14 @@
 """Estimate what the boards cost at JLCPCB, and what a change does to that cost.
 
 Usage:
-  uv run scripts/cost_report.py                    5, 20 and 50 boards, against the merge base with origin/main
+  uv run scripts/cost_report.py                    all order sizes up to 100 boards, against the merge base with origin/main
   uv run scripts/cost_report.py --qty 5 20 50 --base HEAD^1
   uv run scripts/cost_report.py --add-parts        read prices for new parts only, into cost/parts.yaml
   uv run scripts/cost_report.py --refresh-parts    read every part price again
 
 Writes build/cost/comment.md (the short PR comment), cost.html (the breakdown page, from
-cost/page.html), cost.json, cost.csv and release.md (what an order costs, with the best
-coupon, for the release notes). Reads the board, the schematics, BOM.md,
+cost/page.html), cost.json, cost.csv and release.md (what an order costs at 5, 20 and 50
+boards, with the best coupon, for the release notes). Reads the board, the schematics, BOM.md,
 cost/pricing.yaml, cost/parts.yaml, cost/coupons.yaml and cost/quote.yaml. Both sides of a
 delta use today's price files, so it shows the design change; a change of the price files
 is a separate line. Report only: findings do not change the exit code. Exits 1 if it cannot
@@ -55,6 +55,7 @@ BUCKETS = ("pcb", "pcba", "landed")
 GROUPS = {"pcb": "Bare boards", "pcba_assembly": "Assembly labor and fees", "pcba_parts": "Parts", "landed": "Shipping and duty"}
 OPTIONS = {"pcba": "JLCPCB assembles", "self": "Self-assembled"}
 HEADLINE_QTY = 20
+RELEASE_QTYS = (5, 20, 50)
 
 
 @dataclass(frozen=True)
@@ -246,23 +247,45 @@ def look_up(table, key, what):
 def bare(fees, layers, width, height, qty, finish, mask):
     """[(key, name, cost, note)] for the bare boards, without the fixed extras."""
     rate = look_up(fees["layers"], layers, "layer count")
-    # ponytail: 2-layer batch pricing starts somewhere from 31 to 50; only 20 and 50 were quoted.
+    # 2-layer batch pricing starts at 50 boards; the price holds at 75 and 100.
     rate = {**rate, **(rate.get("batch", {}) if qty >= 50 else {})}
     coat = look_up(fees["finish"], finish, "finish")
     tint = look_up(look_up(fees["mask"], mask, "mask colour"), layers, f"{mask} mask with layer count")
     area = width * height * qty / 1e6
     engineering, boards, note = rate["engineering"], rate["board_per_m2"] * area, f"{layers} layers"
     deal = fees["special"]
-    if qty == deal["qty"] and max(width, height) <= deal["max_mm"]:
-        engineering, boards, note = deal["layers"][layers], 0, f"{layers} layers, special price for {qty} boards, which are included"
+    special_qtys = {q for by_qty in deal["layers"].values() for q in by_qty}
+    if qty in special_qtys and max(width, height) <= deal["max_mm"]:
+        engineering = look_up(deal["layers"].get(layers, {}), qty, f"special price for {qty} boards with {layers} layers")
+        boards, note = 0, f"{layers} layers, special price for {qty} boards, which are included"
+    film = rate.get("film_per_board_m2", 0) * width * height / 1e6
     return [
         ("engineering", "Engineering fee", engineering, note),
         ("board", "Boards", boards, f"{width:g} x {height:g} mm, {area:.3f} m2 in total, {layers} layers"),
         ("finish", "Surface finish", coat["base"] + coat["per_m2"] * area, finish),
         ("mask", "Solder mask colour", tint, mask),
         ("test", "Electrical test", rate.get("test", 0) + rate.get("test_per_m2", 0) * area, "included" if not rate.get("test") else ""),
-        ("film", "Film", rate.get("film", 0) + rate.get("film_per_m2", 0) * area, "included" if not rate.get("film") else ""),
+        ("film", "Film", film, "included" if not rate.get("film_per_board_m2") else ""),
     ]  # fmt: skip
+
+
+def can_price(d, qty, pricing):
+    """True if cost/pricing.yaml can price this design at qty boards."""
+    limits = pricing["quantity"]
+    if qty not in limits["order_sizes"]:
+        return False
+    pcb = pricing["pcb"]
+    if d.layers not in pcb["layers"]:
+        return True  # estimate() stops with its present message for an unknown layer count
+    if qty > pcb["layers"][d.layers]["max_qty"]:
+        return False
+    special = pcb["special"]
+    special_qtys = {q for by_qty in special["layers"].values() for q in by_qty}
+    if qty in special_qtys and max(d.width, d.height) <= special["max_mm"] and qty not in special["layers"].get(d.layers, {}):
+        # The board without edge rails: self-assembled boards have none, and one missing price
+        # is enough to leave the quantity out.
+        return False
+    return True
 
 
 def standard_only(d, parts):
@@ -310,8 +333,8 @@ def by_part(bom):
 def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba"):
     """All cost lines for qty boards, of which build (default: all) get assembled, by JLCPCB or by the owner."""
     limits = pricing["quantity"]
-    if qty != limits["smallest"] and not limits["min"] <= qty <= limits["max"]:
-        raise SystemExit(f"Quantity {qty}: cost/pricing.yaml covers {limits['smallest']}, and {limits['min']} to {limits['max']} boards")
+    if qty not in limits["order_sizes"]:
+        raise SystemExit(f"Quantity {qty}: cost/pricing.yaml covers {', '.join(map(str, limits['order_sizes']))} boards")
     build = build or qty
     if d.thickness != pricing["pcb"]["thickness_mm"]:
         raise SystemExit(f"cost/pricing.yaml has no price for a {d.thickness} mm board")
@@ -450,13 +473,15 @@ def findings(d, qtys, pricing, parts, classes):
         part = parts["parts"][lcsc]
         if classes[lcsc] not in part["class"]:
             out.append(f"{', '.join(refs)} ({lcsc}): BOM.md says {classes[lcsc]}, JLCPCB says {part['class']}.")
-        short = [f"{q} boards need {n}" for q in qtys if (n := buy(part, len(refs) * q)[0]) > part["stock"]]
+        short = [(q, n) for q in qtys if (n := buy(part, len(refs) * q)[0]) > part["stock"]]
         if short:
-            out.append(f"JLCPCB assembles: {', '.join(refs)} ({lcsc}): JLCPCB had {part['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
+            q, n = min(short)
+            out.append(f"JLCPCB assembles: {', '.join(refs)} ({lcsc}): JLCPCB had {part['stock']} in stock on {parts['read']}, but {q} boards need {n}.")
         shop = part["lcsc"]
-        short = [f"{q} boards need {n}" for q in qtys if (n := buy_retail(shop, len(refs) * q)[0]) > shop["stock"]]
+        short = [(q, n) for q in qtys if (n := buy_retail(shop, len(refs) * q)[0]) > shop["stock"]]
         if short:
-            out.append(f"Self-assembled: {', '.join(refs)} ({lcsc}): LCSC had {shop['stock']} in stock on {parts['read']}, but {', '.join(short)}.")
+            q, n = min(short)
+            out.append(f"Self-assembled: {', '.join(refs)} ({lcsc}): LCSC had {shop['stock']} in stock on {parts['read']}, but {q} boards need {n}.")
     return out
 
 
@@ -543,10 +568,11 @@ def markdown(same, runs, notes):
     each = lambda n, o, side="items": subtotal(runs[n][o][side]) / n
     change = lambda n, o: money(each(n, o) - each(n, o, "old"), True)
     title = "no design change" if same else f"{change(q, 'pcba')} per board at {q}"
-    lines = [f"### Fabrication cost: {title}", "", "| Per board | " + " | ".join(f"{n} boards" for n in runs) + " |", "|---|" + "--:|" * len(runs)]
-    for o, name in OPTIONS.items():
-        cells = [money(each(n, o)) + ("" if same else f" ({change(n, o)})") for n in runs]
-        lines.append(f"| {name} | " + " | ".join(f"**{c}**" if (n, o) == (q, "pcba") else c for n, c in zip(runs, cells)) + " |")
+    lines = [f"### Fabrication cost: {title}", "", "| Boards | " + " | ".join(OPTIONS.values()) + " |", "|--:|" + "--:|" * len(OPTIONS)]
+    for n in runs:
+        cells = [money(each(n, o)) + ("" if same else f" ({change(n, o)})") for o in OPTIONS]
+        cells = [f"**{c}**" if (n, o) == (q, "pcba") else c for o, c in zip(OPTIONS, cells)]
+        lines.append(f"| {n} | " + " | ".join(cells) + " |")
     lines.append("")
     why = [(k, x / q) for k, x in runs[q]["pcba"]["why"] if abs(x / q) >= 0.005]
     if why:
@@ -667,8 +693,10 @@ def assumptions(pricing, parts):
         f"Prices come from the files in cost/, not from a live quote: fees read on {fees}, parts on {parts['read']}. Both sides of a change use the same prices.",
         "One version of the script prices both sides, so a change to its formulas does not show as a change.",
         "Checked against a JLCPCB quote for our own files on Dec 23, 2026, at 20 and 50 boards: see cost/README.md. "
-        "That quote did not cover shipping and duty of assembled boards, or assembly of 5 boards.",
-        "5 boards get JLCPCB's special board price up to 100 x 100 mm. In its assembly option the edge rails count too: they add 10 mm to the shorter side of the board.",
+        "Assembly fees were checked against a real quote only at 20 and 50 boards, and that quote did not cover shipping and duty of assembled boards.",
+        "5 and 10 boards get JLCPCB's special board price up to 100 x 100 mm, where the layer count has one. "
+        "In its assembly option the edge rails count too: they add 10 mm to the shorter side of the board.",
+        "Reordering the same design saves only the stencil, and only if the stencil storage was bought with the first order.",
         "Extended is JLCPCB's class today. Economic charges a feeder fee for Extended SMT parts only, Standard for every SMT part number.",
         "One-sided assembly. DNP parts are left out. J4 is bought but soldered by hand in both options; that labor is not priced.",
         "One shipment, with the weight that JLCPCB quoted. The quote page asks for a country only, so shipping is the US price for every state.",
@@ -694,7 +722,7 @@ def self_check(pricing):
     railed = estimate(replace(a, width=85.5), 20, pricing, parts, option="self")
     assert subtotal(estimate(a, 20, pricing, parts), "pcb") == subtotal(railed, "pcb") > subtotal(own, "pcb"), "only option 1 has rails"
     first = lambda w, h: estimate(replace(a, width=w, height=h), 5, pricing, parts)[0].cost
-    special = pricing["pcb"]["special"]["layers"][4]
+    special = pricing["pcb"]["special"]["layers"][4][5]
     assert first(100, 75.5) == first(75.5, 100) == special < first(100, 95), "the rails add to the shorter side, and the special price stops at 100 mm"
     assert abs(subtotal(own, "pcba_parts") - 40) < 0.001 and subtotal(own, "pcba_assembly") == pricing["self_assembly"]["stencil"]["price"]
     six, more = replace(a, layers=6), replace(a, bom={"R1": "C1", "U1": "C2"})
@@ -722,7 +750,7 @@ def self_check(pricing):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--qty", type=int, nargs="+", default=[5, 20, 50])
+    ap.add_argument("--qty", type=int, nargs="+", default=None)
     ap.add_argument("--base", help="git ref to compare with (default: merge base with origin/main)")
     ap.add_argument("--refresh-parts", action="store_true", help="read all part prices from JLCPCB again, then stop")
     ap.add_argument("--add-parts", action="store_true", help="read the prices that cost/parts.yaml does not have, then stop")
@@ -730,6 +758,8 @@ def main():
     if args.refresh_parts or args.add_parts:
         return refresh_parts(only_new=not args.refresh_parts)
     pricing, parts = yaml.safe_load(PRICING.read_text()), yaml.safe_load(PARTS.read_text())
+    if args.qty is None:
+        args.qty = pricing["quantity"]["order_sizes"]
     coupons, quote = yaml.safe_load(COUPONS.read_text()), yaml.safe_load(QUOTE.read_text())
     version = (ROOT / "VERSION").read_text().strip()
     self_check(pricing)
@@ -747,6 +777,22 @@ def main():
         then = None
     if missing := sorted((set(new.bom.values()) | set(old.bom.values())) - set(parts["parts"])):
         raise SystemExit(f"No price for {', '.join(missing)}. Run: uv run scripts/cost_report.py --add-parts")
+    kept, dropped = [], {}
+    for qty in args.qty:
+        ok = True
+        for design in (new, old):
+            if not can_price(design, qty, pricing):
+                ok = False
+                qs = dropped.setdefault(design.layers, [])
+                if qty not in qs:
+                    qs.append(qty)
+        if ok:
+            kept.append(qty)
+    for layers, qtys in dropped.items():
+        notes.append(f"No price for {', '.join(map(str, qtys))} boards with {layers} layers.")
+    if not kept:
+        raise SystemExit("cost/pricing.yaml has no price for any of the requested quantities")
+    args.qty = kept
     notes += findings(new, args.qty, pricing, parts, bom_classes((ROOT / "BOM.md").read_text()))
     try:
         known += findings(old, args.qty, *(then or (pricing, parts)), bom_classes(read("BOM.md")))
@@ -790,9 +836,11 @@ def main():
     (OUT / "cost.json").write_text(json.dumps(data, indent=1) + "\n")
     # No "<" in the data, so no text from the design can end the script element.
     (OUT / "cost.html").write_text(PAGE.read_text().replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c")))
-    (OUT / "release.md").write_text(release_summary(runs, quote, coupons, version, datetime.date.today()))
+    release_runs = {q: runs[q] for q in RELEASE_QTYS if q in runs}
+    (OUT / "release.md").write_text(release_summary(release_runs, quote, coupons, version, datetime.date.today()))
     print(text)
-    print(f"Wrote comment.md, cost.html, cost.json, cost.csv and release.md in {OUT.relative_to(ROOT)}/", file=sys.stderr)
+    where = OUT.relative_to(ROOT) if OUT.is_relative_to(ROOT) else OUT
+    print(f"Wrote comment.md, cost.html, cost.json, cost.csv and release.md in {where}/", file=sys.stderr)
 
 
 if __name__ == "__main__":
