@@ -92,6 +92,39 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 - **Remove USB and bench power before you plug or unplug J2 or J4, and never power the board with J4 on the panel and J2 unplugged.** The buffers
   would feed the panel through its signal inputs.
 
+### Which way round: look before the first power
+
+Do this on every new board, before step 1 of the power-up order. Hold the board with the parts toward you and the antenna up. "Points to"
+is what you see then. Directions are from the board file, and marks from the makers' drawings (sources below). **If one part is turned,
+do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts as polarised.
+
+| Part | Mark on the part | Points to | Place (x, y) |
+|---|---|---|---|
+| C2, bulk capacitor | Coloured segment on top = **minus**. The base has two cut corners on the plus side | Segment **right**, cut corners left, at the printed "+" | (22.2, 53.2) |
+| D1, surge clamp | Band = cathode (+5V) | **Right** | (15.5, 62.1) |
+| D2, RGB LED | One cut corner = pin 3 (GND) | **Upper left**, as the cut corner of the printed outline. The printed "1" is at the opposite corner | (32.0, 52.2) |
+| D3, 5 V light | Two green marks at one end = cathode (GND) | **Left** | (5.9, 73.4) |
+| D4, 3.3 V light | As D3 | **Right**: the other way than D3 | (61.2, 73.3) |
+| U1, USB clamp | Dot = pin 1 | **Upper left**, at the printed triangle | (8.0, 62.7) |
+| U2, 3.3 V regulator | Wide tab = GND. Marking **GH14F**; GH12E is the version with another pin order | Tab **left**, three legs right | (16.9, 15.3) |
+| U3, radio module | Antenna end, without the metal can | **Up**, past the board edge | (49.0, 9.3) |
+| U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
+| U5, buffer | As U4 | As U4 | (29.7, 26.6) |
+| U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the printed double line. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
+| U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
+| J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
+| J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |
+| J5, STEMMA QT (prototypes) | Row of four contacts on one side, two wide pads on the other. The opening faces you | Contacts **left**, pin 1 (GND) at the top | (83.6, 10.3) |
+| SW1, USER | Button | **Left**, at the board edge | (-2.0, 19.0) |
+| SW2, BOOT | None. The legs leave left and right | Half a turn changes nothing: each pair of legs is joined inside. A quarter turn does not fit the pads | (73.3, 12.2) |
+| SW3, RESET | As SW2 | As SW2 | (5.6, 8.9) |
+
+The other parts work either way round. D5 and D6 do too: they clamp both polarities, whatever band they show.
+
+Sources, the makers' drawings at LCSC: C2 C5246507 p. 7, D1 C193402 p. 1, D2 C22461793 p. 11, D3 and D4 C84256 p. 2, U1 C7519 p. 12,
+U2 C460314 p. 5, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
+SW1 C110293 p. 2, SW2 and SW3 C318884.
+
 ### Power-up order
 
 1. No power, no panel. Measure resistance to ground on VBUS_RAW, +5V, +5V_PANEL and +3V3. No short; the reading climbs while the capacitors charge.

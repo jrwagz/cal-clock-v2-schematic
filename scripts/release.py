@@ -132,7 +132,7 @@ def manifest(tag, commit, date, cost=""):
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations.",
         *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),
-        "- [ ] The production file shows the QR code on the white square in the bottom right corner, with the number below it.",
+        "- [ ] The production file shows the QR code on the white square at the left edge, between SW1 and J1, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",
         "",
     ]
