@@ -14,7 +14,8 @@ import sys
 import pcbnew
 from common import B_Cu, F_Cu, In1_Cu, In2_Cu, Board, T, xy
 
-# Where each part was when the geometry below was drawn: x, y, rotation. If one
+# Where each part was on the four-layer board, when the geometry below was drawn: x, y, rotation. The two-layer board
+# has other places and does not use this file: see README.md, "This board: measure only". If one
 # has moved, fix the geometry near it, then update this table.
 DRAWN_FOR = {
     "J1": (39.4, 102.6, -90.0),

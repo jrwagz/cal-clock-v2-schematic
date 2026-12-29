@@ -107,8 +107,8 @@ def drc(board, parity=True, refill=True):
 def saved(board, fresh):
     """Empty pours in the file, and DRC findings on the pours as saved that are not in `fresh`, the findings after a refill.
 
-    The other checks refill the pours in memory, so they do not see this. DRC alone misses an empty pour whose pads
-    are also joined by tracks (5V_NORTH).
+    The other checks refill the pours in memory, so they do not see this. DRC alone can miss an empty pour whose pads
+    are also joined by tracks.
     """
     pours = [z for z in kids(sexpr(board.read_text()), "zone") if not kids(z, "keepout")]
     empty = [f"error pour_empty: {(kids(z, 'name') or [[0, 'no name']])[0][1]}" for z in pours if not kids(z, "filled_polygon")]
@@ -275,7 +275,7 @@ def rules():
     dead = [n for n in names if f"rule '{n}'" not in text and f"({n} m" not in text]
     others = [
         "saved error unconnected_items",
-        "saved error pour_empty: 5V_NORTH",
+        "saved error pour_empty: 5V_W",
         "power path solid: R18 pad 1",
         "power path solid: R18 pad 2",
         "pads: R18 pad 1 has its own zone connection 1",
@@ -286,11 +286,11 @@ def rules():
         "copper: C5 has one solid pad",
         "warning track_dangling",
         "warning via_dangling",
-        "paths: HUB_CLK_MCU: track F.Cu (53.55, 31.52) to (53.55, 49.46) is there 2 times",
-        "paths: HUB_LAT_MCU: track F.Cu (58.20, 25.00) to (58.20, 28.00) is not needed",
+        "paths: HUB_CLK_BUF: track F.Cu (24.95, 34.40) to (24.95, 46.20) is there 2 times",
+        "paths: HUB_LAT_MCU: track F.Cu (51.40, 23.00) to (51.40, 26.00) is not needed",
         "paths: GND: track F.Cu (5.00, 13.00) to (8.00, 13.00) ends in nothing at (8.00, 13.00)",
-        "paths: +3V3, U2.3 to U3.2: only 0.3 wide, need 0.5",
-        "+5V, F1.2 to U2.1: all current goes through one via (48.18, 18.64)",
+        "paths: +3V3, U2.3 to J6.11: only 0.3 wide, need 0.5",
+        "+5V, F1.2 to U2.1: all current goes through one via (42.50, 24.45)",
         "keepout area 'LOGO_RESERVE'",
         "keepout area 'SERIAL_RESERVE'",
         "Items not allowed | Track [GND] on F.Cu, length 7.0000 mm",  # antenna

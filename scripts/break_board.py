@@ -69,16 +69,16 @@ for ref, num, connection in (("J4", "4", "FULL"), ("C5", "2", "FULL"), ("F1", "2
 fp["D1"].FindPadByNumber("1").SetNumber("9")  # and a pad of its list that is gone
 
 # copper_paths.py: one +5V via left where there were two. Before the breaks below, which open the whole path.
-twin = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and spot(t) == (87.58, 58.645))
+twin = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and spot(t) == (82.5, 65.05))
 b.Remove(twin)
 print("\n".join(copper_paths.supply(b)))
 b.Add(twin)
 
 # via ring, via hole spacing; also the logo keepout
-via(50, 70, d=0.5)
-via(50, 70.5)
+via(123, 106, d=0.5)
+via(123, 106.5)
 # serial number keepout
-via(128.6, 110.1)
+via(42.7, 82.5)
 # antenna keepout in U3
 track("GND", pcbnew.F_Cu, 85, 38, 92, 38)
 # component hole ring
@@ -91,8 +91,8 @@ fp["R1"].Reference().SetTextSize(pcbnew.VECTOR2I(F(0.8), F(0.8)))
 # body gap, hand-solder pad gap
 x, y = T(fp["R3"].GetPosition().x), T(fp["R3"].GetPosition().y)
 fp["R5"].SetPosition(V(x, y + 4))
-# body gap, tall or hot-air parts
-fp["C9"].Move(V(0, -0.5))
+# body gap, tall or hot-air parts: C9 closer to U4
+fp["C9"].Move(V(-0.5, 0))
 # USB pair skew and uncoupled length: a long detour on one side
 for t in list(b.GetTracks()):
     if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 25:
@@ -101,9 +101,9 @@ for t in list(b.GetTracks()):
         for a, c in (((x0, y0), (x0 - 3, y0)), ((x0 - 3, y0), (x1 - 3, y1)), ((x1 - 3, y1), (x1, y1))):
             track("USB_DN", pcbnew.F_Cu, *a, *c, 0.3)
         break
-# HUB_CLK and 5V track spacing: short tracks 0.3 from the longest clock track.
+# HUB_CLK and 5V track spacing: short tracks 0.325 from the longest clock track.
 # Several, because KiCad may report only a short for one that also hits a pad.
-clk = max((t for t in b.GetTracks() if t.GetNetname().lstrip("/") == "HUB_CLK_MCU"), key=lambda t: t.GetLength())
+clk = max((t for t in b.GetTracks() if t.GetNetname().lstrip("/") == "HUB_CLK_BUF"), key=lambda t: t.GetLength())
 (x0, y0), (x1, y1) = [(T(p.x), T(p.y)) for p in (clk.GetStart(), clk.GetEnd())]
 assert abs(x0 - x1) < 0.01, "the longest clock track is no longer vertical"
 for i in range(int(abs(y1 - y0) / 2)):
@@ -123,19 +123,19 @@ fp["J2"].FindPadByNumber("4").SetPosition(V(100.3, 105.5))
 fp["H1"].Move(V(0.5, 0))
 fp["R8"].Flip(fp["R8"].GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
 fp["R12"].SetPosition(V(47.6, 117))
-fp["C1"].Move(V(0, 5.2))  # within JLCPCB's 2.5 mm, and not in NEAR_EDGE
+fp["C1"].Move(V(0, 5.06))  # within JLCPCB's 2.5 mm, and not in NEAR_EDGE
 fp["C8"].SetOrientationDegrees(90)  # end-on to the top edge
 
 # copper_paths.py: a duplicate, a second way, a loose ground track, a thin 3.3 V path. DRC: a stub, a via on one layer
 b.Add(clk.Duplicate())
-for a, c in (((97.7, 65), (98.2, 65)), ((98.2, 65), (98.2, 68)), ((98.2, 68), (97.7, 68))):
+for a, c in (((90.905, 63), (91.4, 63)), ((91.4, 63), (91.4, 66)), ((91.4, 66), (90.905, 66))):
     track("HUB_LAT_MCU", pcbnew.F_Cu, *a, *c, 0.2)
 track("GND", pcbnew.F_Cu, 45, 53, 48, 53)
-track("BOOT_IO0", pcbnew.F_Cu, 105.3, 77.1, 104.7, 77.1, 0.2)
-via(105.3, 85, name="BOOT_IO0")
+track("BOOT_IO0", pcbnew.F_Cu, 113.53, 58.5, 114.1, 58.5, 0.2)
+via(113.53, 60, name="BOOT_IO0")
 for t in list(b.GetTracks()):
     name = t.GetNetname().lstrip("/")
-    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 1.0 and T(t.GetLength()) > 7:
+    if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 7:
         t.SetWidth(F(0.3))
 
 b.Save(sys.argv[1])

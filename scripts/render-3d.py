@@ -62,7 +62,7 @@ def check_models(board):
     for block in re.split(r"\n\t\(footprint ", board)[1:]:
         block = block.split("\n\t)\n")[0]
         ref = re.search(r'"Reference" "([^"]*)"', block)[1]
-        if "(model " not in block and not re.match(r"(TP|H)\d", ref):
+        if "(model " not in block and not re.match(r"(TP|H|FID)\d", ref):
             bare.append(ref)
     if bare:
         raise SystemExit(f"No 3D model assigned: {', '.join(bare)}")

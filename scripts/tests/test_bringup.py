@@ -37,10 +37,10 @@ class BringUpTests(unittest.TestCase):
 
     def test_finds_mistakes(self):
         for old, new, want in (
-            ("| J2.3 |", "| R18.1 |", "+5V_PANEL: R18.1 is not on it"),
+            ("| TP17 |", "| R18.1 |", "+5V_PANEL: R18.1 is not on it"),
             ("| D4.1 |", "| D4.2 |", "+3V3: D4.2 is not ground"),
             ("| EN | TP12 |", "| EN2 | TP12 |", "EN: no row"),
-            ("| VBUS_RAW | C1.1 |", "| VBUS | C1.1 |", "VBUS_RAW: no row"),
+            ("| VBUS_RAW | TP16 |", "| VBUS | TP16 |", "VBUS_RAW: no row"),
             ("| R1.1, R2.1 |", "| R1.1 |", "['CC1', 'CC2']: 1 probes"),
         ):
             with self.subTest(want):

@@ -1903,6 +1903,172 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:D_TVS"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D_TVS"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Bidirectional transient-voltage-suppression diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode TVS thyrector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_TVS_0_1"
+				(polyline
+					(pts
+						(xy -2.54 1.27) (xy -2.54 -1.27) (xy 2.54 1.27) (xy 2.54 -1.27) (xy -2.54 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.508 1.27) (xy 0 1.27) (xy 0 -1.27) (xy -0.508 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_TVS_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "A1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R"
 			(pin_numbers
 				(hide yes)
@@ -2556,7 +2722,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=5. RGB LED data=39. Light sensor (ADC1)=4, its range resistor=6. Panel current (ADC1)=9. SDA=1 SCL=2."
+	(text "User button=4. RGB LED data=5. Light sensor (ADC1)=2, its range resistor=1. Panel current (ADC1)=9. SDA=42 SCL=41."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -2578,7 +2744,7 @@
 		)
 		(uuid "4da244f5-7f12-4261-a3c3-7abbd858f8ae")
 	)
-	(text "HUB75: R1=16 G1=18 B1=17 R2=15 G2=8 B2=7 A=14 B=21 C=13 D=12 LAT=11 OE=40 CLK=10."
+	(text "HUB75: R1=8 G1=10 B1=18 R2=17 G2=11 B2=16 A=15 B=12 C=7 D=13 LAT=14 OE=21 CLK=6."
 		(exclude_from_sim no)
 		(at 83.82 139.192 0)
 		(effects
@@ -2970,7 +3136,7 @@
 	)
 	(wire
 		(pts
-			(xy 35.56 106.68) (xy 48.26 106.68)
+			(xy 35.56 106.68) (xy 40.64 106.68)
 		)
 		(stroke
 			(width 0)
@@ -3438,7 +3604,7 @@
 		)
 		(uuid "fbdc66b7-ced2-469b-af38-1c5197dc1902")
 	)
-	(global_label "HUB_A_MCU"
+	(global_label "HUB_LAT_MCU"
 		(shape bidirectional)
 		(at 114.3 60.96 180)
 		(effects
@@ -3460,7 +3626,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_MCU"
+	(global_label "G1_MCU"
 		(shape bidirectional)
 		(at 114.3 73.66 180)
 		(effects
@@ -3482,7 +3648,7 @@
 			)
 		)
 	)
-	(global_label "R1_MCU"
+	(global_label "B2_MCU"
 		(shape bidirectional)
 		(at 165.1 55.88 0)
 		(effects
@@ -3504,7 +3670,7 @@
 			)
 		)
 	)
-	(global_label "GPIO41"
+	(global_label "GPIO39"
 		(shape bidirectional)
 		(at 147.32 165.1 0)
 		(effects
@@ -3570,7 +3736,7 @@
 			)
 		)
 	)
-	(global_label "GPIO42"
+	(global_label "I2C_SDA"
 		(shape bidirectional)
 		(at 162.56 68.58 0)
 		(effects
@@ -3592,7 +3758,7 @@
 			)
 		)
 	)
-	(global_label "ALS_OUT"
+	(global_label "BTN_USER"
 		(shape input)
 		(at 165.1 43.18 0)
 		(effects
@@ -3636,7 +3802,7 @@
 			)
 		)
 	)
-	(global_label "BTN_USER"
+	(global_label "RGB_DATA_MCU"
 		(shape bidirectional)
 		(at 165.1 45.72 0)
 		(effects
@@ -3702,7 +3868,7 @@
 			)
 		)
 	)
-	(global_label "B2_MCU"
+	(global_label "HUB_C_MCU"
 		(shape bidirectional)
 		(at 165.1 50.8 0)
 		(effects
@@ -3724,7 +3890,7 @@
 			)
 		)
 	)
-	(global_label "G1_MCU"
+	(global_label "B1_MCU"
 		(shape bidirectional)
 		(at 165.1 60.96 0)
 		(effects
@@ -3812,7 +3978,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA_MCU"
+	(global_label "GPIO39"
 		(shape bidirectional)
 		(at 114.3 93.98 180)
 		(effects
@@ -3834,7 +4000,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SDA"
+	(global_label "ALS_RANGE"
 		(shape bidirectional)
 		(at 114.3 71.12 180)
 		(effects
@@ -3922,7 +4088,7 @@
 			)
 		)
 	)
-	(global_label "R2_MCU"
+	(global_label "HUB_A_MCU"
 		(shape bidirectional)
 		(at 165.1 53.34 0)
 		(effects
@@ -3944,7 +4110,7 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT_MCU"
+	(global_label "G2_MCU"
 		(shape bidirectional)
 		(at 114.3 76.2 180)
 		(effects
@@ -4142,7 +4308,7 @@
 			)
 		)
 	)
-	(global_label "GPIO42"
+	(global_label "GPIO40"
 		(shape bidirectional)
 		(at 147.32 167.64 0)
 		(effects
@@ -4208,7 +4374,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE_MCU"
+	(global_label "GPIO40"
 		(shape bidirectional)
 		(at 165.1 73.66 0)
 		(effects
@@ -4230,7 +4396,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SCL"
+	(global_label "ALS_OUT"
 		(shape bidirectional)
 		(at 165.1 78.74 0)
 		(effects
@@ -4252,7 +4418,7 @@
 			)
 		)
 	)
-	(global_label "ALS_RANGE"
+	(global_label "HUB_CLK_MCU"
 		(shape bidirectional)
 		(at 165.1 48.26 0)
 		(effects
@@ -4318,7 +4484,7 @@
 			)
 		)
 	)
-	(global_label "G2_MCU"
+	(global_label "R1_MCU"
 		(shape bidirectional)
 		(at 165.1 63.5 0)
 		(effects
@@ -4362,7 +4528,7 @@
 			)
 		)
 	)
-	(global_label "HUB_B_MCU"
+	(global_label "HUB_OE_MCU"
 		(shape bidirectional)
 		(at 114.3 66.04 180)
 		(effects
@@ -4384,7 +4550,7 @@
 			)
 		)
 	)
-	(global_label "B1_MCU"
+	(global_label "R2_MCU"
 		(shape bidirectional)
 		(at 165.1 66.04 0)
 		(effects
@@ -4406,7 +4572,7 @@
 			)
 		)
 	)
-	(global_label "HUB_C_MCU"
+	(global_label "HUB_D_MCU"
 		(shape bidirectional)
 		(at 114.3 58.42 180)
 		(effects
@@ -4428,7 +4594,7 @@
 			)
 		)
 	)
-	(global_label "HUB_D_MCU"
+	(global_label "HUB_B_MCU"
 		(shape bidirectional)
 		(at 114.3 88.9 180)
 		(effects
@@ -4714,7 +4880,7 @@
 			)
 		)
 	)
-	(global_label "GPIO41"
+	(global_label "I2C_SCL"
 		(shape bidirectional)
 		(at 162.56 76.2 0)
 		(effects
@@ -7670,7 +7836,7 @@
 				)
 			)
 		)
-		(property "Note" "J6 GPIO35-38, 41, 42, 47, 48. Leave 35-37 open with octal PSRAM. Strapping IO3/45/46 NC. Dual-antenna layout intent."
+		(property "Note" "J6 GPIO35-40, 47, 48. Leave 35-37 open with octal PSRAM. Strapping IO3/45/46 NC. Dual-antenna layout intent."
 			(at 119.38 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -8236,5 +8402,498 @@
 				)
 			)
 		)
+	)
+	(symbol
+		(lib_id "Device:D_TVS")
+		(at 40.64 110.49 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "863ccf5b-0cea-431f-bf8a-d08a537d1927")
+		(property "Reference" "D6"
+			(at 38.1 109.347 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "PESD5V0S1BA"
+			(at 38.1 111.633 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Diode_SMD:D_SOD-323_HandSoldering"
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C19224"
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PESD5V0S1BA"
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" "Static clamp, bidirectional: either pin may face the signal. Pin 1 to BOOT_IO0, pin 2 to GND. Between the button and U3"
+			(at 40.64 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "85980864-a0c4-42d5-aecc-fb003acd12e6")
+		)
+		(pin "2"
+			(uuid "d3fe792d-0ed9-4d0b-adff-880c458af7ff")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
+					(reference "D6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 40.64 114.3 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9d6676bb-e8ad-4ccc-9597-3868f2a127e7")
+		(property "Reference" "#PWR110"
+			(at 40.64 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 40.64 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 40.64 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 40.64 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 40.64 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c64472ce-0ad4-4b06-80ad-d42560761339")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
+					(reference "#PWR110")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 40.64 106.68) (xy 48.26 106.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2d5ed6b9-421e-4b35-845f-bb7e8acf6e48")
+	)
+	(junction
+		(at 40.64 106.68)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4bb82be2-cff7-4633-b16a-d29dd75abce2")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 231.14 90.17 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7d207002-f2ca-4916-b529-133a46611ee8")
+		(property "Reference" "TP16"
+			(at 233.426 86.106 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "VBUS_RAW"
+			(at 233.426 88.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "-"
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "test point"
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" ""
+			(at 231.14 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0142f209-0d22-4207-832d-ce4d1a638218")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
+					(reference "TP16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "VBUS_RAW"
+		(shape bidirectional)
+		(at 226.06 90.17 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7bae3bea-8179-4052-9948-b07826f757d7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 226.06 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 226.06 90.17) (xy 231.14 90.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "738f07be-87c6-422d-92bf-0b7525428962")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 231.14 101.6 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f995d3dc-86dd-4ec3-8d7b-b8f60be45728")
+		(property "Reference" "TP17"
+			(at 233.426 97.536 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "+5V_PANEL"
+			(at 233.426 100.33 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "-"
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "test point"
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Note" ""
+			(at 231.14 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9640bb7d-cc0f-4198-9cc3-13b8226fffed")
+		)
+		(instances
+			(project "calclock"
+				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
+					(reference "TP17")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V_PANEL"
+		(shape bidirectional)
+		(at 226.06 101.6 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "df2d3bb6-b8bb-4cba-b322-008044f412e0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 226.06 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 226.06 101.6) (xy 231.14 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2dcdede7-4492-4fdf-a9a2-e7f46356b0ba")
 	)
 )

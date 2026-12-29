@@ -4,7 +4,7 @@ The owner's locked decisions, the assumptions behind them and the open items. A 
 decision changes only with the owner's explicit yes: if one conflicts with something you
 find, stop and flag it. File paths are from the repo root.
 
-Placement limits, and the owner's placement decisions of Dec 24 to 27, 2026, are in
+Placement limits, and the owner's placement decisions of Dec 24 to 28, 2026, are in
 [placement-constraints.yaml](placement-constraints.yaml). The board has two layers since Dec 25, 2026.
 
 ## Product
@@ -28,32 +28,34 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
 - **J6 expansion** (owner, Dec 28, 2026, supersedes the Dec 25 no-connect decision).
-  Reserve GPIO35–38, 41, 42, 47 and 48 exclusively for [J6](../README.md#expansion-header-j6).
+  Reserve GPIO35–40, 47 and 48 exclusively for [J6](../README.md#expansion-header-j6).
   GPIO3, 45 and 46 stay unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
-  GPIO38 goes low in USB download mode. No GPIO tolerates 5 V.
+  In USB download mode the chip drives GPIO38 and 39 low and GPIO40 high, so nothing on J6 may drive them then. No GPIO tolerates 5 V.
   On R8 and R16V leave GPIO35–37 open. Octal PSRAM uses them internally and the effect of
   the short tracks on memory is untested. R16V runs GPIO47 and 48 at 1.8 V. The fitted N8R2
   has neither module restriction. The firmware build differs with the
   PSRAM type (none, quad or octal), and R8 and R16V modules are rated to 65 C without ECC. 4 MB-flash variants
   excluded.
-- **Pin map** (owner, Dec 27, 2026, for the prototype and for production; the firmware must use this one). "Before" is the map of the released
-  v0.1.0-alpha.9. **Only I2C SCL and PANEL_I changed: they swapped their pins.** E is unused.
+- **Pin map** (owner, Dec 28, 2026, for the prototype and for production; **the firmware must use this one**). It came with the layout
+  that has the logo below the window, and it lets every panel line run on the front without a via. "Before" is the map of
+  v0.1.0-alpha.10. 19 signals moved. E is unused.
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
-  | HUB75 R1 | 16 | 16 | HUB75 LAT | 11 | 11 |
-  | HUB75 G1 | 18 | 18 | HUB75 OE | 40 | 40 |
-  | HUB75 B1 | 17 | 17 | HUB75 CLK | 10 | 10 |
-  | HUB75 R2 | 15 | 15 | User button BTN_USER | 5 | 5 |
-  | HUB75 G2 | 8 | 8 | Light sensor ALS_OUT (ADC1) | 4 | 4 |
-  | HUB75 B2 | 7 | 7 | Light sensor range ALS_RANGE | 6 | 6 |
-  | HUB75 A | 14 | 14 | Panel current PANEL_I (ADC1) | **9** | 2 |
-  | HUB75 B | 21 | 21 | I2C SDA | 1 | 1 |
-  | HUB75 C | 13 | 13 | I2C SCL | **2** | 9 |
-  | HUB75 D | 12 | 12 | RGB LED data | 39 | 39 |
+  | HUB75 R1 | **8** | 16 | HUB75 LAT | **14** | 11 |
+  | HUB75 G1 | **10** | 18 | HUB75 OE | **21** | 40 |
+  | HUB75 B1 | **18** | 17 | HUB75 CLK | **6** | 10 |
+  | HUB75 R2 | **17** | 15 | User button BTN_USER | **4** | 5 |
+  | HUB75 G2 | **11** | 8 | Light sensor ALS_OUT (ADC1) | **2** | 4 |
+  | HUB75 B2 | **16** | 7 | Light sensor range ALS_RANGE | **1** | 6 |
+  | HUB75 A | **15** | 14 | Panel current PANEL_I (ADC1) | 9 | 9 |
+  | HUB75 B | **12** | 21 | I2C SDA | **42** | 1 |
+  | HUB75 C | **7** | 13 | I2C SCL | **41** | 2 |
+  | HUB75 D | **13** | 12 | RGB LED data | **5** | 39 |
 
-  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. ADC1 works with
-  Wi-Fi on. Limits for a later change: `gpio-map` in [placement-constraints.yaml](placement-constraints.yaml).
+  Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. On J6, pin 8 is GPIO39 (before: 41) and pin 10 is GPIO40
+  (before: 42). ADC1 works with Wi-Fi on: ALS_OUT is its channel 1 and PANEL_I its channel 8. `gpio-map` in
+  [placement-constraints.yaml](placement-constraints.yaml) holds the map, and `scripts/constraints.py` checks it.
 - **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;
   removed signals leave their GPIO unconnected. See `production-pin-map` in
@@ -62,30 +64,33 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   50 ms: about 3.3 V means no sensor; with the sensor the pin stays below 1.7 V, because R19 (10 kΩ) pulls it
   to U7's output of at most 1.25 V. Then switch the pull-up off. I2C without R6 and R7: switch on the internal
   pull-ups; no address answers.
-- **Power-up glitches** (ESP32-S3 datasheet v2.2, Table 2-2): GPIO1 to 17 go low for 60 µs, and GPIO18 low and high. All are harmless here:
+- **Power-up glitches** (ESP32-S3 datasheet v2.2, Table 2-2): GPIO1 to 17 go low for 60 µs, and GPIO18 low and high. GPIO21 and 38 to 42 have
+  no glitch. All are harmless here:
 
   | Signals | Why it is harmless |
   |---|---|
-  | R1, G1, B1, R2, G2, B2, A, C, D, LAT, CLK | OE keeps the panel dark: GPIO40 has no such glitch, and R5 holds it high |
+  | R1, G1, B1, R2, G2, B2, A, B, C, D, LAT, CLK | OE keeps the panel dark: GPIO21 has no such glitch, and R5 holds it high |
   | BTN_USER | Pulls 0.33 mA through R8 |
-  | SDA, SCL | Open-drain bus, 0.65 mA through R6 and R7. A sensor needs a full address to react |
+  | RGB LED data | Low is the idle level of the LED |
   | ALS_OUT, ALS_RANGE | Only the first reading is lower |
   | PANEL_I | R19 limits the current to 0.33 mA |
 
-  B is on GPIO21, which has no such glitch.
+  SDA (GPIO42) and SCL (GPIO41) have no such glitch.
 
-  **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. So OE is on GPIO40: high = panel
-  dark. GPIO38 is not connected. GPIO21 (B) is an input then, which is harmless while OE is high. The ROM does not drive the two swapped pins, GPIO2 and 9. The LED data line on GPIO39 stays low = LED idle. The other way round, the panel lit in download mode without the firmware's current cap.
-  After a reset GPIO39 has a weak pull-up (45 kΩ typical), so with R13 the U5 input is near 0.6 V, below the 0.8 V limit for low.
+  **USB download mode** (reference manual v1.8, table 33.4-2): the ROM drives GPIO40 high and GPIO38 and 39 low. Those three go only to J6.
+  GPIO21 (OE), 41 (SCL) and 42 (SDA) are inputs then, so R5 holds OE high = panel dark. If OE were on GPIO38 or 39, the panel would be lit in
+  download mode without the firmware's current cap. The LED data line on GPIO5 is not driven, and R13 holds it low = LED idle. After a reset
+  GPIO5 has no pull-up (datasheet, Table 2-1), so R13 works alone.
 
-  GPIO39 and 40 are two of the pins for JTAG through pins, so that is not available. JTAG over USB still works. None of the moved signals is on
-  a strapping pin. BTN_USER on GPIO5 can wake the chip from deep sleep (RTC_GPIO5), with the external pull-up R8.
+  GPIO39 to 42 are the pins for JTAG through pins. I2C and J6 use them, so that is not available. JTAG over USB still works. None of the
+  signals is on a strapping pin except BOOT. BTN_USER on GPIO4 can wake the chip from deep sleep (RTC_GPIO4), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
-  and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). The clock has no test pad: probe it at U5 pin 4, marked CLK.
+  and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). VBUS_RAW (TP16) and +5V_PANEL (TP17) show the drop across F1 and
+  R18 (owner, Dec 28, 2026). The clock has no test pad: probe it at R17, marked CLK.
 
 ### Circuit
 
@@ -95,8 +100,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
   SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
-  U4 carries the six color lines; its two unused inputs are tied to GND, and their outputs are NC.
-  U5 carries A to D, LAT, OE, CLK and the RGB LED data (pin 3 to pin 17).
+  U4 carries G1, G2, B, D, LAT and OE; its two unused inputs (pins 2 and 3) are tied to GND, and their outputs are NC.
+  U5 carries R1, B1, R2, B2, A, C, CLK and the RGB LED data (pin 9 to pin 11).
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
 - **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). F1 also
@@ -126,7 +131,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - C2 stays before the shunt. There it supports the buffers, D2 and the LDO directly, and its charging current does not
     go through R18. The panel's fast current peaks go through R18, and the filter averages them.
   - Production: a 0 Ω 1206 jumper for at least 3 A in place of R18 (C2988666), without U7, R19, C13 and C14.
-- **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series at U5 pin 16. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
+- **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series between U5 pin 12 and J4 pin 13. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
 - Input protection: one-time fuse F1 + TVS + 680 µF polymer
   bulk cap starting value (final 470–1000 µF from measured droop).
 - **F1 is a one-time 4 A fast fuse, 1206** (owner, Dec 27, 2026, for prototypes and production): JDT JFC1206-1400FS (C136349).
@@ -185,18 +190,21 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
-  above the window, between U3 and J5, and RESET is at the top, left of U2. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
+  above the window, between U3 and J5, and RESET is in the top left corner. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
   holes". The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
+- **Clamps on both button lines** (owner, Dec 28, 2026): D5 on BTN_USER and D6 on BOOT_IO0, both Nexperia PESD5V0S1BA (C19224), to
+  GND. A finger or a paperclip can bring a static discharge there. Each is on the way from the button to U3 with its own ground via.
+  Bidirectional, 5 V stand-off, 14 V at 12 A, 45 pF at most. The owner wants no places for noise filters at the USB input.
 - RGB LED: addressable **XINGLIGHT XL-5050RGBC-2812B-S** 5050 (C22461793,
   Extended; JLC stock 882,115 on Dec 25, 2026), chosen Dec 25, 2026 because the XL-5050RGBC-2812B (C2843785) was out of
   stock. That one was chosen Dec 24, 2026 over the WS2812B-V6, which JLCPCB
   leaves unticked in every order (issue #28). The -S has the same pads, pins and firmware timing, but is about 17 to
   25 % dimmer at mid-range and idles at 0.6 mA, not 0.3 mA. Its datasheet advises 450 to 700 Ω in the data line (p. 8) but allows
   20 Ω to 2 kΩ (p. 17), so R12 stays 330 Ω. Powered from +5V with
-  100 nF (C12). Data path: GPIO39, second 245, 330 Ω (R12), DIN. A 10 kΩ
+  100 nF (C12). Data path: GPIO5, second 245, 330 Ω (R12), DIN. A 10 kΩ
   pull-down (R13) on the 245 input keeps the LED dark until firmware
-  drives GPIO39. Replaced the discrete common-anode LED on Dec 22, 2026
+  drives GPIO5. Replaced the discrete common-anode LED on Dec 22, 2026
   (issue #2). Firmware: RMT-based driver, GRB byte order, reset > 280 µs, 0 bit 0.3 µs high / 0.9 µs low, 1 bit 0.9 / 0.3 µs,
   cap the brightness. **Placement still open**
   pending prototype (fallback rear debug-only) — a deliberately split
@@ -221,11 +229,11 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
   confirmed on the prototype: typical reading 0.71 V at 100 lx, saturates at about 400 lx (white LED light).
   Keep 10 kΩ and 100 kΩ at hand on the bench; the firmware must know the fitted value.
-  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO6, is not fitted. With it, firmware drives
-  GPIO6 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
+  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO1, is not fitted. With it, firmware drives
+  GPIO1 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
   Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
-  (decided Dec 22, 2026); the case needs a rear window. It is in the top left corner, seen from
-  behind, beside the USER button. Not behind the diffuser
+  (decided Dec 22, 2026); the case needs a rear window. It is at the top edge, right of U3 seen from
+  behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
@@ -258,7 +266,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - H4 is a fourth M3 screw, at the top right (`screw-holes`).
   - H5 is an unplated 5.0 mm hole for a plastic stud on the panel's back (`stud-hole`). Without it, the board does not lie flat on
     panels that have the stud.
-  - The serial number area is in the bottom right corner (`serial-corner`).
+- **Logo below the window** (owner, Dec 28, 2026), in the bottom right corner (`logo-corner`), 23.5 x 21.4 mm instead of 36.3 x 33.1. The serial
+  number area is at the left edge, between SW1 and J1 (`serial-corner`). The places of the other parts follow from this:
+  `layout-notes.md`, "Placement".
+- **Three fiducial marks** FID1 to FID3 on the front (owner, Dec 28, 2026; `fiducials`). They are copper, not parts: in neither JLCPCB file.
 - **2-layer, 1.6 mm, HASL (with lead), black solder mask, white silkscreen.** Two layers
   replaced four on Dec 25, 2026 (owner). HASL
   replaced ENIG on Dec 23, 2026 to save cost. KiCad's name for it is `HAL SnPb`.
@@ -266,18 +277,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - Parts LCSC-first, Basic preferred, Extended count tracked. The BOM
   source of truth is `BOM.md` (exact C-numbers, MPNs, class); update it in
   the same PR as any schematic part change.
-  Headline: **13 budgeted Extended lines** (USER button, module, 245, light sensor,
+  Headline: **14 budgeted Extended lines** (USER button, button clamps, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 27, 2026 model gives $19.66 per prototype board at 20
-  and $14.74 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $18.50 and $13.85, or about $19.04 and $14.24 with J5. `docs/cost-review.md` ranks what could
+  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 28, 2026 model gives $19.97 per prototype board at 20
+  and $14.93 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $18.80 and $14.05, or about $19.35 and $14.45 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
   330 Ω (C17630) is Basic (checked Dec 22, 2026).
 - **JLC forces Standard assembly for this board** (confirmed by a real quote on
   Dec 23, 2026: Economic was greyed out). JLC adds two 5 mm edge rails and fiducials itself, which make the shorter side longer:
-  on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). The owner wants
-  three fiducial marks of our own on the front from the next layout on, because the placement machine corrects position,
+  on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). The board has
+  three fiducial marks of its own on the front, because the placement machine corrects position,
   turn and stretch with them and they also work without rails and at another assembler. U3 passes the top edge, so the rail there needs room for it.
   Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
   "Standard Only" parts. Verify exact
@@ -286,7 +297,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Logo
 
-- Rear-facing reserve: `logo-size` in [placement-constraints.yaml](placement-constraints.yaml).
+- Rear-facing reserve: `logo-size` and `logo-corner` in [placement-constraints.yaml](placement-constraints.yaml).
 - Palette is exactly three tones: **exposed HASL copper, silver**
   (mask opening; gold until ENIG was dropped), **black mask field**, **white silkscreen**.
   Single-color layers separated for copper/mask/silkscreen if

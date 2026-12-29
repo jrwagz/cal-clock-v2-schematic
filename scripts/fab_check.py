@@ -35,11 +35,10 @@ SLOT_RATIO = 2.0  # JLC "The length of the slot should be at least 2 times of th
 CUT_WIDTH = 1.0  # JLC "Min. Non-Plated Slots"; WAY 0.8
 MASK_WEB = 0.13  # JLC "Soldermask bridge", 1 oz, black; WAY 4.5 mil = 0.114
 # Copper on each layer, in % of the board area without its cut-outs, to find a pour that was not plotted. Ours, not a
-# fab's: from the order files of v0.1.0-alpha.10. F.Cu has 72.6, or 68.8 without its largest 5 V pour, 25.1 without its
-# ground pour and 18.5 without any pour. B.Cu has 95.0, or 2.6 without its ground pour. F.Cu's three small pours (0.2 to
-# 2.1) are too small to see here: SAVED in check.py finds those. After a deliberate change of the pours, measure again
-# and update this.
-COPPER_SHARE = {"F": 70, "B": 90}
+# fab's: from the board of Dec 28, 2026. F.Cu has 79.4, or 76.2 without its largest 5 V pour (5V), 76.9 without 5V_PANEL,
+# 24.3 without its ground pour and 16.6 without any pour. B.Cu has 94.8. F.Cu's three small pours (0.5 to 0.8) are too
+# small to see here: SAVED in check.py finds those. After a deliberate change of the pours, measure again and update this.
+COPPER_SHARE = {"F": 78, "B": 90}
 # No fab publishes these two. A shorter pinhole or slit changes nothing, etched or filled.
 DEEP = 0.3  # length from which a blind slit or a pinhole fails
 SMALL = 0.02  # width below which a pinhole never reaches the board

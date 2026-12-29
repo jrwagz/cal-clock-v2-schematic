@@ -1549,7 +1549,7 @@
 		)
 		(uuid "5bd7e034-544a-449f-a8a2-29ede044a448")
 	)
-	(text "Level shifter 1: color data"
+	(text "Level shifter 1: G1, G2, B, D, LAT, OE"
 		(exclude_from_sim no)
 		(at 15.24 25.908 0)
 		(effects
@@ -1595,7 +1595,7 @@
 		)
 		(uuid "32e70c15-16ac-43a0-9d24-4805737cd1f4")
 	)
-	(text "Level shifter 2: OE, LED data, CLK, LAT, D, C, B, A"
+	(text "Level shifter 2: R1, B1, R2, B2, A, C, CLK, LED data"
 		(exclude_from_sim no)
 		(at 153.67 25.908 0)
 		(effects
@@ -1691,7 +1691,7 @@
 		(uuid "8160b09a-0e19-496e-b895-3ee2faa16093")
 	)
 	(no_connect
-		(at 81.28 58.42)
+		(at 81.28 53.34)
 		(uuid "bd4c8928-4dc6-420d-af40-4c0472fb6c3e")
 	)
 	(wire
@@ -1836,7 +1836,7 @@
 	)
 	(wire
 		(pts
-			(xy 81.28 53.34) (xy 83.82 53.34)
+			(xy 81.28 58.42) (xy 83.82 58.42)
 		)
 		(stroke
 			(width 0)
@@ -2254,7 +2254,7 @@
 		)
 		(uuid "ff405888-885c-4ec1-b11c-9be1604549c4")
 	)
-	(global_label "HUB_G1"
+	(global_label "HUB_OE"
 		(shape bidirectional)
 		(at 83.82 55.88 0)
 		(effects
@@ -2276,7 +2276,7 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT"
+	(global_label "HUB_B2"
 		(shape bidirectional)
 		(at 222.25 58.42 0)
 		(effects
@@ -2298,9 +2298,9 @@
 			)
 		)
 	)
-	(global_label "HUB_G2"
+	(global_label "HUB_LAT"
 		(shape bidirectional)
-		(at 83.82 53.34 0)
+		(at 83.82 58.42 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2309,7 +2309,7 @@
 		)
 		(uuid "158b88ff-18a6-4c70-8df4-d72f915440c5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 83.82 53.34 0)
+			(at 83.82 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2320,7 +2320,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA_MCU"
+	(global_label "B1_MCU"
 		(shape bidirectional)
 		(at 191.77 53.34 180)
 		(effects
@@ -2342,7 +2342,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE"
+	(global_label "HUB_R1"
 		(shape bidirectional)
 		(at 222.25 50.8 0)
 		(effects
@@ -2364,7 +2364,7 @@
 			)
 		)
 	)
-	(global_label "HUB_R1"
+	(global_label "HUB_B"
 		(shape bidirectional)
 		(at 83.82 63.5 0)
 		(effects
@@ -2408,7 +2408,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_MCU"
+	(global_label "R2_MCU"
 		(shape bidirectional)
 		(at 191.77 55.88 180)
 		(effects
@@ -2562,7 +2562,7 @@
 			)
 		)
 	)
-	(global_label "HUB_D_MCU"
+	(global_label "HUB_A_MCU"
 		(shape bidirectional)
 		(at 191.77 60.96 180)
 		(effects
@@ -2584,7 +2584,7 @@
 			)
 		)
 	)
-	(global_label "HUB_CLK_BUF"
+	(global_label "HUB_R2"
 		(shape bidirectional)
 		(at 222.25 55.88 0)
 		(effects
@@ -2606,7 +2606,7 @@
 			)
 		)
 	)
-	(global_label "RGB_DATA"
+	(global_label "HUB_B1"
 		(shape bidirectional)
 		(at 222.25 53.34 0)
 		(effects
@@ -2628,9 +2628,9 @@
 			)
 		)
 	)
-	(global_label "G2_MCU"
+	(global_label "HUB_LAT_MCU"
 		(shape bidirectional)
-		(at 53.34 53.34 180)
+		(at 53.34 58.42 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2639,7 +2639,7 @@
 		)
 		(uuid "656b85eb-e585-4856-a317-b02cf5b4454b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 53.34 53.34 0)
+			(at 53.34 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2672,7 +2672,7 @@
 			)
 		)
 	)
-	(global_label "HUB_B1"
+	(global_label "HUB_D"
 		(shape bidirectional)
 		(at 83.82 60.96 0)
 		(effects
@@ -2694,7 +2694,7 @@
 			)
 		)
 	)
-	(global_label "HUB_B_MCU"
+	(global_label "HUB_CLK_MCU"
 		(shape bidirectional)
 		(at 191.77 66.04 180)
 		(effects
@@ -2738,7 +2738,7 @@
 			)
 		)
 	)
-	(global_label "R1_MCU"
+	(global_label "HUB_B_MCU"
 		(shape bidirectional)
 		(at 53.34 63.5 180)
 		(effects
@@ -2760,7 +2760,7 @@
 			)
 		)
 	)
-	(global_label "HUB_OE_MCU"
+	(global_label "R1_MCU"
 		(shape bidirectional)
 		(at 191.77 50.8 180)
 		(effects
@@ -2782,7 +2782,7 @@
 			)
 		)
 	)
-	(global_label "HUB_B2"
+	(global_label "HUB_G1"
 		(shape bidirectional)
 		(at 83.82 68.58 0)
 		(effects
@@ -2826,7 +2826,7 @@
 			)
 		)
 	)
-	(global_label "G1_MCU"
+	(global_label "HUB_OE_MCU"
 		(shape bidirectional)
 		(at 53.34 55.88 180)
 		(effects
@@ -2848,7 +2848,7 @@
 			)
 		)
 	)
-	(global_label "HUB_LAT_MCU"
+	(global_label "B2_MCU"
 		(shape bidirectional)
 		(at 191.77 58.42 180)
 		(effects
@@ -2870,7 +2870,7 @@
 			)
 		)
 	)
-	(global_label "B2_MCU"
+	(global_label "G1_MCU"
 		(shape bidirectional)
 		(at 53.34 68.58 180)
 		(effects
@@ -2936,7 +2936,7 @@
 			)
 		)
 	)
-	(global_label "R2_MCU"
+	(global_label "G2_MCU"
 		(shape bidirectional)
 		(at 53.34 66.04 180)
 		(effects
@@ -2958,7 +2958,7 @@
 			)
 		)
 	)
-	(global_label "HUB_D"
+	(global_label "HUB_A"
 		(shape bidirectional)
 		(at 222.25 60.96 0)
 		(effects
@@ -3068,7 +3068,7 @@
 			)
 		)
 	)
-	(global_label "HUB_A_MCU"
+	(global_label "RGB_DATA_MCU"
 		(shape bidirectional)
 		(at 191.77 68.58 180)
 		(effects
@@ -3090,7 +3090,7 @@
 			)
 		)
 	)
-	(global_label "HUB_B"
+	(global_label "HUB_CLK_BUF"
 		(shape bidirectional)
 		(at 222.25 66.04 0)
 		(effects
@@ -3134,7 +3134,7 @@
 			)
 		)
 	)
-	(global_label "HUB_R2"
+	(global_label "HUB_G2"
 		(shape bidirectional)
 		(at 83.82 66.04 0)
 		(effects
@@ -3156,7 +3156,7 @@
 			)
 		)
 	)
-	(global_label "HUB_A"
+	(global_label "RGB_DATA"
 		(shape bidirectional)
 		(at 222.25 68.58 0)
 		(effects
@@ -3200,7 +3200,7 @@
 			)
 		)
 	)
-	(global_label "B1_MCU"
+	(global_label "HUB_D_MCU"
 		(shape bidirectional)
 		(at 53.34 60.96 180)
 		(effects
@@ -4167,7 +4167,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 53.34 58.42 270)
+		(at 53.34 53.34 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4177,7 +4177,7 @@
 		(dnp no)
 		(uuid "82e543b8-a8bb-485e-ba1e-54e246d2d344")
 		(property "Reference" "#PWR65"
-			(at 53.34 58.42 270)
+			(at 53.34 53.34 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4188,7 +4188,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 49.784 58.42 270)
+			(at 49.784 53.34 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4199,7 +4199,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 53.34 58.42 270)
+			(at 53.34 53.34 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4210,7 +4210,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 53.34 58.42 270)
+			(at 53.34 53.34 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4221,7 +4221,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 53.34 58.42 270)
+			(at 53.34 53.34 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5111,7 +5111,7 @@
 				)
 			)
 		)
-		(property "Note" "At U5 pin 16. May become 10 to 47 ohm after the prototype tests"
+		(property "Note" "At U5 pin 12. May become 10 to 47 ohm after the prototype tests"
 			(at 254 76.2 0)
 			(hide yes)
 			(show_name no)

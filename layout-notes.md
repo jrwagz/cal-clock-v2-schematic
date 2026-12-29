@@ -29,7 +29,7 @@ still one-sided factory assembly.
   and the wish of 1.5 (`edge-off-5v-connector`, `edge-off-5v-margin`). The connector's position is only known to +/-1 mm, so
   **measure the panel before ordering boards**. The fab's router leaves the window's inner corners slightly round.
 - Four M3 holes, H1 to H4, match panel frame inserts (`screw-holes`). H4 (top right) is new and has only ground copper near it.
-- H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 1.9 mm
+- H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 2.0 mm
   from the hole. The position comes from photos too.
 
 Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack uses 42.1 mm of the
@@ -37,56 +37,62 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 
 ## Placement
 
-- U3 at the top edge, right of the middle, antenna pointing up and fully past the board edge. The
+- **The logo is below the window** (owner, Dec 28, 2026). That frees the area left of J4 for the buffers and the panel lines.
+- U3 at the top edge, near the middle, antenna pointing up and fully past the board edge. The
   WROOM-1U end line is on silkscreen; the WROOM-1 outline past the edge is on
   F.Fab only.
-- U4 (colors) lies above J4, left of U3. U5 (A to D, LAT, OE, CLK and LED data) is right of J4. The pin map follows this
-  placement, so no HUB75 line needs a via. R17, the clock resistor, is between U5 pin 16 and J4
-  pin 13. Strips of ground with vias run between many of the lines from U3 to the buffers.
-- R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between C2 and J2. Its pads are solid in both pours, set on the pads.
-  U7, R19 and C14 are below it, clear of J2's plug. PANEL_I runs from there to GPIO9. C13 is on that line below U3, 3.4 mm from the pin, and
-  the test pad TP15 (IO9) is right of J2.
-- [J6](README.md#expansion-header-j6) sits below BOOT and J5, pin 1 at (71.8, 23.2), pin 15 at (89.58, 23.2).
+- U4 (G1, G2, B, D, LAT, OE) is below U3, right of J4. U5 (R1, B1, R2, B2, A, C, CLK and LED data) is below U3, left of J4. The pin map follows
+  this placement, so no HUB75 line needs a via. R17, the clock resistor, marked CLK, is below U5, between its pin 12 and J4
+  pin 13. Strips of ground with vias run between many of the panel lines.
+- R18 (current shunt) joins the +5V pour to J2's own pour, +5V_PANEL, between F1 and J2. Its pads are solid in both pours, set on the pads.
+  U7 pin 3 has its own track to R18, but its pad also touches the +5V pour, so current for the logic shifts the reading a little: about
+  0.3 mV of 21 mV at 2.1 A (calculated). That is inside the +/-0.06 V of `panel-verification.md`; calibration on the prototype removes the fixed part.
+  U7 and C14 are above it, clear of J2's plug. The amplifier's output runs up to R19, left of J4, and PANEL_I from there past the
+  test pad TP15 (IO9) to GPIO9. C13 is on that line below U3, 6.6 mm from the pin.
+- [J6](README.md#expansion-header-j6) sits between U3 and the right edge, below BOOT, pin 1 at (62.13, 22.7), pin 15 at (79.91, 22.7).
   Leave it empty until panel clearance is measured. Fit short tails from the component side only.
   Pins 3, 9, 13 and 14 are ground. The 13/14 column separates the two supplies.
   The 3.3 V feed runs directly through pin 11 to pin 12 at 0.5 mm or wider.
-  A 1 mm track joins pins 15 and 16. With each pin loaded alone at 0.2 A, the copper
-  model gives 31.54 and 31.98 mV from U2 to pins 11 and 12 respectively, and
-  9.83 and 10.07 mV from F1 to pins 15 and 16 respectively.
-- J5 (STEMMA QT) is above the window, right of U3 and BOOT, turned 90 degrees. R6 is right of it and R7 to its left. It is vertical: 4.25 mm high, 6.3 mm with
-  its plug. Pin 1 (GND) is the lowest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
-  Do not lead them up or left**: the antenna of U3 is up and to the left, and the paperclip hole for BOOT is 8.6 mm to the left.
+  A 0.6 mm track joins pins 15 and 16. With each pin loaded alone at 0.2 A, the copper
+  model gives 13.93 and 13.65 mV from U2 to pins 11 and 12 respectively, and
+  12.96 and 13.31 mV from F1 to pins 15 and 16 respectively.
+- J5 (STEMMA QT) is above the window, right of BOOT, turned 90 degrees. R6 is left of it and R7 below it. It is vertical: 4.25 mm high, 6.3 mm with
+  its plug. Pin 1 (GND) is the highest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
+  Do not lead them up or left**: the light sensor is 6.7 mm to the left, the paperclip hole for BOOT 10.5 mm, and the antenna of U3 is farther left.
   Between the plug and the assumed case back there are about 5 mm for the bend.
-- J1 on the left edge, then U1, F1, D1 and C2, and then J2. U2 (LDO) is at the top, between RESET and U3.
+- J1 on the left edge, then U1, F1, R18 and J2 in a row, with D1 and C2 above F1. U2 (LDO) is below the screw H1, between RESET and U5.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
-- J2's pins are straight below the shroud of the panel's HUB75 header, 1.15 mm from it (`tails-off-shroud`). Its mated plug ends 2.8 mm past the board edge
-  and 4.2 mm above the assumed case bottom. The case gets about 5 mm more there (owner, Dec 25, 2026; `j2-plug-room`).
-- Logo reserve 36.3 x 33.1 mm, x -3.4 to 32.9, y 19.35 to 52.45. Rules: `logo-size`, `logo-clear`.
-- SW1 (USER) at the top-left corner, pressed from the left side of the case,
+- J2's pins are straight below the shroud of the panel's HUB75 header, 1.25 mm from it (`tails-off-shroud`). Its mated plug ends 2.9 mm past the board edge
+  and 4.1 mm above the assumed case bottom. The case gets about 5 mm more there (owner, Dec 25, 2026; `j2-plug-room`).
+- Logo reserve 23.5 x 21.4 mm, x 71.1 to 94.6, y 55.2 to 76.6. Rules: `logo-size`, `logo-corner`, `logo-clear`.
+- SW1 (USER) at the left edge, centred at y 19.0, pressed from the left side of the case,
   the same side as USB-C. Alps SKRTLAE010 (C110293), a side-push SMD switch
   with frame solder pads and locating pegs. Its tip is flush with the board
   edge, 1.7 mm above the board, about 1 mm from the assumed inner wall. The
   case needs a plunger or flexure there; travel is 0.2 mm.
-- U6 (ALS-PT19 light sensor) is in the same corner, 6.7 mm from SW1 and far from U3's metal can. A hand on the
-  button may shade it. R16 is left of RESET. C11 and R20 (switched range, not fitted) are beside U3; C11 is
-  6.5 mm from the ADC pin, GPIO4.
-- BOOT (SW2) is above the window, between U3 and J5. RESET (SW3) is at the top, left of U2 and above the logo reserve.
-- Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) above D1, TP2 (3.3 V sense) at the bottom edge, below D2, TP4 (OE)
-  above U5's input side, TP8 to TP10 (UART) right of U3, TP12 (EN) left of RESET, TP13 (IO0) left of BOOT, TP14 (ALS) below
-  R16, TP15 (IO9) right of J2. An arrow beside U5 marks pin 4 (CLK) for a probe. The nearest ground is R13 pin 2, 5.1 mm away; pin 10, at the upper end of the same row, is 7.6 mm away.
+- D5, the clamp of the USER line, is 5.6 mm right of SW1, on the way to U3. D6, the clamp of the BOOT line, is between BOOT and J6. Each has a
+  ground via at its pad.
+- U6 (ALS-PT19 light sensor) is at the top edge, right of U3, at (76.9, 4.9). It is 19 mm from the metal can of U3, which is too low to shade it. The
+  tallest neighbour is the plug of J5, 5 mm to the right, on prototypes only. R16, C11 and R20 (switched range, not fitted) are in a row between U3 and
+  U6; C11 is 8.6 mm from the ADC pin, GPIO2.
+- BOOT (SW2) is above the window, between U3 and J5. RESET (SW3) is in the top left corner, above SW1.
+- Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) above D1, TP2 (3.3 V sense) at the bottom edge, left of D4, TP4 (OE)
+  between U3 and U4, TP8 to TP10 (UART) right of U3, TP12 (EN) below RESET, TP13 (IO0) right of BOOT, TP14 (ALS) right of
+  R16, TP15 (IO9) below the left end of U5, TP16 (VBUS) beside C1, TP17 (+5V PANEL) right of J2.
+- FID1 to FID3, the marks for the placement machine, are at (0.4, 12.75), (91.6, 11.9) and (0.4, 73.6). Each is at least 4.4 mm from the board edge.
 - J2 pins are labelled GND, GND, +5V, +5V on silkscreen, below the connector.
   The mated plug hides that row, so GND and +5V are repeated between the leads. This is the board's own
   pinout; verify the crossed C49384153 and the panel against it (`panel-verification.md`).
 - F1 has "NO POWER? CHECK F1" above it and "4A FUSE" beside its name on silkscreen: the first part to check on a dead board (`label-fuse`).
-- D2 (RGB LED) is right of J2, with C12 below it. R12 is above J2. D2 is 79 mm from
-  U6, and D3, the nearest LED, 68 mm, to keep LED light off the sensor (`leds-off-sensor`).
-- D3 (+5V) with R14 is in the bottom left corner, and D4 (+3V3) with R15 is at the bottom edge, right of D2. Silkscreen says "5V" and "3V3".
-- R13 (LED data pull-down) is right of U5, at its input side.
-- C9 (U4 decoupling) is right of U4, 4.4 mm from its VCC pin, because of the 2 mm body gap. C10 is as far from U5's.
-  C14 is 5.1 mm from U7's supply pin, and 10 mm through copper.
-  Check U4's supply ripple on the prototype.
-- C7 (100 nF) is 3.4 mm from U3's supply pin, and C8 (10 uF) is 14 mm away, between the regulator and U3. A track 0.8 mm wide, 0.6 mm for its last 1.6 mm,
-  leads there. The prototype test "+3V3 at the radio module" in `panel-verification.md` decides whether that is enough.
+- D2 (RGB LED) is above J2, left of J4's lower end, with C12 right of it. R12 is above C2. D2 is 65.3 mm from
+  U6, the nearest LED. D4 is 70 mm away and D3 99 mm, to keep LED light off the sensor (`leds-off-sensor`).
+- D3 (+5V) with R14 is in the bottom left corner, and D4 (+3V3) with R15 is at the bottom edge, left of H3. Silkscreen says "5V" and "3V3".
+- R13 (LED data pull-down) is above U5, at its input side.
+- C9 (U4 decoupling) is right of U4, 3.4 mm from its VCC pin, because of the 2 mm body gap. C10 is 6.3 mm from U5's.
+  C14 is 2.7 mm from U7's supply pin.
+  Check the supply ripple of both buffers on the prototype.
+- C7 (100 nF) is 3.5 mm from U3's supply pin, and C8 (10 uF) is 12 mm away, between the regulator and U3. One +3V3 pour joins U2, C8, C7 and that
+  pin. The prototype test "+3V3 at the radio module" in `panel-verification.md` decides whether that is enough.
 - Body gap around tall and hot-air parts: `body-gap-tall`. DRC checks it.
 - Pad gap for hand soldering: `pad-gap`.
 
@@ -101,31 +107,29 @@ HERE is bare laminate with a white outline.
 
 | Swatch label | Copper | Mask | Silkscreen | Expected look |
 |---|---|---|---|---|
-| BLACK (white frame) | no | yes | no | Black over laminate |
-| BLACK +CU (white frame) | yes | yes | no | Black over copper: slightly different shade, raised |
-| WHITE | no | yes | yes | White |
-| WHITE +CU | yes | yes | yes | White, raised |
-| SILVER | yes | open | no | Silver HASL |
+| BLK (white frame) | no | yes | no | Black over laminate |
+| BK+CU (white frame) | yes | yes | no | Black over copper: slightly different shade, raised |
+| WHT | no | yes | yes | White |
+| WH+CU | yes | yes | yes | White, raised |
+| SILV | yes | open | no | Silver HASL |
 | TAN | no | open | no | Bare laminate |
-| WHITE +SILV | yes | open | yes, in the middle | White on silver. **The fab may remove the white** |
-| WHITE +TAN | no | open | yes, in the middle | White on laminate. **The fab may remove the white** |
+| W+SLV | yes | open | yes, in the middle | White on silver. **The fab may remove the white** |
+| W+TAN | no | open | yes, in the middle | White on laminate. **The fab may remove the white** |
 
 Our order files contain the white of the last two swatches; the fab may still remove it in its own
 preparation step.
 
-Bottom row, blended shades from stripes: W25, W50 and W75 are 25, 50 and 75 % white on black.
-S25, S50 and S75 are the same in silver, on black over copper. S+W is silver and white side by side,
-25 % each. The smallest stripe and gap are 0.25 mm. Expected looks are not confirmed until boards arrive.
-The 3D renders draw bare laminate almost black, so HERE, TAN and WHITE +TAN look wrong there.
+Expected looks are not confirmed until boards arrive.
+The 3D renders draw bare laminate almost black, so HERE, TAN and W+TAN look wrong there.
 
 ## Version text and serial number area
 
-- **Version:** two silkscreen lines, "CalClock V2" and the version, at the top left,
-  above the logo reserve. The version is plain text, not a KiCad text variable: a
+- **Version:** two silkscreen lines, "CalClock V2" and the version, at the left edge,
+  above the serial number area. The version is plain text, not a KiCad text variable: a
   variable prints wrongly in any tool that does not get its value. There is no copy
   in copper, because the board is inside a case and the silkscreen does not wear. The
   git commit is in the release notes; a file cannot contain its own commit hash.
-- **Serial number area:** x 82.6 to 94.6, y 63.6 to 76.6, in the bottom right corner (`serial-corner`), on F.Cu so
+- **Serial number area:** x -3.3 to 8.7, y 36 to 49, at the left edge between SW1 and J1 (`serial-corner`), on F.Cu so
   it stays visible after assembly. `SERIAL_RESERVE` bans tracks, vias, pads and
   parts there. The pours stay, because JLCPCB prefers large copper under the
   code: GND on both layers. The 10 x 10 mm white square is JLCPCB's position marker for its QR code, and
@@ -155,28 +159,29 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 94.9 % of its ground is one piece, 50.2 mm of tracks cross
-it, and the longest cut in it is 6.8 mm near the OE and LED data crossings. The rest of F.Cu is ground too, and 345 vias are on the board.
+and most tracks. B.Cu is the ground plane: 95.2 % of its ground is one piece, 25.0 mm of tracks cross
+it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 573 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
 
 **USB.** 0.30 mm wide, 0.20 mm gap on F.Cu. The ground is now 1.51 mm away, so the pair is not 90 ohm: about 113 ohm
 differential over the back alone (a second solver gives 117), and about 101 with the ground pour 0.2 mm beside both lines. D+
-81.0 mm, D- 81.5 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
+71.3 mm, D- 71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** The model gives 10.7 mV J1 to F1 at 2.55 A, 4.90 mV F1 to J2 at 2.5 A and 2.45 mV ground return at 2.55 A.
-About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to U2 (LDO) and U4 pin 1 (DIR) passes under the
-end of the USB pair in one track on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 22 mV at 0.5 A with the panel on, which is harmless:
-the LDO has more than 1 V to spare. **+3V3.** 5.0 mV from U2 to U3 at 0.5 A.
+**+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 4.68 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.
+About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to the buffers, J6 and U2 (LDO) goes up between J4 and the window.
+On its way to U2 it passes behind signals in two tracks on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 29 mV at 0.5 A with the panel on, which is harmless:
+the LDO has more than 1 V to spare. **+3V3.** 4.1 mV from U2 to U3 at 0.5 A.
 
-**HUB75.** U3 to J4 totals 14 to 46 mm, OE 67 mm. OE and the LED data line each use two vias to pass behind the header signals. HUB_CLK is 35 mm to U5 and 11.6 mm to J4, including R17. The R, G and B lines are 14 to 32 mm shorter than the clock, about 0.2 ns at most.
+**HUB75.** U3 to J4 totals 11 to 47 mm, all on F.Cu without a via. HUB_CLK is 21 mm to U5 and 26 mm from there to J4, including R17. The R, G and B lines are 15 to 36 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 35 % of its limit, with fast edges.
-ALS_OUT is 64 mm long, all on F.Cu, and runs beside the USER button's line for 33 mm. Its noise is not measured: average the readings.
-PANEL_I is 86 mm long. No panel signal runs within 1 mm of it any more. Its noise is not calculated either: on the prototype, compare
-its readings with the clock on and off.
+**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 27 % of its limit, with fast edges, on the LED data line.
+ALS_OUT is 20.5 mm long, all on F.Cu, and no other signal runs within 1 mm of it. Its noise is not measured: average the readings.
+The panel current signal is 44 mm long from U7 to R19 and 33 mm from there to GPIO9. No panel signal runs within 1 mm of it, but the LED data line does
+for 10 mm before R19, and USB D+ for 18 mm after it. Its noise is not calculated either: on the prototype, compare
+its readings with the clock, the LED and USB on and off.
 
 **Antenna.** No track or via above y 3.0; the antenna is fully off the board.
 
@@ -189,17 +194,18 @@ window. The LED is not visible from the front.
 **Light sensor reading.** R16 is 47 kohm: about 0.71 V at 100 lx, saturating at about 400 lx. The case needs an
 opaque wall between the panel cavity and the sensor window, or the sensor reads the panel's own light.
 
-**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(76.4, 11.0)**, and one over RESET (SW3), centred at
-**(24.12, 13.35)**, in the panel rear-view coordinates above.
+**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(73.3, 12.2)**, and one over RESET (SW3), centred at
+**(5.6, 8.9)**, in the panel rear-view coordinates above. The window for the light sensor U6 is centred at **(76.9, 4.9)**, 8.1 mm from the BOOT hole:
+leave a wall between them, and keep the guide tube out of the sensor's view. The USER button is pressed from the left side at y **19.0**.
 
 - Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
   about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
   button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
-- Near BOOT, the tall part is J5, centred 8.6 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. **Keep the
-  STEMMA QT wires out of the way of the hole.** The panel's own 5 V plug starts about 19 mm below the centre. Near RESET, everything within 7 mm is low.
-  The screw H1 is 10 mm away, centre to centre.
-- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: about 16 mm from BOOT and 7 mm from RESET. A
+- Near BOOT, the tall part is J5, centred 10.5 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. A header in J6 starts 6.6 mm below the centre. **Keep the
+  STEMMA QT wires out of the way of the hole.** The panel's own 5 V plug starts about 18 mm below the centre. Near RESET, everything within 9 mm is low.
+  The screw H1 is 11 mm away, centre to centre.
+- Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: about 9 mm from BOOT and 16 mm from RESET. A
   tube keeps the wire off all of them.
 
 ## Assumptions and open questions, by rework risk
@@ -222,7 +228,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    in all directions, and the case top wall is about 1.5 mm away. Closer to
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
 4. **VH pigtail.** The cable leaves J2 downward and turns back up behind the board to the panel
-   connector, which stands in the window. The mated plug ends at y 80.8, about 4.2 mm from the assumed
+   connector, which stands in the window. The mated plug ends at y 80.9, about 4.1 mm from the assumed
    case bottom wall. The case gets about 5 mm more there. Still check the cable bend and length. Confirm the
    cable's far end is a VH housing, not fork terminals, and check its pin
    order.
@@ -248,8 +254,8 @@ Adafruit notes that its 2.5 mm 64x32 panel swaps green and blue. Firmware only.
 
 Datasheet p. 11: 1=VDD, 2=DOUT, 3=VSS, 4=DIN, in the same corners as the stock KiCad
 WS2812B footprint. Its 1.5 x 0.9 mm pads hold 0.9 mm of each 1.0 mm terminal and reach
-0.5 mm past its end. The datasheet suggests 1.3 x 1.3 mm pads, 0.25 mm closer to the middle. RGB_DATA runs 17 mm from U5 to
-R12. The XL-5050RGBC-2812B, fitted until Dec 25, 2026, has the same drawing.
+0.5 mm past its end. The datasheet suggests 1.3 x 1.3 mm pads, 0.25 mm closer to the middle. RGB_DATA runs 8.5 mm from U5 to
+R12, and 19 mm from there to D2. The XL-5050RGBC-2812B, fitted until Dec 25, 2026, has the same drawing.
 
 ## DRC
 

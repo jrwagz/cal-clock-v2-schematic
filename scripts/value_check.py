@@ -56,6 +56,7 @@ FOOTPRINTS = {
     "C110293": "CalClock:SW_Alps_SKRTLAE010_4Pad",
     "C318884": "CalClock:SW_XKB_TS-1187A_4Pad",
     "C22461793": "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
+    "C19224": "Diode_SMD:D_SOD-323_HandSoldering",
     "C2059691": "Package_TO_SOT_SMD:SOT-23-5",
 }
 

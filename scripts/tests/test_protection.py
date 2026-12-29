@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS = ROOT / "cost" / "requirements.yaml"
 
 PROTECTED = {
-    "VBUS_RAW": {"J1.A4", "J1.A9", "J1.B4", "J1.B9", "U1.5", "C1.1", "F1.1"},
+    "VBUS_RAW": {"J1.A4", "J1.A9", "J1.B4", "J1.B9", "U1.5", "C1.1", "F1.1", "TP16.1"},
     "USB_DP_CONN": {"J1.A6", "J1.B6", "U1.3"},
     "USB_DN_CONN": {"J1.A7", "J1.B7", "U1.1"},
     "CC1": {"J1.A5", "R1.1"},

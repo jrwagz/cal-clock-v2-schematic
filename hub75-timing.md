@@ -11,8 +11,8 @@ clock period has to cover every timing error.
 
 | Error source | Worst case | Likely |
 |---|---|---|
-| Traces: R/G/B are 14 to 32 mm shorter than CLK | 0.2 ns | 0.2 ns |
-| U4 to U5 delay difference (R/G/B use U4, CLK uses U5) | 28 ns | 9 ns |
+| Traces: R/G/B are 15 to 36 mm shorter than CLK | 0.2 ns | 0.2 ns |
+| U4 to U5 delay difference (G1 and G2 use U4; CLK, R1, B1, R2 and B2 use U5) | 28 ns | 9 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
 | **Half period needed** | **about 35 ns** | **about 16 ns** |
@@ -130,7 +130,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 
 | Signal | Before the buffer (3.3 V) | At the panel connector (5 V) |
 |---|---|---|
-| CLK | U5 pin 4, marked CLK beside U5; ground at R13 pin 2, or at pin 10, at the end of the same row | J4 pin 13 |
+| CLK | U5 pin 8, the third pin from the left end of the upper row; ground at pin 10, the end of that row, 2.5 mm away | J4 pin 13, or R17, marked CLK |
 | OE | TP4 | J4 pin 15 |
 | R1, for data timing | - | J4 pin 1 |
 | LAT | - | J4 pin 14 |
@@ -141,7 +141,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 2. **Data against clock:** trigger on CLK (pin 13) and view R1 (pin 1). Data
    should be steady for at least 5 ns on both sides of the edge the panel uses.
    Repeat with G2 (pin 6) and B1 (pin 3).
-3. **Buffer or ESP32?** Compare U5 pin 4 with J4 pin 13 (or the U5 side of R17). The delay should be about 12
+3. **Buffer or ESP32?** Compare U5 pin 8 with J4 pin 13 (or the left end of R17, the U5 side). The delay should be about 12
    ns, 28 ns at most.
 4. **5 V rail:** watch TP1 while switching between black and white. Compare with
    the voltage at the panel end of the pigtail.
@@ -149,10 +149,10 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 ### If it is the hardware
 
 - **Ringing clock:** not expected; a simulation shows clean edges without a
-  resistor (`scripts/crosscheck/README.md`). If it does ring, change R17, the 0 ohm 0805 resistor beside U5 pin 16, to
+  resistor (`scripts/crosscheck/README.md`). If it does ring, change R17, the 0 ohm 0805 resistor marked CLK, to
   10, 22, 33 or 47 ohm. Take the smallest value that gives a clean edge: a resistor also makes the edge slower.
 - **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
-  pads. For rev B, consider a part with all R/G/B and CLK lines in one package.
+  pads. G1 and G2 are the colour lines in the other package, so they show it first.
 - **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk
   capacitance (C2 range is in
   [`docs/design-decisions.md`](docs/design-decisions.md#circuit)).
