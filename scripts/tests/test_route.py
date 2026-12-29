@@ -315,7 +315,6 @@ class Noise(unittest.TestCase):
         _, out, _ = route(items, PLAIN | {"noise": [self.rule]})
         self.assertLess(length(tracks(out, "A")), 16.2)
 
-
     def test_plated_pads_count_for_a_rule_with_pads(self):
         """A track on the back passes the pin of a connector. Pads without a hole and pads on the front stay free."""
         for pads, hole, moves in ((True, True, True), (False, True, False), (True, False, False)):
@@ -330,6 +329,7 @@ class Noise(unittest.TestCase):
         o = PLAIN | {"noise": [{"a": ".*", "b": ".*", "gap": 1.2, "cost": 30}]}
         beside = lambda out: length([s for s in tracks(out, "A") if s["a"][0] == s["b"][0] and 4.7 < s["a"][0] < 4.85 and max(s["a"][1], s["b"][1]) > 3.5])
         self.assertLess(beside(route(items, o | {"slide": 10})[1]), 0.01)
+        self.assertGreater(beside(route(items, o)[1]), 1)  # without the option nothing changes
 
     def test_layer_of_a_rule(self):
         """A rule with a layer prices that layer only."""
