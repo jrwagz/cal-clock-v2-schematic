@@ -110,7 +110,7 @@ do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts 
 | U3, radio module | Antenna end, without the metal can | **Up**, past the board edge | (49.0, 9.3) |
 | U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
 | U5, buffer | As U4 | As U4 | (29.7, 26.6) |
-| U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the printed double line. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
+| U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the closed end of the printed outline. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
 | U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
 | J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
 | J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |
@@ -122,7 +122,7 @@ do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts 
 The other parts work either way round. D5 and D6 do too: they clamp both polarities, whatever band they show.
 
 Sources, the makers' drawings at LCSC: C2 C5246507 p. 7, D1 C193402 p. 1, D2 C22461793 p. 11, D3 and D4 C84256 p. 2, U1 C7519 p. 12,
-U2 C460314 p. 5, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
+U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
 SW1 C110293 p. 2, SW2 and SW3 C318884.
 
 ### Power-up order

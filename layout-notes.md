@@ -190,7 +190,8 @@ its readings with the clock, the LED and USB on and off.
 
 Calculated, not measured. Listed: every part that can make more than about 20 mW.
 
-- **Typical:** 5.0 V at J1, panel 0.5 A and module 0.20 A (both assumed), HUB75 clock 10 MHz. Total at J1: 0.74 A.
+- **Typical:** 5.0 V at J1, panel 0.5 A and module 0.20 A (both assumed), HUB75 clock 10 MHz. Total at J1: 0.74 A, with
+  0.04 A for the LEDs. The buffers add 0.01 A, 0.04 A at worst: left out.
 - **Worst:** 5.5 V at J1, no drop on the way, panel at the firmware cap of 2.1 A, module at its Wi-Fi peak of 0.35 A (assumed), 0.15 A from J6 at 3.3 V
   and 0.05 A at 5 V, D2 full white, 20 MHz. Total 2.69 A. Wi-Fi peaks are short, so the average of U2 and U3 is lower.
 
@@ -210,8 +211,9 @@ Calculated, not measured. Listed: every part that can make more than about 20 mW
 
 Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U6, U7, R12 and the pull resistors.
 
-**U2 is the one to watch.** With the datasheet's 128 °C/W without a heatsink it gets 42 °C warmer than the air at the typical load.
-At the worst load it would be 141 °C warmer: too hot if it lasts, so J6 has limits: [README, "What J6 can deliver"](README.md#what-j6-can-deliver).
+**U2 is the one to watch.** With the datasheet's 128 °C/W without a heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C
+with 5.5 V at J1. At the worst load it would be 141 °C warmer, and still 99 °C with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts.
+The limits of J6 ([README](README.md#what-j6-can-deliver)) assume about 1.53 V across U2. A supply near 5.5 V leaves less room than that.
 The board's copper helps by an unmeasured amount. The tests of U2 and F1 in the closed case are in [`panel-verification.md`](panel-verification.md#supply-tests).
 
 ## Consequence of the orientation
