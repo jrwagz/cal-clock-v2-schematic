@@ -13,7 +13,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 - `cost.html`: the breakdown page, linked from the comment. It has every line with its source, all notes and the
   assumptions. GitHub keeps it for 90 days. The template is `cost/page.html`.
 - `cost.json` and `cost.csv`: the same data, in the `cost` artifact of the run.
-- `release.md`: what an order costs at each quantity, with the best coupon. `scripts/release.py` puts it into the release notes.
+- `release.md`: what an order costs at 5, 20 and 50 boards only, with the best coupon. `scripts/release.py` puts it into the release notes.
 
 | File | Holds | Updated by |
 |---|---|---|
@@ -208,8 +208,9 @@ probably include other lines. The prices stay as they are.
 ## Limits
 
 - The priced quantities are 5, 10, 15, 20, 25, 30, 50, 75 and 100 boards; 1.6 mm, one-sided. Other
-  values stop the script instead of giving a guess. 4 and 6 layers are priced only to 50 boards, and
-  6-layer boards at 10 boards up to 100 x 100 mm have no special price.
+  values stop the script instead of giving a guess. `--qty` leaves out quantities without a price and
+  names them in a note; it stops only when none is left. 4 and 6 layers are priced only to 50 boards,
+  and 6-layer boards at 10 boards up to 100 x 100 mm have no special price.
 - Reordering the same design saves only the stencil, and only if the stencil storage was bought with
   the first order.
 - No PCBWay price: it has no price list that can be kept up to date by hand.

@@ -281,12 +281,10 @@ def can_price(d, qty, pricing):
         return False
     special = pcb["special"]
     special_qtys = {q for by_qty in special["layers"].values() for q in by_qty}
-    if qty in special_qtys:
-        # The special price test uses the same size as estimate() with assembly rails.
-        rails = pricing["pcba"]["standard"].get("rails_mm", 0)
-        width, height = (d.width, d.height + rails) if d.width > d.height else (d.width + rails, d.height)
-        if max(width, height) <= special["max_mm"] and qty not in special["layers"].get(d.layers, {}):
-            return False
+    if qty in special_qtys and max(d.width, d.height) <= special["max_mm"] and qty not in special["layers"].get(d.layers, {}):
+        # The board without edge rails: self-assembled boards have none, and one missing price
+        # is enough to leave the quantity out.
+        return False
     return True
 
 
