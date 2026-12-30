@@ -4,7 +4,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""Prove validate.py without hardware, in about a minute. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
+"""Prove validate.py without hardware, in about two minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
 
 1. A good board (role first) and one that is stopped again and again (role other) end as GOOD.
 2. One planted fault at EVERY step that protects something: the run must end there, with the right verdict, and the panel must stay dark.
@@ -385,8 +385,84 @@ class Sees(Script):
     def ask(self, step, kind, prompt, timeout=None, beat=None):
         answer = super().ask(step, kind, prompt, timeout, beat)
         if kind == "which":
-            return re.findall(r"refresh (\d+)", "\n".join(self.last.log))[-1]
+            return (self.folder / "lit").read_text().split()[-1].split("@")[1]
         return "no" if kind == "night" else answer
+
+
+def blind_order(M=V):
+    """M8: five pictures of each rate, in an order that nobody can know: 20 runs, not all alike. Without a board."""
+    bad, orders = [], set()
+    run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, None)
+    for _ in range(20):
+        rate, asked = [], []
+
+        class Person:
+            second = 1
+            say = staticmethod(lambda text: None)
+            ask = staticmethod(lambda step, kind, *a: "ok" if kind == "shown" else asked.append(rate[-1]) or "200")
+
+        run.person, run.command = Person, lambda text: rate.append(text.split()[1]) if text.startswith("refresh") else None
+        right = run.do_blind(None)[0]
+        bad += [f"{asked}, right {right}"] if sorted(asked) != ["200"] * 5 + ["500"] * 5 or right != 5 else []
+        orders.add(tuple(asked))
+    return bad + (["the same order in every run"] if len(orders) < 2 else [])
+
+
+class Leaves(Script):
+    """Stops the program right after the blind test and starts it again. The board keeps its power."""
+
+    left = False
+
+    def power_cycle(self):
+        pass
+
+    def say(self, text):
+        super().say(text)
+        if text.endswith("] flicker") and not self.left:
+            self.left = True
+            raise KeyboardInterrupt
+
+
+def after_blind(work, fake, good, who=Script, fault=("nothing", "def main():", "def main():")):
+    """M8: the blind test ends with 500; the step after it must light the panel at 200 again. For this the step `flicker` comes after it, in the same part."""
+    M, load = broken(fault), V.load_steps
+    M.random = types.SimpleNamespace(shuffle=lambda order: order.sort())
+
+    def moved(role):
+        steps = load(role)
+        i = next(i for i, s in enumerate(steps) if s["id"] == "flicker")
+        assert steps[i + 1]["id"] == "flicker_blind"
+        steps[i], steps[i + 1] = steps[i + 1], steps[i]
+        return steps
+
+    M.load_steps = moved
+    after = next(s["id"] for s, before in zip(load("first")[1:], load("first")) if before["id"] == "flicker_blind")
+    f, who_, lit, _ = session(work, fake, "first", before=(good, "flicker"), quit_at=[(after, "setup")], who=who, runs=1 + (who is Leaves), M=M)
+    blind = [t for t in lit if t.startswith("T2@")]
+    ok = f.result("flicker") == "PASS" and blind[-2:] == ["T2@500", "T2@200"] and blind == lit and getattr(who_, "left", True)
+    return [] if ok else [f"{who.__name__}: {lit}, {who_.said[-3:]}"]
+
+
+class Waits(Script):
+    """Dark-adapted eyes: a minute is 2 s of the board. Notes how long the picture was lit before the question."""
+
+    second = 2 / 60
+    seen = None
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "night" and self.seen is None:
+            log = self.last.log
+            held = max(i for i, line in enumerate(log) if "T2 holds level " in line)
+            self.seen = sum(m["mode"] == "2" and int(m["level"]) > 0 for m in map(devboard.STATUS.search, log[held:]) if m)
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+def night(work, fake, good, M=V):
+    """M8: the panel takes 0.15 A without light, so only the reading of T1 plus 0.1 A gives light. And 10 minutes of it before the questions."""
+    steps = [s["id"] for s in V.load_steps("first")]
+    f, who, _, _ = session(work, fake, "first", before=(good, "night"), quit_at=[(steps[steps.index("night") + 1], "setup")], who=Waits, M=M)
+    got = f.data["results"].get("night", {})
+    return [] if got.get("result") == "PASS" and got["value"] in (1, 2) and who.seen >= 19 else [f"night: {got}, lit for {who.seen} of 20 s"]
 
 
 def eyes(work, fake, good):
@@ -513,6 +589,17 @@ WATCH_FAULTS = [
 ]
 
 
+ORDER_FAULTS = [("the order of the blind test is known", "random.shuffle(order)", "order.sort()")]
+BLIND_FAULTS = [
+    ("the blind test leaves its rate to the next step", "        self.settings = {}  # what we leave behind is not the start value\n", ""),
+    ("no step asks for 200", '"refresh": "200", ', ""),
+]
+NIGHT_FAULTS = [
+    ("the night test forgets the current without light", 'max(0.1, self.read("amps")[0] + 0.1)', "0.1"),
+    ("the eyes get no time for the dark", 'self.hold(10, "Let your eyes', 'self.hold(0, "Let your eyes'),
+]
+
+
 def broken(fault):
     text, (name, old, new) = (HERE / "validate.py").read_text(), fault
     assert text.count(old) == 1, f"{name}: {text.count(old)}"
@@ -530,7 +617,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("nobody there", nobody()), tell("--accept, --redo", commands())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -553,6 +640,8 @@ def main():
             hot = pool.submit(session, work, fakes["good"], "second", before=(good, "heat_closed_0.5"), bad={("heat_closed_0.5", "point:back"): ["71 C"]})
             roam = pool.submit(signal_faults, work, fakes["good"], good)
             look = pool.submit(eyes, work, fakes["good"], good)
+            blind = [pool.submit(after_blind, work, fakes["good"], good, *a) for a in ((Script,), (Leaves,), (Script, BLIND_FAULTS[0]), (Leaves, BLIND_FAULTS[1]))]
+            dark = [pool.submit(night, work, fakes["good"], good, M) for M in (V, *map(broken, NIGHT_FAULTS))]
             state = {n: r["result"] for n, r in good.data["results"].items() if r["result"] != "PASS"}  # closed at 1.5 A: the plan expects the first limit
             tell("good board, all measurements", ([] if V.verdict(V.load_steps("first"), good)[0] == "GOOD" else [V.report(good)[:1500], *who.said[-6:]]) + (["never lit"] if not lit else []), f": {len(good.data['results'])} steps {state or ''}")
             tell("good board, stopped 8 times", [] if V.verdict(V.load_steps("other"), other)[0] == "GOOD" and not who2.quit_at else [V.report(other)[:1500], *who2.said[-6:]], f": {len(other.data['results'])} steps")
@@ -562,13 +651,18 @@ def main():
             tell("no Wi-Fi name or password in our files", [p.name for p in folder.iterdir() if AP in (t := p.read_text()) or PASSWORD in t] + [] if any(a[1] == "password" for a in who.asked) else ["never asked"])
             tell("one access point, one channel", roam.result())
             tell("200 or 500 pictures per second, and the night", look.result())
+            here, again, *blind = [b.result() for b in blind]
+            tell("200 again after the blind test, also after a new start of the program", here + again)
+            adapted, *dark = [d.result() for d in dark]
+            tell("the night: above the current without light, after 10 minutes", adapted)
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
             missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M))]
-            missed += [f[0] for f, problems in zip(WATCH_FAULTS, mutants) if not problems]
+            slow = list(zip(WATCH_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
-                print(*(f"{f[0]}: {p}" for f, p in zip(WATCH_FAULTS, mutants)), sep="\n")
-            tell("faults in validate.py itself", [f"MISSED: {m}" for m in missed], f": {len(TOOL_FAULTS) + len(WATCH_FAULTS)}")
+                print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")
+            tell("faults in validate.py itself", [f"MISSED: {m}" for m in missed], f": {len(TOOL_FAULTS) + len(slow)}")
             f, w, light, _ = stranger.result()
             tell("another board at the same port", [] if not light and any("this is not board 1" in t for t in w.said) and not f.result("idle_T0") else w.said[-3:])
             f, w, _, _ = weak.result()

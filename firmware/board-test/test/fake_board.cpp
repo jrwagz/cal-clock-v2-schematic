@@ -4,7 +4,7 @@
 //   1  how many times faster than real time. Alone: a development board, for devboard.py
 //   2  for validate.py, a clock board with U8, current sensor, resistors and panel: the file with the world around it
 //      ("load=1.9 panel=2.9 lux=10", read again all the time)
-//   3  the file where it notes when the panel is lit
+//   3  the file where it notes each picture that lights the panel, with the refresh rate: "T2@200"
 #include <csignal>
 #include <ctime>
 #include <fcntl.h>
@@ -51,7 +51,7 @@ static void print(const char *s) {
 static float amps(const Want &w) {
     float a = of("load");
     if (!of("panel")) return a;
-    a += of("idle", 0.1f);
+    a += of("idle", 0.15f);  // without light, but in every reading
     if (!w.lit) return a;
     if (w.pic == Pic::BLACK) return a + of("black");
     const float share = w.pic == Pic::WHITE ? 1 : w.pic == Pic::CHECKER ? 0.5f : 0.33f;
@@ -115,7 +115,7 @@ static Reset boot(Reset why) {
         if (c.want.lit && c.want.pic > Pic::BLACK && of("panel") && c.want.epoch != epoch) {
             epoch = c.want.epoch;
             FILE *f = fopen(lit_file, "a");
-            fprintf(f, "T%d\n", c.mode);
+            fprintf(f, "T%d@%d\n", c.mode, c.refresh);
             fclose(f);
         }
         last.mode = c.mode, last.level = c.want.level, last.amps = raw_a(g.avg.mean());
