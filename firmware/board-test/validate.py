@@ -25,6 +25,7 @@ import datetime
 import json
 import math
 import os
+import random
 import re
 import select
 import statistics
@@ -365,8 +366,8 @@ class Run:
     def bring(self, step):
         """Bring the firmware to the commands of this step. Nothing is sent if it still runs."""
         self.connect()
-        found = {c.split()[0]: c.split()[1] for c in step["send"] if c.split()[0] in ("clock", "phase", "drive")}
-        wanted = {"clock": "10", "phase": self.chosen("phase"), "drive": self.chosen("drive")} | found
+        found = {c.split()[0]: c.split()[1] for c in step["send"] if c.split()[0] in ("clock", "refresh", "phase", "drive")}
+        wanted = {"clock": "10", "refresh": "200", "phase": self.chosen("phase"), "drive": self.chosen("drive")} | found
         modes = [c for c in step["send"] if c.split()[0] not in found]
         if self.now == [wanted, modes]:
             return self.alive(step)
@@ -613,6 +614,36 @@ class Run:
             self.person.say(f"  {eight[-1]} dBm")
         self.dark()
         return statistics.mean(eight), "0 to 315 degrees: " + ", ".join(f"{v:.0f}" for v in eight), {"kept": eight, "ap": min(points)}
+
+    def do_blind(self, step):
+        """M8: can a person tell 200 from 500 pictures per second? The program is the second person. Returns the right answers of 10."""
+        def show(rate):
+            self.command(f"refresh {rate}")
+            self.command("t2 1.0")
+
+        self.settings = {}  # what we leave behind is not the start value
+        for rate in ("200", "500"):
+            show(rate)
+            self.word(step, "shown", f"  This is {rate}. Look at it, and past it", ("ok",))
+        order, right = ["200", "500"] * 5, 0
+        random.shuffle(order)
+        for n, rate in enumerate(order, 1):
+            show(rate)
+            right += self.word(step, "which", f"  {n} of 10: which one is it?", ("200", "500")) == rate
+        self.dark()
+        return right, "", {}
+
+    def do_night(self, step):
+        """M8: the smallest light. The panel's current without light is part of the reading, so T1 comes first."""
+        self.command("t1")
+        amps = max(0.1, self.read("amps")[0] + 0.1)
+        level = int(re.search(r"level (\d+)", self.command(f"t2 {amps:.2f}"))[1])
+        self.hold(10, "Let your eyes get used to the dark")
+        for text in ("Dark enough for a bedroom at night?", "All pixels equally bright?"):
+            if self.word(step, "night", f"  {text}", ("yes", "no")) == "no":
+                raise self.dev.Failed(f"level {level}: {text} No")
+        self.dark()
+        return level, f"at {amps:.2f} A", {}
 
     def do_signal(self, step):
         bare, clock = (self.file.data["results"][n]["kept"] for n in ("m12_bare", "m12_clock"))

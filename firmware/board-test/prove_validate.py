@@ -125,7 +125,7 @@ class Script:
         if kind.startswith("point:"):
             wide = {t.split()[0]: t.split()[1:] for t in step["points"]}.get(kind[6:], ["30"])
             return "25 C" if kind == "point:room" else f"{(float(wide[0]) + float(wide[-1])) / 2:g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
 
     def prepare(self, step, kind):
         name, phase = step["id"], step["phase"]["id"]
@@ -379,6 +379,29 @@ def signal_faults(work, fake, good):
     return bad + ([] if said and f.result("m12_bare") == "OUTSIDE" and not f.result("m12_clock") else [f"channel: {who.said[-4:]}"])
 
 
+class Sees(Script):
+    """Tells 200 from 500 pictures per second every time, and finds the night too bright."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        answer = super().ask(step, kind, prompt, timeout, beat)
+        if kind == "which":
+            return re.findall(r"refresh (\d+)", "\n".join(self.last.log))[-1]
+        return "no" if kind == "night" else answer
+
+
+def eyes(work, fake, good):
+    """M8: who always says 200 is right 5 times of 10; who sees the difference is right 10 times, and that is outside."""
+    def one(name, after):
+        return session(work, fake, "first", before=(good, name), quit_at=[after], who=Sees)[0].data["results"].get(name, {})
+
+    steps = [s["id"] for s in V.load_steps("first")]
+    with ThreadPoolExecutor(2) as pool:
+        blind, night = (pool.submit(one, n, (steps[steps.index(n) + 1], "setup")) for n in ("flicker_blind", "night"))
+    blind, night, guess, dark = blind.result(), night.result(), good.data["results"]["flicker_blind"], good.data["results"]["night"]
+    bad = [] if (blind["result"], blind["value"], guess["result"], guess["value"]) == ("OUTSIDE", 10, "PASS", 5) else [f"blind: {blind}, {guess}"]
+    return bad + ([] if night["result"] == "OUTSIDE" and "Dark enough" in night["note"] and dark["value"] in (1, 2) else [f"night: {night}, {dark}"])
+
+
 def nobody():
     """The real Terminal gives up when nobody answers."""
     r, w = os.pipe()
@@ -529,6 +552,7 @@ def main():
             weak = pool.submit(session, work, fakes["good"], "first", before=(good, "m3_C_1.0"), bad={("m3_C_1.0", "value"): ["3.8 V"]})
             hot = pool.submit(session, work, fakes["good"], "second", before=(good, "heat_closed_0.5"), bad={("heat_closed_0.5", "point:back"): ["71 C"]})
             roam = pool.submit(signal_faults, work, fakes["good"], good)
+            look = pool.submit(eyes, work, fakes["good"], good)
             state = {n: r["result"] for n, r in good.data["results"].items() if r["result"] != "PASS"}  # closed at 1.5 A: the plan expects the first limit
             tell("good board, all measurements", ([] if V.verdict(V.load_steps("first"), good)[0] == "GOOD" else [V.report(good)[:1500], *who.said[-6:]]) + (["never lit"] if not lit else []), f": {len(good.data['results'])} steps {state or ''}")
             tell("good board, stopped 8 times", [] if V.verdict(V.load_steps("other"), other)[0] == "GOOD" and not who2.quit_at else [V.report(other)[:1500], *who2.said[-6:]], f": {len(other.data['results'])} steps")
@@ -537,6 +561,7 @@ def main():
             tell("reports", reports(good))
             tell("no Wi-Fi name or password in our files", [p.name for p in folder.iterdir() if AP in (t := p.read_text()) or PASSWORD in t] + [] if any(a[1] == "password" for a in who.asked) else ["never asked"])
             tell("one access point, one channel", roam.result())
+            tell("200 or 500 pictures per second, and the night", look.result())
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
             missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M))]

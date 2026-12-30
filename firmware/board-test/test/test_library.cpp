@@ -94,10 +94,10 @@ static Seen look() {
 }
 
 int main() {
-    for (int mhz : {10, 16, 20}) {
+    for (int mhz : {10, 16, 20}) for (int refresh : {60, 200, 500}) {
         const auto speed = mhz == 10 ? HUB75_I2S_CFG::HZ_10M : mhz == 16 ? HUB75_I2S_CFG::HZ_16M : HUB75_I2S_CFG::HZ_20M;
         HUB75_I2S_CFG::i2s_pins pins = {8, 10, 18, 17, 11, 16, 15, 12, 7, 13, -1, 14, -1, 6};
-        Panel p(HUB75_I2S_CFG(64, 32, 1, pins, HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::TYPE138, false, speed, 0, false, 60, 8));
+        Panel p(HUB75_I2S_CFG(64, 32, 1, pins, HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::TYPE138, false, speed, 0, false, refresh, 8));
         CHECK(p.begin());
         CHECK(p.bus().pin_d7 == -1 && p.bus().pin_d12 == -1 && p.bus().pin_wr == 6 && !p.bus().invert_pclk && pin_calls.empty());
         const int max = core::max_level(mhz);
@@ -117,7 +117,7 @@ int main() {
                         if (s.on[y][x][k] != s.oe_open / 16) CHECK(!"white is not even"), y = 32, x = 64, k = 3;
             step = std::max(step, share - before);
             before = full = share;
-            if (level == max) printf("%d MHz: %.1f pictures per second, white lit for %.1f %% of the time at most, one step %.2f %%\n", mhz, mhz * 1e6 / s.clocks, full * 100, step * 100);
+            if (level == max) CHECK(mhz * 1e6 / s.clocks >= refresh), printf("%d MHz, %d asked: %.1f pictures per second, white lit for %.1f %% of the time at most, one step %.2f %%\n", mhz, refresh, mhz * 1e6 / s.clocks, full * 100, step * 100);
         }
         CHECK(step < 0.018);
         p.clearScreen();
