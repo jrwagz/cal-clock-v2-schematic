@@ -89,7 +89,7 @@ What to measure after that on the first boards, with the expected numbers: [`doc
 ### Never two 5 V supplies, never a live plug
 
 - **Never have a bench supply on TP1 and a USB cable in J1 at the same time.** F1 joins them and there is no diode, so
-  the bench supply feeds back through the fuse into the computer. To use a computer without USB power, connect a 3.3 V serial adapter to TP8 to TP10, without its supply wire.
+  the bench supply feeds back through the fuse into the computer. To use a computer without USB power, connect a 3.3 V serial adapter to TP8 to TP10, without its supply wire and with 1 kohm in both data wires. **Board power first, adapter last; remove the adapter first.** It would feed a board without power through U3.
 - Never feed TP2 (+3V3).
 - **Remove USB and bench power before you plug or unplug J2 or J4, and never power the board with J4 on the panel and J2 unplugged.** The buffers
   would feed the panel through its signal inputs.
@@ -154,8 +154,8 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 | [ ] | HUB_CLK | J4.13 | J4.16 | With firmware running, a clean 0 to 5 V square wave; no fixed level before | `hub75-timing.md` |
 | [ ] | RGB_DIN | R12.2 | J4.16 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
 | [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle. **With firmware, U8 answers at address 0x10**, and its register 7 reads 0xC481. Nothing else at 0x10 may be on J5 | R6, R7; U8 turned, or a solder joint |
-| [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
-| [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
+| [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm, 0.23 V with the weakest allowed U6 | U6 turned; R16 value |
+| [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.07, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
 
@@ -201,7 +201,7 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
       below 110 °C. The chip is hotter than the tab by about 15 °C per W (other makers of this package; Diodes gives 50.9 without
       saying to which side, which fits the top). At 0.50 A it is at most 119 °C with 1.2 V, 121 °C with 1.53 V and 127 °C with 2.2 V across U2 (5.5 V at J1), and 150 °C is its limit.
       This is an estimate, not a guaranteed bound. Write down the voltage across U2. Stop on excess temperature or voltage failure.
-- [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
+- [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts, except for one weak flash of under 1 ms at power-up (0.4 ms at most by calculation, Dec 30, 2026). At a reset it stays fully dark. Any other light: check R5 and TP4 with a scope (M10).
 
 ## Programming
 
@@ -214,7 +214,7 @@ GPIO21, panel OE on this pin map, is only an input then, and R5 holds it high, s
 4. Write the board number, the MAC, the firmware version and the result in the batch table.
 
 - **Recovery** from any bad firmware: steps 1 and 2. In the closed case, hold BOOT with one paperclip, and unplug and plug USB instead of RESET.
-- USB broken: 3.3 V serial adapter on TP8 (TX), TP9 (RX) and TP10 (GND), then hold BOOT and press RESET.
+- USB broken: 3.3 V serial adapter on TP8 (TX), TP9 (RX) and TP10 (GND), then hold BOOT and press RESET. Board power first, adapter last: [the warning](#never-two-5-v-supplies-never-a-live-plug).
 - Only one 5 V supply: see [the warning](#never-two-5-v-supplies-never-a-live-plug).
 - Never burn the eFuse `DIS_DOWNLOAD_MODE`. It removes every way to recover.
 
