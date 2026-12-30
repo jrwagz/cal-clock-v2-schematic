@@ -402,17 +402,13 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 ### M11. The light sensor
 
 - **Probe:** U8 has no test point: read lux from the firmware. A phone is not a lux meter; borrow one, or compare the boards with each other.
-- **Firmware:** T8. D2 off. Nothing in J5. U8 behind its window, or free. The same lamp at the same place for all boards.
+- **Firmware:** T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V. U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2);
   U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026). **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
 - **Decides:** how the firmware turns lux into brightness, and whether it must switch D2 off while it reads: D2 is 61 mm from the light spot, not the 65 mm that we wished for.
 - **Outside:** no lux at all: U8 is turned, or R6 or R7.
-- **The window of the case** (one board, once the back is printed; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): even light from all sides, not one lamp, for example a white sheet close behind the clock, lit from both sides. About 100 lx at the sensor.
-  Read the lux of U8 without the back, then with it, nothing else moved. With / without, calculated: plain hole 7 %; white funnel 62 % (+/-10 points).
-  **Outside, under 25 % with the funnel** (our choice): look for a sensor beside the opening, or a funnel that is not white. The plain hole has no pass value: it is too dark.
-  Then cover the window and switch the panel from black to white (1.5 A, for a minute at most): U8 may not change by more than 1 lx. If it does, the foot of the shade is not tight.
 
 ### M12. Wi-Fi signal, bare board against closed clock
 
@@ -427,6 +423,11 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 | Mean of the 3 back directions | +2 dB (+/-3) | - |
 
 - Calculated, Dec 30, 2026. **Causes to look for:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
+- **The same clock flat on a wall** (once the case has its keyholes): 50 readings with the front to the access point, then the back. Calculated, Dec 30, 2026, against the bare board, mean of all / front / back:
+  plasterboard -0.8 / -2.3 / +0.3 dB, brick -2.5 / -3.7 / -1.4 dB (+/-1.5). More than 4 dB lower in the mean: look for steel in the wall behind the antenna.
+- **Light on the wall, first case with its shaft** (firmware T8, D2 off, panel black; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): hang the clock flat on a white wall, then on a dark one (a sheet of dark card, 1 x 1 m, will do), in the light of the room, about 100 lx or more.
+  Hold a lux meter flat against the front, facing the room, and read U8 at the same time. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
+  **Outside:** matte white paint missing or thin in the shaft, the opening covered, or the shade not over U8.
 
 ### What a home workshop cannot measure
 

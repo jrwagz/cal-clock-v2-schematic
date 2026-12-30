@@ -219,19 +219,18 @@ The board's copper helps by an unmeasured amount. The tests of U2 and F1 in the 
 
 ## Consequence of the orientation
 
-**The light sensor and RGB LED face the back of the case**
-(rear-facing sensor accepted Dec 22, 2026). The sensor looks through a rear
-window. The LED is not visible from the front.
+**The light sensor and the RGB LED face the back of the case.** The sensor gets its light from the **top edge** of the case,
+through a white shaft (owner, Dec 30, 2026; before, a window in the back). The LED is not visible from the front.
 
 **Light sensor reading.** The case needs an
-opaque wall between the panel cavity and the sensor window, or the sensor reads the panel's own light.
+opaque wall between the panel cavity and the sensor, or it reads the panel's own light.
 
-**Sensor window.** Its place and size are `sensor-window` in [placement-constraints.yaml](docs/placement-constraints.yaml).
-They still fit both light sensors of v0.1.0-alpha.13: for U8 alone the window can be smaller.
+**Light shaft.** It serves U8 at (71.95, 6.1). Inside x 65.0 to 79.0, y -8 (top of the case) to 8.9, z 3.2 to 13.9 above the board. That leaves 1.3 mm to the guide
+tube for BOOT, one wall for both. Shape, paint and calculated light: [ENC-LIGHT-4 and -5](docs/enclosure-requirements.md#6-light).
 
 **Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(73.3, 12.2)**, and one over RESET (SW3), centred at
 **(5.6, 8.9)**, in the panel rear-view coordinates above. The light spot of U8 is 6.2 mm from the BOOT hole:
-leave a wall between them, and keep the guide tube out of the sensor's view. The USER button is pressed from the left side at y **19.0**.
+the wall of the light shaft stands between them. The USER button is pressed from the left side at y **19.0**.
 
 - Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
   about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.

@@ -237,8 +237,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   GPIO1 and 2 become free, and the board no longer has an ADC pin that can stop a start in medium light.
   U8 was in the first design, U6 replaced it on Dec 23, 2026 to save cost, and both were on the board from Dec 29, 2026.
   D2 is 61.0 mm from the light spot of U8, less than the 65 mm wished for a sensor (`leds-off-sensor`): firmware switches D2 off while it reads U8.
-  The clock needs relative brightness, not lux. Rear-facing is accepted
-  (decided Dec 22, 2026); the case needs a rear window. It is at the top edge, right of U3 seen from
+  The clock needs relative brightness, not lux. **U8 looks out of the top
+  edge of the case**, through a white shaft (owner, Dec 30, 2026; was a window in the back, Dec 22, 2026), because the clock also hangs
+  flat on a wall: ENC-LIGHT-5 in the [case requirements](enclosure-requirements.md#6-light). On the board it is at the top edge, right of U3 seen from
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer

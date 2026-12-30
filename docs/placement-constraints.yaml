@@ -651,22 +651,33 @@ constraints:
 
   light:
     - id: sensor-window
-      rule: The light sensors U6 and U8 look out of the back of the case through one window. They are not behind the diffuser.
-      values: {today: [74.4, 5.5], size_mm: [10, 4.5]}   # centre and size of the window, both approximate
+      rule: The light sensor U8 looks out of the top edge of the case, through a white shaft that is closed at the back.
+        It is not behind the diffuser.
+      values:
+        today: [72, 0.45]        # inside of the shaft, seen from behind: its centre, and its size below
+        size_mm: [14, 16.9]      # x 65.0 to 79.0, y -8 (top of the case) to 8.9
+        z_mm: [3.2, 13.9]        # inside of the shaft, height above the board
+        opening_mm: [14, 10.7]   # in the top edge, along x and z
+        cover_mm: 1.5            # clear, fixed, flush with the top edge
+        shade_box: [68.0, 3.6, 75.9, 8.9]   # inside of the opaque shade round U8, from the board to the shaft
       level: hard
       basis: decision
-      source: docs/design-decisions.md, "Circuit" (owner, Dec 22 and 30, 2026)
-      why: Rear-facing is accepted, and the case must follow the positions of U6 and U8. One window for both keeps their
-        comparison fair.
+      source: owner, Dec 30, 2026; the numbers are calculated, docs/enclosure-requirements.md, ENC-LIGHT-4 and -5
+      why: The clock also hangs flat on a wall, and there an opening in the back gets no light. The case must follow the
+        position of U8. The shaft clears the plug and the wires of J5, the guide tube for BOOT and the antenna.
       check: by eye
-      measure: Light sensor window for U6 and U8
+      measure: Light shaft for U8
       changed:
-        - date: Dec 28, 2026
-          old: "today: [4.5, 4.9]"
-          reason: U6 moved right of U3 in the layout that the owner chose.
+        - date: Dec 30, 2026
+          old: "today: [74.4, 5.5], size_mm: [10, 4.5]; U6 and U8 look out of the back of the case through one window"
+          reason: The owner decided that the sensor looks out of the top edge, because the clock also hangs flat on a wall, and that
+            only U8 stays.
         - date: Dec 30, 2026
           old: "today: [76.9, 4.9]"
           reason: The owner put the I2C sensor U8 beside U6, and one window serves both.
+        - date: Dec 28, 2026
+          old: "today: [4.5, 4.9]"
+          reason: U6 moved right of U3 in the layout that the owner chose.
 
     - id: sensor-shade
       rule: U8 is not in the shadow of U3's metal can or of a cable.

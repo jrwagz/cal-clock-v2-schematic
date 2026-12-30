@@ -12507,7 +12507,7 @@
 				)
 			)
 		)
-		(property "Note" "I2C address 0x10; needs a window in the case back"
+		(property "Note" "I2C address 0x10; light from the top edge of the case, through a shaft"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
