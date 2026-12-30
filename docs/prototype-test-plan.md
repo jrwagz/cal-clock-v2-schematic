@@ -13,6 +13,8 @@ the case needs slots (M4, M5).
 **How to read a probe point:** `U5.8` is pin 8 of part U5. `TP1` is a test pad. Red lead or probe tip on the first point, black lead or ground clip on "ground".
 All points are on the side with the parts, and the board can stay on the panel. J4's pins stick out on that side too.
 
+**A program leads you through all of this for each board**, asks for one reading at a time and writes the report: [the guided test](../firmware/board-test/guided-test.md).
+
 ## Tools
 
 - Multimeter with a 200 mV range, a 10 A range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
@@ -285,6 +287,7 @@ Do M7 before M8, because its result sets the drive strength.
 - **The panel's inputs:** read the marks on its input and driver chips. Look up in their data sheets the switching level, and the setup and hold time (5 ns assumed). Then correct the 5 ns below.
 
 - Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet). Repeat with `U4.8` (G2 input, ground `U4.10`) and `J4.6`: the difference between the two chips is what counts, about 9 ns or less is likely. Cold, and warm after M4.
+- A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
 - **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware, if the picture is steady enough.
   10 MHz is not enough and 20 fails: only then try the 74AHCT245 on one board, and repeat M7 on it.
 - Clock turns back between 1.5 and 3.5 V on its edge: 22 ohm at R17.
@@ -360,7 +363,7 @@ Do M7 before M8, because its result sets the drive strength.
 
 ## 4. Test firmware
 
-The firmware is not in this repository yet. This is what it must do.
+The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). This is what it must do.
 
 **Rules for all modes**
 
@@ -368,7 +371,7 @@ The firmware is not in this repository yet. This is what it must do.
 - Refuse white over 1.0 A until the serial command "allow". Go dark if GPIO9, averaged over 0.1 s, passes 1.15 A without "allow" or 2.3 A with it, or if the main loop hangs (watchdog).
   Use the larger of the raw and the corrected current, so that a wrong calibration cannot raise the limit.
 - Commands and readings on the serial line (`TP8`, `TP9`, ground `TP10`, 115,200 baud), because USB is in use by the supply. The USER button steps through the modes.
-- One log line per second (T5: every 10 s): time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
+- One log line per second: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
 - Start values: 10 MHz, `clkphase` false, drive strength 1.
 
 | Mode | What it does | For |
@@ -379,7 +382,7 @@ The firmware is not in this repository yet. This is what it must do.
 | T3 Black to white | Black for 0.5 s, white for 0.5 s, at the brightness that T2 found. It switches OE, not the picture, so the change takes under 1 us | M3 |
 | T4 Radio at full power | Raw frames of about 1 ms with pauses of 10 ms, or without pauses. No network needed. The radio waits for a free channel, so the bursts jitter, and "without pauses" has short gaps. Can run together with T1, T2, T3 and T5 | M3, M9 |
 | T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
-| T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start | M6, M8 |
+| T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
 | T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
 | T8 Light sensors | U6 as the average of 100 readings, U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
 | T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |

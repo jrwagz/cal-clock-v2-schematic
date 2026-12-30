@@ -1,0 +1,5 @@
+.pio/
+boards/
+sdkconfig.board
+managed_components/
+dependencies.lock

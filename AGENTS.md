@@ -13,6 +13,7 @@ Everything here is public, pull requests and comments too: no names, personal de
 | `BOM.md` | The source of truth for parts |
 | `renders/`, `3dmodels/`, `calclock-*.svg`, `calclock-placement.pdf` | Generated pictures, and the 3D models they use |
 | `scripts/`, `cost/` | Checks, fabrication files, routing, releases; price data |
+| `firmware/board-test/` | The firmware for testing a new board, not the clock's own, and the guided test of a board |
 | `docs/`, `README.md`, `layout-notes.md`, `panel-verification.md`, `hub75-timing.md` | Documents |
 | `build/` | Script output. Git ignores it |
 
@@ -29,6 +30,8 @@ Read these when the task needs them:
 - [cost/README.md](cost/README.md): before you change a price or read a cost change.
 - [cost/requirements.yaml](cost/requirements.yaml): before you swap a part or suggest one. What each BOM line must do, and what could replace it.
 - [hub75-timing.md](hub75-timing.md): for HUB75 clock limits, starting firmware settings and display troubleshooting.
+- [firmware/board-test/README.md](firmware/board-test/README.md): before you change or load the board test firmware. After a pin of U3 moves, run its `gen_pins.py`.
+- [firmware/board-test/guided-test.md](firmware/board-test/guided-test.md): before you test a board, and before you change a number or an instruction in the test plan or in `panel-verification.md`: `steps.toml` quotes them.
 - [README.md](README.md): for the sheets, the version rules and the release steps.
 
 ## Run and test

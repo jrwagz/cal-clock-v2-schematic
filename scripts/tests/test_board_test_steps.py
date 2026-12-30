@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+"""The steps of the guided board test against the documents and the board file. No KiCad, no compiler and no serial port needed.
+
+Every step of firmware/board-test/steps.toml quotes the line it comes from, with its numbers. Every line of the test plan and of
+the checks in panel-verification.md that asks for something is a step, or stands in the list of what is left out.
+"""
+
+import functools
+import re
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "firmware/board-test"))
+import validate  # noqa: E402
+
+DOCS = {"plan": "docs/prototype-test-plan.md", "panel": "panel-verification.md", "time": "hub75-timing.md", "bom": "BOM.md", "firmware": "firmware/board-test/README.md"}
+STEPS = validate.load_steps(None)
+LISTS = tomllib.loads((ROOT / "firmware/board-test/steps.toml").read_text())["documents"]
+WHOLE = {"M2": "gpio9_", "M4": "heat_", "M8": "steady_", "M11": "lx_"}  # the steps of a measurement; the others start with its name
+
+
+@functools.cache
+def doc(name):
+    return re.sub(r"\n +(?![-\d]+[. ])(?=\S)", " ", (ROOT / DOCS[name]).read_text())  # a wrapped line belongs to the one before
+
+
+def items(name, text):
+    """(heading, line) of all that asks for something: tick boxes, numbered steps, table rows with values, instructions of M1 to M12."""
+    out, head, chapter = [], "", ""
+    for line in text.splitlines():
+        if line.startswith("#"):
+            head = line
+            chapter = line if line.startswith("## ") else chapter
+        elif re.match(r"\s*- \[.\]|\| \[.\]|\d+\. ", line):
+            out.append((chapter, head, line))
+        elif name == "panel" and head.startswith("### Which way round") and re.match(r"\| [A-Z]+\d", line):
+            out.append((chapter, head, line))
+        elif name == "plan" and chapter[:4] in ("## 1", "## 2", "## 3", "## 5"):
+            if re.match(r"   - |- \*\*(?!Probe|Firmware|Range|Outside|Decides|Limit|Ship|Build|Expect to stop|The hot case)", line) or (
+                line.startswith("| ") and not re.match(r"\|( \|)? ?(---|From|Step|White at|Volts|Lowest|Closed box|Middle|Where|Steady data|Wish|Supply|Box with|Closed clock|Expected|\| )", line)
+            ):
+                out.append((chapter, head, line))
+    return out
+
+
+def numbers(text):
+    return {round(float(n), 6) for n in re.findall(r"\d+(?:\.\d+)?", text)}
+
+
+def sources(texts):
+    """What is wrong between the steps and the documents."""
+    wrong, ids = [], {s["id"] for s in STEPS}
+    wrong += [f"unknown step {n}" for _, _, steps in LISTS["same"] for n in steps if n not in ids]
+    wrong += [f"not in {name}: {words}" for name, words, _ in LISTS["left"] + LISTS["same"] if words not in texts[name]]
+    lines = {name: text.splitlines() for name, text in texts.items()}  # a number that a step only derives from (`own`) stands in its quote
+    quotes = [(s["id"], *q.split(": ", 1)) for s in STEPS for q in s["src"]]
+    for s in STEPS:
+        found = []
+        for name, words in (q.split(": ", 1) for q in s["src"]):
+            here = [line for line in lines[name] if words in line]
+            wrong += [] if here else [f"{s['id']}: not in {name}: {words}"]
+            found += here
+        if not s["src"] and not s.get("own"):
+            wrong.append(f"{s['id']}: no source")
+        if (s.get("gate") or s["stop"]) and not s.get("bad") and s["how"] != "do":
+            wrong.append(f"{s['id']}: does not say what to do")
+        known = numbers(" ".join(found))
+        for text in s.get("points", []) + s.get("limits", []):
+            wrong += [f"{s['id']}: {n:g} of '{text}' is not in its source" for n in numbers(text.split(" ", 1)[1]) - known]
+        wrong += [f"{s['id']}: {a} is not in its source" for a in s.get("arg", []) if a.startswith("0x") and a not in " ".join(found)]
+        for r in filter(None, [s["expect"], *s["stop"]]):
+            for n in numbers(r.text):
+                if not s.get("own") and not {n, round(n / 1000, 6), round(n * 1000, 6)} & known:
+                    wrong.append(f"{s['id']}: {n:g} of '{r.text}' is not in its source")
+    for name in ("panel", "plan"):
+        for chapter, head, line in items(name, texts[name]):
+            by = [i for i, n, words in quotes if n == name and words in line] + [w for n, w, _ in LISTS["same"] if n == name and w in line]
+            by += [w for n, w, _ in LISTS["left"] if n == name and (w in (chapter, head) or w in line)]
+            m = re.match(r"### (M\d+)", head) or re.match(r"\| (M\d+) \|", line)
+            if m and (line.startswith("| M") or re.search(r"\*\*(Do|Expect|Pass|Then|Expect at)", line)):  # a whole measurement
+                by += [i for i in ids if i.startswith(WHOLE.get(m[1], m[1].lower() + "_"))]
+            if not by:
+                wrong.append(f"{name}: left out silently: {line[:110]}")
+    return wrong
+
+
+class Steps(unittest.TestCase):
+    def test_every_step_quotes_the_documents(self):
+        self.assertEqual(sources({n: doc(n) for n in DOCS}), [])
+        self.assertGreater(len(items("plan", doc("plan"))) + len(items("panel", doc("panel"))), 250)  # items() still finds them
+
+    def test_changes_in_the_documents_are_seen(self):
+        for name, old, new, step in (
+            ("plan", "`D4.1` | 3.25 to 3.35 V |", "`D4.1` | 3.20 to 3.35 V |", "3V3"),  # a value that a step uses as it is
+            ("plan", "0.95 V +/-0.07", "0.95 V +/-0.08", "gpio9_4"),  # one that a step derives its own from
+            ("plan", "| 2.1 A | 1.05 V | 55 to 81 %", "| 2.1 A | 1.05 V | 55 to 85 %", "share_2.1"),
+            ("panel", "0xC481", "0xC482", "identity"),
+            ("plan", "\n## 2. First power", "\n7. Smell the board.\n## 2. First power", "left out silently: 7. Smell"),  # a new instruction
+        ):
+            texts = {n: doc(n) for n in DOCS}
+            self.assertEqual(texts[name].count(old), 1, old)
+            texts[name] = texts[name].replace(old, new)
+            self.assertIn(step, "\n".join(sources(texts)), f"{old} changed to {new}")
+
+    def test_probe_points_are_on_the_board(self):
+        board = (ROOT / "calclock.kicad_pcb").read_text()
+        self.assertGreater(len(validate.places(STEPS, board)), 70)
+        with self.assertRaisesRegex(ValueError, "TP15"):
+            validate.places(STEPS, board.replace('"TP15"', '"TP99"'))
+
+
+if __name__ == "__main__":
+    unittest.main()
