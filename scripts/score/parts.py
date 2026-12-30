@@ -23,6 +23,8 @@ CAP_PINS = (
 )
 # Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
 NOT_SUPPLY = {"C6": "reset delay", "C11": "light sensor filter", "C13": "current sensor filter"}
+# 0.2 mm is our clearance: a pad closer than this to the straight line is in the way.
+PAD_CLEARANCE = 0.2
 
 
 def _build_net(geometry, net):
@@ -254,6 +256,66 @@ def capacitor_paths(geometry):
         if not math.isfinite(best):
             continue
         result[cap] = round(best, 1)
+    return result
+
+
+def turned_caps(geometry):
+    """Supply capacitors whose own other pad lies in the way from supply pad to pin, in CAP_PINS order."""
+    from metrics import entry_shape
+    from shapely.geometry import LineString
+
+    copper = geometry.get("copper") or []
+    pins_by_name = {}
+    pads_by_ref = {}
+    for e in copper:
+        if e.get("kind") != "pad":
+            continue
+        name = e.get("name") or ""
+        pins_by_name.setdefault(name, []).append(e)
+        if "." in name:
+            pads_by_ref.setdefault(name.split(".", 1)[0], []).append(e)
+
+    result = []
+    for cap, pin, *_ in CAP_PINS:
+        pin_entries = pins_by_name.get(pin) or []
+        cap_entries = pads_by_ref.get(cap) or []
+        if not pin_entries or not cap_entries:
+            continue
+        pairs = 0
+        blocked = True
+        for supply in cap_entries:
+            supply_net = supply.get("net") or ""
+            if not supply_net:
+                continue
+            for pin_pad in pin_entries:
+                if (pin_pad.get("net") or "") != supply_net:
+                    continue
+                layer = supply.get("layer")
+                if pin_pad.get("layer") != layer:
+                    continue
+                supply_shape = entry_shape(supply)
+                pin_shape = entry_shape(pin_pad)
+                if supply_shape.is_empty or pin_shape.is_empty:
+                    continue
+                line = LineString([supply_shape.centroid, pin_shape.centroid])
+                pairs += 1
+                in_way = False
+                for other in cap_entries:
+                    if (other.get("net") or "") == supply_net:
+                        continue
+                    if other.get("layer") != layer:
+                        continue
+                    shape = entry_shape(other)
+                    if not shape.is_empty and shape.distance(line) < PAD_CLEARANCE:
+                        in_way = True
+                        break
+                if not in_way:
+                    blocked = False
+                    break
+            if not blocked:
+                break
+        if pairs and blocked:
+            result.append(cap)
     return result
 
 

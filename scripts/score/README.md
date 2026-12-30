@@ -74,6 +74,10 @@ and do not change the ranking.
   capacitor works less well than its placement suggests. The pairs stand in
   `CAP_PINS` in `scripts/score/parts.py`. The other capacitors are in `NOT_SUPPLY`
   with the reason. A unit test fails if a capacitor on the board is in neither.
+- **Supply capacitors with their own pad in the way**: whether a supply
+  capacitor's own other pad sits within 0.2 mm of the straight line from its
+  supply pad to the pin it serves, so its track must go around. This is no
+  fault: turning the part by 180 degrees is the usual answer on a later board.
 - **Farthest part name** and **part names off the board**: the printed reference
   name that is farthest from its pads, and which printed names do not fit
   completely on the outline. A name far from its part, or off the board, does not

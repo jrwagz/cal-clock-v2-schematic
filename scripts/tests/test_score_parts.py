@@ -318,6 +318,101 @@ class CapacitorPathTests(unittest.TestCase):
         self.assertTrue(all(value is None for value in result.values()))
 
 
+class TurnedCapTests(unittest.TestCase):
+    def caps(self, *copper):
+        return parts.turned_caps(geometry(copper))
+
+    def test_pad_in_the_way(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+            ),
+            ["C12"],
+        )
+
+    def test_turned_180_is_free(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "GND", "F", (0, 0, 1, 1), name="C12.2"),
+                entry("pad", "V", "F", (2, 0, 3, 1), name="C12.1"),
+                entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_pin_on_another_layer_is_no_pair(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "V", "B", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_pads_without_a_net_are_no_pair(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "", "F", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_gap_boundary(self):
+        for gap, expected in ((0.19, ["C12"]), (0.21, [])):
+            with self.subTest(gap=gap):
+                got = self.caps(
+                    entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+                    entry("pad", "GND", "F", (2, 0.5 + gap, 3, 1.5 + gap), name="C12.2"),
+                    entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+                )
+                self.assertEqual(got, expected)
+
+    def test_pad_on_another_layer_does_not_count(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "B", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_missing_pin_and_missing_capacitor(self):
+        cap = [
+            entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+            entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+        ]
+        pin = [entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1")]
+        self.assertEqual(self.caps(*cap), [])
+        self.assertEqual(self.caps(*pin), [])
+
+    def test_two_pin_pads_one_free_is_enough(self):
+        cap = [
+            entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+            entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+        ]
+        blocked = entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1")
+        free = entry("pad", "V", "F", (9, 5, 10, 6), name="D2.1")
+        self.assertEqual(self.caps(*cap, blocked, free), [])
+        self.assertEqual(self.caps(*cap, free, blocked), [])
+
+    def test_order_follows_cap_pins(self):
+        copper = [
+            entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+            entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+            entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+            entry("pad", "+3V3", "F", (0, 5, 1, 6), name="C5.1"),
+            entry("pad", "GND", "F", (2, 5, 3, 6), name="C5.2"),
+            entry("pad", "+3V3", "F", (9, 5, 10, 6), name="U2.3"),
+        ]
+        self.assertEqual(self.caps(*copper), ["C5", "C12"])
+
+
 class GroundViaTests(unittest.TestCase):
     def far(self, *copper):
         with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
