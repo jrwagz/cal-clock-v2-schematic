@@ -414,6 +414,19 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Read `TP14` and the lux of U8 without the back, then with it, nothing else moved. With / without, calculated: plain hole 6 % (U6) and 7 % (U8); white funnel 35 and 62 % (+/-10 points).
   **Outside, under 25 % with the funnel** (our choice): look for a sensor beside the opening, or a funnel that is not white. The plain hole has no pass value: it is too dark.
   Then cover the window and switch the panel from black to white (1.5 A, for a minute at most): neither sensor may change by more than 1 lx. If one does, the foot of the shade is not tight.
+- **Optional, the very last test: 470 kohm for dim rooms.** Only after everything else is measured, on one board that has passed everything, **not board 1**. All numbers are calculated (Dec 30, 2026), nothing is measured. On paper only: the guided test cannot do it, because its limits belong to 47 kohm and the test firmware cannot switch GPIO1.
+  1. Adapter off, power off, `TP1` under 1 V, board off the panel. By hand: R16 = **470 kohm** (C17709) in place of 47 kohm, and **10 kohm** (C17414) on the empty R20. Look for bridges.
+  2. Firmware T8, no panel. Dim range: as it is. Bright range: a thin wire from `R20.2` to `R16.2` (ground), put on and taken off without power. It stands for GPIO1 driven low; the test firmware leaves that pin alone. Read U6 in the firmware: a meter at `TP14` reads 4.5 % low in the dim range.
+
+     | U6, typical part (weakest: a third) | Covered | 10 lx | 100 lx |
+     |---|---|---|---|
+     | Dim range | Under 11 mV (1 lx). The data sheet allows 47 mV | 0.71 V | Full, about 3 V |
+     | Bright range, with the wire | About 0 mV | 15 mV | 0.15 V |
+
+  3. Wire off. **20 resets** with the light at U6 between 20 and 28 lx, then **20 power-ups** between 60 and 111 lx. For another U6 than the typical one: set the light for the resets so that `TP14` reads 1.4 to 2.0 V, then take the meter off; use 3 to 4 times that light for the power-ups.
+     Before each power-up `TP1` is under 1 V. All 40 must start. In this band the ESP32-S3 may fail to start (see "Start in medium light" in the [bring-up](../panel-verification.md#bring-up)).
+  4. **It decides the values for the production board.** 470 and 10 kohm only if all 40 start and the covered reading stays under 11 mV, also at 40 C. Otherwise 47 kohm without R20. Write the numbers down and tell the owner.
+  5. **Back:** without power, take off R20, fit R16 = 47 kohm (C17713), look for bridges. At 100 lx U6 reads 0.71 V again (0.23 V at least). Until then mark the board "R16 = 470 k": the limits of the guided test are wrong for it.
 
 ### M12. Wi-Fi signal, bare board against closed clock
 

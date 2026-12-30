@@ -279,7 +279,7 @@ second buffer type by hand; neither is checked. **By calculation (Dec 30, 2026) 
 | | | | | | | |
 
 Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
-breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713) and 100 kohm (C149504);
+breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713), 100 kohm (C149504) and 470 kohm (C17709);
 R17 values: 0805 in 10, 22, 33 and 47 ohm; a STEMMA QT cable.
 
 ## Before production
