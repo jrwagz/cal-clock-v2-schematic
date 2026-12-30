@@ -12,7 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fab_outputs import ROOT, bom_md  # noqa: E402
+import release  # noqa: E402
+from fab_outputs import BY_HAND, ROOT, bom_md  # noqa: E402
 from sexpr import kids, props, sexpr  # noqa: E402
 
 BOM = (ROOT / "BOM.md").read_text()
@@ -66,6 +67,10 @@ class FittedParts(unittest.TestCase):
 
         row = next(l for l in BOM.splitlines() if re.match(r"\| \d+ \| R17 \|", l))
         self.assertEqual(bom_parts(BOM.replace(row, row.replace("| 1 |", "| 0 (DNP) |", 1))), flipped)
+
+    def test_release_notes_name_every_part_that_is_not_placed(self):
+        row = re.search(r"^\| Not placed \| (.+?): in neither file", release.manifest("v0", "commit", "date"), re.M)[1]
+        self.assertEqual(set(re.findall(r"\b[A-Z]+\d+\b", row)), bom_parts(BOM)[1] | BY_HAND, "row 'Not placed' in scripts/release.py")
 
 
 if __name__ == "__main__":
