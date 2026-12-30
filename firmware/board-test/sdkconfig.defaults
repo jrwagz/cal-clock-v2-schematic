@@ -19,5 +19,9 @@ CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
 CONFIG_ESP_INT_WDT=y
 CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 
+# Brown-out reset at 2.84 V, not at the default of 2.44 V: hub75-timing.md, docs/review-checklist.yaml PRO-33
+CONFIG_ESP_BROWNOUT_DET=y
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4=y
+
 # The PSRAM is not needed, and a program must be built for its kind (quad or octal). Off, so that one program fits all.
 CONFIG_SPIRAM=n
