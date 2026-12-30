@@ -254,6 +254,22 @@ static void other_modes() {
     CHECK(b.c.want.led && b.c.want.pic == Pic::BLACK && b.c.want.level == 0 && b.c.want.tx == Tx::OFF);
 }
 
+static void set_up_again() {  // main.cpp builds the panel again only when want.epoch changes
+    Bench b;
+    b.cmd("t2 0.5");
+    b.run(9000);  // T3 needs its level
+    for (const char *s : {"t3", "t1", "t2 0.5", "t2 0.5 red", "t5 0.5", "t6", "t7", "t8", "t0", "clock 16", "phase true", "drive 3", "chip fm6126a"}) {
+        const uint32_t was = b.c.want.epoch;
+        b.cmd(s);
+        CHECK(!b.says("REFUSED") && b.c.want.epoch != was);
+        for (const char *same : {"watch 60", "info", "allow"}) {
+            const uint32_t now = b.c.want.epoch;
+            b.cmd(same);
+            CHECK(b.c.want.epoch == now);
+        }
+    }
+}
+
 static void full_radio() {  // it takes Wi-Fi channel 1 from the neighbours: 30 s, whatever runs
     for (const char *mode : {"t0", "t1", "t2 0.5", "t3", "t5 0.5"}) {
         Bench b;
@@ -495,7 +511,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), full_radio(), simulated(), watch(), lines(), start(), button(), commands(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), start(), button(), commands(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

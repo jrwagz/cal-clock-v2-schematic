@@ -79,6 +79,7 @@ FAULTS = [  # what is broken, the text, its replacement
     ("allow stays after the silence", "return tripped(Trip::SILENT, raw_a(mv), now);", "return enter(0, now), (void)snprintf(say, sizeof say, \"DARK: the computer went silent\");"),
     ("info always shows the right U8", '"0x%04X", c.u8_id', '"0x%04X", 0xC481'),
     ("T5 has a line every 10 s", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
+    ("the panel is not set up again", "w.epoch = want.epoch + 1", "w.epoch = want.epoch"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
