@@ -85,3 +85,11 @@ and do not change the ranking.
 
 The **distances from design checklists** are measured against our own guides, not
 limits: they are information only, nothing fails, and a miss only says to look.
+
+## Heat
+
+`uv run scripts/score/heat.py` calculates the temperature of each part and draws both sides like the shot of a thermal
+camera, in `build/heat`. It is not part of the score. `--air` picks the bench or the closed case, `--load` and `--vin` the
+current and the supply. Losses, limits, resistances and air stand in [heat.toml](heat.toml) with their sources. The rise
+above the air is known to about 16 % against the two best documented published tests, and up to 40 % against others.
+Use it to compare two boards at the same load, not to prove a limit: [docs/heat-tool.md](../../docs/heat-tool.md).
