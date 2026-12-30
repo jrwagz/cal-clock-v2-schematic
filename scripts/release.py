@@ -80,16 +80,19 @@ def manifest(tag, commit, date, cost=""):
     mask = get(r'\(layer "F\.Mask"\s*\(type "[^"]*"\)\s*\(color "([^"]+)"')
     silk = get(r'\(layer "F\.SilkS"\s*\(type "[^"]*"\)\s*\(color "([^"]+)"')
     status = gates()
-    blocked = any(todo for name, todo, _ in status if name in ("Panel fit", "Case fit"))
+    # Only these rows hold up an order: the others need a built board (owner, Dec 30, 2026). Any sign but an x is an open row.
+    rows = re.findall(r"(?m)^\| \[(.*?)\] .*\| Before the order \|$", (ROOT / "panel-verification.md").read_text())
+    todo = sum(sign not in ("x", "X") for sign in rows)
+    blocked = not rows or todo > 0
     waived = [l for l in KNOWN.read_text().splitlines() if l.strip() and not l.startswith("#")]
-    rows = len({c for r, c in bom_md().items() if r not in BY_HAND})
+    bom_rows = len({c for r, c in bom_md().items() if r not in BY_HAND})
     parts = board_parts()
     turns = unconfirmed(parts)
     f = f"calclock-{tag}"
     lines = [
         f"# CalClock V2 {tag}",
         "",
-        "**DO NOT ORDER YET: the panel-fit and case-fit gates are open.**" if blocked else "Panel-fit and case-fit gates are closed.",
+        f'**DO NOT ORDER YET: rows marked "Before the order" are open: {todo} of {len(rows)}.**' if blocked else f'All {len(rows)} rows marked "Before the order" are ticked.',
         "",
         f"- Commit: {commit}",
         f"- Commit date: {date}",
@@ -127,14 +130,14 @@ def manifest(tag, commit, date, cost=""):
         "",
         "## Ordering checklist",
         "",
-        "- [ ] The gates above are closed.",
+        '- [ ] All rows marked "Before the order" in `panel-verification.md` are ticked. The others wait for the first board.',
         '- [ ] Somebody who has not seen the board\'s history has reviewed this version ("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.',
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
         "- [ ] The production file shows the edge rails on the top and bottom edges only (100 x 85.5 mm with rails), with a cut-out in the top rail for the antenna of U3, and none on the left and right, where J1 and SW1 stick out. JLCPCB accepts U3, J1 and SW1 past the edge, and the parts closer than 2.5 mm that `NEAR_EDGE` in `scripts/panel_check.py` lists.",
         f'- [ ] This text is in the PCB remark field of the order: "{REMARK}"',
         "- [ ] The production file shows the window cut out (24.6 x 25 mm), H5, the 5.0 mm hole above J1, as an unplated hole, and the four plated slots of J1.",
         "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
-        f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
+        f"- [ ] All {bom_rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations. Look hardest at C2, D1, D3, D4 and U6: two pads, so a wrong turn still looks well soldered. If J5 is C51940129, compare its pin 1 too: JLCPCB has no drawing of it.",
         *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),

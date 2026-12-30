@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
 """Unit tests for fab_outputs.py BOM and order checks."""
 
+import re
 import sys
 import tempfile
 import types
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import fab_outputs  # noqa: E402
 import release  # noqa: E402
+from check import ROOT  # noqa: E402
 
 ROWS = [{"Designator": "R1, R2", "LCSC Part #": "C1"}, {"Designator": "TP1", "LCSC Part #": "-"}]
 
@@ -243,6 +245,29 @@ class FabOutputsTests(unittest.TestCase):
             del fab_outputs.TURN["C5246507"]
             self.assertIn("Rotation not confirmed for C2 (C5246507)", release.manifest("v0", "commit", "date"))
 
+    def test_only_rows_before_the_order_block(self):
+        now = (ROOT / "panel-verification.md").read_text()
+        first = r"(?m)^\| \[ \](?=.*\| Before the order \|$)"
+        ticked = re.sub(first, "| [x]", now)
+        one = lambda sign: ticked.replace("| [x]", f"| [{sign}]", 1)
+
+        def text(panel):
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(release, "ROOT", Path(folder)):
+                (Path(folder) / "panel-verification.md").write_text(panel)
+                return release.manifest("v0", "commit", "date")
+
+        n = len(re.findall(r"(?m)^\| \[.\] .*\| Before the order \|$", now))
+        self.assertGreater(n, 0)
+        for name, panel, left in [("nothing ticked", re.sub(r"(?m)^\| \[.\]", "| [ ]", now), n), ("no mark", now.replace("| Before the order |", "| |"), 0), *((f"[{sign}]", one(sign), 1) for sign in (" ", "-", "?", "", "ok", "xx"))]:
+            with self.subTest(name):
+                self.assertIn(f'**DO NOT ORDER YET: rows marked "Before the order" are open: {left} of {n if left else 0}.**', text(panel))
+        for sign in "xX":
+            with self.subTest(sign):
+                got = text(one(sign))
+                self.assertNotIn("DO NOT ORDER", got)
+                self.assertIn(f'All {n} rows marked "Before the order" are ticked.', got)
+                self.assertRegex(got, r"- Case fit: [1-9]\d* of \d+ open")  # the rows for the first board still show
+
     def test_manifest_cost_part_is_between_gates_and_board_settings(self):
         cost = "## What an order costs\n\n| 20 | $1.00 |\n"
         text = release.manifest("v0", "commit", "date", cost)
@@ -281,7 +306,7 @@ class FabOutputsTests(unittest.TestCase):
     def test_manifest_checklist_asks_for_fresh_blind_review(self):
         text = release.manifest("v0", "commit", "date")
         self.assertIn(
-            "- [ ] The gates above are closed.\n"
+            '- [ ] All rows marked "Before the order" in `panel-verification.md` are ticked. The others wait for the first board.\n'
             '- [ ] Somebody who has not seen the board\'s history has reviewed this version '
             '("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.\n',
             text,
