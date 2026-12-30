@@ -61,7 +61,7 @@ the order): ____________
 | [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case |
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
-| [ ] | Light sensor window, centred on U6 | (76.9, 4.9) (layout), 8 from the BOOT hole | Clear view through the case back, not shaded by the STEMMA QT cable, whose plug is 5 to the right | Move or widen the window |
+| [ ] | Light sensor window for U6 and U8 | One window for U6 and U8, centred between them at (74.4, 5.5), about 10 x 4.5. U6 at (76.9, 4.9), U8 at (71.95, 6.1) (layout) | Clear view through the case back, for both sensors, not shaded by the STEMMA QT cable, whose plug is 5.7 right of U6's centre (plug outline assumed), nor by the guide tube for BOOT | Move or widen the window |
 | [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
 | [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
@@ -96,7 +96,7 @@ Pads are written part.pin. **If a reading is wrong, switch off and find the caus
 
 Do this on every new board, before step 1 of the power-up order. Hold the board with the parts toward you and the antenna up. "Points to"
 is what you see then. Directions are from the board file, and marks from the makers' drawings (sources below). **If one part is turned,
-do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts as polarised.
+do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts as polarised.
 
 | Part | Mark on the part | Points to | Place (x, y) |
 |---|---|---|---|
@@ -111,6 +111,7 @@ do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts 
 | U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
 | U5, buffer | As U4 | As U4 | (29.7, 26.6) |
 | U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the closed end of the printed outline. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
+| U8, I2C light sensor (first five boards) | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.6) is the pad row |
 | U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
 | J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
 | J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |
@@ -122,7 +123,7 @@ do not switch on.** These are the 18 parts that `scripts/fab_outputs.py` counts 
 The other parts work either way round. D5 and D6 do too: they clamp both polarities, whatever band they show.
 
 Sources, the makers' drawings at LCSC: C2 C5246507 p. 7, D1 C193402 p. 1, D2 C22461793 p. 11, D3 and D4 C84256 p. 2, U1 C7519 p. 12,
-U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
+U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U8 C1850416 (Vishay 84286 rev 1.8 pp. 1 and 10), U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
 SW1 C110293 p. 2, SW2 and SW3 C318884.
 
 ### Power-up order
@@ -150,11 +151,20 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 | [ ] | USB_DP | U1.4 | U1.2 | The computer finds a "USB JTAG/serial" device. Only if it does not: about 3 V here | Hold BOOT while plugging in. Then U1, J1, the cable |
 | [ ] | HUB_CLK | J4.13 | J4.16 | With firmware running, a clean 0 to 5 V square wave; no fixed level before | `hub75-timing.md` |
 | [ ] | RGB_DIN | R12.2 | J4.16 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
-| [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle | R6, R7 |
+| [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle. **With firmware, U8 answers at address 0x10**, and its register 7 reads 0xC481. Nothing else at 0x10 may be on J5 | R6, R7; U8 turned, or a solder joint |
 | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm | U6 turned; R16 value |
 | [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.06, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
+
+### Which light sensor to keep
+
+Only on boards with U8. Closed case with its window, D2 off while reading, and nothing plugged into J5.
+
+- [ ] Read U6 (TP14 or the ADC) and U8 (lux) together at about 0, 1, 10, 50, 100, 400 and 1,000 lx, beside a lux meter if there is one. U6 saturates at about 400 lx.
+- [ ] Turn the panel from dark to full brightness in a dark room, then D2 on and off. Note how much each sensor changes. U8 is nearer to D2 than U6.
+- [ ] Repeat on all five boards. Compare the spread between boards, and the readings near 0 lx, where the clock dims.
+- [ ] Tell the owner. Keep U6 if its spread and its dark end are good enough: it is much cheaper. Otherwise keep U8, and change `production-pin-map`.
 
 ### The board is dead
 

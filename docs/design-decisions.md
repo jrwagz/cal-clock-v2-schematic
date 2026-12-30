@@ -86,7 +86,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   signals is on a strapping pin except BOOT. BTN_USER on GPIO4 can wake the chip from deep sleep (RTC_GPIO4), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
-  No I2C test pads. Fitted on prototypes; open for production. For the cable, see `layout-notes.md`, "Placement".
+  No I2C test pads. Fitted on prototypes; open for production. The light sensor U8 is on the same bus at 0x10, so do not plug in
+  another board that uses 0x10. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
+  With 5.1 kΩ, the rise time at 400 kHz (300 ns) allows only about 69 pF on each line; at 100 kHz (1,000 ns) it allows about 231 pF.
+  For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
   and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). VBUS_RAW (TP16) and +5V_PANEL (TP17) show the drop across F1 and
@@ -224,6 +227,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   With the expected panel pinout a straight cable reverses polarity and can destroy the panel.
   Alternating wire colours do not indicate polarity. The cable rating is 1.5 A per contact,
   3 A total. F1 at 4 A does not protect the cable.
+- **Two light sensors on the first five boards** (owner, Dec 29, 2026): the I2C sensor U8 is back beside the analog U6, to compare them
+  in the real case. U8 is the Vishay **VEML7700-TT** (C1850416, top view, Extended), address 0x10, on the existing bus with R6 and R7;
+  C15 = 100 nF at its supply. It needs no other GPIO. The first design had this part; U6 replaced it on Dec 23, 2026 to save cost.
+  **Open: which sensor production keeps.** If U8 stays, I2C becomes a production signal, and U8, C15, R6 and R7 must leave the
+  list of `production-pin-map` in [placement-constraints.yaml](placement-constraints.yaml). GPIO41 and 42 stay either way.
+  U8 is 61.0 mm from the RGB LED D2, less than the 65 mm wished for U6: firmware switches D2 off while it reads U8.
+  U8 and C15 add about $2.08 per board at 5 boards, $1.43 at 20 and $1.27 at 50 (model of Dec 29, 2026).
 - Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
   chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
   R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
@@ -279,7 +289,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **14 budgeted Extended lines** (USER button, button clamps, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 28, 2026 model gives $19.97 per prototype board at 20
+  connector). The prototype has 4 more: shunt, amplifier, J5 and U8. The Dec 28, 2026 model, before U8 was added, gives $19.97 per prototype board at 20
   and $14.93 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $18.80 and $14.05, or about $19.35 and $14.45 with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
@@ -332,7 +342,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
   current vs brightness (including through the diffuser), panel clock
-  10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), light sensor range (R16, R20), J5 in production,
+  10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), light sensor range (R16, R20), U6 or U8 in production, J5 in production,
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
   IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
   attach/inrush (bundled supply and laptop port),

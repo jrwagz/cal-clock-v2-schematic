@@ -31,7 +31,7 @@ FAB = ROOT / "build" / "fab" / "production"
 # What the preview shows at pad 1 of these parts. The place of pad 1 comes from the board.
 PAD_1 = {
     "C2": "+", "D1": "band", "D2": "pin 1", "D3": "band", "D4": "band", "J5": "pin 1", "U1": "pin 1", "U2": "pin 1",
-    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U6": "pin 1", "U7": "pin 1",
+    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U6": "pin 1", "U7": "pin 1", "U8": "pin 1",
 }  # fmt: skip
 # Not at pad 1. SW2 and SW3 work the same turned by 180.
 FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left"

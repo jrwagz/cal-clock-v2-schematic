@@ -101,6 +101,7 @@ class CapacitorPathTests(unittest.TestCase):
                 ("C10", "U5.20", "U5.10"),
                 ("C12", "D2.1", "D2.3"),
                 ("C14", "U7.5", "U7.2"),
+                ("C15", "U8.2", "U8.3"),
             ),
         )
 
