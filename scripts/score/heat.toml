@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# Settings of heat.py. Every number says where it comes from: datasheet, calculated or assumed. Nothing here is fitted to a test.
+
+[board]              # one set for the board and for every published test
+copper = 385         # W/(m K), annealed copper
+copper_mm = 0.035    # 1 oz, the stackup in the board file
+barrel_mm = 0.020    # plating in a hole, JLCPCB's stated average is 18 to 20 um
+fr4_plane = 0.30     # W/(m K) along the board. TI's AN-1028 p. 8 gives 0.29 and Richtek's AN044 0.3 for FR4 in all directions. Others measured
+                     # 0.6 to 0.8 along it. 0.30 fits the published tests best on average: docs/heat-tool.md
+fr4_through = 0.29   # W/(m K) through it, TI's AN-1028 p. 8
+emissivity = 0.90    # solder mask, bare FR4 and moulded parts
+metal = 0.10         # emissivity of bare or tinned copper; used only for test boards without mask
+gap_mm = 0.10        # air under a moulded part, assumed; JEDEC allows 0.02 to 0.10 mm for SOT-223
+
+# Junction (or heat source) to each pad and to the top of the body, K/W, and the height of the body, mm.
+# "tab" is the largest pad of the part. "all" goes to all pads together. limit is in C, "at" says what it applies to.
+[parts.U2]           # SOT-223
+tab = 15             # onsemi NCP1117 p. 2, Richtek AN044 2-3; TI measures 12 (AN-1028 p. 2)
+"2" = 60             # calculated: 3 mm of lead, 0.3 x 0.7 mm, from the same frame as the tab
+"1" = 150            # calculated: 0.5 mm of moulding compound round the lead
+"3" = 150
+top = 42.5           # TI LM1117 p. 5, R(theta)JC(top). Diodes' 50.9 for the AP2114 is this kind of number: docs/heat-tool.md
+height = 1.6
+limit = 150          # AP2114 Rev. 2.2 p. 7, absolute maximum of the junction; it shuts down at 160 (typical)
+at = "junction"
+[parts.U3]           # radio module: Espressif gives no thermal resistance
+all = 8              # assumed: chip through the module's own board to the pads and the ground pad
+top = 8              # assumed: chip to the metal lid
+height = 3.1
+limit = 85           # module datasheet, highest AIR temperature, so the room below is on the safe side
+at = "pads"
+[parts.U4]           # SO-20, 74HCT245D
+all = 35             # assumed, usual for SO-20
+top = 30             # assumed
+height = 2.5
+limit = 125          # Nexperia: highest air temperature
+at = "pads"
+[parts.U5]
+all = 35
+top = 30
+height = 2.5
+limit = 125
+at = "pads"
+[parts.F1]           # 1206 fuse
+all = 15             # assumed: wire in a ceramic body between two end caps
+top = 40             # assumed
+height = 0.8
+limit = 150          # JDT, but it carries less current when hot: docs/design-decisions.md
+at = "pads"
+[parts.R18]          # 1206 shunt
+all = 10             # assumed: metal strip on ceramic
+top = 20
+height = 0.7
+limit = 155          # usual for this kind of resistor
+at = "pads"
+[parts.J1]           # USB-C, steel shell
+all = 20             # assumed: contacts to pads
+top = 40             # assumed
+height = 3.2
+limit = 80           # HRO: highest working temperature
+at = "pads"
+[parts.J2]           # JST VH, contacts of 1 mm2 brass
+all = 15             # assumed
+top = 60             # assumed: nylon
+height = 9.0
+limit = 105          # JST VH: with the rise of its own current
+at = "pads"
+[parts.D2]           # RGB LED 5050
+all = 60             # assumed
+top = 60
+height = 1.6
+limit = 85           # XINGLIGHT: highest air temperature
+at = "pads"
+[parts.U6]           # light sensor, no loss of its own
+all = 100
+top = 100
+height = 0.6
+limit = 85           # Everlight p. 3
+at = "pads"
+[parts.U8]
+all = 100
+top = 100
+height = 3.0
+limit = 85           # Vishay VEML7700 p. 2
+at = "pads"
+[parts.J4]           # panel socket on the back, no loss of its own
+all = 10             # assumed: 16 pins
+top = 80
+height = 8.5
+[parts.C2]           # bulk capacitor
+all = 15
+top = 15
+height = 7.7
+limit = 105          # Honor Elec HV series
+at = "pads"
+
+# Currents in A. radio is the average of the module, not its peak. vin is the voltage at J1.
+[loads]
+evening = { panel = 0.5, radio = 0.10, led = 0.0041, clock = 10 }   # led: 10 % white. clock in MHz
+bright = { panel = 1.5, radio = 0.15, led = 0.0041, clock = 10 }
+cap = { panel = 2.1, radio = 0.20, led = 0.0041, clock = 10 }
+download = { panel = 2.1, radio = 0.30, led = 0.0041, clock = 10, start = "cap", seconds = 60 }  # 0.30 A assumed; peak 0.355 (datasheet, table 12)
+
+[losses]             # ohm at the working temperature, and the sources of docs: layout-notes.md, "Heat"
+F1 = 0.040           # JDT 35 mohm cold; +0.4 %/K for 40 K
+R18 = 0.010          # its value
+J1 = 0.020           # 4 contacts out and 4 back of 40 mohm each, assumed: HRO gives no value
+J2 = 0.010           # 2 out and 2 back of 10 mohm each, JST VH when new
+buffer_pf = 80       # 30 pF of the chip and 50 pF of load for each output
+buffer_ma = 1.5      # supply current that 3.3 V inputs add to each buffer, average, assumed
+
+# Air of each face. wall is what the face radiates to: the case behind the parts (F), the panel (B).
+# h fixes the convection in W/(m2 K); without it natural convection of an upright board is calculated. view scales the
+# radiation, because the other side is not black. A load without a row of its own uses that of its "start".
+[air.bench]
+scale = [25, 50]     # C, the ends of the colours: the same for every board
+F = { air = 25, wall = 25 }
+B = { air = 25, wall = 25 }
+# In the case, room at 25 C, calculated, not measured: docs/heat-tool.md says for which case.
+# closed: no openings. slots: 10 cm2 at the bottom and at the top. low and high are the ends of its error band.
+[air.closed]
+scale = [40, 120]
+evening = { F = { air = 42.4, wall = 34.6, h = 5.34, view = 0.91 }, B = { air = 49.5, wall = 48.8, h = 5.09, view = 0.91 } }
+bright = { F = { air = 60.3, wall = 46.2, h = 6.27, view = 0.91 }, B = { air = 77.0, wall = 79.7, h = 5.09, view = 0.91 } }
+cap = { F = { air = 70.7, wall = 53.2, h = 6.66, view = 0.91 }, B = { air = 92.2, wall = 96.1, h = 5.09, view = 0.91 } }
+[air.closed-low]
+scale = [40, 120]
+evening = { F = { air = 38.8, wall = 31.7, h = 5.20, view = 1.01 }, B = { air = 44.8, wall = 43.6, h = 5.09, view = 1.01 } }
+bright = { F = { air = 52.2, wall = 39.4, h = 6.10, view = 1.01 }, B = { air = 66.5, wall = 68.1, h = 5.09, view = 1.01 } }
+cap = { F = { air = 60.2, wall = 44.1, h = 6.50, view = 1.01 }, B = { air = 78.8, wall = 81.3, h = 5.09, view = 1.01 } }
+[air.closed-high]
+scale = [40, 120]
+evening = { F = { air = 47.5, wall = 38.5, h = 5.55, view = 0.74 }, B = { air = 56.2, wall = 55.8, h = 5.09, view = 0.74 } }
+bright = { F = { air = 71.2, wall = 55.1, h = 6.50, view = 0.74 }, B = { air = 91.2, wall = 95.2, h = 5.09, view = 0.74 } }
+cap = { F = { air = 84.7, wall = 64.8, h = 6.88, view = 0.74 }, B = { air = 110.0, wall = 115.5, h = 5.10, view = 0.74 } }
+[air.slots]
+scale = [40, 120]
+evening = { F = { air = 32.6, wall = 30.9, h = 4.34, view = 0.91 }, B = { air = 36.5, wall = 44.1, h = 5.09, view = 0.91 } }
+bright = { F = { air = 36.8, wall = 36.8, h = 4.34, view = 0.91 }, B = { air = 43.7, wall = 69.7, h = 5.09, view = 0.91 } }
+cap = { F = { air = 38.6, wall = 40.4, h = 4.34, view = 0.91 }, B = { air = 46.4, wall = 83.3, h = 5.09, view = 0.91 } }
+[air.slots-low]
+scale = [40, 120]
+evening = { F = { air = 30.7, wall = 29.2, h = 4.34, view = 1.01 }, B = { air = 33.6, wall = 39.9, h = 5.09, view = 1.01 } }
+bright = { F = { air = 33.3, wall = 33.1, h = 4.34, view = 1.01 }, B = { air = 38.2, wall = 60.1, h = 5.09, view = 1.01 } }
+cap = { F = { air = 34.5, wall = 35.5, h = 4.34, view = 1.01 }, B = { air = 39.8, wall = 71.2, h = 5.09, view = 1.01 } }
+[air.slots-high]
+scale = [40, 120]
+evening = { F = { air = 37.3, wall = 33.8, h = 4.34, view = 0.74 }, B = { air = 43.4, wall = 50.9, h = 5.09, view = 0.74 } }
+bright = { F = { air = 45.7, wall = 43.0, h = 4.34, view = 0.74 }, B = { air = 57.9, wall = 84.6, h = 5.09, view = 0.74 } }
+cap = { F = { air = 49.9, wall = 48.5, h = 4.34, view = 0.74 }, B = { air = 64.3, wall = 102.1, h = 5.09, view = 0.74 } }

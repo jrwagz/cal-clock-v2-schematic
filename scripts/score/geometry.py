@@ -212,6 +212,23 @@ def main():
             logo = box(z.Outline().BBox())
             break
 
+    # For heat.py: every drill as [x, y, diameter, plated], and the size of each body, drawn on the Fab layers.
+    drills = [[*pt(t.GetPosition()), r(T(t.GetDrillValue())), True] for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
+    bodies = {}
+    for f in b.GetFootprints():
+        drills += [
+            [*pt(q.GetPosition()), r(T(q.GetDrillSize().x)), q.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH]
+            for q in f.Pads()
+            if q.GetDrillSize().x
+        ]
+        side, fab = ("B", pcbnew.B_Fab) if f.IsFlipped() else ("F", pcbnew.F_Fab)
+        p = pcbnew.SHAPE_POLY_SET()
+        for g in f.GraphicalItems():
+            if g.GetLayer() == fab and g.GetClass() == "PCB_SHAPE":
+                g.TransformShapeToPolygon(p, fab, 0, 5000, pcbnew.ERROR_INSIDE)
+        if p.OutlineCount():
+            bodies[f.GetReference()] = [side, box(p.BBox())]
+
     names = []
     for f in b.GetFootprints():
         pads = list(f.Pads())
@@ -250,6 +267,8 @@ def main():
         "copper": copper,
         "tracks": tracks,
         "names": names,
+        "drills": drills,
+        "bodies": bodies,
     }
     with open(out_dir / "geometry.json", "w") as f:
         json.dump(geo, f, separators=(",", ":"))
