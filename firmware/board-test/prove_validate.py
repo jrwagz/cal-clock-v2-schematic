@@ -4,12 +4,12 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""Prove validate.py without hardware, in about two minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
+"""Prove validate.py without hardware, in two to three minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
 
 1. A good board (role first) and one that is stopped again and again (role other) end as GOOD.
 2. One planted fault at EVERY step that protects something: the run must end there, with the right verdict, and the panel must stay dark.
 3. Answers that cannot be right, an empty line, a wrong unit, another board, nobody there.
-4. The person is slow, or the computer falls silent while the panel is lit.
+4. The person is slow, or the computer falls silent while the panel is lit. The slips of a stranger: no contact, one meter, a break, --redo, no --first.
 5. The report and the comparison. 6. Faults planted in validate.py itself: a test must fail.
 
     ./prove_validate.py --page      also print the page of the simulated good board
@@ -213,6 +213,8 @@ def fault_for(step):
         return {}, "good", {(n, "look"): ["no"]}
     if step["how"] == "do":
         return {}, "good", {(n, "ready"): ["skip"]}
+    if step.get("known"):  # the lead touches nothing
+        return {}, "good", {(n, "value"): [dead(step)] * 3}
     r = step["stop"][0]
     value = r.low * 1.05 if math.isinf(r.high) else r.high * 0.95 if r.high else -5
     return {}, "good", {(n, "value"): [f"{value / r.factor:.4f} {r.unit}"]}
@@ -234,6 +236,13 @@ def protects(step, good, fakes, work, role):
 
 
 # ---------------------------------------------------------------- the tests
+
+
+DEAD = {"ohm": math.inf, "V": 0.0, "A": 0.0}  # what a meter shows when a lead touches nothing
+
+
+def dead(step):
+    return "open" if step["expect"].kind == "ohm" else f"0 {step['expect'].unit}"
 
 
 def gates(M=V):
@@ -258,6 +267,10 @@ def gates(M=V):
                     file.data["results"][g["id"]] = {"result": result}
                     bad += [f"{role}: {g['id']} is {result} and {s['id']} is open" for s in steps[i + 1 :] if s["phase"].get("power") and g["id"] not in M.blockers(s, steps, file, bench)]
                 file.data["results"][g["id"]] = {"result": "PASS"}
+        fails = lambda s: not s["expect"].has(DEAD.get(s["expect"].kind, 0))  # noqa: E731
+        known = {s["id"] for s in steps if s["how"] == "meter" and s.get("gate") and s["expect"] and fails(s)}
+        bad += [f"{s['id']} passes with a lead in the air, and needs no known point" for s in steps
+                if s.get("gate") and s["how"] == "meter" and not fails(s) and not known & set(s["needs"])]  # fmt: skip
         first_lit = next(i for i, s in enumerate(steps) if s["lit"])
         free = [s["id"] for s in steps[:first_lit] if s["stop"] and not s.get("gate")]
         bad += [f"{n} can stop, but protects nothing" for n in free]
@@ -520,6 +533,105 @@ def commands():
     return bad
 
 
+class Air(Script):
+    """The leads touch nothing until the program says so. Does not read the first words."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "value" and step["how"] == "meter" and not any("The leads touch nothing" in t for t in self.said):
+            self.asked.append((step["id"], kind, timeout, step["lit"]))
+            return dead(step)
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+class OneMeter(Script):
+    """Takes the only meter out of the + lead for each voltage: the current stops. Joins the ends after the program has said so."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if step["id"] in ("TP15_1", "TP15_4", "R18_4") and kind == "value":
+            again = any(a[:2] == (step["id"], kind) for a in self.asked)
+            self.set(load=0.5 if step["id"] == "TP15_1" else 1.9) if again and "join the two ends" in "".join(self.said[-3:]) else self.set(load=0)
+            if not self.world["load"]:
+                self.asked.append((step["id"], kind, timeout, step["lit"]))
+                return "0 V"
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+def strangers(work, fake, good, M=V):
+    """Run 51: slips of a person who reads quickly. All of them must end well."""
+    bad, steps = [], [s["id"] for s in V.load_steps("other")]
+
+    def play(who, begin, end, quit_at=(), runs=1):
+        f, person, _, _ = session(work, fake, "other", before=(good, begin), quit_at=[*quit_at, (steps[steps.index(end) + 1], "setup")], who=who, runs=runs, M=M)
+        part = steps[steps.index(begin) : steps.index(end) + 1]
+        return person, [f"{who.__name__} from {begin}: {n} {f.result(n)}" for n in part if f.result(n) != "PASS"]
+
+    for begin, end in (("known_ohm", "cable"), ("known_5V", "BOOT"), ("known_F1", "BOOT_pressed"), ("known_J4", "OE_pin")):  # each group, first without contact
+        person, wrong = play(Air, begin, end)
+        bad += wrong + ([] if [a[:2] for a in person.asked].count((begin, "value")) == 2 else [f"{begin}: not asked again"])
+    person, wrong = play(OneMeter, "amps_1", "radio_shift")
+    bad += wrong + [f"{n}: the lost current was not seen" for n in ("TP15_1", "TP15_4", "R18_4") if [a[:2] for a in person.asked].count((n, "value")) != 2]
+    for name, last in (("3V3", "Solder three short wires"), ("OE_pin", "The J4 socket is NOT"), ("idle_T0", "Board onto the panel")):  # a break in the middle of a part
+        kind = "ready" if name == "OE_pin" else "value" if name == "3V3" else "setup"
+        person, _ = play(Script, name, {"3V3": "BOOT", "OE_pin": "OE_pin", "idle_T0": "black_look"}[name], quit_at=[(name, kind)], runs=2)
+        words = [t for t in person.said if "how it BEGAN" in t]
+        bad += [] if words and all(last in t and "Follow only what was prepared last" in t and "do not do it again" in t for t in words) else [f"going on at {name}: {words or person.said[:3]}"]
+    return bad
+
+
+def main_of(M, folder, typed, *args):
+    """The command line of M, with `typed` as input: (what it printed, the board file)."""
+    out, old = io.StringIO(), (sys.argv, sys.stdin)
+    sys.argv, sys.stdin = ["validate.py", "--dir", str(folder), "--board", "4", *args], io.StringIO(typed)
+    try:
+        with contextlib.redirect_stdout(out):
+            M.main()
+    except SystemExit as e:
+        out.write(str(e))
+    finally:
+        sys.argv, sys.stdin = old
+    return out.getvalue(), V.File(folder, "4")
+
+
+def clears(M=V):
+    """--redo asks before it clears more than a few results. A wrong role: the way out is named."""
+    bad, steps = [], V.load_steps("other")
+    for typed, left in (("", 40), ("no\n", 40), ("yes\n", 1)):
+        with tempfile.TemporaryDirectory() as d:
+            f = V.File(d, "4")
+            f.data |= {"role": "other", "results": {s["id"]: {"result": "PASS", "value": None, "note": "", "time": "2026-12-30T10:00"} for s in steps[:40]}}
+            f.save()
+            said, f = main_of(M, d, typed, "--redo", steps[1]["id"])
+            if len(f.data["results"]) != left or "This clears 39 results" not in said:
+                bad.append(f"--redo with {typed!r}: {len(f.data['results'])} left, {said[-200:]}")
+            if left == 40:
+                said, _ = main_of(M, d, "", "--first")
+                bad += [] if f"delete {f.path}" in said and "clears its 40 results" in said else [f"--first forgotten: {said[-200:]}"]
+    return bad
+
+
+def names(M=V):
+    """Where to measure: with the name that the board prints."""
+    run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, None)
+    step = next(s for s in run.steps if s["id"] == "amps_reset")
+    said = [run.where(step, n) for n in ("TP1", "C1.2")]
+    return [] if said == ["TP1 (printed '+5V', 22 mm from the left, 56 mm from the top)", "C1.2 (14 mm from the left, 68 mm from the top)"] else said
+
+
+def needless(M=V):
+    """Run 55: a panel with a known buffer needs no step 7e, and the board can still be GOOD. No contact at the known point: no second reading."""
+    steps, bad = M.load_steps("first"), []
+    level = next(s for s in steps if s["id"] == "clk_level")
+    for result, word, open_ in (("SKIPPED", "GOOD", False), ("OUTSIDE", "NOT FINISHED", False), ("PASS", "NOT FINISHED", True)):
+        with tempfile.TemporaryDirectory() as d:
+            f = M.File(d, "1")
+            f.data |= {"role": "first", "results": {s["id"]: {"result": "PASS", "value": None, "note": "", "time": "2026-12-30T10:00"} for s in steps if s is not level}}
+            f.put(next(s for s in steps if s["id"] == "clk_known"), result)
+            got = M.verdict(steps, f), "clk_known" not in M.blockers(level, steps, f)
+            if (got[0][0], got[1]) != (word, open_) or "heat" in got[0][1]:
+                bad.append(f"clk_known {result}: {got}")
+    return bad
+
+
 class Slow(Script):
     """Thinks for 70 s (of the board) at the first question while the panel runs."""
 
@@ -552,6 +664,8 @@ class Cut(Slow):
     def wait(self, beat):
         self.last.send = lambda text: None
         super().wait(beat)
+        for _ in self.last.lines(3):  # 70 s of text are more than the wire of the simulation holds: an old line would look like a sign of life
+            pass
 
 
 def silence(work, fake, good, M=V):
@@ -583,6 +697,19 @@ TOOL_FAULTS = [
     ("front and back are swapped", '"front": (7, 0, 1), "back": (3, 4, 5)', '"back": (7, 0, 1), "front": (3, 4, 5)'),
     ("the line forgets the room", 'high[n] - high["room"]', "high[n] - 25"),
     ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
+    ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
+    ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
+    ("--first forgotten: no way out", "To start again: delete", "Not"),
+    ("a step that is not needed keeps the board open", 'if result == "SKIPPED" and step.get("optional"):', "if False:"),
+    ("what needs it stays open", 'if v in ("LIMIT", "NOT NEEDED")}', 'if v == "LIMIT"}'),
+    ("the printed names are missing", 'if name in step["print"] else ""', 'if False else ""'),
+]
+
+
+STRANGER_FAULTS = [
+    ("a known point may read anything", 'if step.get("known") and not', "if False and not"),
+    ("a lost current is not seen", "if abs(now - was) > 0.2 * was:", "if False:"),
+    ("after a break the part begins again", 'prepared last: {last}" if last else', 'prepared last: {last}" if False else'),
 ]
 
 
@@ -622,7 +749,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -637,6 +764,7 @@ def main():
             todo = [s for s in V.load_steps("other") if s.get("gate")]
             guards = [pool.submit(protects, s, other, fakes, work, "other") for s in todo if other.result(s["id"])]
             quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
+            slips = [pool.submit(strangers, work, fakes["good"], other, M) for M in (V, *map(broken, STRANGER_FAULTS))]
             stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
             got = [g.result() for g in guards]
             tell("a planted fault at every step that protects", [f"{n}: {p}" for n, p in got if p] or ["not all"] * (len(got) != len(todo)), f": {len(got)}")
@@ -662,8 +790,10 @@ def main():
             tell("the night: above the current without light, after 10 minutes", adapted)
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
-            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M))]
-            slow = list(zip(WATCH_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            slipped, *slips = [s.result() for s in slips]
+            tell("no contact, one meter, a break in the middle of a part", slipped)
+            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M) or clears(M) or names(M) or needless(M))]
+            slow = list(zip(WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
                 print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")

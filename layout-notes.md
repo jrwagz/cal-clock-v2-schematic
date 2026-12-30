@@ -269,7 +269,7 @@ case-fit tables must pass before routing sign-off or a fab order.
    edge and roughly 13 mm behind the panel PCB. Espressif asks for 15 mm clear
    in all directions, and the case top wall is about 1.5 mm away. Closer to
    the panel than pass 1. Test RSSI; more height above the panel is the fix.
-4. **VH pigtail.** The cable leaves J2 downward and turns back up behind the board to the panel
+4. **VH pigtail.** The cable leaves J2 downward and turns back up over the side with the parts to the panel
    connector, which stands in the window. The mated plug ends at y 80.9, about 4.1 mm from the assumed
    case bottom wall. The case gets about 5 mm more there. Still check the cable bend and length. Confirm the
    cable's far end is a VH housing, not fork terminals, and check its pin

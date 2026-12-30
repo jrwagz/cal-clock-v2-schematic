@@ -121,7 +121,7 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-CABLE-1 | The power cable (200 mm, 4 wires) leaves J2 downwards, turns up behind the board and ends at the panel's connector in the board's window. Give the bend and the spare length a place. The bend needs 8.3 mm below the plug (wires of 1.7 mm, inner bend of twice that), which a flat case of 96 mm does not have: ENC-Q-1 | **must** | drawing | [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
+| ENC-CABLE-1 | The power cable (200 mm, 4 wires) leaves J2 downwards, turns up **over the side with the parts**, between the board and the back wall, and ends at the panel's connector in the board's window. It does not fit between board and panel: 0.5 mm there, a wire is 1.7. Lead it beside the plug of J2, not over it: only 1.9 mm are free there. Give the bend and the spare length a place. The bend needs 8.3 mm below the plug (wires of 1.7 mm, inner bend of twice that), which a flat case of 96 mm does not have: ENC-Q-1 | **must** | drawing | [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
 | ENC-CABLE-2 | It stays clear of the bottom slots, the sensor window, both guide tubes and the antenna. A clip or a rib holds it. No slots where it bends, x 24 to 50. At 96 mm: ENC-Q-1 | **must** | calculated, Dec 30 | ENC-HEAT-4 | Look with the back off, then shake and look again |
 | ENC-CABLE-3 | Supply and return wires stay side by side: less radio noise | should | calculated, Dec 30 | Model of the cable loop | Look |
 | ENC-CABLE-4 | A pull or a push on the USB cable goes into the case, not only into the solder joints of J1: the opening guides the plug's body. With the play of ENC-OPEN-1 it no longer does: ENC-Q-14 | should | assumed | [Checklist](review-checklist.yaml) ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
@@ -245,7 +245,7 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 | ENC-Q-3 | **Panel.** Not measured: outline, depth, frame, inserts that are left for the case, second stud, weight. Our 14.5 mm of depth names a [product page](https://www.adafruit.com/product/5036) that says 14.7 now; then 42.3 of the 43 mm are used. **Only the measured panel can tell** also: where the frame ends (beside the board only strips of 2.5 mm at the top and 2 at the bottom are left to clamp it on the left); the height of its own 5 V plug (16.2 mm above its board assumed); thickness and stiffness of the cable; the distance of the first LEDs from the edge | Measuring a real panel, planned before Jan 8, 2027 | ENC-SIZE-4, sections 2 and 4, ENC-LIGHT-2 |
 | ENC-Q-4 | **Wall.** The light sensors look backwards. On a wall they see little light, and flat on it none: [shares](#light-at-the-sensors-enc-q-4-and-enc-q-6). A funnel that is also open through the top edge would give U6 12 to 13 % flat on the wall, but it changes `sensor-window`. The pocket of ENC-Q-1 shows when the clock hangs. Nobody has decided if the clock must hang flat, with a gap, or at all | Owner; test at several wall distances | ENC-USE-1, ENC-HEAT-6, ENC-OPEN-6 |
 | ENC-Q-5 | **D2.** The RGB LED faces the back wall, and its place is open. Does it need a window or a light guide? | Owner, after the prototype | ENC-LIGHT-7 |
-| ENC-Q-6 | **Reading of the light sensors.** R16 = 47 kohm gives 0.71 V at 100 lx for a bare sensor. Behind a plain hole it would be about 0.04 V. Two decisions: the funnel of ENC-LIGHT-5 in place of the 10 x 4.5 mm window, and R16 and R20: [options](#light-at-the-sensors-enc-q-4-and-enc-q-6) | Owner; then M11, both sensors behind the real window | ENC-OPEN-6, ENC-LIGHT-5, R16, R20 |
+| ENC-Q-6 | **Reading of the light sensors.** R16 = 47 kohm gives 0.71 V at 100 lx for a bare sensor. Behind a plain hole it would be about 0.04 V. Open: the funnel of ENC-LIGHT-5 in place of the 10 x 4.5 mm window. **Decided (owner, Dec 30, 2026):** R16 stays 47 kohm and R20 stays empty on the first five boards; one board tries 470 and 10 kohm by hand: [options](#light-at-the-sensors-enc-q-4-and-enc-q-6) | Owner; then M11, both sensors behind the real window | ENC-OPEN-6, ENC-LIGHT-5, R16, R20 |
 | ENC-Q-7 | **Room behind the panel.** The frame looks 11.5 mm deep, J4 gives about 11, and the stack counts 0.5 mm of gap. A taller J4 moves the board back; only 0.9 mm are left. The spacers of ENC-MOUNT-10 get the thickness that J4 and the frame really leave | Panel measurement, choice of J4 | ENC-SIZE-3, -4, ENC-MOUNT-10, every z |
 | ENC-Q-8 | **Air between panel and board.** By the photo the panel's frame closes this gap at the top and bottom. The numbers here count on that. The [heater box](prototype-test-plan.md#m5-the-empty-box-with-two-heaters) (M5) has a ring like the frame for this reason: about 72 / 60 °C with open slots. If the real gap lets air through, 65 / 54 °C | Look at the panel; M5 | Section 5 |
 | ENC-Q-9 | **55 °C air** is assumed for F1, J6 and the material in other documents. The model gives 42 to 79 °C closed, and 33 to 51 °C with slots | M4 | ENC-HEAT-7, limits of J6 |
@@ -265,6 +265,8 @@ Calculated, Dec 30, 2026, on a simple printed case. J2's plug has 4.1 mm below i
 | 101 mm | Fits with 0.8 mm to spare; not with the wider bend | Breaks the limit of 96. 15 g more plastic. Black border below the picture 13 instead of 8 mm |
 | 96 mm with a pocket for the cable between the feet | Fits with 0.8 mm to spare; the pocket can be made 2 mm deeper | Stands 3.5 mm into the 6 mm of the feet, so the clock is no higher on the shelf. It shows when the clock hangs |
 
+All three count with the cable on the side with the parts: a bundle of 2 x 2 wires, 3.1 to 6.5 mm above the board, bent beside the plug of J2 to its right, with 12.4 mm to the back wall. So the pocket fits as the table says.
+
 ### Light at the sensors (ENC-Q-4 and ENC-Q-6)
 
 Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In the shape with 35 and 62 % the case values are about a quarter lower for U6 and 6 % for U8.
@@ -280,7 +282,8 @@ Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In 
 | R16 = 470 kohm, for dim rooms | 0.07 / 0.71 / full / full | 0.016 / 0.16 / 1.55 / full |
 | the same, with R20 = 10 kohm switched on, for bright rooms | 0.001 / 0.015 / 0.15 / 1.47 | 0.000 / 0.003 / 0.03 / 0.32 |
 
-- **Options:** keep 47 kohm, and U6 is weak in a dim room (the ADC's error is 5 mV); or 470 kohm with R20 fitted, two ranges, for 1 to 1000 lx with a typical part. This changes the schematic and the parts.
+- **Decided (owner, Dec 30, 2026):** the first five boards keep 47 kohm, without R20. U6 is then weak in a dim room (the ADC's error is 5 mV).
+  One board tries 470 kohm with R20 = 10 kohm by hand, two ranges, for 1 to 1000 lx with a typical part: last part of [M11](prototype-test-plan.md#m11-the-two-light-sensors-side-by-side). That decides the values for the production board.
 - **Not guaranteed:** the data sheet allows U6 a dark current like 3 lx at the front at 25 °C, and about 9 lx at 40 °C (doubling every 10 °C assumed).
 - U8 can tell 1 from 1000 lx on a shelf without any change on the board.
 
@@ -288,6 +291,8 @@ Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In 
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 30, 2026 | v0.1.0-alpha.13 | ENC-Q-6: the owner decided the resistors of U6 (47 kohm, R20 empty; one board tries 470 and 10 kohm). The funnel stays open |
+| Dec 30, 2026 | v0.1.0-alpha.13 | ENC-CABLE-1: the power cable runs over the side with the parts. "Behind the board" could be read as between board and panel, where it does not fit. The pocket of ENC-Q-1 was calculated that way already: no number changes |
 | Dec 30, 2026 | v0.1.0-alpha.13 | A trial case and the light window were calculated. New: ENC-MOUNT-10 (spacers), ENC-Q-14 (play of the panel), options for ENC-Q-1, -4 and -6. Changed numbers: USB opening 14.5 x 8.2 (was 13.5 x 7.6), row of slots 157 mm (was 130), tipping at 18 to 19 degrees (was 23). Requirements that cannot be met together now point to their open line |
 | Dec 30, 2026 | v0.1.0-alpha.13 | Radio: calculated costs of metal and paint. New ENC-RADIO-5 (paint, filament, foil, before in ENC-RADIO-1). ENC-RADIO-2 and ENC-Q-11: 1.5 mm above the antenna is enough. ENC-Q-8: M5 has the ring now |
 | Dec 30, 2026 | v0.1.0-alpha.13 | First version |

@@ -1,7 +1,7 @@
 # Test plan for the first five boards
 
 What to measure on the first boards at home, in which order, and what each result decides. The basic checks of every net are in
-[`panel-verification.md`](../panel-verification.md#bring-up); this plan starts from there and says so where it needs them.
+[`panel-verification.md`](../panel-verification.md#bring-up); this plan starts from there and says so where it needs them. Before the board is ordered, measure the panel: [panel day](panel-day.md).
 
 Nothing about this board has been measured yet. All expected numbers are **calculated**, unless they say "assumed", "data sheet" or "our choice": supplies and noise
 with a circuit simulator and the chip makers' data, heat with a model of the copper and of the air in an assumed case. A result outside the range is not a failed test: it
@@ -13,15 +13,35 @@ the case needs slots (M4, M5).
 **How to read a probe point:** `U5.8` is pin 8 of part U5. `TP1` is a test pad. Red lead or probe tip on the first point, black lead or ground clip on "ground".
 All points are on the side with the parts, and the board can stay on the panel. J4's pins stick out on that side too.
 
+### Where the test pads are
+
+**The board prints names, not TP numbers.** Places are in mm from the left and from the top edge of the board (not of the antenna), parts toward you, antenna up. The guided test counts in the same way.
+`panel-verification.md` counts from the corner of the panel: its x is 4.0 less, its y 2.5 more. [`renders/ibom.html`](../renders/ibom.html) shows every pad.
+
+| Point | Printed | From left, top | Point | Printed | From left, top |
+|---|---|---|---|---|---|
+| `TP1` | +5V (beside "BENCH 5V IN") | 22, 56 | `TP14` | ALS | 81, 6 |
+| `TP2` | 3V3 SENSE ONLY | 58, 74 | `TP15` | IO9 | 24, 26 |
+| `TP3` | GND (beside TP1) | 18, 56 | `TP16` | VBUS | 9, 68 |
+| `TP4` | OE | 60, 22 | `TP17` | +5V PANEL | 48, 64 |
+| `TP8` | TX | 64, 5 | `C1.1` | - (left pad, VBUS) | 12, 68 |
+| `TP9` | RX | 65, 7 | `C1.2` | - (right pad, **ground**) | 14, 68 |
+| `TP10` | GND (beside RX) | 68, 7 | `C2.1` | - (left pad, +5V) | 24, 51 |
+| `TP12` | EN | 13, 11 | `C2.2` | - (right pad, **ground**) | 29, 51 |
+| `TP13` | IO0 | 85, 14 |  | |  |
+
+**Never put 5 V on `TP2`** ("3V3 SENSE ONLY"): it destroys the module, also through the 10 ohm resistor.
+
 **A program leads you through all of this for each board**, asks for one reading at a time and writes the report: [the guided test](../firmware/board-test/guided-test.md).
 
 ## Tools
 
-- Multimeter with a 200 mV range, a 10 A range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
+- **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
+- Small clips, or thin wire to solder on: many steps need more than two hands. M3 and M10 need probes that hold by themselves.
 - Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. Two or three more thermocouples. A thermal camera helps, but is not needed.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
-- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile.
-- A spare J2 cable to cut (the crossed one, C49384153), and a 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**.
+- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
+- **Two** crossed J2 cables (C49384153): one to use, one to cut. Four M3 screws and four spacers of 0.5 mm, not metal (step 7b). A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
 - A USB adapter without data wires, for supply C.
 
@@ -47,11 +67,12 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
 
 1. Look at the direction of the 19 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
+   - **C1 first, on each new board:** its two pads have very unequal copper (5.8 and 1.5 mm), so it is the likeliest part to stand up or sit crooked.
    - **The pins of J1:** bridges, dry joints, a part that sits askew. The paste is as wide as the pads, so a slightly shifted print can bridge them.
    - **The vias near U3 and C6, on both sides:** part of the copper ring missing, because the hole is off its centre. Solder mask covers the vias, so you see only the worst cases.
    - **R18:** both ends soldered flat. A lifted end means no panel power or a wrong current reading. Then U7 beside it: bridges.
    - Solder bridges at U3, U4, U5 and U8.
-3. Measure these resistances. Subtract what the leads show when they touch.
+3. Measure these resistances. Subtract what the leads show when they touch. **First a known point:** `TP10` against `TP3`, both ground, under 0.5 ohm. A lead that touches nothing reads "open", and that looks like a good board.
 
 | From | To | Expect | Stop if |
 |---|---|---|---|
@@ -67,11 +88,12 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
 | `R17.1` | `R17.2` | Under 0.5 ohm | Open: no panel clock |
 | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100 ohm: a bridge |
 
-4. The panel alone, unplugged: resistance between + and - of its 5 V connector. Stop if it stays below 10 ohm. Then measure its **capacitance** there, and write it down:
+4. The panel alone, unplugged: diode test at its 5 V connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). Near 0 V: a short.
+   **Stop if only the other direction gives this:** the polarity is not what the print says. This comes first because it also shows that the leads touch.
+5. The panel alone, unplugged: resistance between + and - of its 5 V connector. Stop if it stays below 10 ohm. Then measure its **capacitance** there, and write it down:
    M10 needs it. Other chips on the panel disturb this reading, so take it as a rough value.
-5. The panel alone, unplugged: diode test at the same connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed).
-   **Stop if only the other direction gives this:** the polarity is not what the print says.
-6. The crossed cable, both ends free: contact 1 goes to 4, 2 to 3, 3 to 2, and 4 to 1.
+6. The crossed cable, both ends free. **Hold each plug with its latch toward you, openings up, and count from the left:** contact 1 goes to 4, 2 to 3, 3 to 2, and 4 to 1, and no other pair.
+   With the two plugs held in different ways, a good cable looks wrong and a wrong one looks good.
 
 ## 2. First power
 
@@ -82,15 +104,16 @@ Do M1 first, so that you know the supplies.
 
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
-| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Hold RESET. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait for it to get better |
-| 2 | Still holding RESET: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned. Under 3.2 V: short on +3V3 |
-| 2b | Still holding RESET, J1 still empty, all against `TP3`: `R1.1` and `R2.1`; `U1.4` and `U1.6`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U1.4` or `U1.6`:** a bridge to 5 V. **Do not plug in a computer** |
-| 3 | Unplug all. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
+| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET, and your hands are free. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait for it to get better |
+| 2 | RESET still held: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned. Under 3.2 V: short on +3V3 |
+| 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
+| 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
 | 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the two: 1.3 to 2.0 V (says "3 A"). The other near 0 V | Both 0 V: solder of J1 |
-| 5 | `C1.1` against `TP1` | Under 10 mV | **Over 30 mV:** more than 0.6 A flows without a panel |
+| 5 | First `C1.1` against `TP3`: as step 3. Then `C1.1` against `TP1` | Under 10 mV | **Over 30 mV:** more than 0.6 A flows without a panel |
+| 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
-| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with its four 0.5 mm spacers, solder from the side with the parts. Take the board off, look for bridges, and repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
+| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts. **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First `J4.4` against `TP3`, both ground: under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
 
 Now do the first half of M2, with resistors instead of the panel.
@@ -100,12 +123,22 @@ Now do the first half of M2, with resistors instead of the panel.
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
 | 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part | **A hot part:** do not use this panel |
-| 8 | Board still **off** the panel. Cable on J2 only, power on. Measure at the free panel end, against the +5V and GND print on the panel | About 5 V, plus on the panel's + contact | **Minus sign: stop.** The cable is the wrong kind, and it would destroy the panel. Power off again |
-| 9 | Power off. Board onto the panel, then the cable. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** (see below). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
+| 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel |
+| 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5 V, plus on the marked wire. Do not hold the plug beside the print: that is its mirror image | **Minus sign: stop.** The cable is the wrong kind, and it would destroy the panel. Power off again |
+| 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** (see below). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **A colour or a stripe missing or at a wrong place:** that line is open, joined or swapped at J4, U4 or U5 |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
 | 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
+
+**Step 7e, the panel's CLK input.** Calculated, never tried. The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor: step 7d showed no hot part. Change wires only without power.
+
+- **Places:** back toward you, white arrows up. **Left** header, counted from the top: in its left row the 7th pin is CLK and the 8th is OE; in its right row the 2nd, 4th and 8th are ground. The right header has the same order.
+  First check these grounds with the beeper on **both** headers. Found elsewhere: that header is turned, count from its other end.
+- **Known point first:** left header, OE through 1 kohm to +5V (keeps the panel dark), CLK through 1 kohm to +5V and through 1.5 kohm to ground: 3.0 V. Power on. CLK of the **right** header against ground: about 5 V with both kinds of input.
+  About 3 V: the panel does not buffer CLK. Go by its LED driver and leave out the rest. About 0 V: a wire is off.
+- **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL. Between: not decided, tell the owner.
+- It assumes that the panel sends CLK on to its right header through a buffer of the same type. That is usual, but not checked.
 
 **The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data
 sheet, p. 20). Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there
@@ -152,7 +185,8 @@ Do M7 before M8, because its result sets the drive strength.
 
 ### M2. Panel current: average, peak and GPIO9
 
-- **First half, board off the panel:** cut the spare J2 cable. 10 ohm resistors from its + to its -, with the meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A.
+- **First half, board off the panel:** supply A in J1, never a computer. Cut the spare J2 cable, join its two + wires and its two - wires: one contact carries only 1.5 A. 10 ohm resistors from + to -, with the first meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A.
+  **The first meter stays in the + lead.** Take the second one for the voltages: without the first the current stops. Only one meter: power off, join the two ends where it was, power on, then measure.
   Mode T0. Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07 (calculated, Dec 30, 2026, INA180-Q1 data sheet, p. 7).
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Its data sheet promises the ADC's 10 mV only at 25 C with Wi-Fi off (ESP32-S3 v2.2, p. 66).
@@ -175,6 +209,7 @@ Do M7 before M8, because its result sets the drive strength.
 
 ### M3. +5V while the panel turns white, with supplies A, B and C
 
+- **Probes that hold by themselves:** clips, or short wires soldered on. A clip that slips off `C2.1` onto ground is a short.
 - **Probe:** tip 1 on `C2.1`, ground on `C2.2` (5 mm away). Tip 2 on `TP16`, ground on `C1.2`. 1 V per division from 0 V or 0.2 V with offset; 1 ms per division; one shot, falling edge. 20 MHz limit on.
 - **Firmware:** T2, then T3, white set to 1.0, 1.5 and 2.1 A (supply C: 1.0 and 1.2 A). Wi-Fi sending (T4), because it adds up to 0.35 A.
 
@@ -276,24 +311,29 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 ### M7. Noise from six colour lines, drive strength 3, 2, 1 and 0
 
 - **Probe:** tip 1 on `U5.11` (LED data, held low), ground spring on `U5.10`, 9 mm away across the chip. The ground vias nearer to it are covered with paint.
-  Then tip 1 on `U5.8` (clock input, held low), ground on `U5.10`, 2.5 mm away. Tip 2 on `J4.1`, ground on `J4.4`, is the trigger. 100 mV and 5 ns per division, **full** bandwidth.
+  Then tip 1 on `U5.8` (clock input, held low), ground on `U5.10`, 2.5 mm away: lines fall, **two spikes**. The first comes when U3 switches, the second about 10 ns later, when U5 switches. Note them apart. Tip 2 on `J4.1`, ground on `J4.4`, is the trigger. 100 mV and 5 ns per division, **full** bandwidth.
 - **Zero test first:** tip and ground both on `U5.10`, all lines switching. What you see now is the probe's own error. If it is over 0.1 V, shorten the ground.
 - **Firmware:** T7. OE stays high, so the panel stays dark. Repeat for drive strength 3, 2, 1 and 0.
 
-| Lowest and highest, on a 100 MHz scope | Typical chip | Fast chip |
-|---|---|---|
-| `U5.11`, lines fall, **any** drive strength | -0.35 / +0.30 V | -0.72 / +0.53 V |
-| `U5.11`, lines rise | -0.21 / +0.22 V | -0.63 / +0.55 V |
-| `U5.8`, drive 3 | -0.15 / +0.12 V | not calculated |
-| `U5.8`, drive 2 | -0.09 / +0.08 V | not calculated |
-| `U5.8`, drive 1 | -0.04 / +0.05 V | not calculated |
-| `U5.8`, drive 0 | -0.02 / +0.03 V | not calculated |
+| Lowest and highest, on a 100 MHz scope (calculated, nothing measured) | Typical chip | Fast chip | In range |
+|---|---|---|---|
+| `U5.11`, lines fall, **any** drive strength | -0.44 / +0.31 V | -0.62 / +0.44 V | -0.80 to -0.24 / 0.17 to 0.56 V |
+| `U5.11`, lines rise | -0.19 / +0.21 V | -0.55 / +0.42 V | -0.55 to -0.11 / 0.12 to 0.42 V |
+| `U5.8`, first spike, drive 3 | 0.18 V | 0.23 V | 0.10 to 0.32 V |
+| `U5.8`, first spike, drive 2 | 0.10 V | - | 0.06 to 0.18 V |
+| `U5.8`, first spike, drive 1 | 0.05 V | 0.10 V | 0.03 to 0.10 V |
+| `U5.8`, first spike, drive 0 | 0.03 V | - | 0.02 to 0.05 V |
+| `U5.8`, second spike, drive 3 | 0.20 V | 0.19 V | 0.11 to 0.36 V |
+| `U5.8`, second spike, drive 1 | 0.16 V | 0.11 V | 0.09 to 0.29 V |
 
-- **The real spikes are about twice as high** (typical -0.75 / +0.60 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with this table.
-  The model may be 2 to 3 times too low (one of its checks failed). Ohms per drive setting are assumed.
+- `U5.8`: the height, up or down, whichever is larger. **Only the first spike shrinks with the drive strength.** Read as one number, the noise barely falls (0.20 to 0.16 V).
+- **Range:** the typical value divided or multiplied by 1.8, or up to the fast chip. By that much the model can be wrong, compared with published measurements of similar chips (calculated, Dec 30, 2026). Ohms per drive setting are assumed.
+- **The real spikes are higher** (typical -0.74 / +0.53 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with this table.
+- **The worst case is not in T7:** it leaves out the row, LAT and the clock. So also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope (calculated).
+  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e found a TTL input.
 - **Decides:** the lowest drive strength that still passes M8. Expect 1.
-- **Outside:** under 0.12 V at `U5.11`, after the zero test: the noise model is far too pessimistic, and no measure is needed. Over 0.7 V: plan 33 ohm at each buffer output on the next board, and do not fit the faster 74AHCT245.
-  `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
+- **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
+  The **first** spike at `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
 
 ### M8. Clock speed and type of buffer
 
@@ -311,7 +351,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   So read the time from where the data line has passed 0.7 x VCC (rising) or 0.3 x VCC (falling), to where the clock passes the same level.
 - **Edge time:** 10 to 90 % at `J4.13` and `J4.6`, ground as above. Expect about 5 ns, 15 ns at most (p. 7); a 100 MHz scope shows about 6 for 5.
   Over 15 ns: look for a wrong part or a short on that line, and stay at 10 MHz.
-- **The panel's inputs:** read the marks on its input and driver chips. Look up in their data sheets the switching level, and the setup and hold time (5 ns assumed). Then correct the 5 ns below.
+- **The panel's inputs:** read the marks on its input and driver chips. [This table](../hub75-timing.md#panel-limit) says what to do for each. Setup and hold are 5 ns in most of their sheets, as assumed below; another chip: look it up and correct the 5 ns.
 
 - Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet). Repeat with `U4.8` (G2 input, ground `U4.10`) and `J4.6`: the difference between the two chips is what counts, about 9 ns or less is likely. Cold, and warm after M4.
 - **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.
@@ -323,8 +363,9 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - These rates are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured.
 - A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
 - **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware to it.
-  Wrong pixels at 10 MHz: only then try the 74AHCT245 on one board, and repeat M7 on it. Against flicker, raise the refresh rate, not the clock.
-- Clock turns back between 1.5 and 3.5 V on its edge: 22 ohm at R17.
+  Wrong pixels at 10 MHz: first drive 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at `J4.13` is the cause (M7: over 1.4 V). Then a slower clock, if the time is the cause.
+  **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026). Against flicker, raise the refresh rate, not the clock.
+- Clock turns back between 1.5 and 3.5 V on its edge: 47 ohm in R17, by hand on one board.
 
 ### M9. +3V3 while the radio sends
 
@@ -336,6 +377,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 
 ### M10. Plugging in
 
+- **Probes that hold by themselves**, as in M3: you need both hands for the plug.
 - **Probe:** tip 1 on `C1.1`, ground on `C1.2`. Tip 2 on `C2.1`, ground on `C2.2`. 1 V and 1 ms per division, one shot at 1 V rising. Panel fitted, mode T0. Do not touch the ground clips while you plug in.
 - **Do:** supply A 5 times at J1, then a computer 5 times.
 - **Expect:** both rise once, without a gap. +5V reaches 90 % after about 0.9 ms if the panel holds almost nothing, 2.4 ms if the panel holds 1000 uF, 3.8 ms with 2000 uF. Highest value 5.3 V, never over 5.5 V.
@@ -372,6 +414,19 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Read `TP14` and the lux of U8 without the back, then with it, nothing else moved. With / without, calculated: plain hole 6 % (U6) and 7 % (U8); white funnel 35 and 62 % (+/-10 points).
   **Outside, under 25 % with the funnel** (our choice): look for a sensor beside the opening, or a funnel that is not white. The plain hole has no pass value: it is too dark.
   Then cover the window and switch the panel from black to white (1.5 A, for a minute at most): neither sensor may change by more than 1 lx. If one does, the foot of the shade is not tight.
+- **Optional, the very last test: 470 kohm for dim rooms.** Only after everything else is measured, on one board that has passed everything, **not board 1**. All numbers are calculated (Dec 30, 2026), nothing is measured. On paper only: the guided test cannot do it, because its limits belong to 47 kohm and the test firmware cannot switch GPIO1.
+  1. Adapter off, power off, `TP1` under 1 V, board off the panel. By hand: R16 = **470 kohm** (C17709) in place of 47 kohm, and **10 kohm** (C17414) on the empty R20. Look for bridges.
+  2. Firmware T8, no panel. Dim range: as it is. Bright range: a thin wire from `R20.2` to `R16.2` (ground), put on and taken off without power. It stands for GPIO1 driven low; the test firmware leaves that pin alone. Read U6 in the firmware: a meter at `TP14` reads 4.5 % low in the dim range.
+
+     | U6, typical part (weakest: a third) | Covered | 10 lx | 100 lx |
+     |---|---|---|---|
+     | Dim range | Under 11 mV (1 lx). The data sheet allows 47 mV | 0.71 V | Full, about 3 V |
+     | Bright range, with the wire | About 0 mV | 15 mV | 0.15 V |
+
+  3. Wire off. **20 resets** with the light at U6 between 20 and 28 lx, then **20 power-ups** between 60 and 111 lx. For another U6 than the typical one: set the light for the resets so that `TP14` reads 1.4 to 2.0 V, then take the meter off; use 3 to 4 times that light for the power-ups.
+     Before each power-up `TP1` is under 1 V. All 40 must start. In this band the ESP32-S3 may fail to start (see "Start in medium light" in the [bring-up](../panel-verification.md#bring-up)).
+  4. **It decides the values for the production board.** 470 and 10 kohm only if all 40 start and the covered reading stays under 11 mV, also at 40 C. Otherwise 47 kohm without R20. Write the numbers down and tell the owner.
+  5. **Back:** without power, take off R20, fit R16 = 47 kohm (C17713), look for bridges. At 100 lx U6 reads 0.71 V again (0.23 V at least). Until then mark the board "R16 = 470 k": the limits of the guided test are wrong for it.
 
 ### M12. Wi-Fi signal, bare board against closed clock
 
@@ -448,8 +503,9 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | 60 / 80 / 76 / 75 / 74 / 71 C | | | - | - | - |
 | M4 closed, 2.1 A by the line: the same | 71 / 96 / 91 / 89 / 92 / 87 C | | | - | - | - |
 | M6 R1 to clock edge, false / true | 50 / 0 ns | | - | - | - | - |
-| M7 `U5.11`, lines fall | -0.35 / +0.30 V | | | - | - | - |
-| M7 `U5.8`, drive 3 / 1 | 0.15 / 0.05 V | | | - | - | - |
+| M7 `U5.11`, lines fall | -0.44 / +0.31 V | | | - | - | - |
+| M7 `U5.8`, drive 3 / 1: first spike, second spike | 0.18 / 0.05 V, 0.20 / 0.16 V | | | - | - | - |
+| M7 `J4.13` after its falling edge, T6 | up to 1.3 V | | | - | - | - |
 | M8 least steady time at 20 MHz, R1 / G2 | 17 / 13 ns | | | | | |
 | M8 wrong pixels at 10 / 16 / 20 MHz | 0 / 0 / 0 | | | | | |
 | M8 200 or 500 pictures per second, right answers of 10 | 8 at most | | - | - | - | - |

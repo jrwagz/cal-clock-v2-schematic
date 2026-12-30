@@ -178,6 +178,9 @@ browser; click a part to find it on the board.
 Panel clock limits, expected firmware settings and display troubleshooting:
 `hub75-timing.md`.
 
+What to measure on the panel before the board is ordered, one page for the bench:
+[`docs/panel-day.md`](docs/panel-day.md).
+
 What to measure on the first boards, in which order, with the expected numbers:
 [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). Faults and repairs:
 [`docs/prototype-repairs.md`](docs/prototype-repairs.md).

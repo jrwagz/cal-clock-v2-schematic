@@ -18,17 +18,19 @@
 
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
-| Boards 3 to 5 | 150 | 39 | About 1 h 30 min, and 45 min of waiting |
-| Second board | 175 | 44 | About 3 h, and 8 hours of heat tests |
-| First board | 250 | 57 | About 6 h 15 min, and 9.5 hours of heat tests |
+| Boards 3 to 5 | 155 | 39 | About 1 h 35 min, and 45 min of waiting |
+| Second board | 183 | 44 | About 3 h 10 min, and 8 hours of heat tests |
+| First board | 260 | 57 | About 6 h 25 min, and 9.5 hours of heat tests |
 
+- **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
+- **A known point comes first** in each group of checks that a lead in the air would pass: ground to ground, or 5 V. If it does not read right, nothing after it counts.
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
   adapter off first, then the power.**
 - **Answer** with a number and its unit (`4.98 V`, `75 mV`, `open`), `yes`, `no`, `ok`, `skip` or `quit`. The same command goes on where you stopped.
 - **Several boards side by side:** one window and one adapter for each. The program knows each board by its module and refuses another one.
 - **While the panel is lit**, the program sends a sign of life. If the computer falls asleep, the program ends or the wire comes off, the board makes the panel dark after
   60 s. So keep the computer awake (`caffeinate -i ./validate.py ...`). If nobody answers for 20 minutes, or on `quit` or Ctrl+C, the panel goes dark too.
-- **STOP:** switch off and unplug first. After the repair: `--redo STEP`; for a protecting step it also asks everything after it again.
+- **STOP:** switch off and unplug first. After the repair: `--redo STEP`; for a protecting step it also asks everything after it again. Before it clears more than 5 results, it says how many and waits for "yes".
 - **Outside, but no STOP:** a protecting step keeps the rest closed. Measure again with `--redo STEP`, or the owner decides: `--accept STEP --why "..."`.
 - **Wi-Fi (M12, first board):** the program asks for name, password and channel. They go into the board only, never into a file, and are erased from the board afterwards.
 - After M6 and M7, write the result to `boards/chosen.json`, for example `{"phase": "false", "drive": 1}`. All boards then use it.
@@ -41,4 +43,4 @@
 A unit test (`scripts/tests/test_board_test_steps.py`) fails if a quoted number changes in the documents, if a new instruction in them is not a step, or if a probe point is
 not on the board. Then correct the step, or add the line to `left` at the end of `steps.toml`, with the reason. `own` marks a limit that is our choice.
 
-`./prove_validate.py` proves the program against a simulated board, in about 90 seconds: good boards, a fault at every step that protects, wrong answers, a silent computer.
+`./prove_validate.py` proves the program against a simulated board, in two to three minutes: good boards, a fault at every step that protects, wrong answers, a silent computer, and the slips of a person who reads quickly.
