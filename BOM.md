@@ -110,7 +110,7 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 | J4 | C30734, 70,151 | SHOU HAN PM2.54-2x8PZZ-H8.5, C54876744 | 1,829 | Listing | Also 8.5 mm high; see `panel-verification.md` |
 | J2 | C157996, 6,769 | None found | | | |
 | SW1 | C110293, 46,079 | Alps SKRTLAE030, C19818839 | 25,697 | Datasheet | Same land pattern |
-| D2 | C22461793, 882,115 (Dec 25, 2026) | Worldsemi WS2812B-V6, C52917433 | 241,807 (Dec 25, 2026) | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
+| D2 | C22461793, 649,978 (Dec 30, 2026) | XINGLIGHT XL-5050RGBC-2812B, C2843785 | **1** (Dec 30, 2026) | Datasheet; fitted until Dec 25, 2026 | Sold out today, so no real backup. Same maker, drawing, pins and supply; brighter |
 | U7 | C2059691, 10,115 (Dec 25, 2026) | TI INA180A2IDBVR, C192764 | 472 (Dec 25, 2026) | Datasheet | Same chip without the automotive grade; cheaper. Pinout A only: the INA180B2 has other pins |
 | R18 | C188070, 288,439 (Dec 25, 2026) | PSA FMF06FTHR010-LH, C105362 | 138,703 (Dec 25, 2026) | Listing | Same 10 mohm, 1 %, 1 W |
 | J5 | C160390, 441 (Dec 30, 2026) | XYECONN XY-BM04B-SRSS-TB, C51940129 | 8,782 (Dec 30, 2026) | Datasheet | **Goes on the first five boards if C160390 is sold out**, instead of leaving J5 empty (owner, Dec 30, 2026). It fits our pads by its drawing. No cable was tried. Its rotation in JLCPCB's preview is not confirmed: check pin 1. The side-entry SM04B-SRSS-TB (C160404) has other pads |
@@ -128,6 +128,7 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 - U6: 1.7 x 0.8 mm, collector (pin 1) to +3V3. Its orientation matters. Moisture level 4: bake or use within 72 h of opening.
 - U8: order the **-TT** suffix (top view). Pin 1 (SCL) is at the printed dot, the four leads point down. Moisture level 4, as U6.
 - D2: XL-5050RGBC-2812B-S replaced the XL-5050RGBC-2812B (C2843785) on Dec 25, 2026, because that was out of stock at JLCPCB and LCSC.
+- D2: the WS2812B-V6 (C52917433) is not a substitute: its supply limit is 5.3 V (data sheet V6, p. 3), our need is 5.5 V.
 - D2 pin order 1=VDD 2=DOUT 3=VSS 4=DIN; check before substituting SK6812. Moisture level 5.
 - F1 is a one-time fuse since Dec 27, 2026 (owner). It replaced a resettable one. If it opens, find the short before you
   replace it. It may carry 2.74 A continuously at 55 C; the board plans for 2.49 A, with the panel capped at 2.1 A

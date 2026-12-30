@@ -103,7 +103,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   CD74HCT245, which sets the highest panel clock.  wide 7.5 mm SOIC-20 body — narrow SOP-20 is
   not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
   Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
-  SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
+  SN74AHCT245DWR fits the same pads, but do not fit it on this board: it can make wrong clock edges (calculated, run 53)), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
   U4 carries G1, G2, B, D, LAT and OE; its two unused inputs (pins 2 and 3) are tied to GND, and their outputs are NC.
   U5 carries R1, B1, R2, B2, A, C, CLK and the RGB LED data (pin 9 to pin 11).

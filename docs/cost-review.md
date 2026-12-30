@@ -102,9 +102,9 @@ cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
   Calculated again on Dec 30, 2026, with the slope of the edges, for a panel with CMOS inputs.
 
 - Bring-up starts at 10 MHz, which is still safe (7 ns to spare in the worst case). The planned step to 20 MHz depends on the real parts, so the prototype decides.
-- **The way back is easy:** SN74AHCT245DWR fits the same pads. Today it adds $0.69 @20 and $0.66 @50.
-- If 20 MHz must be guaranteed: TI 74AHCT245 in TSSOP-20 (C10910, stock 2,507) saves $0.33 @20 and $0.34 @50, but
-  needs new footprints, re-routing, and an exception to "SOIC over TSSOP".
+- **There is no way back on this board:** SN74AHCT245DWR fits the same pads (it would add $0.69 @20 and $0.66 @50), but do not fit it: it can make wrong clock edges (calculated, run 53).
+- TI 74AHCT245 in TSSOP-20 (C10910, stock 2,507) is no way out either. It is the same fast chip, so expect the same fault (not calculated for this body). It saves $0.33 @20 and $0.34 @50, but
+  also needs new footprints, re-routing, and an exception to "SOIC over TSSOP".
 
 ### U3: ESP32-S3-WROOM-1-N8R2
 

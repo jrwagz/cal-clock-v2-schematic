@@ -290,8 +290,7 @@ lines:
       - {what: Assembly, value: JLCPCB ticks it by default, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit (issue 28)", why: "Otherwise somebody must tick it in every order."}
     pads: "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm: 1.5x0.9 mm pads at x +/-2.45, y +/-1.65"
     substitutes:
-      - {part: C2843785, mpn: XL-5050RGBC-2812B, change: none, checked: fitted before, misses: [], note: "XINGLIGHT, the same maker. Fitted until Dec 25, 2026, when it was out of stock. Same drawing, pins and supply. Brighter; idle 0.3 mA, not 0.6."}
-      - {part: C52917433, mpn: WS2812B-V6, change: firmware, checked: fitted before, misses: [Firmware timing, Assembly], note: "Worldsemi. Low time of a 1 bit must be 0.58 to 1 us. Supply limit 5.3 V. Moisture level 5a."}
+      - {part: C2843785, mpn: XL-5050RGBC-2812B, change: none, checked: fitted before, misses: [], note: "XINGLIGHT, the same maker. Fitted until Dec 25, 2026, when it was out of stock. Same drawing, pins and supply. Brighter; idle 0.3 mA, not 0.6. Rejected: WS2812B-V6 (C52917433), supply limit 5.3 V (Worldsemi data sheet V6, p.3), our need is 5.5 V."}
       - {part: C27636989, mpn: TX1812CWBA-F01, change: firmware, checked: datasheet, misses: [Firmware timing], note: "TCWIN. High time of a 1 bit must be 0.545 to 0.645 us. Its maker asks for low or mid temperature solder, peak 240 C: ask JLCPCB first."}
     only_source: null
 
