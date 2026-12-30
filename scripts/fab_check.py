@@ -246,11 +246,12 @@ def check(files):
         out.append((f"{name}.Cu copper bridge or speck", COPPER, JLC, place(bad(narrow(around(cu), COPPER), True))))
         webs = [h for h in narrow(files[mask], MASK_WEB) if h[0] == "gap"]
         out.append((f"{name}.Mask web between openings", MASK_WEB, JLC, place(webs)))
-    for name, silk in (("F", "F_Silkscreen.gto"), ("B", "B_Silkscreen.gbo")):
+    for name, silk, mask in (("F", "F_Silkscreen.gto", "F_Mask.gts"), ("B", "B_Silkscreen.gbo", "B_Mask.gbs")):
         thin = [f"{w:g} wide, to ({x:.2f}, {-y:.2f})" for w, x, y in files[f"{name} lines"] if w < SILK_LINE - EPS]
         near = [(p.distance(files[silk]), p.centroid) for p in files[f"{name} pads"]] if files[silk] else []
         out.append((f"{name}.Silkscreen line width", SILK_LINE, JLC, thin))
-        out.append((f"{name}.Silkscreen to pad", SILK_PAD, JLC, [f"{d:.3f} from the pad at ({c.x:.2f}, {-c.y:.2f})" for d, c in near if d < SILK_PAD - EPS]))
+        lost = ["no pads found, but the mask has openings"] if files[mask] and not files[f"{name} pads"] else []
+        out.append((f"{name}.Silkscreen to pad", SILK_PAD, JLC, lost + [f"{d:.3f} from the pad at ({c.x:.2f}, {-c.y:.2f})" for d, c in near if d < SILK_PAD - EPS]))
     plated, cut = files["PTH.drl"], files["NPTH.drl"]
     where = lambda s: f"{s[0]:g} x {s[1]:g} at ({s[2]:.2f}, {-s[3]:.2f})"
     out += [

@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""fab_check.py on shapes with known answers. It does not need gerbonara: only read() does."""
+"""fab_check.py on shapes with known answers. It does not need gerbonara: only read() does, and uv gets it for the test of pads()."""
 
+import json
 import math
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -106,6 +109,20 @@ class SilkscreenTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(SystemExit):
                 fab_check.strokes(text)
 
+    def test_pads_are_flashed_and_open_in_the_mask(self):
+        square = "X{0}000000Y0D02*\nX{1}000000Y0D01*\nX{1}000000Y1000000D01*\nX{0}000000Y1000000D01*\nX{0}000000Y0D01*\n"
+        copper = (GERBER + "D13*\nX1000000Y2000000D03*\n"  # a pad, open in the mask
+                  "X5000000Y2000000D03*\n"  # a via, covered
+                  "G36*\n" + square.format(0, 2) + "G37*\nM02*\n")  # a filled area, open in the mask
+        code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import fab_check; from shapely import box\n"
+                "print(json.dumps([p.bounds for p in fab_check.pads(sys.argv[2], box(-1, -1, 3, 3))]))")
+        # The tests run without gerbonara, so read the Gerber text with the packages of fab_check.py.
+        packages = re.search(r"^# dependencies = (\[.*\])$", Path(fab_check.__file__).read_text(), re.M)[1]
+        command = ["uv", "run", "--no-project", *(f"--with={p}" for p in json.loads(packages)), "python", "-c", code]
+        p = subprocess.run([*command, str(Path(fab_check.__file__).parent), copper], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(p.stdout), [[0.5, 1.5, 1.5, 2.5]])
+
     def test_shape_of_an_arc(self):
         class Arc:
             def __init__(self, x1, y1, x2, y2, clockwise):
@@ -199,7 +216,7 @@ LIMITS = [
 def board(**more):
     return dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {
         "PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE, "F_Paste.gtp": Polygon(), "holes": [], "empty": [],
-        "F_Silkscreen.gto": Polygon(), "B_Silkscreen.gbo": Polygon(), "F lines": [], "B lines": [], "F pads": [], "B pads": [],
+        "F_Silkscreen.gto": Polygon(), "B_Silkscreen.gbo": Polygon(), "F lines": [], "B lines": [], "F pads": [PLATE], "B pads": [PLATE],
     } | more
 
 
@@ -235,6 +252,13 @@ class CheckTests(unittest.TestCase):
                 with self.subTest(side=side, gap=gap):
                     found = self.row(f"{side}.Silkscreen to pad", **{f"{side} pads": [PLATE], silk: box(2 + gap, 0, 3, 2)})[3]
                     self.assertEqual(found, expected)
+
+    def test_a_side_without_pads_fails(self):
+        for side, mask in (("F", "F_Mask.gts"), ("B", "B_Mask.gbs")):
+            with self.subTest(side=side):
+                rule = f"{side}.Silkscreen to pad"
+                self.assertEqual(self.failed(f"{side} pads", []), [rule])
+                self.assertEqual(self.row(rule, **{f"{side} pads": [], mask: Polygon()})[3], [])
 
     def test_an_open_outline_stops(self):
         for edge in (Polygon(), OUTLINE.difference(box(-1, 1, 1, 1.1))):

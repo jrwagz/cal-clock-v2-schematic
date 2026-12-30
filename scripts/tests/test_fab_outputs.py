@@ -167,6 +167,7 @@ class FabOutputsTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, fakes), mock.patch("runpy.run_module"):
             exec(fab_outputs.GERBERS, {})
         ProcessManager().update_zone_fills()
+        ProcessManager.board.GetDrawings.assert_called_once_with()  # by widen()
 
     def test_a_failed_refill_stops_the_plot(self):
         self.refill(["GND", "5V"])
