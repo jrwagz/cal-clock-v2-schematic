@@ -138,7 +138,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   - Production: a 0 Ω 1206 jumper for at least 3 A in place of R18 (C2988666), without U7, R19, C13 and C14.
 - **Clock resistor R17** (owner, Dec 25, 2026): 0 Ω in series between U5 pin 12 and J4 pin 13. It can become 10 to 47 Ω after tests: `hub75-timing.md`.
 - Input protection: one-time fuse F1 + TVS + 680 µF polymer
-  bulk cap starting value (final 470–1000 µF from measured droop).
+  bulk cap. A larger one does not help against 5 V droop: by calculation 1000 µF gains 12 mV. Change the cable,
+  the supply or the current limit of the panel instead.
 - **F1 is a one-time 4 A fast fuse, 1206** (owner, Dec 27, 2026, for prototypes and production): JDT JFC1206-1400FS (C136349).
   It replaced a resettable 3 A fuse (PTC). It is there for the worst case, such as a short behind the USB connector,
   and must never open in normal use. If it opens, find the short before you replace it.
