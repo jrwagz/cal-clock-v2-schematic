@@ -1,6 +1,6 @@
 # Requirements for the clock case
 
-- **The clock:** a desk and nightstand calendar clock that stands on a shelf or hangs on a wall. A 64 x 32 LED panel (P2.5, 160 x 80 mm) shows time and calendar through a black diffuser.
+- **The clock:** a desk and nightstand calendar clock that stands on a shelf and also hangs flat on a wall. A 64 x 32 LED panel (P2.5, 160 x 80 mm) shows time and calendar through a black diffuser.
 - **What goes in:** diffuser, LED panel, our board plugged onto the panel's back, one short power cable between them. USB-C from outside feeds everything: 5 V, up to 3 A.
 - **Front** is the diffuser. All parts of the board face the **back wall**. USB-C and the USER button are on the left seen from behind, which is the **right side seen from the front**.
 - **Coordinates:** seen from behind, zero at the top left corner of the panel, x to the right, y down, in mm. "z" is the height above the board, towards the back wall.
@@ -35,7 +35,7 @@ A test compares x and y with the board file, so this table is always right for t
 | SW2 | 73.3 | 12.2 | 1.5 | BOOT button, pressed from behind |
 | SW3 | 5.6 | 8.9 | 1.5 | RESET button, pressed from behind |
 | U6 | 76.9 | 4.9 | 0.6 | Analog light sensor, looks back |
-| U8 | 71.95 | 7.6 | 2.35 | I2C light sensor, looks back. Its light spot is at (71.95, 6.1) |
+| U8 | 71.95 | 7.6 | 2.35 | I2C light sensor. It faces the back; its light comes from the top edge, through the shaft (ENC-LIGHT-5). Its light spot is at (71.95, 6.1) |
 | D2 | 31.95 | 52.2 | 1.6 | RGB LED, shines back |
 | D3 | 5.85 | 73.4 | 1 | Red LED, always on |
 | D4 | 61.2 | 73.3 | 1 | Red LED, always on, dimmer |
@@ -73,8 +73,12 @@ The same test compares these with [placement-constraints.yaml](placement-constra
 | USER button tip past the left board edge | 0.09 | `sw1-left-edge.past_edge_mm` |
 | Antenna past the top board edge | 6.0 | `u3-top-edge.past_edge_mm` |
 | Opening of the panel's frame: left, top, right, bottom | 9.4, 14, 150.6, 66 | `tails-in-opening.opening_box` |
-| Light sensor window, centre | 74.4, 5.5 | `sensor-window.today` |
-| Light sensor window, size | 10, 4.5 | `sensor-window.size_mm` |
+| Light shaft, inside, seen from behind: centre | 72, 0.45 | `sensor-window.today` |
+| Light shaft, inside, seen from behind: width, height (x 65.0 to 79.0, y -8 to 8.9) | 14, 16.9 | `sensor-window.size_mm` |
+| Light shaft, inside: from z, to z | 3.2, 13.9 | `sensor-window.z_mm` |
+| Light shaft, opening in the top edge: x, z | 14, 10.7 | `sensor-window.opening_mm` |
+| Clear cover of this opening, thickness | 1.5 | `sensor-window.cover_mm` |
+| Opaque shade round U8, inside: left, top, right, bottom | 68.0, 3.6, 75.9, 8.9 | `sensor-window.shade_box` |
 
 ## 1. Size and stack
 
@@ -101,10 +105,11 @@ The same test compares these with [placement-constraints.yaml](placement-constra
 | ENC-MOUNT-8 | Snap fits, plungers and flexible parts stay below the strain that the plastic takes again and again | **must** | assumed | [Checklist](review-checklist.yaml) ESS-77 | 100 presses, 20 openings |
 | ENC-MOUNT-9 | Before printing, put the board's STEP model and the panel into the model of the case: nothing overlaps. In a flat case of 96 mm the cable of J2 does: ENC-Q-1 | **must** | assumed | [Checklist](review-checklist.yaml) ESS-75, ESS-76 | In CAD |
 | ENC-MOUNT-10 | Four spacers of 0.5 mm, not metal, between the panel's frame and the board, one at each screw H1 to H4. Without them nothing holds this gap. They are in no parts list yet. The final thickness comes from the measured panel: ENC-Q-7 | **must** | calculated, Dec 30 | [Panel fit](../panel-verification.md#panel-fit) | Feeler gauge at all four screws; J4 fully seated |
+| ENC-MOUNT-11 | Nothing stands out of the back: it lies flat on the wall. The case screws are countersunk (in the trial case their heads stood out 1.7 mm) | **must** | calculated, Dec 30 | ENC-USE-1 | A straight ruler across the back |
 
 ## 3. Openings
 
-The USB-C opening and the USER button are in the left side wall seen from behind, the two paperclip holes and the sensor window in the back.
+The USB-C opening and the USER button are in the left side wall seen from behind, the two paperclip holes in the back, the light shaft in the top edge.
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
@@ -113,7 +118,7 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 | ENC-OPEN-3 | BOOT: hole of 2.0 mm in the back at (73.3, 12.2) for a paperclip | **must** | datasheet | [Paperclip holes](../layout-notes.md#consequence-of-the-orientation) | A 0.8 to 1.0 mm wire clicks the button at the first try |
 | ENC-OPEN-4 | RESET: the same at (5.6, 8.9) | **must** | datasheet | as ENC-OPEN-3 | as ENC-OPEN-3 |
 | ENC-OPEN-5 | Behind each of these holes a guide tube, 2.0 mm inside, about 4 outside, that ends 1.5 mm above the button. The button's top is 10.9 mm from the inner face of the back | **must** | calculated | as ENC-OPEN-3 | Tube touches no part and no cable |
-| ENC-OPEN-6 | One window for both light sensors in the back: 10 x 4.5 mm, centred at (74.4, 5.5). Only 2.4 mm to the tube of BOOT: keep a wall there. A plain hole of this size lets in too little light, and the funnel that helps is larger: ENC-Q-6 | **must** | owner | `sensor-window` | Both sensors visible through it, straight from behind |
+| ENC-OPEN-6 | The light sensor U8 looks out of the **top edge** of the case, through a shaft (ENC-LIGHT-5): opening 14 x 10.7 mm, x 65.0 to 79.0, z 3.2 to 13.9. No window in the back. Only 1.3 mm are left between the shaft and the tube of BOOT: make this wall one piece with the tube | **must** | owner, Dec 30, 2026; numbers calculated | `sensor-window` | Look down the opening: white inside, and nothing in the way |
 | ENC-OPEN-7 | Slots for air: section 5. No slot in front of the panel's light space | **must** | calculated, Dec 30 | ENC-HEAT-1 | |
 | ENC-OPEN-8 | J5, J6 and the test pads need **no** opening. They are reached with the back off. With the case closed only USB, USER, BOOT and RESET can be reached | **must** | owner for ESD; rest assumed | [Bring-up](../panel-verification.md#bring-up) | |
 
@@ -122,11 +127,12 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
 | ENC-CABLE-1 | The power cable (200 mm, 4 wires) leaves J2 downwards, turns up **over the side with the parts**, between the board and the back wall, and ends at the panel's connector in the board's window. It does not fit between board and panel: 0.5 mm there, a wire is 1.7. Lead it beside the plug of J2, not over it: only 1.9 mm are free there. Give the bend and the spare length a place. The bend needs 8.3 mm below the plug (wires of 1.7 mm, inner bend of twice that), which a flat case of 96 mm does not have: ENC-Q-1 | **must** | drawing | [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
-| ENC-CABLE-2 | It stays clear of the bottom slots, the sensor window, both guide tubes and the antenna. A clip or a rib holds it. No slots where it bends, x 24 to 50. At 96 mm: ENC-Q-1 | **must** | calculated, Dec 30 | ENC-HEAT-4 | Look with the back off, then shake and look again |
+| ENC-CABLE-2 | It stays clear of the bottom slots, the light shaft, both guide tubes and the antenna. A clip or a rib holds it. No slots where it bends, x 24 to 50. At 96 mm: ENC-Q-1 | **must** | calculated, Dec 30 | ENC-HEAT-4 | Look with the back off, then shake and look again |
 | ENC-CABLE-3 | Supply and return wires stay side by side: less radio noise | should | calculated, Dec 30 | Model of the cable loop | Look |
 | ENC-CABLE-4 | A pull or a push on the USB cable goes into the case, not only into the solder joints of J1: the opening guides the plug's body. With the play of ENC-OPEN-1 it no longer does: ENC-Q-14 | should | assumed | [Checklist](review-checklist.yaml) ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
 | ENC-CABLE-5 | No sharp edge touches a wire | **must** | assumed | | Finger along every edge near a cable |
-| ENC-CABLE-6 | The STEMMA QT cable of a prototype leaves J5 to the right or down, taped. About 5 mm are left for its bend | **must** | datasheet | [Placement](../layout-notes.md#placement) | Not in front of the sensor window or BOOT |
+| ENC-CABLE-6 | The STEMMA QT cable of a prototype leaves J5 to the right or down, taped. About 5 mm are left for its bend | **must** | datasheet | [Placement](../layout-notes.md#placement) | Not against the light shaft, whose wall is 1.6 mm from the plug, and not in front of BOOT |
+| ENC-CABLE-7 | On a wall, a clip on the case takes the pull of the USB cable, and a tooth in the keyholes stops the clock from being lifted. A pull of 6 N down on a straight plug lifts it off the far screw (weight of 0.43 kg estimated) | **must** | calculated, Dec 30 | ENC-USE-4 | Hang it, pull the cable down with 10 N: it stays on both screws |
 
 ## 5. Heat and material
 
@@ -135,12 +141,12 @@ The panel makes most of the heat, not the board: about 9 of 11 W at the highest 
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-HEAT-1 | Slots with 10 cm² free area at the bottom **and** 10 cm² at the top, in the bottom and top edge walls, behind the panel. Under 5 cm² is too little, over 10 gains 2 °C | **must** | calculated, Dec 30; +/-15 °C | Table below | M5: heaters in the empty box |
-| ENC-HEAT-2 | Never slots at one end only, and never only in the back if the clock may hang flat | **must** | calculated, Dec 30 | Table below | Cover one row: the board plate gets clearly warmer |
-| ENC-HEAT-3 | Slots 2.5 mm wide, at most 14 mm long, ribs 2 mm, wall about 2.5 mm there. The row must be about **157 mm** long: 10.5 cm² at the top and 10.2 at the bottom, without the slots over the radio and at the cable. 130 mm give only 8.8 at the top. A 1.5 mm slot costs 3 °C, a 90 degree bend in both rows 4 °C | should | calculated, Dec 30 | Slot losses of [Baker 1987](https://www.aivc.org/sites/default/files/airbase_2851.pdf) | Count and measure; free area |
+| ENC-HEAT-1 | Slots with 10 cm² free area at the bottom **and** at least 9 cm² at the top, in the bottom and top edge walls, behind the panel. **Slots in the back do not count:** the clock hangs flat. Under 5 cm² is too little, over 10 gains 2 °C. The light shaft takes 4 of the 30 slots at the top: 9.1 instead of 10.5 cm², under 1 °C | **must** | calculated, Dec 30; +/-15 °C | Table below | M5: heaters in the empty box |
+| ENC-HEAT-2 | Never slots at one end only, and never only in the back | **must** | calculated, Dec 30 | Table below | Cover one row: the board plate gets clearly warmer |
+| ENC-HEAT-3 | Slots 2.5 mm wide, at most 14 mm long, ribs 2 mm, wall about 2.5 mm there. The row must be about **157 mm** long: 9.1 cm² at the top and 10.2 at the bottom, without the slots over the radio, at the light shaft and at the cable. 130 mm give only about 7.4 at the top. A 1.5 mm slot costs 3 °C, a 90 degree bend in both rows 4 °C | should | calculated, Dec 30 | Slot losses of [Baker 1987](https://www.aivc.org/sites/default/files/airbase_2851.pdf) | Count and measure; free area |
 | ENC-HEAT-4 | At least 10 cm² free along the whole way of the air: bottom slots, behind and beside the board, top slots | **must** | calculated, Dec 30 | | Look from below with a lamp |
 | ENC-HEAT-5 | Feet at least 4 mm high, better 6 | **must** | calculated, Dec 30 | Table below | Calipers on the shelf |
-| ENC-HEAT-6 | On a wall, 8 mm of air behind the back. Flat on the wall works only with slots in the edges, and is 8 °C warmer at J1 | should | calculated, Dec 30 | Table below | Calipers on the wall |
+| ENC-HEAT-6 | Flat on a wall is allowed, with the slots of ENC-HEAT-1: J1 is then 8 °C warmer than on a shelf. The wall gets warm: temperatures below | **must** | calculated, Dec 30 | Tables below | M4 once more with the clock flat on a board: back wall, J1, panel |
 | ENC-HEAT-7 | **Plastic: ASA** or one that is as firm when warm. PETG only where nothing touches the panel. No PLA. They soften under load at 93, 68 and 55 °C; creep starts lower | **must** | datasheet for [ASA](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf) and [PETG](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf) | [Checklist](review-checklist.yaml) ESS-71 | Name on the spool; no change of shape after M4 |
 | ENC-HEAT-8 | No foil and no metal paint inside. Foil on the back wall would make the air behind the board 8 °C hotter | **must** | calculated, Dec 30 | | Look |
 
@@ -155,7 +161,9 @@ Limits that count, and what the model gives at room 25 / 35 °C (closed case, an
 
 - **Hottest plastic:** where it holds the panel, close to the temperature of the panel's back.
 - **No slot area brings the panel's back under 70 °C** at 1.5 or 2.1 A. See ENC-Q-2.
-- **Flat on a wall without slots** the back of the case reaches 98 °C outside, in a room of 25 °C at 2.1 A. This breaks ENC-SAFE-4.
+- **Flat on a wall, slots in the edges,** room 25 °C: the back wall gets 39 / 54 / 63 °C at 0.5 / 1.5 / 2.1 A, and 10 more in a room of 35 °C. At 2.1 A the panel's back gets 92 °C.
+  Building materials are usually kept [under 90 °C](https://iaeimagazine.org/2001/2001july/installation-clearance-requirements-for-recessed-luminaries/).
+- **Flat on a wall without slots, or with blocked ones,** the back of the case reaches about 100 °C outside, in a room of 25 °C at 2.1 A. This breaks ENC-SAFE-4.
 - J1 at 2.1 A, room 25 °C, with the slots of ENC-HEAT-1:
 
 | Case | J1 | Case | J1 |
@@ -171,11 +179,11 @@ Limits that count, and what the model gives at room 25 / 35 °C (closed case, an
 |---|---|---|---|---|---|
 | ENC-LIGHT-1 | 8 mm from the panel's LEDs to the diffuser, parallel within 0.5 mm. The final distance is chosen by eye. A lip in front of the sheet leaves 7.2: ENC-Q-10 | open | assumed | [Case fit](../panel-verification.md#case-fit) | Look at a lit panel at 5, 8 and 10 mm |
 | ENC-LIGHT-2 | A black seal (rib or foam) all round between panel and case. It keeps the panel's light out of the space behind, and out of the slots. It can overlap the panel's rim by 1 mm at most, because the first LEDs are 1.25 mm from the edge (from the pitch). With the play of the seat 0 to 1 mm are left: ENC-Q-14 | **must** | calculated, Dec 30 | | Dark room, white picture: nothing at the slots |
-| ENC-LIGHT-3 | Matte black inside, except in a funnel for the light sensors (ENC-LIGHT-5). With a white inside and no seal, the slots would glow at about 1/6 of the front, with a black one 1/400 | **must** | calculated, Dec 30, rough | | as ENC-LIGHT-2 |
-| ENC-LIGHT-4 | An opaque wall round the sensor window, from the back wall to the board, so that the sensors see only the room. Not in the light of D2, D3 or D4. **Its foot counts:** it stands on the board with soft black foam. A gap of 1 mm lets 2.7 % of the light inside the case to U6, 2 mm 20 %, 0.3 mm 0.1 %. Inside it runs from x 68.0 to 78.5, y 3.6 to 8.9 | **must** | owner; numbers calculated, Dec 30 | [Consequence of the orientation](../layout-notes.md#consequence-of-the-orientation) | Dark room, panel from black to 1.5 A: the reading changes by 1 lx at most |
-| ENC-LIGHT-5 | The window lets enough light in: a plain hole of 10 x 4.5 mm in a 3 mm wall passes only about 6 % (U6) and 7 % (U8) of what a bare sensor sees. A **white funnel** printed into the back wall passes 48 and 66 %. In the shape that clears the wires of J5 and stands on the board it is 35 and 62 %: from the shade at z 4.5 to x 62.5 to 81.5, y -4.5 to 8.9 outside. It replaces the window: ENC-Q-6 | should | calculated, Dec 30, +/-10 points; U6's angle curve assumed | ENC-Q-6 | Reading with and without the back, even light: [M11](prototype-test-plan.md#m11-the-two-light-sensors-side-by-side) |
-| ENC-LIGHT-6 | D3 and D4 are always on, close to the bottom slots: cap or shade them | should | calculated, Dec 30 | [Placement](../layout-notes.md#placement) | Dark room, panel black: no red light outside |
-| ENC-LIGHT-7 | D2 shines at the back wall. It is not visible from the front. Whether it gets a window is ENC-Q-5 | open | owner | [Circuit](design-decisions.md#circuit) | |
+| ENC-LIGHT-3 | Matte black inside, except in the light shaft (ENC-LIGHT-5). With a white inside and no seal, the slots would glow at about 1/6 of the front, with a black one 1/400 | **must** | calculated, Dec 30, rough | | as ENC-LIGHT-2 |
+| ENC-LIGHT-4 | An opaque shade round U8, from the board to the shaft, so that the sensor sees only the room, not the panel, D2, D3 or D4. Inside x 68.0 to 75.9, y 3.6 to 8.9. Stiff from z 2 up to the shaft at z 3.2, soft black foam from z 0 to 2. A gap under it lets little light in, because U8 is 2.35 mm high: 0.1 % of the light inside the case at 0.3 mm, 0.8 % at 2 mm | **must** | owner; numbers calculated, Dec 30 | [Consequence of the orientation](../layout-notes.md#consequence-of-the-orientation) | Dark room, opening covered, panel from black to 1.5 A: the reading changes by 1 lx at most |
+| ENC-LIGHT-5 | **White shaft** from the shade to the top edge, closed at the back. Inside x 65.0 to 79.0, y -8 to 8.9, z 3.2 to 13.9; walls 1.2 mm, 1.5 at the back. The back slopes from (y 8.9, z 3.5) to (y 0, z 13.9) and throws the light down. Black plastic, painted matte white inside. A fixed clear cover of 1.5 mm, flush with the top. It gives U8 7 to 24 % of the light at the front flat on a wall, 9 to 87 % on a shelf: [picture and table](#light-at-the-sensors-enc-q-4-and-enc-q-6) | **must** | owner, Dec 30, 2026; numbers calculated, room and paint assumed | `sensor-window` | First case, flat on a white and on a dark wall, lux meter at the front: U8 reads **at least 5 %** of it ([how](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock)) |
+| ENC-LIGHT-6 | D3 and D4 are always on, close to the bottom slots: cap them. On a wall they would shine through the slots onto it | **must** | calculated, Dec 30 | [Placement](../layout-notes.md#placement) | Dark room, panel black, on a shelf and on a wall: no red light outside |
+| ENC-LIGHT-7 | D2 shines at the back wall. It is not visible from the front, and nobody sees it when the clock hangs flat: no function may depend on it. Whether it gets a window is ENC-Q-5 | open | owner | [Circuit](design-decisions.md#circuit) | |
 | ENC-LIGHT-8 | The walls let no light through: test the plastic at the thickness you print | **must** | assumed | | Dark room, white picture |
 
 ## 7. Radio
@@ -185,20 +193,21 @@ front and back, 4 dB in one direction. In total the closed clock should send abo
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-RADIO-1 | No screw, insert, magnet or other metal of the case within 15 mm of the antenna: x 40 to 58, y -3.5 to 2.5. A steel M3 screw 3 mm beside it costs about 3 dB more, at 10 mm 0.4 dB (one screw position calculated) | **must** | datasheet for the 15 mm; calculated, Dec 30, for the cost | `antenna-clear` | Look; then ENC-RADIO-3 |
+| ENC-RADIO-1 | No screw, insert, magnet or other metal of the case within 15 mm of the antenna: x 40 to 58, y -3.5 to 2.5. A steel M3 screw 3 mm beside it costs about 3 dB more, at 10 mm 0.4 dB (one screw position calculated). Screws in the wall count too: at the keyholes of ENC-USE-4 they are over 30 mm away | **must** | datasheet for the 15 mm; calculated, Dec 30, for the cost | `antenna-clear` | Look; then ENC-RADIO-3 |
 | ENC-RADIO-2 | 1.5 mm from the antenna to the plastic of the top wall, as today, is enough. 3 mm gains only 0.3 dB | should | calculated, Dec 30 | `antenna-clear` | Calipers |
 | ENC-RADIO-3 | The signal strength of the closed clock with the panel lit is compared with the bare board at the same place | **must** | calculated, Dec 30, for the expected values | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | M12 |
 | ENC-RADIO-4 | No slots above the radio module, x 40 to 58: nothing should drop onto it, and no hand should come close | should | assumed | | Look |
 | ENC-RADIO-5 | No metallic or carbon-filled paint, filament or foil anywhere on the case. Conductive paint on all of it except the front costs about 5 dB in total and 10 dB to the back. A foil only on the top cost nothing in the model: do not rely on it | **must** | calculated, Dec 30 | ENC-HEAT-8 | Data sheet of paint and filament; then ENC-RADIO-3 |
+| ENC-RADIO-6 | No rule for the wall is needed. Flat on it, in total against the bare board: plasterboard -0.8 dB, brick -2.5, plasterboard with a steel stud behind the antenna -1.2 (without a wall -0.6) | should | calculated, Dec 30; +/-1.5 dB | | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) once more, flat on the wall |
 
 ## 8. Electricity and safety
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-SAFE-1 | Closed case: no finger and no coin reaches the board or the panel's back. Slots of at most 14 mm length stop every coin (a US dime is 17.9 mm wide) | **must** | calculated | ENC-HEAT-3 | Try a finger and the smallest coin at every opening |
+| ENC-SAFE-1 | Closed case: no finger and no coin reaches the board, the light sensor or the panel's back. The cover of the light shaft is fixed, because a finger fits into the opening. Slots of at most 14 mm length stop every coin (a US dime is 17.9 mm wide) | **must** | calculated | ENC-HEAT-3 | Try a finger and the smallest coin at every opening |
 | ENC-SAFE-2 | All voltages inside are 5 V or less, so there is no shock. A short is the danger: the supply gives 3 A. A paperclip in a hole must meet only its button | **must** | datasheet | ENC-OPEN-5 | Tilt the wire in the tube: it cannot reach another part |
-| ENC-SAFE-3 | Static discharge: no metal of the case touches the board. J5, J6 and the bare pads are covered in use, because they have no protection. USB, USER and BOOT have a clamp; RESET has only a capacitor. The light sensors are open to the outside through their window | **must** | calculated, Dec 30 | [Checklist](review-checklist.yaml) ESS-15; [Prototype tests](../panel-verification.md#prototype-tests) | Discharge test on the case, at the USB shell, USER, both holes, the light window and the slots |
-| ENC-SAFE-4 | Outside at most 60 °C, and 77 °C at a spot that is only touched for a moment. The common limits for plastic are 77 °C up to 10 s, 60 °C up to 1 min and 48 °C for longer | **must** | [UL on IEC 62368-1](https://japan.ul.com/wp-content/uploads/sites/27/2014/06/1_techbrief_touchtemp.pdf); 60 is our choice | Table in section 5 | Thermocouple on the outside during M4 |
+| ENC-SAFE-3 | Static discharge: no metal of the case touches the board. J5, J6 and the bare pads are covered in use, because they have no protection. USB, USER and BOOT have a clamp; RESET has only a capacitor. The light sensor is behind the fixed cover of its shaft | **must** | calculated, Dec 30 | [Checklist](review-checklist.yaml) ESS-15; [Prototype tests](../panel-verification.md#prototype-tests) | Discharge test on the case, at the USB shell, USER, both holes, the cover of the light shaft and the slots |
+| ENC-SAFE-4 | Outside at most 60 °C, and 77 °C at a spot that is only touched for a moment. The back of a clock on a wall is such a spot: it is touched when the clock is taken off. The common limits for plastic are 77 °C up to 10 s, 60 °C up to 1 min and 48 °C for longer | **must** | [UL on IEC 62368-1](https://japan.ul.com/wp-content/uploads/sites/27/2014/06/1_techbrief_touchtemp.pdf); 60 is our choice | Table in section 5 | Thermocouple on the outside during M4 |
 | ENC-SAFE-5 | If any part of the case is metal, stop and ask: the board has no place to earth it | **must** | datasheet | [Checklist](review-checklist.yaml) ESS-79 | |
 | ENC-SAFE-6 | No sharp edges and no loose small parts outside | **must** | assumed | | By hand |
 
@@ -206,12 +215,14 @@ front and back, 4 dB in one direction. In total the closed clock should send abo
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-USE-1 | Stands on a shelf and hangs on a wall. Whether both are needed is ENC-Q-4 | open | assumed | | |
+| ENC-USE-1 | Stands on a shelf **and** hangs flat on a wall, with the same case | **must** | owner, Dec 30, 2026 | | Both, for a day each |
 | ENC-USE-2 | Does not tip when tilted by 10 degrees in any direction, with the USB cable fitted | should | calculated, Dec 30: tips at 18 to 19 degrees (weights estimated, without the pull of the cable) | | Tilt it on a board |
 | ENC-USE-3 | Pressing USER or plugging in USB does not push it along the shelf: rubber under the feet | should | assumed | | By hand |
-| ENC-USE-4 | A hanger carries at least 2 kg. The clock is light: the panel is 176 g with its cables, board and case are not weighed | should | [panel page](https://www.adafruit.com/product/5036); 2 kg is our choice | | Hang 2 kg for a day at 40 °C |
-| ENC-USE-5 | USB cable and USER button stay reachable standing and hanging | **must** | assumed | | Try both |
+| ENC-USE-4 | **Two keyholes** in the back, centres (12, 22) and (148, 22), for screw heads up to 8 mm. Behind each a pocket with its own floor, not below z 7, so that no screw reaches the board. One is 3 mm wider sideways, to set the clock level. A paper template comes with it. Each keyhole carries 2 kg. The clock is light: the panel is 176 g with its cables, board and case are not weighed | **must** | places calculated, Dec 30, on the trial case; strength not calculated; [panel page](https://www.adafruit.com/product/5036); 2 kg is our choice | ENC-RADIO-1 | Hang 2 kg on each for a day at 40 °C |
+| ENC-USE-5 | USB cable and USER button stay reachable standing and hanging. This needs 65 mm free beside the USB opening, or a right-angle plug. BOOT and RESET can be reached only off the wall | **must** | assumed; 65 mm calculated, Dec 30 | | Try both |
 | ENC-USE-6 | Dust is accepted. An insect net on the slots is not: it takes most of their effect (J1 67 to 80 °C) | should | calculated, Dec 30 | ENC-HEAT-1 | |
+| ENC-USE-7 | 100 mm free above the clock, for the light sensor and the air | should | assumed | ENC-LIGHT-5, ENC-HEAT-1 | It stands in the instructions |
+| ENC-USE-8 | Hangs on screws, not on adhesive strips: [3M](https://www.3m.com/3M/en_US/p/d/b5005640015/) names 41 °C as the limit, and the back gets hotter | **must** | datasheet; back calculated, Dec 30 | ENC-HEAT-6 | It stands in the instructions |
 
 ## 10. Production
 
@@ -228,9 +239,9 @@ front and back, 4 dB in one direction. In total the closed clock should send abo
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-PROTO-1 | One case fits the prototype and the production board. Outline, holes, J1, J2, SW1 to SW3, U3 and U6 stay where they are | should | owner for the pin map; places assumed | [Prototype only](../BOM.md#prototype-only) | Fit both boards |
+| ENC-PROTO-1 | One case fits the prototype and the production board. Outline, holes, J1, J2, SW1 to SW3, U3 and U8 stay where they are | should | owner for the pin map; places assumed | [Prototype only](../BOM.md#prototype-only) | Fit both boards |
 | ENC-PROTO-2 | Only on prototypes: the current sensor, D3 and D4 with their shades (ENC-LIGHT-6). Shades are loose parts, not walls of the case | should | owner | as ENC-PROTO-1 | |
-| ENC-PROTO-3 | U8 and J5: production is not decided. If only one light sensor stays, the window can be smaller; the room for J5 (6.3 mm and the bend) can go too | open | owner | as ENC-PROTO-1 | |
+| ENC-PROTO-3 | U8 stays in production (owner, Dec 30, 2026). J5 is not decided: without it, its room (6.3 mm and the bend) can go | open | owner | as ENC-PROTO-1 | |
 | ENC-PROTO-4 | J6 is not fitted. No room is kept for a header there | open | owner | [J6](../README.md#expansion-header-j6) | |
 | ENC-PROTO-5 | The prototype case has slots that can be closed with tape, and room for thin thermocouple wires | should | calculated, Dec 30 | [M4 and M5](prototype-test-plan.md#m4-temperatures-at-three-loads) | |
 
@@ -240,12 +251,12 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 
 | ID | What is not known or does not fit together | Who or what settles it | Changes |
 |---|---|---|---|
-| ENC-Q-1 | **Height.** 96 mm is a hard limit, and about 5 mm more below J2 was accepted. Both were decided on Dec 25, 2026. With a panel of 80 mm, 3 mm walls and 5 mm above the panel for the antenna, both together need about 101 mm. The antenna itself does not need more than these 5 mm (ENC-Q-11). See [the three options](#options-for-the-height-enc-q-1) | Owner | ENC-SIZE-1, -2, -5, ENC-MOUNT-6, -9, ENC-CABLE-1, -2, the diffuser |
+| ENC-Q-1 | **Height.** 96 mm is a hard limit, and about 5 mm more below J2 was accepted. Both were decided on Dec 25, 2026. With a panel of 80 mm, 3 mm walls and 5 mm above the panel for the antenna, both together need about 101 mm. The antenna itself does not need more than these 5 mm (ENC-Q-11). The light shaft is the same at both heights. On a wall the pocket for the cable and the feet show from below; neither touches the wall. See [the three options](#options-for-the-height-enc-q-1). **Stays open until the panel and the cable are measured** (owner, Dec 30, 2026) | Panel and cable, then the owner | ENC-SIZE-1, -2, -5, ENC-MOUNT-6, -9, ENC-CABLE-1, -2, the diffuser |
 | ENC-Q-2 | **Current.** The firmware may let the panel take 2.1 A. By the model the panel's back stays under 70 °C only up to about 1.4 A with slots in a room of 25 °C (range 1.0 to 1.9), 1.1 A at 35 °C, and 1.2 and 0.9 A in a closed case. The owner knows it; **the cap stays 2.1 A until it is measured**. 70 °C is our choice: the panel maker's own limit is not known | M4, M5; panel maker | Section 5 |
 | ENC-Q-3 | **Panel.** Not measured: outline, depth, frame, inserts that are left for the case, second stud, weight. Our 14.5 mm of depth names a [product page](https://www.adafruit.com/product/5036) that says 14.7 now; then 42.3 of the 43 mm are used. **Only the measured panel can tell** also: where the frame ends (beside the board only strips of 2.5 mm at the top and 2 at the bottom are left to clamp it on the left); the height of its own 5 V plug (16.2 mm above its board assumed); thickness and stiffness of the cable; the distance of the first LEDs from the edge | Measuring a real panel, planned before Jan 8, 2027 | ENC-SIZE-4, sections 2 and 4, ENC-LIGHT-2 |
-| ENC-Q-4 | **Wall.** The light sensors look backwards. On a wall they see little light, and flat on it none: [shares](#light-at-the-sensors-enc-q-4-and-enc-q-6). A funnel that is also open through the top edge would give U6 12 to 13 % flat on the wall, but it changes `sensor-window`. The pocket of ENC-Q-1 shows when the clock hangs. Nobody has decided if the clock must hang flat, with a gap, or at all | Owner; test at several wall distances | ENC-USE-1, ENC-HEAT-6, ENC-OPEN-6 |
+| ENC-Q-4 | **Wall. Closed (owner, Dec 30, 2026):** the clock stands on a shelf and also hangs flat on a wall, and the light sensor looks out of the top edge | Closed | ENC-USE-1, ENC-HEAT-6, ENC-OPEN-6, ENC-LIGHT-5 |
 | ENC-Q-5 | **D2.** The RGB LED faces the back wall, and its place is open. Does it need a window or a light guide? | Owner, after the prototype | ENC-LIGHT-7 |
-| ENC-Q-6 | **Reading of the light sensors.** R16 = 47 kohm gives 0.71 V at 100 lx for a bare sensor. Behind a plain hole it would be about 0.04 V. Open: the funnel of ENC-LIGHT-5 in place of the 10 x 4.5 mm window. **Decided (owner, Dec 30, 2026):** R16 stays 47 kohm and R20 stays empty on the first five boards; one board tries 470 and 10 kohm by hand: [options](#light-at-the-sensors-enc-q-4-and-enc-q-6) | Owner; then M11, both sensors behind the real window | ENC-OPEN-6, ENC-LIGHT-5, R16, R20 |
+| ENC-Q-6 | **Reading of the light sensor. Closed (owner, Dec 30, 2026):** the analog sensor goes, and U8 stays, on the prototypes and in production. A white shaft brings it the light. What is left is a test: [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | Closed | ENC-OPEN-6, ENC-LIGHT-4, -5 |
 | ENC-Q-7 | **Room behind the panel.** The frame looks 11.5 mm deep, J4 gives about 11, and the stack counts 0.5 mm of gap. A taller J4 moves the board back; only 0.9 mm are left. The spacers of ENC-MOUNT-10 get the thickness that J4 and the frame really leave | Panel measurement, choice of J4 | ENC-SIZE-3, -4, ENC-MOUNT-10, every z |
 | ENC-Q-8 | **Air between panel and board.** By the photo the panel's frame closes this gap at the top and bottom. The numbers here count on that. The [heater box](prototype-test-plan.md#m5-the-empty-box-with-two-heaters) (M5) has a ring like the frame for this reason: about 72 / 60 °C with open slots. If the real gap lets air through, 65 / 54 °C | Look at the panel; M5 | Section 5 |
 | ENC-Q-9 | **55 °C air** is assumed for F1, J6 and the material in other documents. The model gives 42 to 79 °C closed, and 33 to 51 °C with slots | M4 | ENC-HEAT-7, limits of J6 |
@@ -269,28 +280,33 @@ All three count with the cable on the side with the parts: a bundle of 2 x 2 wir
 
 ### Light at the sensors (ENC-Q-4 and ENC-Q-6)
 
-Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In the shape with 35 and 62 % the case values are about a quarter lower for U6 and 6 % for U8.
+![Section through the light shaft](light-shaft.svg)
 
-| Share of the light on the front | Shelf, wall 3 to 100 cm behind | Hanging, 8 mm gap | Flat on the wall |
-|---|---|---|---|
-| U6 | 14 to 25 % | 5 to 8 % | 0 |
-| U8 | 20 to 34 % | 7 to 11 % | 0 |
+Calculated, Dec 30, 2026, not measured: a ray model with an assumed room (4 x 4 m, four kinds of lamp) and assumed paint (85 % reflected).
 
-| U6 in volts at 1 / 10 / 100 / 1000 lx | Bare board, light at the sensor | In the case on a shelf, light at the front |
+| U8 reads, in % of the light at the front: lowest / middle / highest | Flat on a wall | On a shelf |
 |---|---|---|
-| R16 = 47 kohm, as today | 0.007 / 0.07 / 0.71 / full | 0.002 / 0.016 / 0.16 / 1.55 |
-| R16 = 470 kohm, for dim rooms | 0.07 / 0.71 / full / full | 0.016 / 0.16 / 1.55 / full |
-| the same, with R20 = 10 kohm switched on, for bright rooms | 0.001 / 0.015 / 0.15 / 1.47 | 0.000 / 0.003 / 0.03 / 0.32 |
+| Shaft, good matte white | 7 / 14 / 24 | 9 / 23 / 87 |
+| Shaft, poor paint (70 % reflected) | 4 / 9 / 16 | 5 / 15 / 55 |
+| An opening in the back only | 0 | 4 / 24 / 50 |
 
-- **Decided (owner, Dec 30, 2026):** the first five boards keep 47 kohm, without R20. U6 is then weak in a dim room (the ADC's error is 5 mV).
-  One board tries 470 kohm with R20 = 10 kohm by hand, two ranges, for 1 to 1000 lx with a typical part: last part of [M11](prototype-test-plan.md#m11-the-two-light-sensors-side-by-side). That decides the values for the production board.
-- **Not guaranteed:** the data sheet allows U6 a dark current like 3 lx at the front at 25 °C, and about 9 lx at 40 °C (doubling every 10 °C assumed).
-- U8 can tell 1 from 1000 lx on a shelf without any change on the board.
+Flat, good paint: 18 to 24 % on a white wall, 12 to 17 % on a grey one, 7 to 11 % on a dark one.
+
+| Light at the front, lx | 0.1 | 1 | 10 | 100 |
+|---|---|---|---|---|
+| U8, counts at gain 2 and 400 ms, flat on a wall | 2 | 17 (8 to 29) | 170 | 1,700 |
+| the same, on a shelf | 3 | 27 | 270 | 2,700 |
+
+- U8's own offset is 1 to 2 counts. So it can tell 1, 10 and 100 lx apart in both places.
+- **The place changes the reading** by about a factor of 2 each way: the wall, the lamp, a shelf above. The firmware needs a brightness setting for each place.
+- The clock's own white picture at 1.5 A (250 cd/m² assumed) reads like 0.8 lx at the front on a wall, and 1.7 in a bookcase.
+- The shaft touches no part in the trial case, not even 0.5 mm off to a side, at 96 and at 101 mm. Its wall ends 5.8 mm beside the antenna, and it is plastic only.
 
 ## Change log
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 30, 2026 | v0.1.0-alpha.13 | **Owner:** the clock also hangs flat on a wall (ENC-Q-4 closed), and the light sensor looks out of the top edge through a white shaft, not out of the back. The analog sensor U6 goes and U8 stays: the better sensor, and no risk at the start of the chip (ENC-Q-6 closed; its tables are gone). New: ENC-MOUNT-11, ENC-CABLE-7, ENC-RADIO-6, ENC-USE-7 and -8. Now a must: ENC-LIGHT-5 and -6, ENC-HEAT-6, ENC-USE-1 and -4. Slots at the top 9 cm² (was 10) |
 | Dec 30, 2026 | v0.1.0-alpha.13 | ENC-Q-6: the owner decided the resistors of U6 (47 kohm, R20 empty; one board tries 470 and 10 kohm). The funnel stays open |
 | Dec 30, 2026 | v0.1.0-alpha.13 | ENC-CABLE-1: the power cable runs over the side with the parts. "Behind the board" could be read as between board and panel, where it does not fit. The pocket of ENC-Q-1 was calculated that way already: no number changes |
 | Dec 30, 2026 | v0.1.0-alpha.13 | A trial case and the light window were calculated. New: ENC-MOUNT-10 (spacers), ENC-Q-14 (play of the panel), options for ENC-Q-1, -4 and -6. Changed numbers: USB opening 14.5 x 8.2 (was 13.5 x 7.6), row of slots 157 mm (was 130), tipping at 18 to 19 degrees (was 23). Requirements that cannot be met together now point to their open line |

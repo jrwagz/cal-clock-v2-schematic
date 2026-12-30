@@ -441,6 +441,11 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 | Mean of the 3 back directions | +2 dB (+/-3) | - |
 
 - Calculated, Dec 30, 2026. **Causes to look for:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
+- **The same clock flat on a wall** (once the case has its keyholes): 50 readings with the front to the access point, then the back. Calculated, Dec 30, 2026, against the bare board, mean of all / front / back:
+  plasterboard -0.8 / -2.3 / +0.3 dB, brick -2.5 / -3.7 / -1.4 dB (+/-1.5). More than 4 dB lower in the mean: look for steel in the wall behind the antenna.
+- **Light on the wall, first case with its shaft** (firmware T8, D2 off, panel black; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): hang the clock flat on a white wall, then on a dark one (a sheet of dark card, 1 x 1 m, will do), in the light of the room, about 100 lx or more.
+  Hold a lux meter flat against the front, facing the room, and read U8 at the same time. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
+  **Outside:** matte white paint missing or thin in the shaft, the opening covered, or the shade not over U8.
 
 ### What a home workshop cannot measure
 

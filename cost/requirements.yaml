@@ -107,7 +107,7 @@ lines:
     part: C1850416
     does: Second light sensor on the first five boards, to compare with U6. Production is open.
     needs:
-      - {what: Type, value: "digital ambient light sensor on I2C, light from above", level: hard, basis: decision, source: "owner, Dec 29, 2026; docs/design-decisions.md, Circuit", why: "It looks out of the back of the case, like U6."}
+      - {what: Type, value: "digital ambient light sensor on I2C, light from above", level: hard, basis: decision, source: "owner, Dec 29, 2026; docs/design-decisions.md, Circuit", why: "On the board it faces the back of the case. The light comes down from the top edge through a shaft (owner, Dec 30, 2026)."}
       - {what: Pins, value: "1 SCL, 2 supply, 3 GND, 4 SDA", level: hard, basis: decision, source: "netlist-check.txt", why: "The board is routed for it."}
       - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U8.2", why: "Supply and bus are on the 3.3 V rail."}
     pads: "Vishay's top-view land pattern: four pads 0.7x1.6 mm, 1.27 mm pitch"

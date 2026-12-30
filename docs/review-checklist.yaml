@@ -394,7 +394,9 @@
 - id: ESS-76
   rule: Buttons, LEDs or light pipes and connector openings of the case match their parts on the board.
   how: review
-  where: 'Enclosure stage. In the assembly model: USB-C, USER button, light sensor window, D2, paperclip holes. Fail: off by more than the clearance.'
+  where: 'Enclosure stage. In the assembly model: USB-C, USER button, light shaft from U8 to the top edge, D2, paperclip holes.
+    On the first case, flat on a white and on a dark wall: U8 reads at least 5 % of the light at the front (docs/prototype-test-plan.md, M12). Fail: off by more than the clearance,
+    or less light.'
   stage: enclosure
   reason: No case designed yet.
 - id: ESS-77
@@ -406,7 +408,8 @@
 - id: ESS-78
   rule: The case material allows the needed wireless range; an RF window if the antenna is behind metal or metallised plastic.
   how: review
-  where: Enclosure stage. No metal or metallised part around U3's antenna, then run the closed-case RSSI test.
+  where: Enclosure stage. No metal or metallised part around U3's antenna, then run the closed-case RSSI test, also flat on a wall
+    (docs/prototype-test-plan.md, M12).
   stage: enclosure
   reason: No case designed yet.
 - id: ESS-79
@@ -1608,7 +1611,7 @@
 - id: ESM-20
   rule: A case around a high-power build lets heat out through vents or airflow.
   how: review
-  where: 'Case design, docs/enclosure-requirements.md section 5: slots with 10 cm2 free at the bottom and 10 cm2 at the top (ENC-HEAT-1, -2, -4), for a panel drawing up
+  where: 'Case design, docs/enclosure-requirements.md section 5: slots with 10 cm2 free at the bottom and 9 cm2 at the top (ENC-HEAT-1, -2, -4), for a panel drawing up
     to 2.1 A at 5 V. Fail: slots missing, smaller or at one end only; or no temperature test (docs/prototype-test-plan.md, M4) that shows J1, F1, U2, U3 and the panel''s back inside
     their limits at 2.1 A, measured or by the line in M4.'
   stage: enclosure

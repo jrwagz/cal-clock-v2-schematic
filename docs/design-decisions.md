@@ -249,8 +249,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   GPIO1 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
   **First five boards** (owner, Dec 30, 2026): R16 stays 47 kΩ and R20 stays empty. One board tries 470 kΩ (R16) and 10 kΩ (R20)
   by hand: last part of M11 in the [test plan](prototype-test-plan.md#m11-the-two-light-sensors-side-by-side). It decides the values for production.
-  Uncalibrated: the clock needs relative brightness, not lux. Rear-facing is accepted
-  (decided Dec 22, 2026); the case needs a rear window. It is at the top edge, right of U3 seen from
+  Uncalibrated: the clock needs relative brightness, not lux. **The light sensor looks out of the top
+  edge of the case**, through a white shaft (owner, Dec 30, 2026; was a window in the back, Dec 22, 2026), because the clock also hangs
+  flat on a wall: ENC-LIGHT-5 in the [case requirements](enclosure-requirements.md#6-light). On the board it is at the top edge, right of U3 seen from
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
