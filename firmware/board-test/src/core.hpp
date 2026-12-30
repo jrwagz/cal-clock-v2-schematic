@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.0";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.1";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -20,6 +20,7 @@ constexpr float TRIP_A = 2.3f;        // plan: dark above this average
 constexpr float TRIP_LOCKED_A = 1.15f;  // the same without "allow"
 constexpr float T6_MAX_A = 0.5f;      // plan
 constexpr float T8_A = 1.5f;          // plan
+constexpr float T9_A = 0.5f;          // plan
 constexpr int WINDOW_MS = 100;        // "average" for the limit: 100 readings, 1 ms apart
 constexpr int STEP_MS = 150;          // one brightness step; longer than WINDOW_MS, so each step is seen
 constexpr int BASE_MS = 300;          // black picture before the first step
@@ -85,14 +86,19 @@ struct Average {
 // ---- What the main loop wants from the hardware
 enum class Tx : uint8_t { OFF, BURST, FULL };
 enum class Sim : uint8_t { OFF, PANEL, STUCK };  // "test panel", "test stuck"
-enum class Pic : uint8_t { NONE, BLACK, WHITE, RED, GREEN, BLUE, CHECKER };
+enum class Pic : uint8_t { NONE, BLACK, WHITE, RED, GREEN, BLUE, CHECKER, LINES };
+// "t6 lines": each data line (R1 G1 B1 R2 G2 B2 = 0 to 5) has its own box, and each address line (A to D) its own white stripes,
+// so that any open, joined or swapped line changes the picture. row = 0 to 15, in both halves.
+inline bool line_lit(int line, int row, int x) { return x < 36 ? x / 6 == line : row >> (x - 36) / 7 & 1; }
+
 struct Want {
     uint32_t epoch = 0;   // changes when the panel must be stopped and set up again
     Pic pic = Pic::NONE;  // NONE: panel lines still
     bool lit = false;     // OE belongs to the display. false: OE high
     bool six = false;     // T7
     bool led = false;     // D2
-    bool net = false;     // T5 traffic
+    bool net = false;     // T5 and T9 traffic
+    int channel = 0;      // T9: only an access point on this Wi-Fi channel; 0 = any
     Tx tx = Tx::OFF;
     Sim sim = Sim::OFF;
     int level = 0;        // width of the OE pulse in clocks
@@ -246,7 +252,7 @@ class Control {
     void button(uint32_t now) {
         const uint32_t h = heard;  // the button is not the computer
         char line[4];
-        snprintf(line, sizeof line, "t%d", (mode + 1) % 9);
+        snprintf(line, sizeof line, "t%d", mode >= 8 ? 0 : mode + 1);  // T9 needs a channel
         if (mode == 3) enter(0, now);  // or t4 would only add the radio to T3, and the next press would do the same
         command(line, now);
         heard = h;
@@ -271,7 +277,7 @@ class Control {
         auto is = [&](int i, const char *s) { return i < n && !strcmp(w[i], s); };
 
         if (is(0, "off") && n == 1) return go(0, now);
-        if (w[0][0] == 't' && w[0][1] >= '0' && w[0][1] <= '8' && !w[0][2]) return start_mode(w[0][1] - '0', n, w, now);
+        if (w[0][0] == 't' && w[0][1] >= '0' && w[0][1] <= '9' && !w[0][2]) return start_mode(w[0][1] - '0', n, w, now);
         if (is(0, "help") && n == 1) return help();
         if ((is(0, "info") || is(0, "pins")) && n == 1) {
             ask = w[0][0];
@@ -464,10 +470,24 @@ class Control {
             else want.pic = Pic::BLACK, want.lit = true;
             return;
         }
-        if (n > 1) return no("this mode takes no words");
+        if (m == 9) {
+            float ch = 0;
+            if (n < 2 || !number(w[1], ch) || ch != std::floor(ch) || ch < 1 || ch > 11) return no("t9 and the channel of the access point (1 to 11), then black or white");
+            if (n > 3 || (n == 3 && !is(2, "black") && !is(2, "white"))) return no("black or white");
+            if (!st.ssid[0]) return no("T9 needs an access point: first wifi name and wifi pass");
+            const bool white = is(2, "white");
+            go(9, now);
+            want.net = true;
+            want.channel = (int)ch;
+            if (white) climb(Pic::WHITE, T9_A);
+            else want.pic = Pic::BLACK, want.lit = true;  // black never asks GPIO9 for a rise, so no panel is needed
+            return;
+        }
+        const bool lines = m == 6 && is(1, "lines");
+        if (n > 1 + lines) return no("this mode takes no such words");
         go(m, now);
         if (m == 1) climb(Pic::BLACK, 0.5f);
-        if (m == 6) climb(Pic::CHECKER, T6_MAX_A);
+        if (m == 6) climb(lines ? Pic::LINES : Pic::CHECKER, T6_MAX_A);
         if (m == 7) want.six = true;  // lit stays false: OE high
     }
 
@@ -488,8 +508,8 @@ class Control {
     void help() {
         snprintf(say, sizeof say,
                  "t0 or off: dark | t1 black | t2 [A] [white|red|green|blue] | t3 black/white at the level of t2\r\n"
-                 "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard | t7 six lines, dark\r\n"
-                 "t8 [black|white] [led] light sensors | allow, forbid: white over 1.0 A\r\n"
+                 "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines | t7 six lines, dark\r\n"
+                 "t8 [black|white] [led] light sensors | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: white over 1.0 A\r\n"
                  "clock 10|16|20 | phase false|true | drive 0-3 | chip NAME\r\n"
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
                  "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
@@ -569,16 +589,17 @@ struct Shown {  // measured by the hardware side
     uint32_t t = 0;
     float mv = 0, als = 0, lux = -1, chip = 0;
     bool online = false;
-    int rssi = 0;
+    int rssi = 0, channel = 0;
+    uint8_t ap[2] = {};  // the end of the access point's address: is it still the same one?
 };
 inline void status_line(char *to, size_t size, const Control &c, const Shown &s, Reset why) {
-    char light[16] = "none", signal[16] = "-";
+    char light[16] = "none", signal[16] = "-", ap[24] = "";
     if (s.lux >= 0) snprintf(light, sizeof light, "%.2f", s.lux);
-    if (s.online) snprintf(signal, sizeof signal, "%d", s.rssi);
+    if (s.online) snprintf(signal, sizeof signal, "%d", s.rssi), snprintf(ap, sizeof ap, " ap=%d/%02x%02x", s.channel, s.ap[0], s.ap[1]);
     static const char *tx[] = {"", "+burst", "+full"};
-    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s als=%.0fmV lux=%s chip=%.0fC wifi=%sdBm reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
-             c.mode, tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode == 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), s.mv, raw_a(s.mv),
-             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", s.als, light, s.chip, signal, reset_text(why));
+    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s als=%.0fmV lux=%s chip=%.0fC wifi=%sdBm%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
+             c.mode, tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode >= 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), s.mv, raw_a(s.mv),
+             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", s.als, light, s.chip, signal, ap, reset_text(why));
 }
 struct Pins {
     float clk_mhz = 0, r1_mhz = 0, oe_low = 0;  // oe_low: % of the time

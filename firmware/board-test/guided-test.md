@@ -1,0 +1,44 @@
+# The guided test of one board
+
+`validate.py` leads a person through all checks of [`docs/prototype-test-plan.md`](../../docs/prototype-test-plan.md) and the bring-up of
+[`panel-verification.md`](../../panel-verification.md). It asks for one thing at a time, says where to measure and what to expect, reads by itself what the
+[firmware](README.md) can read, and writes one page for each board. **It has never seen a real board.**
+
+```sh
+./build.sh                                             # once: fetches the tools
+./validate.py --board bench                            # before the boards arrive: supplies (M1) and box (M5)
+./validate.py --board 1 --first --port PORT            # first board: everything
+./validate.py --board 2 --second --port PORT           # second board: also noise (M7) and heat (M4)
+./validate.py --board 3 --port PORT                    # the others
+./validate.py --compare                                # all boards side by side
+./validate.py --list --first                           # every step, and the time they take
+```
+
+**Use the files of the version that is printed on the board.** The program reads the places of the probe points from the board file, and says which version that is.
+
+| | Steps | Automatic | A person's time (estimated) |
+|---|---|---|---|
+| Boards 3 to 5 | 141 | 39 | About 1 h 25 min, and 45 min of waiting |
+| Second board | 166 | 44 | About 2 h 55 min, and 8 hours of heat tests |
+| First board | 238 | 55 | About 5 h 45 min, and 9.5 hours of heat tests |
+
+- **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
+  adapter off first, then the power.**
+- **Answer** with a number and its unit (`4.98 V`, `75 mV`, `open`), `yes`, `no`, `ok`, `skip` or `quit`. The same command goes on where you stopped.
+- **Several boards side by side:** one window and one adapter for each. The program knows each board by its module and refuses another one.
+- **While the panel is lit**, the program sends a sign of life. If the computer falls asleep, the program ends or the wire comes off, the board makes the panel dark after
+  60 s. So keep the computer awake (`caffeinate -i ./validate.py ...`). If nobody answers for 20 minutes, or on `quit` or Ctrl+C, the panel goes dark too.
+- **STOP:** switch off and unplug first. After the repair: `--redo STEP`; for a protecting step it also asks everything after it again.
+- **Outside, but no STOP:** a protecting step keeps the rest closed. Measure again with `--redo STEP`, or the owner decides: `--accept STEP --why "..."`.
+- **Wi-Fi (M12, first board):** the program asks for name, password and channel. They go into the board only, never into a file, and are erased from the board afterwards.
+- After M6 and M7, write the result to `boards/chosen.json`, for example `{"phase": "false", "drive": 1}`. All boards then use it.
+
+`boards/` holds the answers and pages of the real boards. It is not in git, because it holds the address of each module.
+
+## When the plan or the board changes
+
+`steps.toml` holds every step: probe points, expected values, and the words of the document that they come from. The program has no value of its own.
+A unit test (`scripts/tests/test_board_test_steps.py`) fails if a quoted number changes in the documents, if a new instruction in them is not a step, or if a probe point is
+not on the board. Then correct the step, or add the line to `left` at the end of `steps.toml`, with the reason. `own` marks a limit that is our choice.
+
+`./prove_validate.py` proves the program against a simulated board, in about 90 seconds: good boards, a fault at every step that protects, wrong answers, a silent computer.

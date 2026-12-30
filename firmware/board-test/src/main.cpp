@@ -213,6 +213,13 @@ static bool panel_on(const Control &c) {
                 for (int x = 0; x < 64; x++)
                     if ((x + y) & 1) panel->drawPixelRGB888(x, y, 255, 255, 255);
             break;
+        case Pic::LINES:
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 64; x++) {
+                    auto v = [&](int k) { return line_lit(k + y / 16 * 3, y % 16, x) ? 255 : 0; };
+                    panel->drawPixelRGB888(x, y, v(0), v(1), v(2));
+                }
+            break;
         default: break;  // begin() has made it black
     }
     // The library sets strength 3, and some chip settings change clkphase: what was asked for wins
@@ -353,6 +360,7 @@ static Pins measure() {
 struct Radio {
     Tx tx = Tx::OFF;
     bool net = false;
+    int channel = 0;
     char ssid[33] = "", pass[65] = "", log[300] = "";
     uint32_t log_id = 0;
 };
@@ -385,6 +393,9 @@ static void wifi_start(const Radio &r) {
         ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
         ESP_ERROR_CHECK(esp_wifi_config_80211_tx_rate(WIFI_IF_STA, WIFI_PHY_RATE_1M_L));  // the rate with the highest current
     }
+    // T9: one channel only. Otherwise the start values of ESP-IDF. The line per second shows the channel that it is really on
+    const wifi_country_t where = {"01", (uint8_t)(r.channel ? r.channel : 1), (uint8_t)(r.channel ? 1 : 11), 0, r.channel ? WIFI_COUNTRY_POLICY_MANUAL : WIFI_COUNTRY_POLICY_AUTO};
+    esp_wifi_set_country(&where);
     net_wanted = r.net && r.ssid[0];
     if (net_wanted) {
         wifi_config_t c = {};
@@ -403,14 +414,14 @@ static void radio_task(void *) {
     esp_read_mac(frame + 10, ESP_MAC_WIFI_STA);
     memset(frame + 29, 0x55, sizeof frame - 29);
     bool on = false, net = false;
-    int sock = -1;
+    int sock = -1, channel = 0;
     uint32_t sent = 0, log_id = 0;
     for (;;) {
         portENTER_CRITICAL(&mux);
         const Radio r = radio;
         portEXIT_CRITICAL(&mux);
         const bool need = r.net || r.tx != Tx::OFF;
-        if (on && (!need || net != r.net)) {
+        if (on && (!need || net != r.net || channel != r.channel)) {
             net_wanted = false;
             online = false;
             esp_wifi_stop();
@@ -420,8 +431,9 @@ static void radio_task(void *) {
             wifi_start(r);
             on = true;
             net = r.net;
+            channel = r.channel;
         }
-        if (online && since(ms(), sent) >= 1000) {  // T5: 1 kB per second to the router, and the log line to everybody at port 4210
+        if (online && since(ms(), sent) >= 1000) {  // T5, T9: 1 kB per second to the router, and the log line to everybody at port 4210
             sent = ms();
             if (sock < 0) {
                 sock = socket(AF_INET, SOCK_DGRAM, 0);
@@ -500,6 +512,7 @@ static void publish() {
     shared_cal = c.st.cal;
     radio.tx = c.want.tx;
     radio.net = c.want.net;
+    radio.channel = c.want.channel;
     memcpy(radio.ssid, c.st.ssid, sizeof radio.ssid);
     memcpy(radio.pass, c.st.pass, sizeof radio.pass);
     portEXIT_CRITICAL(&mux);
@@ -550,8 +563,9 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     portEXIT_CRITICAL(&mux);
     float chip = 0;
     temperature_sensor_get_celsius(temp, &chip);
+    wifi_ap_record_t ap = {};
     int rssi = 0;
-    if (online) esp_wifi_sta_get_rssi(&rssi);
+    const bool heard = online && esp_wifi_sta_get_ap_info(&ap) == ESP_OK && esp_wifi_sta_get_rssi(&rssi) == ESP_OK;
     const float lx = read_lux();
     char line[300];
     Shown shown;
@@ -560,8 +574,10 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     shown.als = als;
     shown.lux = lx;
     shown.chip = chip;
-    shown.online = online;
+    shown.online = heard;
     shown.rssi = rssi;
+    shown.channel = ap.primary;
+    memcpy(shown.ap, ap.bssid + 4, 2);
     status_line(line, sizeof line, c, shown, reset_reason());
     print("%s", line);
     portENTER_CRITICAL(&mux);

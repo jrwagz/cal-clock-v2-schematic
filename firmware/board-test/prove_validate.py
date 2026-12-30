@@ -1,0 +1,563 @@
+#!/usr/bin/env -S uv run --script
+# SPDX-License-Identifier: CERN-OHL-P-2.0
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyserial==3.5"]
+# ///
+"""Prove validate.py without hardware, in about a minute. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
+
+1. A good board (role first) and one that is stopped again and again (role other) end as GOOD.
+2. One planted fault at EVERY step that protects something: the run must end there, with the right verdict, and the panel must stay dark.
+3. Answers that cannot be right, an empty line, a wrong unit, another board, nobody there.
+4. The person is slow, or the computer falls silent while the panel is lit.
+5. The report and the comparison. 6. Faults planted in validate.py itself: a test must fail.
+
+    ./prove_validate.py --page      also print the page of the simulated good board
+"""
+
+import contextlib
+import io
+import math
+import os
+import pty
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import tty
+import types
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))
+import devboard  # noqa: E402
+import validate as V  # noqa: E402
+
+SPEED = 20.0
+V.READINGS = 2  # in each direction, instead of 50
+AP, PASSWORD = "Test net", "secret-word"
+CORE = (HERE / "src/core.hpp").read_text()
+
+
+# ---------------------------------------------------------------- the simulated board and person
+
+
+class Patient(devboard.Board):
+    """A busy computer is not a faulty board: 3 s of the board are only 0.15 s here."""
+
+    def wait(self, pattern, seconds, **more):
+        return super().wait(pattern, 10 * seconds, **more)
+
+    def info(self):
+        m, text = super().info()
+        if "Type help" not in text:  # it comes later, and must not look like a restart
+            text += self.wait(".*Type help.*", 3, never=None)[0]
+        return m, text
+
+
+class Script:
+    """A person who answers from the simulated world; `bad` replaces answers: {(step, kind): [answers]}."""
+
+    second = 0.05 / 60  # nobody waits here
+
+    def __init__(self, folder, fake, bad=(), world=None, quit_at=()):
+        self.folder, self.fake, self.bad, self.quit_at = Path(folder), fake, {k: list(v) for k, v in dict(bad).items()}, set(quit_at)
+        self.always, self.world, self.said, self.asked, self.master = dict(world or {}), {}, [], [], None
+        self.process = self.last = None
+        (self.folder / "lit").write_text("")
+        self.set()
+
+    def set(self, **world):
+        self.world |= world
+        new = self.folder / "world.new"
+        new.write_text(" ".join(f"{k}={v}" for k, v in (self.world | self.always).items()) or "none=0")
+        os.replace(new, self.folder / "world")
+
+    def open_board(self):
+        if not self.process:
+            self.master, self.port = pty.openpty()
+            tty.setraw(self.port)
+            self.process = subprocess.Popen([self.fake, str(SPEED), self.folder / "world", self.folder / "lit"], stdin=self.master, stdout=self.master)
+            b = Patient(os.ttyname(self.port), self.process, SPEED)
+            b.wait("^t=", 6, never=None)  # it is running
+        self.last = Patient(os.ttyname(self.port), self.process, SPEED)
+        return self.last
+
+    def power_cycle(self):
+        if self.process:
+            self.process.send_signal(signal.SIGUSR1)
+
+    def close(self):
+        if self.process:
+            self.process.kill()
+            self.process.wait()
+            os.close(self.master), os.close(self.port)
+
+    def say(self, text):
+        self.said.append(text)
+        if "Press it now" in text:
+            self.set(button=self.world.get("button", 0) + 1)
+
+    def load(self, port):
+        if ("load", "load") in self.bad:
+            raise SystemExit("esptool cannot talk to the chip")
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        name = step["id"]
+        self.asked.append((name, kind, timeout, step["lit"]))
+        if kind == "again" and [a[:2] for a in self.asked].count((name, kind)) < 3:
+            return "again"
+        if (name, kind) in self.quit_at:
+            self.quit_at.remove((name, kind))
+            raise KeyboardInterrupt
+        if self.bad.get((name, kind)):
+            return self.bad[name, kind].pop(0)
+        if kind in ("ready", "setup"):
+            self.prepare(step, kind)
+            return "ok"
+        if kind == "value":
+            return self.good(step)
+        if kind.startswith("point:"):
+            wide = {t.split()[0]: t.split()[1:] for t in step["points"]}.get(kind[6:], ["30"])
+            return "25 C" if kind == "point:room" else f"{(float(wide[0]) + float(wide[-1])) / 2:g} C"
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+
+    def prepare(self, step, kind):
+        name, phase = step["id"], step["phase"]["id"]
+        self.set(load={"amps_1": 0.5, "amps_4": 1.9}.get(name, self.world.get("load", 0) if phase == "current" else 2.05 if phase == "table" else 0))
+        self.set(panel=2.9 if step["phase"].get("panel") and name != "polarity" and phase != "dark" or name == "fit" else 2.9 if phase == "dark" and name in ("dark_look", "idle_T0", "idle_T1", "black_look") else 0)
+        lux = {"als_dark": 0, "als_ratio": 100, "warm_light": 0, "self_U6": 0, "self_U8": 0}.get(name)
+        lux = float(name[3:]) if name.startswith("lx_") else lux
+        if lux is not None:
+            self.set(lux=lux)
+        if name == "hot_amps":
+            self.set(load=1.9, panel=0)
+        if name in ("serial", "OE_T0", "hot_amps", "amps_1", "amps_4", "fit", "polarity", "m12_bare", "m12_clock") or kind == "setup" and phase == "table":
+            self.power_cycle()
+
+    def good(self, step):
+        r = step["expect"]
+        if step["id"] in ("amps_1", "amps_4", "hot_amps"):
+            return f"{self.world['load']} A"
+        low, high = max(r.low, V.POSSIBLE[r.kind][0]), r.high
+        value = low * 1.02 + 1 * (r.kind == "ohm") * r.factor if math.isinf(high) else (low + high) / 2
+        return f"{value / r.factor:.4f} {r.unit}"
+
+
+def session(work, fake, role, number="1", bad=(), world=None, quit_at=(), before=None, runs=1, mac=1, who=Script, M=V):
+    """Run validate.py's Run with a scripted person. `before` = a file whose results up to a step are taken over."""
+    folder = Path(tempfile.mkdtemp(dir=work))
+    b = V.File(folder, "bench")
+    for s in V.load_steps("bench"):
+        b.put(s, "PASS", 5.0)
+    file = V.File(folder, number)
+    file.data["role"] = role
+    if before:
+        done, until = before
+        ids = [s["id"] for s in V.load_steps(role)]
+        file.data |= {"mac": done.data["mac"], "results": {n: done.data["results"][n] for n in ids[: ids.index(until)] if n in done.data["results"]}}
+        if ids.index(until) <= ids.index("identity"):
+            file.data["mac"] = None
+    file.save()
+    who = who(folder, fake, bad, {"mac": mac} | (world or {}), quit_at)
+    try:
+        for _ in range(runs):
+            M.Run(M.File(folder, number), folder, "/dev/adapter", who, who.open_board).go()
+            who.power_cycle()
+    finally:
+        who.close()
+    return V.File(folder, number), who, (folder / "lit").read_text().split(), folder
+
+
+def compile_fake(work, name, core=CORE):
+    d = Path(work) / name
+    (d / "src").mkdir(parents=True), (d / "test").mkdir()
+    (d / "src/core.hpp").write_text(core)
+    shutil.copy(HERE / "test/fake_board.cpp", d / "test")
+    subprocess.run(["c++", "-std=c++17", "-w", "-O1", "-o", d / "fake", d / "test/fake_board.cpp"], check=True)
+    return d / "fake"
+
+
+CORE_FAULTS = {"no_limit": ("if (amps > FREE_A && !want.allowed)", "if (false)"), "no_guard": ("m < w.base_mv + RISE_MV", "false")}
+AUTO_FAULTS = {  # step: (world, which program, answers)
+    "CC": ({}, "good", {("CC", "cc1"): ["0 V"]}),
+    "load": ({}, "good", {("load", "load"): ["x"]}),
+    "serial": ({"mute": 1}, "good", {}),
+    "identity": ({"other_u8": 1}, "good", {}),
+    "gpio9_zero": ({"offset": 120}, "good", {}),
+    "quiet": ({"leak": 10}, "good", {}),
+    "limits": ({}, "no_limit", {}),
+    "sensor_guard": ({}, "no_guard", {}),
+    "hang": ({"route": 140}, "good", {}),
+    "crash": ({"route": 140}, "good", {}),
+    "gpio9_1": ({"gain": 1.4}, "good", {}),
+    "gpio9_4": ({"gain": 0.8}, "good", {}),
+    "calibrate": ({"load": 1.5}, "good", {}),
+    "idle_T0": ({"idle": 0.6}, "good", {}),
+    "idle_T1": ({"black": 0.6}, "good", {}),
+    "peak_1.0": ({"panel": 4.6}, "good", {}),
+    "white_2.1": ({"surge": 1.0}, "good", {}),
+}
+
+
+def fault_for(step):
+    n = step["id"]
+    if step["how"] == "auto":
+        return AUTO_FAULTS[n]
+    if step["how"] == "look":
+        return {}, "good", {(n, "look"): ["no"]}
+    if step["how"] == "do":
+        return {}, "good", {(n, "ready"): ["skip"]}
+    r = step["stop"][0]
+    value = r.low * 1.05 if math.isinf(r.high) else r.high * 0.95 if r.high else -5
+    return {}, "good", {(n, "value"): [f"{value / r.factor:.4f} {r.unit}"]}
+
+
+def protects(step, good, fakes, work, role):
+    world, fake, bad = fault_for(step)
+    file, who, lit, _ = session(work, fakes[fake], role, bad=bad, world=world, before=(good, step["id"]))
+    steps = V.load_steps(role)
+    later = [s for s in steps[steps.index(next(s for s in steps if s["id"] == step["id"])) + 1 :] if s["phase"].get("power")]
+    result, word = file.result(step["id"]), V.verdict(steps, file)[0]
+    want = ("SKIPPED", "NOT FINISHED") if step["how"] == "do" else ("OUTSIDE", "NOT FINISHED") if not step["stop"] and step["id"] in ("gpio9_1", "gpio9_4", "calibrate", "CC") else ("STOP", "BAD")
+    allowed_light = step["lit"] or step["phase"]["id"] == "lit"
+    problems = [f"{s['id']} was done after it" for s in later if file.result(s["id"])]
+    problems += ["the panel was lit"] if lit and not allowed_light else []
+    problems += [f"{result}, {word} instead of {want}"] if (result, word) not in (want, ("STOP", "BAD")) else []
+    problems += ["does not say to switch off"] if result == "STOP" and not any("SWITCH OFF and unplug" in t for t in who.said) else []
+    return step["id"], problems
+
+
+# ---------------------------------------------------------------- the tests
+
+
+def gates(M=V):
+    """Pure logic: for every gate and every later step with power, only PASS or ACCEPTED opens it. And everything about supply and current is a gate."""
+    bad, serial = [], False
+    text = (HERE / "steps.toml").read_text()
+    for part in re.findall(r'^(?:id|setup|ready) = .*|^each = \[(?:.|\n)*?\]\]$', text, re.M):  # rule 5: the adapter never on a board without power
+        serial = serial or part == 'id = "serial"'
+        if serial and re.search(r"power (off|on)\b(?! and on)|power-off", re.sub(r"adapter off, power off|adapter still off", "", part), re.I) and "<" not in part and "hile" not in part and "adapter" not in part.lower():
+            bad.append(f"switches the power without a word about the adapter: {part[:90]}")
+    for role in ("first", "second", "other"):
+        steps = M.load_steps(role)
+        with tempfile.TemporaryDirectory() as d:
+            file, bench = M.File(d, "1"), M.File(d, "bench")
+            bench.data["results"] = {s["id"]: {"result": "PASS"} for s in M.load_steps("bench")}
+            file.data["results"] = {s["id"]: {"result": "PASS"} for s in steps}
+            bad += [f"{s['id']} blocked on a good board" for s in steps if M.blockers(s, steps, file, bench)]
+            for i, g in enumerate(steps):
+                if not g.get("gate"):
+                    continue
+                for result in (None, "SKIPPED", "OUTSIDE", "STOP"):
+                    file.data["results"][g["id"]] = {"result": result}
+                    bad += [f"{role}: {g['id']} is {result} and {s['id']} is open" for s in steps[i + 1 :] if s["phase"].get("power") and g["id"] not in M.blockers(s, steps, file, bench)]
+                file.data["results"][g["id"]] = {"result": "PASS"}
+        first_lit = next(i for i, s in enumerate(steps) if s["lit"])
+        free = [s["id"] for s in steps[:first_lit] if s["stop"] and not s.get("gate")]
+        bad += [f"{n} can stop, but protects nothing" for n in free]
+        bad += [f"{s['id']}: a panel step without panel" for s in steps if s["lit"] and not s["phase"].get("panel")]
+    return bad
+
+
+def answers(M=V):
+    """What a person types against the +3V3 step (3.25 to 3.35 V)."""
+    steps = {s["id"]: s for s in M.load_steps("other")}
+    bad = []
+    for typed, result, value in (
+        (["", "", "no"], "STOP", None),
+        (["maybe", "ok", "", "yes"], "PASS", None),
+        (["", "12", "3.3", "12 V", "3.3 ohm", "3,3 V", "3.3 A", "-3.3 V", "V", "abc", "3.31 V"], "PASS", 3.31),
+        (["3300 mV"], "PASS", 3.3),
+        (["12 V", "12 V"], "STOP", 12),
+        (["5.0 V", "no", "3.3 V"], "PASS", 3.3),
+        (["5.0 V", "yes"], "STOP", 5.0),
+        (["3.22 V"], "OUTSIDE", 3.22),
+        (["skip"], "SKIPPED", None),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            queue = list(typed)
+
+            class Person:
+                second = 1
+                say = staticmethod(lambda text: None)
+                ask = staticmethod(lambda *a: queue.pop(0))
+
+            file = M.File(d, "1")
+            file.data["role"] = "other"
+            run = M.Run(file, d, None, Person)
+            step = steps["way_C2" if value is None and "skip" not in typed else "3V3"]
+            try:
+                run.run_step(step, False)
+                got = file.data["results"][step["id"]]
+                if queue or got["result"] != result or (value and abs(got["value"] - value) > 1e-6):
+                    bad.append(f"{typed}: {got}, left {queue}")
+            except IndexError:
+                bad.append(f"{typed}: asked for more")
+    r = M.Range("over 1 kohm")
+    bad += ["ranges"] if not (r.has(math.inf) and r.has(1000) and not r.has(999) and M.unit_of("Mohm")[1] == 1e6 and M.unit_of("mohm")[1] == 1e-3 and M.unit_of("Ω")[0] == "ohm" and not M.unit_of("bar")) else []
+    return bad
+
+
+def reports(good, M=V):
+    bad = []
+    steps = M.load_steps("first")
+    text = M.report(good)
+    bad += ["a good board is not GOOD"] if not text.startswith("# Board 1: GOOD") else []
+    bad += [f"{len(text.splitlines())} lines: more than a page"] if len(text.splitlines()) > 75 else []
+    with tempfile.TemporaryDirectory() as d:
+        for n, value in (("1", 5.0), ("2", 5.02), ("3", 4.8)):
+            f = M.File(d, n)
+            f.data |= {"role": "first", "results": {**good.data["results"], "VBUS_RAW": {**good.data["results"]["VBUS_RAW"], "value": value}}}
+            for lx in (10, 50, 100, 400):
+                f.data["results"][f"lx_{lx}"] = {**good.data["results"][f"lx_{lx}"], "value": float(lx), "kept": lx * (2.3 if n == "3" else 7.1)}
+            f.save()
+        if "within 51 % (not enough for U6" not in M.compare(d) or "EACH board: within 0 %" not in M.compare(d):
+            bad.append("compare: the spread of U6 is wrong")
+        differ, same = M.compare(d).split("## All other values")
+        bad += ["compare does not show 4.8 V beside 5.0 V"] if "VBUS_RAW" not in differ else []
+        bad += ["compare shows equal values as different"] if "| 3V3 " in differ or "| 3V3 " not in same else []
+        f = M.File(d, "3")
+        for result, word in (("SKIPPED", "NOT FINISHED"), ("OUTSIDE", "WORKS, WITH QUESTIONS"), ("ACCEPTED", "WORKS, WITH QUESTIONS"), ("STOP", "BAD")):
+            f.data["results"]["warm_1.0"] = {**good.data["results"]["warm_1.0"], "result": result}
+            page = M.report(f)
+            if M.verdict(steps, f)[0] != word or page.splitlines()[0] != f"# Board 3: {word}" or "warm_1.0" not in page.split("| Value")[0]:
+                bad.append(f"report with {result}: {page.splitlines()[0]}")
+    return bad
+
+
+def arithmetic(M=V):
+    """M12: which directions are the front and the back. M4: the straight line. By hand."""
+    bad, steps = [], {s["id"]: s for s in M.load_steps("first")}
+    with tempfile.TemporaryDirectory() as d:
+        file = M.File(d, "1")
+        file.data["role"] = "first"
+        run = M.Run(file, d, None, None)
+        file.data["results"] = {"m12_bare": {"kept": [-20] * 8}, "m12_clock": {"kept": [-23, -24, -20, -18, -17, -19, -20, -25]}}
+        for part, want in (("all", -0.75), ("front", -4), ("back", 2)):
+            got = run.do_signal(steps[f"m12_{part}"])[0]
+            bad += [f"{part}: {got}, not {want}"] if abs(got - want) > 1e-9 else []
+        cold = {"room": 20, "airF1": 36, "air": 37, "back": 44, "U2": 47, "U3": 46, "F1": 41, "J1": 41}  # the middle values of the plan, in a room of 20 C ...
+        hot = {"room": 30, "airF1": 59, "air": 56, "back": 70, "U2": 69, "U3": 68, "F1": 64, "J1": 63}  # ... and in one of 30 C
+        file.data["results"] = {"heat_closed_0.5": {"rounds": [cold]}, "heat_closed_1.0": {"rounds": [{}, hot]}}
+        for amps, want in (("1.5", "airF1 67, air 60, back 81, U2 76, U3 75, F1 72, J1 70 C"), ("2.1", "airF1 83, air 71, back 100, U2 90, U3 89, F1 88, J1 84 C")):
+            got = run.do_heat_line(steps[f"heat_line_{amps}"])
+            bad += [f"{amps} A: {got}"] if got[:2] != (0, want) else []
+        file.data["results"] |= {"heat_line_2.1": {"kept": {"U2": 90}}, "table_U2_none": {"value": 41}, "table_U2_3V3": {"value": 49}}
+        cap, sum_ = run.do_heat_cap(steps["heat_cap"]), run.do_u2_closed(steps["U2_closed"])[0]
+        bad += [f"cap {cap}, sum {sum_}"] if abs(cap[0] - (1 + 5 / 32)) > 1e-9 or not cap[1].startswith("first: back") or not cap[1].endswith("1.1 A") or sum_ != 98 else []
+        file.data["results"]["heat_closed_1.0"]["rounds"][1] = hot | {"back": 80}
+        bad += ["a hot panel is not seen"] if run.do_heat_line(steps["heat_line_1.5"])[0] != 1 else []
+    return bad
+
+
+class Roams(Script):
+    """The board finds another access point while it is turned."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "turn" and sum(a[1] == "turn" for a in self.asked) == 3:
+            self.set(ap=2)
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+def signal_faults(work, fake, good):
+    """M12: another access point, or a wrong channel, never gives a value."""
+    def one(who, world):
+        f, who, lit, _ = session(work, fake, "first", before=(good, "m12_wifi"), quit_at=[("m12_clock", "ready")], who=who, world=world)
+        return f, who, any("not one access point on channel 6" in t for t in who.said)
+
+    with ThreadPoolExecutor(2) as pool:
+        roams, channel = pool.submit(one, Roams, {}), pool.submit(one, Script, {"other_channel": 1})
+    f, who, said = roams.result()
+    bad = [] if said and f.data["results"]["m12_bare"]["ap"] == "6/0002" else [f"roams: {who.said[-4:]}"]
+    f, who, said = channel.result()
+    return bad + ([] if said and f.result("m12_bare") == "OUTSIDE" and not f.result("m12_clock") else [f"channel: {who.said[-4:]}"])
+
+
+def nobody():
+    """The real Terminal gives up when nobody answers."""
+    r, w = os.pipe()
+    beats = []
+    old, sys.stdin = sys.stdin, os.fdopen(r)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            V.Terminal().ask(None, "value", "", 0.1, lambda: beats.append(1))
+        return ["waited for ever"]
+    except V.Quit:
+        return [] if beats else ["no sign of life while waiting"]
+    finally:
+        sys.stdin = old
+        os.close(w)
+
+
+def commands():
+    """--accept takes no STOP and no skipped step; --redo of a gate opens nothing behind it."""
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        call = lambda *a: subprocess.run([sys.executable, HERE / "validate.py", "--dir", d, "--board", "4", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL)  # noqa: E731
+        f = V.File(d, "4")
+        f.data["role"] = "other"
+        steps = {s["id"]: s for s in V.load_steps("other")}
+        f.put(steps["way_C2"], "STOP"), f.put(steps["way_D1"], "SKIPPED"), f.put(steps["warm_0.5"], "OUTSIDE", 4.7), f.put(steps["warm_1.0"], "PASS", 4.9)
+        for name, ok in (("way_C2", False), ("way_D1", False), ("warm_1.0", False), ("warm_0.5", True)):
+            r = call("--accept", name, "--why", "test")
+            if (r.returncode == 0) != ok or (V.File(d, "4").result(name) == "ACCEPTED") != ok:
+                bad.append(f"--accept {name}: {r.stdout[-200:]}{r.stderr[-200:]}")
+        if call("--accept", "warm_1.0").returncode == 0 or call("--first").returncode == 0:
+            bad.append("accept without a reason, or a changed role")
+        r = call("--redo", "way_C2")
+        if V.File(d, "4").data["results"] or len(V.File(d, "4").data["old"]) != 4 or "Stopped" not in r.stdout:
+            bad.append(f"--redo of a gate keeps later results: {r.stdout[-300:]}{r.stderr[-300:]}")
+    return bad
+
+
+class Slow(Script):
+    """Thinks for 70 s (of the board) at the first question while the panel runs."""
+
+    thought = heard = False
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if timeout and not self.thought:
+            self.thought = True
+            self.wait(beat)
+        return super().ask(step, kind, prompt, timeout, beat)
+
+    def wait(self, beat):
+        for _ in range(10):
+            time.sleep(7 / SPEED)
+            beat()
+
+
+class Asleep(Slow):
+    """The computer sleeps meanwhile, and what the board says is lost."""
+
+    def wait(self, beat):
+        time.sleep(70 / SPEED)
+        self.heard = any("went silent" in line for line in self.last.lines(1))
+        self.last.log.clear()
+
+
+class Cut(Slow):
+    """The wire to the board breaks, the one from the board does not."""
+
+    def wait(self, beat):
+        self.last.send = lambda text: None
+        super().wait(beat)
+
+
+def silence(work, fake, good, M=V):
+    """A slow person changes nothing. A silent computer: dark, the step stays open, and the board is not called BAD."""
+    bad, steps = [], V.load_steps("other")
+    after = steps[next(i for i, s in enumerate(steps) if s["id"] == "black_look") + 1]["id"]
+
+    def one(kind):
+        f, who, _, _ = session(work, fake, "other", before=(good, "black_look"), quit_at=[(after, "setup")], who=kind, M=M)
+        got = (f.result("black_look"), who.heard or any("went silent" in line for line in who.last.log), V.verdict(steps, f)[0])
+        return [] if who.thought and got == (("PASS", False, "NOT FINISHED") if kind is Slow else (None, True, "NOT FINISHED")) else [f"{kind.__name__}: {got}, {who.said[-3:]}"]
+
+    with ThreadPoolExecutor(3) as pool:
+        for problems in pool.map(one, (Slow, Asleep, Cut)):
+            bad += problems
+    return bad
+
+
+TOOL_FAULTS = [
+    ("a skipped gate opens the next step", 'if s.get("gate") and file.result(s["id"]) not in OK:', 'if s.get("gate") and file.result(s["id"]) is None:'),
+    ("a value outside opens the next step", 'OK = ("PASS", "ACCEPTED")', 'OK = ("PASS", "ACCEPTED", "OUTSIDE")'),
+    ("gates protect nothing", 'if step["phase"].get("power"):', "if False:"),
+    ("12 V is taken for 3.3 V", "if not low <= value <= high:\n                if impossible", "if False:\n                if impossible"),
+    ("any unit is taken", "if not m or not unit or unit[0] != wanted.kind:", "if not m or not unit:"),
+    ("an empty line means yes", "            if answer:\n                return answer", "            return answer or 'yes'"),
+    ("a stop value passes", 'if any(r.beyond(value) for r in step["stop"]) or', "if"),
+    ("skipped steps do not show in the verdict", 'if v in (None, "SKIPPED")]\n    outside', "if v is None]\n    outside"),
+    ("BAD is not said", '    if stop:\n        return "BAD"', '    if False:\n        return "BAD"'),
+    ("front and back are swapped", '"front": (7, 0, 1), "back": (3, 4, 5)', '"back": (7, 0, 1), "front": (3, 4, 5)'),
+    ("the line forgets the room", 'high[n] - high["room"]', "high[n] - 25"),
+    ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
+]
+
+
+WATCH_FAULTS = [
+    ("no sign of life", '        self.b.send(f"watch {WATCH_S}")', "        pass"),
+    ("watch is never switched on", 'self.b.ask(f"watch {WATCH_S}", "Watch on")', "pass"),
+    ("its own sleep is not noticed", "if silent > WATCH_S:", "if False:"),
+    ("a silent computer makes a BAD board", 'if "went silent" in line:', "if False:"),
+]
+
+
+def broken(fault):
+    text, (name, old, new) = (HERE / "validate.py").read_text(), fault
+    assert text.count(old) == 1, f"{name}: {text.count(old)}"
+    M = types.ModuleType("broken")
+    M.__file__ = str(HERE / "validate.py")
+    exec(compile(text.replace(old, new), "broken", "exec"), M.__dict__)
+    return M
+
+
+def main():
+    failed = 0
+
+    def tell(name, problems, detail=""):
+        nonlocal failed
+        failed += bool(problems)
+        print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
+
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("nobody there", nobody()), tell("--accept, --redo", commands())
+    work = tempfile.mkdtemp()
+    try:
+        fakes = {"good": compile_fake(work, "good")}
+        for name, (old, new) in CORE_FAULTS.items():
+            assert CORE.count(old) == 1
+            fakes[name] = compile_fake(work, name, CORE.replace(old, new))
+        with ThreadPoolExecutor(8) as pool:  # they mostly wait: together about one core
+            one = pool.submit(session, work, fakes["good"], "first")
+            breaks = [("way_U1", "look"), ("ohm_F1", "value"), ("3V3", "value"), ("d2", "look"), ("TP15_4", "value"), ("black_look", "look"), ("warm_1.0", "value"), ("pixels_16", "look")]
+            two = pool.submit(session, work, fakes["good"], "other", quit_at=breaks, runs=len(breaks) + 1)
+            other, who2, _, _ = two.result()
+            todo = [s for s in V.load_steps("other") if s.get("gate")]
+            guards = [pool.submit(protects, s, other, fakes, work, "other") for s in todo if other.result(s["id"])]
+            quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
+            stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
+            got = [g.result() for g in guards]
+            tell("a planted fault at every step that protects", [f"{n}: {p}" for n, p in got if p] or ["not all"] * (len(got) != len(todo)), f": {len(got)}")
+            good, who, lit, folder = one.result()
+            weak = pool.submit(session, work, fakes["good"], "first", before=(good, "m3_C_1.0"), bad={("m3_C_1.0", "value"): ["3.8 V"]})
+            hot = pool.submit(session, work, fakes["good"], "second", before=(good, "heat_closed_0.5"), bad={("heat_closed_0.5", "point:back"): ["71 C"]})
+            roam = pool.submit(signal_faults, work, fakes["good"], good)
+            state = {n: r["result"] for n, r in good.data["results"].items() if r["result"] != "PASS"}  # closed at 1.5 A: the plan expects the first limit
+            tell("good board, all measurements", ([] if V.verdict(V.load_steps("first"), good)[0] == "GOOD" else [V.report(good)[:1500], *who.said[-6:]]) + (["never lit"] if not lit else []), f": {len(good.data['results'])} steps {state or ''}")
+            tell("good board, stopped 8 times", [] if V.verdict(V.load_steps("other"), other)[0] == "GOOD" and not who2.quit_at else [V.report(other)[:1500], *who2.said[-6:]], f": {len(other.data['results'])} steps")
+            free = [a[0] for a in who.asked + who2.asked if a[3] and a[1] in ("value", "look") and a[2] is None]
+            tell("a time limit for every answer while the panel is lit", free)
+            tell("reports", reports(good))
+            tell("no Wi-Fi name or password in our files", [p.name for p in folder.iterdir() if AP in (t := p.read_text()) or PASSWORD in t] + [] if any(a[1] == "password" for a in who.asked) else ["never asked"])
+            tell("one access point, one channel", roam.result())
+            silent, *mutants = [q.result() for q in quiet]
+            tell("a slow person, a computer that sleeps, a cut wire", silent)
+            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M))]
+            missed += [f[0] for f, problems in zip(WATCH_FAULTS, mutants) if not problems]
+            if "-v" in sys.argv:
+                print(*(f"{f[0]}: {p}" for f, p in zip(WATCH_FAULTS, mutants)), sep="\n")
+            tell("faults in validate.py itself", [f"MISSED: {m}" for m in missed], f": {len(TOOL_FAULTS) + len(WATCH_FAULTS)}")
+            f, w, light, _ = stranger.result()
+            tell("another board at the same port", [] if not light and any("this is not board 1" in t for t in w.said) and not f.result("idle_T0") else w.said[-3:])
+            f, w, _, _ = weak.result()
+            tell("a weak supply is not a bad board", [] if f.result("m3_C_1.0") == "STOP" and V.verdict(V.load_steps("first"), f)[0] != "BAD" and f.result("m3_C_1.2") is None else [str(V.verdict(V.load_steps("first"), f))])
+            f, w, _, _ = hot.result()
+            note = f.data["results"].get("heat_closed_0.5", {}).get("note", "")
+            tell("heat stops at the first limit", [] if "stopped by a limit" in note and f.result("heat_closed_1.0") is None and f.result("heat_closed_0.5") == "LIMIT" and V.verdict(V.load_steps("second"), f)[0] == "GOOD" else [note, V.report(f)[:1500]])
+        if "--page" in sys.argv:
+            print("\n" + V.report(good))
+    finally:
+        shutil.rmtree(work)
+    print("\nNOT PROVED" if failed else "\nALL PROVED")
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(bool(main()))

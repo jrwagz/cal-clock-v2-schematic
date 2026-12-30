@@ -27,7 +27,7 @@ struct Bench {
     Bench() { c.start(Reset::POWER, Last{}, now); }
     float amps() const {
         if (!c.want.lit) return idle;
-        const float share = c.want.pic == Pic::CHECKER ? 0.5f : c.want.pic >= Pic::RED ? 0.33f : c.want.pic == Pic::WHITE ? 1.f : 0.f;
+        const float share = c.want.pic == Pic::CHECKER ? 0.5f : c.want.pic == Pic::LINES ? 0.31f : c.want.pic >= Pic::RED ? 0.33f : c.want.pic == Pic::WHITE ? 1.f : 0.f;
         return idle + full * share * c.want.level / 64;
     }
     void ms() {
@@ -170,7 +170,7 @@ static void sensor() {
     a.adc = false;
     a.run(30);
     CHECK(a.trip == Trip::NO_ADC);
-    for (const char *s : {"t2 0.5 red", "t2 0.5 blue", "t6", "t1"}) {  // real pictures with less current: no false alarm
+    for (const char *s : {"t2 0.5 red", "t2 0.5 blue", "t6", "t6 lines", "t1"}) {  // real pictures with less current: no false alarm
         Bench b;
         b.cmd(s);
         b.run(15000);
@@ -238,6 +238,9 @@ static void other_modes() {
     CHECK(!b.c.want.six);
     b.run(15000);
     CHECK(b.c.want.pic == Pic::CHECKER && b.peak <= 0.505f && b.c.holding);
+    b.cmd("t6 lines");
+    b.run(15000);
+    CHECK(b.c.want.pic == Pic::LINES && b.peak <= 0.505f && b.c.holding);
     b.cmd("t1");
     b.run(5000);
     CHECK(b.c.want.pic == Pic::BLACK && b.c.want.level == T1_LEVEL);
@@ -258,7 +261,7 @@ static void set_up_again() {  // main.cpp builds the panel again only when want.
     Bench b;
     b.cmd("t2 0.5");
     b.run(9000);  // T3 needs its level
-    for (const char *s : {"t3", "t1", "t2 0.5", "t2 0.5 red", "t5 0.5", "t6", "t7", "t8", "t0", "clock 16", "phase true", "drive 3", "chip fm6126a"}) {
+    for (const char *s : {"t3", "t1", "t2 0.5", "t2 0.5 red", "t5 0.5", "t6", "t6 lines", "t7", "t8", "wifi name a", "t9 6", "t9 6 white", "t0", "clock 16", "phase true", "drive 3", "chip fm6126a"}) {
         const uint32_t was = b.c.want.epoch;
         b.cmd(s);
         CHECK(!b.says("REFUSED") && b.c.want.epoch != was);
@@ -344,8 +347,9 @@ static void watch() {
         b.cmd(s);
         CHECK(b.says("REFUSED") && b.c.watch_s == 0 && b.c.want.lit);
     }
-    for (const char *mode : {"t1", "t2 0.5", "t3", "t4", "t5 0.5", "t6", "t7", "t8"}) {
+    for (const char *mode : {"t1", "t2 0.5", "t3", "t4", "t5 0.5", "t6", "t7", "t8", "t9 6"}) {
         Bench x;
+        x.cmd("wifi name a");
         x.cmd("t2 0.5");
         x.run(9000);
         if (mode[1] != '3') x.cmd("t0");  // T3 needs the level of T2
@@ -402,6 +406,86 @@ static void lines() {
     }
 }
 
+// "t6 lines" on a 1/16 scan panel with one fault in its ten lines R1 G1 B1 R2 G2 B2 A B C D: for how many clocks is each LED lit?
+// As in the library, the address of a row is there while the next row is shifted in.
+struct Picture { int on[32][64][3] = {}; };
+template <class F> static Picture picture(F fault) {
+    static Picture p;
+    p = Picture{};
+    int shift[64] = {}, latched[64] = {};
+    for (int i = 0; i < 32; i++) {  // the first 16 rows only fill the registers
+        for (int x = 0; x < 64; x++) {
+            int w = ((i + 15) % 16) << 6;
+            for (int k = 0; k < 6; k++) w |= line_lit(k, i % 16, x) << k;
+            w = fault(w);
+            if (i >= 16)
+                for (int c = 0; c < 64; c++)
+                    for (int k = 0; k < 6; k++) p.on[(w >> 6) + k / 3 * 16][c][k % 3] += latched[c] >> k & 1;
+            shift[x] = w;
+        }
+        std::copy(shift, shift + 64, latched);
+    }
+    return p;
+}
+static void ten_lines() {
+    static const Picture good = picture([](int w) { return w; });
+    CHECK(good.on[3][2][0] == 64 && !good.on[3][2][1] && good.on[19][33][2] == 64 && !good.on[3][33][2]);
+    int least = 2048;
+    auto seen = [&](auto fault) {  // an LED has changed if one colour gained or lost half of the full light
+        const Picture bad = picture(fault);
+        int n = 0;
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 64; x++) {
+                bool other = false;
+                for (int k = 0; k < 3; k++) other |= std::abs(bad.on[y][x][k] - good.on[y][x][k]) >= 32;
+                n += other;
+            }
+        least = std::min(least, n);
+        return n >= 64;  // of 2048
+    };
+    for (int a = 0; a < 10; a++) {
+        CHECK(seen([=](int w) { return w & ~(1 << a); }) && seen([=](int w) { return w | 1 << a; }));  // open
+        for (int b = 0; b < a; b++) {
+            const int both = 1 << a | 1 << b;
+            CHECK(seen([=](int w) { return (w >> a & 1) == (w >> b & 1) ? w : w ^ both; }));  // swapped
+            CHECK(seen([=](int w) { return w & both ? w | both : w; }));                      // joined, high wins
+            CHECK(seen([=](int w) { return (w & both) == both ? w : w & ~both; }));           // joined, low wins
+        }
+    }
+    printf("t6 lines: every fault in the ten lines changes at least %d of 2048 LEDs\n", least);
+}
+
+static void signal_mode() {
+    Bench b;
+    b.idle = b.full = 0;  // no panel
+    b.cmd("t9 6");
+    CHECK(b.says("REFUSED") && b.c.mode == 0);
+    b.cmd("wifi name a");
+    for (const char *s : {"t9", "t9 0", "t9 12", "t9 6.5", "t9 white", "t9 6 red", "t9 6 white 1"}) {
+        b.cmd(s);
+        CHECK(b.says("REFUSED") && b.c.mode == 0);
+    }
+    b.cmd("t9 6");
+    b.run(20000);
+    CHECK(b.c.mode == 9 && b.trip == Trip::NONE && b.c.want.net && b.c.want.channel == 6 && b.c.want.pic == Pic::BLACK && b.c.want.level == 0);
+    b.cmd("t5 0.5");
+    CHECK(b.c.want.channel == 0);
+    Bench w;
+    w.cmd("wifi name a");
+    w.cmd("t9 11 white");
+    w.run(12000);
+    CHECK(w.c.holding && w.peak <= 0.505f && w.peak > 0.44f && w.c.want.channel == 11);
+    w.c.button(w.now);
+    CHECK(w.c.mode == 0);
+    char line[300];
+    Shown s;
+    status_line(line, sizeof line, w.c, s, Reset::POWER);
+    CHECK(strstr(line, " wifi=-dBm reset="));
+    s.online = true, s.rssi = -42, s.channel = 11, s.ap[0] = 0xa, s.ap[1] = 0xbc;
+    status_line(line, sizeof line, w.c, s, Reset::POWER);
+    CHECK(strstr(line, " wifi=-42dBm ap=11/0abc reset="));
+}
+
 static void start() {
     Last last;
     last.magic = LAST_MAGIC, last.mode = 3, last.level = 40, last.amps = 2, last.trip = Trip::HANG;
@@ -443,7 +527,7 @@ static void button() {
 
 static void commands() {
     Bench b;
-    for (const char *s : {"t9", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock",
+    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock",
                           "drive 4", "drive -1", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
                           "wifi", "wifi pass short", "wifi name 123456789012345678901234567890123", "allow 1", "a b c d e", "test", "t4 loud", "t8 pink"}) {
         b.cmd(s);
@@ -511,7 +595,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), start(), button(), commands(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

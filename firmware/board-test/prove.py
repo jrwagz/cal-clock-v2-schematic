@@ -80,6 +80,12 @@ FAULTS = [  # what is broken, the text, its replacement
     ("info always shows the right U8", '"0x%04X", c.u8_id', '"0x%04X", 0xC481'),
     ("T5 has a line every 10 s", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
     ("the panel is not set up again", "w.epoch = want.epoch + 1", "w.epoch = want.epoch"),
+    ("t6 lines: R1 and G2 light the same box", "x / 6 == line", "x / 6 % 4 == line % 4"),
+    ("t6 lines: the same stripes for A to D", "row >> (x - 36) / 7 & 1", "row >> 3 & 1"),
+    ("t6 lines shows the checkerboard", "climb(lines ? Pic::LINES : Pic::CHECKER", "climb(false ? Pic::LINES : Pic::CHECKER"),
+    ("T9 on any channel", "want.channel = (int)ch;", ""),
+    ("T9 without an access point", 'if (!st.ssid[0]) return no("T9', 'if (false) return no("T9'),
+    ("T9 white at 2.1 A", "constexpr float T9_A = 0.5f", "constexpr float T9_A = 2.1f"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
