@@ -20,6 +20,7 @@ Read these when the task needs them:
 
 - [docs/placement-constraints.yaml](docs/placement-constraints.yaml): before you explore or change placement, board size or outline. The one place for what is fixed, how sure we are, and what is free. `uv run scripts/constraints.py [BOARD]` checks a board against it.
 - [docs/design-decisions.md](docs/design-decisions.md): before you propose or change anything in the design. Pin map, circuit, parts and fab standards, open items.
+- [docs/enclosure-requirements.md](docs/enclosure-requirements.md): before you design, change or check the case, and before you move anything that the case has to follow.
 - [docs/board-changes.md](docs/board-changes.md): before a pull request that changes the schematic, parts, placement, routing or cost. Renders, pictures, fabrication files, version, cost.
 - [docs/design-rule-checks.md](docs/design-rule-checks.md): before you edit the board, a rule, a severity, a waiver or a check script.
 - [docs/kibot-and-kigit.md](docs/kibot-and-kigit.md): before you use KiBot or make a design diff. Two unrelated tools are called `kigit`.

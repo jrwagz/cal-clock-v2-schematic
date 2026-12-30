@@ -20,6 +20,9 @@ Paths and commands are from the repo root.
   PWR_FLAGs that KiCad's netlist omits). ERC alone can miss a net-label short.
   Update `netlist-check.txt` by hand, and only for a deliberate net
   change.
+- A change that moves a part, hole, opening or board edge, or that adds height or heat, also updates
+  [enclosure-requirements.md](enclosure-requirements.md) and its drawing, with a line in its change log. A unit test compares
+  the positions and the case size. After the prototype order such a change needs a new case version.
 
 ## Review SVGs and renders
 
