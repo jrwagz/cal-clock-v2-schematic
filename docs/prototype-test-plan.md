@@ -339,6 +339,10 @@ Do M7 before M8, because its result sets the drive strength.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
 - **Decides:** U6 is much cheaper. Keep it if, after one correction for all boards, the five boards agree within 25 % from 10 to 400 lx and can tell 1 from 5 lx (our choice). Otherwise U8. The known spread makes this hard to pass: write down also how well they agree after one correction **for each board**.
 - **Outside:** U6 reads the same in light and dark: it is turned (nothing marks it on top). It is near 3.3 V already at 200 lx: a smaller R16.
+- **The window of the case** (one board, once the back is printed; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): even light from all sides, not one lamp, for example a white sheet close behind the clock, lit from both sides. About 100 lx at the sensors.
+  Read `TP14` and the lux of U8 without the back, then with it, nothing else moved. With / without, calculated: plain hole 6 % (U6) and 7 % (U8); white funnel 35 and 62 % (+/-10 points).
+  **Outside, under 25 % with the funnel** (our choice): look for a sensor beside the opening, or a funnel that is not white. The plain hole has no pass value: it is too dark.
+  Then cover the window and switch the panel from black to white (1.5 A, for a minute at most): neither sensor may change by more than 1 lx. If one does, the foot of the shade is not tight.
 
 ### M12. Wi-Fi signal, bare board against closed clock
 

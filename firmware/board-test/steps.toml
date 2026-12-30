@@ -1979,6 +1979,7 @@ left = [
   ["plan", "| Current inside a row", "Needs a current probe; peak_scope and m10_F1 stand in"],
   ["plan", "| Slots of 10 cm2 at bottom and top", "Only if M4 says that the case needs slots: then heat_closed_ again with --redo"],
   ["plan", "**Box with open slots:** the same order", "The same"],
+  ["plan", "**The window of the case** (one board, once the back is printed", "Needs the printed back with its window, which does not exist yet. A test of the case, not of a board: by hand with T8, as M11 describes"],
   ["plan", "**A stop is a result, not a fault.**", "A rule: the result LIMIT, which is not BAD"],
   ["plan", "**Only one 5 V source at a time.**", "A rule: it is in the setup texts of the parts 'bench', 'usb' and 'firmware'"],
   ["plan", "**Power off before you plug or unplug J2 or J4.**", "A rule: it is in the texts of the parts 'current' and 'dark'"],
