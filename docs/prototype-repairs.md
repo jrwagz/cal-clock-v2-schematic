@@ -20,8 +20,8 @@
 | U2 hot, dead or not stable | Hot: middle. Otherwise low | `U2.2` over 110 C (M4); `TP2`; M9 | Lower cap or slots. 47 uF electrolytic across C4. New U2, or a 3.3 V module: in (20.05, 17.6), ground (13.75, 15.3), out (20.05, 13.0) | Iron; U2 off: air |
 | **Chip does not start** on some supplies | Middle | `TP12` against `TP2` (M10). `TP13` low: D6 or SW2 | Reset chip TLV803S in place of C6: ground (28.0, 9.1), reset (28.0, 11.2), supply by wire to `C8.1` (28.1, 6.0) | Iron |
 | Panel not dark at start | Low. One flash of 0.4 ms is normal | `TP4` low: R5. Only `J4.15` low: U4 | 10 kohm on top of R5 (60.4, 26.05), or a new U4 | Iron; U4: air |
-| Buffers too slow | Low at 10 MHz, middle above | G1 and G2 fail first (M8) | Stay at 10 MHz, or SN74AHCT245DWR at U4 **and** U5 | Air |
-| **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 0 or 1. 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
+| Buffers too slow | Low at 10 MHz, middle above | G1 and G2 fail first (M8) | Stay at 10 MHz, or go lower. **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026) | - |
+| **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 1 (0 is no better) and `clkphase` false. 47 ohm in R17, if `J4.13` shows over 1.4 V after its falling edge (M7). 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
 | Dead GPIO, or no Wi-Fi | Low | Wrong at the chip's own pin | Lift the buffer's input leg and wire it to a J6 hole. Or a new U3 | Iron. U3: hard, only without J4 |
 | Current sensor wrong | Spread: sure. Fault: low | Meter on R18 against `TP15` (M2) | Calibrate. R18 open: a new R18. A 0 ohm part (C2988666) gives panel power but no reading, and the test firmware then goes dark | Iron |
 | ALS_OUT unusable | Middle | `TP14` in light and dark | The same in both: turn U6. Weak: another R16. Or use U8 | U6: air. R16: iron |

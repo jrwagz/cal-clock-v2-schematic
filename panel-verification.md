@@ -268,7 +268,7 @@ These need a built board, so they gate the production run, not the first order.
 
 One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 74HCT245, for an A/B test
 (`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
-second buffer type by hand; neither is checked. The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
+second buffer type by hand; neither is checked. **By calculation (Dec 30, 2026) the SN74AHCT245 can make a wrong clock edge on this board even at drive 1**, so it is no repair, only a comparison. The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
 
 | Board number | Module MAC | Firmware version | Bring-up result | Buffer | R16 value | Fitted options (R17 value, R20, J5) |
 |---|---|---|---|---|---|---|

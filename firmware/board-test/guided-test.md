@@ -19,8 +19,8 @@
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
 | Boards 3 to 5 | 155 | 39 | About 1 h 35 min, and 45 min of waiting |
-| Second board | 180 | 44 | About 3 h 5 min, and 8 hours of heat tests |
-| First board | 255 | 57 | About 6 h 15 min, and 9.5 hours of heat tests |
+| Second board | 183 | 44 | About 3 h 10 min, and 8 hours of heat tests |
+| First board | 258 | 57 | About 6 h 20 min, and 9.5 hours of heat tests |
 
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
 - **A known point comes first** in each group of checks that a lead in the air would pass: ground to ground, or 5 V. If it does not read right, nothing after it counts.

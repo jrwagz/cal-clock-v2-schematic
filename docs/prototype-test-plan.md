@@ -301,24 +301,29 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 ### M7. Noise from six colour lines, drive strength 3, 2, 1 and 0
 
 - **Probe:** tip 1 on `U5.11` (LED data, held low), ground spring on `U5.10`, 9 mm away across the chip. The ground vias nearer to it are covered with paint.
-  Then tip 1 on `U5.8` (clock input, held low), ground on `U5.10`, 2.5 mm away. Tip 2 on `J4.1`, ground on `J4.4`, is the trigger. 100 mV and 5 ns per division, **full** bandwidth.
+  Then tip 1 on `U5.8` (clock input, held low), ground on `U5.10`, 2.5 mm away: lines fall, **two spikes**. The first comes when U3 switches, the second about 10 ns later, when U5 switches. Note them apart. Tip 2 on `J4.1`, ground on `J4.4`, is the trigger. 100 mV and 5 ns per division, **full** bandwidth.
 - **Zero test first:** tip and ground both on `U5.10`, all lines switching. What you see now is the probe's own error. If it is over 0.1 V, shorten the ground.
 - **Firmware:** T7. OE stays high, so the panel stays dark. Repeat for drive strength 3, 2, 1 and 0.
 
-| Lowest and highest, on a 100 MHz scope | Typical chip | Fast chip |
-|---|---|---|
-| `U5.11`, lines fall, **any** drive strength | -0.35 / +0.30 V | -0.72 / +0.53 V |
-| `U5.11`, lines rise | -0.21 / +0.22 V | -0.63 / +0.55 V |
-| `U5.8`, drive 3 | -0.15 / +0.12 V | not calculated |
-| `U5.8`, drive 2 | -0.09 / +0.08 V | not calculated |
-| `U5.8`, drive 1 | -0.04 / +0.05 V | not calculated |
-| `U5.8`, drive 0 | -0.02 / +0.03 V | not calculated |
+| Lowest and highest, on a 100 MHz scope (calculated, nothing measured) | Typical chip | Fast chip | In range |
+|---|---|---|---|
+| `U5.11`, lines fall, **any** drive strength | -0.44 / +0.31 V | -0.62 / +0.44 V | -0.80 to -0.24 / 0.17 to 0.56 V |
+| `U5.11`, lines rise | -0.19 / +0.21 V | -0.55 / +0.42 V | -0.55 to -0.11 / 0.12 to 0.42 V |
+| `U5.8`, first spike, drive 3 | 0.18 V | 0.23 V | 0.10 to 0.32 V |
+| `U5.8`, first spike, drive 2 | 0.10 V | - | 0.06 to 0.18 V |
+| `U5.8`, first spike, drive 1 | 0.05 V | 0.10 V | 0.03 to 0.10 V |
+| `U5.8`, first spike, drive 0 | 0.03 V | - | 0.02 to 0.05 V |
+| `U5.8`, second spike, drive 3 | 0.20 V | 0.19 V | 0.11 to 0.36 V |
+| `U5.8`, second spike, drive 1 | 0.16 V | 0.11 V | 0.09 to 0.29 V |
 
-- **The real spikes are about twice as high** (typical -0.75 / +0.60 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with this table.
-  The model may be 2 to 3 times too low (one of its checks failed). Ohms per drive setting are assumed.
+- `U5.8`: the height, up or down, whichever is larger. **Only the first spike shrinks with the drive strength.** Read as one number, the noise barely falls (0.20 to 0.16 V).
+- **Range:** the typical value divided or multiplied by 1.8, or up to the fast chip. By that much the model can be wrong, compared with published measurements of similar chips (calculated, Dec 30, 2026). Ohms per drive setting are assumed.
+- **The real spikes are higher** (typical -0.74 / +0.53 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with this table.
+- **The worst case is not in T7:** it leaves out the row, LAT and the clock. So also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope (calculated).
+  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm.
 - **Decides:** the lowest drive strength that still passes M8. Expect 1.
-- **Outside:** under 0.12 V at `U5.11`, after the zero test: the noise model is far too pessimistic, and no measure is needed. Over 0.7 V: plan 33 ohm at each buffer output on the next board, and do not fit the faster 74AHCT245.
-  `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
+- **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
+  The **first** spike at `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
 
 ### M8. Clock speed and type of buffer
 
@@ -348,8 +353,9 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - These rates are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured.
 - A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
 - **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware to it.
-  Wrong pixels at 10 MHz: only then try the 74AHCT245 on one board, and repeat M7 on it. Against flicker, raise the refresh rate, not the clock.
-- Clock turns back between 1.5 and 3.5 V on its edge: 22 ohm at R17.
+  Wrong pixels at 10 MHz: first drive 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at `J4.13` is the cause (M7: over 1.4 V). Then a slower clock, if the time is the cause.
+  **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026). Against flicker, raise the refresh rate, not the clock.
+- Clock turns back between 1.5 and 3.5 V on its edge: 47 ohm in R17, by hand on one board.
 
 ### M9. +3V3 while the radio sends
 
@@ -474,8 +480,9 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | 60 / 80 / 76 / 75 / 74 / 71 C | | | - | - | - |
 | M4 closed, 2.1 A by the line: the same | 71 / 96 / 91 / 89 / 92 / 87 C | | | - | - | - |
 | M6 R1 to clock edge, false / true | 50 / 0 ns | | - | - | - | - |
-| M7 `U5.11`, lines fall | -0.35 / +0.30 V | | | - | - | - |
-| M7 `U5.8`, drive 3 / 1 | 0.15 / 0.05 V | | | - | - | - |
+| M7 `U5.11`, lines fall | -0.44 / +0.31 V | | | - | - | - |
+| M7 `U5.8`, drive 3 / 1: first spike, second spike | 0.18 / 0.05 V, 0.20 / 0.16 V | | | - | - | - |
+| M7 `J4.13` after its falling edge, T6 | up to 1.3 V | | | - | - | - |
 | M8 least steady time at 20 MHz, R1 / G2 | 17 / 13 ns | | | | | |
 | M8 wrong pixels at 10 / 16 / 20 MHz | 0 / 0 / 0 | | | | | |
 | M8 200 or 500 pictures per second, right answers of 10 | 8 at most | | - | - | - | - |

@@ -54,9 +54,12 @@ left this question to the first prototypes.
 |---|---|
 | 20 MHz passes with margin | Keep the 74HCT245D |
 | 20 MHz fails, no wrong pixel at 10 MHz | Keep the 74HCT245D and limit firmware to 10 MHz |
-| Wrong pixels at 10 MHz too | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz, likely about 41 (calculated, Dec 30, 2026, see below). Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
+| Wrong pixels at 10 MHz too | In this order: drive strength 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at J4 pin 13 is the cause (over 1.4 V after its falling edge, M7). Then a slower clock, if the time is the cause. **Not the SN74AHCT245**, see below |
 
-**The SN74AHCT245 with the same budget** (TI data sheet SCLS233S, p. 6 and 8): 1 to 9.5 ns delay, so 8.5 ns of difference at worst; 4 ns likely (9 ns scaled by
+**The SN74AHCT245 is no way out on this board** (calculated, Dec 30, 2026, nothing measured). Its fast edges make more noise: when many lines switch at once, U5's clock input sees 1.78 V even at drive 1, and it switches at typically 1.4 V.
+So a wrong clock edge is possible. With 33 ohm at each output, which only a new board could have, 1.24 V would remain.
+
+Its time alone would be enough, for about 29 MHz at worst and 41 likely (TI data sheet SCLS233S, p. 6 and 8): 1 to 9.5 ns delay, so 8.5 ns of difference at worst; 4 ns likely (9 ns scaled by
 5.3 / 12). TI gives no edge time. The delay grows by 1.0 ns from 15 to 50 pF, which means about 1 ns more from 50 % (where TI measures) to 0.7 x VCC.
 Half period needed: 17 and 12 ns.
 
@@ -89,6 +92,7 @@ the values apply to any driver.
 | `driver` | `SHIFTREG` | Match the chip on the panel. FM6126A stays dark or wrong without its own setting. |
 | `clkphase` | `false` | The library's default, `true`, inverts the clock: by its source the clock then rises while the data change. Check it on the scope: M6 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). The library forces the setting for some chips. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
+| Drive strength of the panel lines | 1 on all of them; the library sets 3, so set it again after its start | Noise at U5's clock input is 83 % of the guaranteed limit at drive 1 and 172 % at drive 3 (calculated, Dec 30, 2026, times or divided by 1.8; nothing measured). M7 checks it |
 | Colour depth | 8 bits | Lower it if refresh is too slow |
 | `min_refresh_rate` | 200 (library default: 60) | At 10 MHz and 8 bits, 200 gives 287 pictures per second, for 6 % less light than 60, which gives only 76. 500 gives 514, for 16 % less light. Raise it if flicker is visible; a camera with a short exposure shows stripes at any clock. Calculated, not measured |
 | Display buffer | Internal RAM | Keep it there and do not define `SPIRAM_DMA_BUFFER`. PSRAM is slower; about 13 MHz is a reported limit, not found in the library's current documentation. |
@@ -180,16 +184,15 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 ### If it is the hardware
 
 - **Ringing clock:** not expected; a simulation shows clean edges without a
-  resistor (`scripts/crosscheck/README.md`). If it does ring, change R17, the 0 ohm 0805 resistor marked CLK, to
-  10, 22, 33 or 47 ohm. Take the smallest value that gives a clean edge: a resistor also makes the edge slower.
-- **Buffer skew or slow edges:** lower the clock. Then fit SN74AHCT245DWR on the same
-  pads. G1 and G2 are the colour lines in the other package, so they show it first.
+  resistor (`scripts/crosscheck/README.md`). R17, marked CLK, stays 0 ohm for the order.
+  Only if J4 pin 13 shows more than 1.4 V after its falling edge (M7): 47 ohm, by hand on one board. It takes this noise from 1.33 to 0.70 V, for about 1 ns of delay (calculated, Dec 30, 2026).
+- **Buffer skew or slow edges:** lower the clock. Do not fit the SN74AHCT245, [see above](#prototype-test-10-or-20-mhz). G1 and G2 are the colour lines in the other package, so they show it first.
 - **5 V droop:** almost all of it is lost in the USB cable, the supply and F1. Use a shorter or thicker USB cable or a 5.1 V supply, shorten the
   pigtail, or lower the cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV.
 
 ## Sources
 
-- Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); the faster option: [TI SN74AHCT245](https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf)
+- Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); faster, but too noisy for this board: [TI SN74AHCT245](https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf)
 - MBI5124: [datasheet copy](https://static.chipdip.ru/lib/133/DOC013133408.pdf)
 - FM6124: [datasheet copy](https://www.docdroid.net/Oy5GKYW/fm6124-pdf), [JLCPCB listing](https://jlcpcb.com/partdetail/Shenzhen_FumanElec-FM6124/C2887410)
 - Settings: [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), [ESPHome HUB75](https://esphome.io/components/display/hub75/) (offers 8, 10, 16 and 20 MHz)
