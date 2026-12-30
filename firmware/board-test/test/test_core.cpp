@@ -577,6 +577,52 @@ static void commands() {
     CHECK(r.secret());
 }
 
+// U6, a 1 ms filter (C11 with only 10 k; R16 = 47 k smooths more) and an ADC with two ranges, in a lamp that goes fully dark `hz` times per second.
+struct Lamp {
+    LightMean l;
+    float mean = 0, hz = 100, phase = 0, error = 0, out = 0;  // error: of the 12 dB range, mV
+    int wave = 0, changes = 0;                                // 0 sine, 1 half waves, 2 steady
+    uint32_t t = 0;
+    void run(int n) {
+        static const float full[2] = {950, 3100};
+        while (n--) {
+            for (int i = 0; i < 10; i++) {
+                const float x = std::fmod(hz * (t + i / 10.f) / 1000 + phase, 1.f) * 3.14159265f;
+                out += (mean * (wave == 0 ? 1 + std::sin(2 * x) : wave == 1 ? 1.5707963f * std::sin(x) : 1) - out) * 0.0952f;
+            }
+            const int before = l.range;
+            l.step(t++, [&](int r, int &raw) { return raw = (int)(std::fmin(std::fmax(out + (r ? error : 0), 0.f), full[r]) / full[r] * 4095 + 0.5f), true; },
+                   [&](int r, int raw) { return raw * full[r] / 4095; });
+            changes += l.range != before;
+        }
+    }
+};
+static void lamp() {
+    for (float hz : {100.f, 120.f})
+        for (int wave : {0, 1})
+            for (float mean : {20.f, 100.f, 400.f, 700.f, 1500.f})  // 400: only the peaks pass 0 dB
+                for (int k = 0; k < 20; k++) {
+                    Lamp a;
+                    a.hz = hz, a.wave = wave, a.mean = mean, a.phase = k / 20.f;
+                    a.run(600);
+                    CHECK(std::fabs(a.l.mv / mean - 1) <= 0.02f);
+                }
+    for (float error : {-50.f, 0.f, 50.f})
+        for (int mv = 500; mv <= 1000; mv += 10)
+            for (int wave : {0, 2}) {  // the mains drifts, so the 25 readings hit other peaks each time
+                Lamp a;
+                a.wave = wave, a.hz = 99.9f, a.error = error, a.mean = wave ? mv : mv / 1.85f;
+                a.run(6000);
+                CHECK(a.changes <= 1 && (mv > 790 || a.l.range == 0) && (mv < 900 || a.l.range == 1));
+                a.mean = 200, a.wave = 2;  // darker: back to the good range, and by its calibration
+                a.run(400);
+                CHECK(a.l.range == 0 && std::fabs(a.l.mv - 200) < 2);
+            }
+    LightMean dead;  // no reading: no value, and no mean of what is left
+    for (int i = 0; i < 1000; i++) dead.step(i, [&](int, int &raw) { return raw = 1000, i % 40 != 0; }, [](int, int raw) { return (float)raw; });
+    CHECK(dead.mv == 0);
+}
+
 static void small() {
     for (int mhz : {10, 16, 20})
         for (int l = 0; l <= max_level(mhz); l++) CHECK(max_level(mhz) * brightness(l, max_level(mhz)) / 255 == l);  // as in the library
@@ -598,7 +644,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), lamp(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

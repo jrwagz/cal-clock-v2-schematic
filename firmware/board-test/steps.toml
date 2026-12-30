@@ -259,7 +259,7 @@ expect = "5.05 to 5.15 kohm"
 stop = "under 4.9 kohm, over 5.3 kohm"
 gate = true
 bad = "Wrong or badly soldered {0}: the supply would give nothing, or a wrong current."
-src = ["plan: | `{0}.1` ({1}) | `{0}.2` |"]
+src = ["plan: | `{0}.1` ({1}) | `{0}.2` | 5.05 to 5.15 kohm | Outside 4.9 to 5.3 kohm |"]
 min = 0.4
 
 [[phase.step]]
@@ -317,7 +317,7 @@ how = "meter"
 ask = "The panel alone: capacitance at the same place (rough; type skip if the meter cannot)"
 expect = "0 to 20000 uF"
 own = "any value: it is only written down, for M10"
-src = ["plan: The panel alone, unplugged: resistance between + and -", "plan: M10 needs it. Other chips on the panel disturb this reading"]
+src = ["plan: The panel alone, unplugged: resistance between + and -", "plan: M10 needs it. Other chips on the panel disturb this reading", "plan: Stop if it stays below 10 ohm"]
 min = 0.5
 
 [[phase.step]]
@@ -329,7 +329,7 @@ stop = "over 1.5 V"
 gate = true
 own = "1.5 V: clearly more than one diode, so nothing conducts this way"
 bad = "Try the leads the other way. If only that gives 0.3 to 0.8 V, the polarity is not what the print says. Do not connect this panel."
-src = ["plan: The panel alone, unplugged: diode test at the same connector"]
+src = ["plan: The panel alone, unplugged: diode test at the same connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). **Stop if only the other direction gives this:**"]
 min = 0.5
 
 [[phase.step]]
@@ -369,7 +369,7 @@ expect = "40 to 100 mV"
 stop = "over 200 mV"
 gate = true
 bad = "A short or a turned part. Do not wait for it to get better."
-src = ["plan: | 1 | Supply A into the USB-C socket board", "plan: at most 0.5 A into a short | 40 to 100 mV across the resistor", "panel: Bench supply on TP1 (+) and TP3 (-)"]
+src = ["plan: | 1 | Supply A into the USB-C socket board", "plan: at most 0.5 A into a short | 40 to 100 mV across the resistor", "panel: Bench supply on TP1 (+) and TP3 (-)", "plan: **Over 200 mV (20 mA):** look for a short or a turned part"]
 min = 1.5
 
 [[phase.step]]
@@ -378,7 +378,7 @@ how = "look"
 ask = "Still through the 10 ohm resistor: no part gets warm?"
 gate = true
 bad = "Switch off. The warm part is turned, or has a short behind it."
-src = ["plan: Look for a warm part now, while the resistor lets at most 0.5 A into a short"]
+src = ["plan: Look for a warm part now, while the resistor lets at most 0.5 A into a short", "plan: From its + through **one 10 ohm resistor** to `TP1`", "plan: **Over 200 mV (20 mA):** look for a short or a turned part"]
 min = 0.3
 
 [[phase.step]]
@@ -415,7 +415,7 @@ gate = true
 own = "0: no bridge"
 quiet = true
 bad = "A bridge to 5 V, at J1 or U1. Do NOT plug in a computer."
-src = ["plan: | 2b | Still holding RESET, J1 still empty"]
+src = ["plan: | 2b | Still holding RESET, J1 still empty, all against `TP3`: `R1.1` and `R2.1`; `U1.4` and `U1.6`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V |"]
 min = 0.3
 
 [[phase]]
@@ -496,7 +496,7 @@ ask = "{0}, no button pressed"
 expect = "3.1 to 3.4 V"
 own = "3.3 V with room for the meter and the pull-up"
 bad = "The pull-up or the button {3}."
-src = ["panel: {4}", "plan: | 2b | Still holding RESET, J1 still empty"]
+src = ["panel: {4}", "plan: | 2b | Still holding RESET, J1 still empty, all against `TP3`: `R1.1` and `R2.1`; `U1.4` and `U1.6`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V |"]
 min = 0.4
 
 [[phase.step]]
@@ -508,7 +508,7 @@ ask = "{0} with {3} held down"
 expect = "0 to 0.1 V"
 own = "0 V with room for the meter"
 bad = "The button {3}."
-src = ["panel: {4}", "plan: | 2b | Still holding RESET, J1 still empty"]
+src = ["panel: {4}", "plan: | 2b | Still holding RESET, J1 still empty, all against `TP3`: `R1.1` and `R2.1`; `U1.4` and `U1.6`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V |"]
 min = 0.3
 
 [[phase.step]]
@@ -521,7 +521,7 @@ stop = "under 2.0 V"
 gate = true
 own = "3.3 V with room for the meter; 2.0 V is the least that U4 reads as high (74HCT)"
 bad = "R5, or a short beside U4.4: the panel would light at start."
-src = ["panel: | [ ] | HUB_OE_MCU | TP4 | U4.10 | 3.3", "plan: | 2b | Still holding RESET, J1 still empty"]
+src = ["panel: | [ ] | HUB_OE_MCU | TP4 | U4.10 | 3.3", "plan: | 2b | Still holding RESET, J1 still empty, all against `TP3`: `R1.1` and `R2.1`; `U1.4` and `U1.6`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V |"]
 min = 0.4
 
 # ============================================================ Firmware, no panel
@@ -552,7 +552,7 @@ ready = "Unplug the computer from J1, then supply A into J1. THEN the 3.3 V seri
 ask = "Text and answers on the serial line, mode T0, dark"
 gate = true
 bad = "Adapter wires swapped? D4 lit? Load again with BOOT held."
-src = ["plan: | 6 | Unplug the supply. Hold BOOT, plug in the computer", "panel: | [ ] | UART_TX | TP8 |", "panel: | [ ] | UART_RX | TP9 |"]
+src = ["plan: | 6 | Unplug the supply. Hold BOOT, plug in the computer", "panel: | [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud", "panel: | [ ] | UART_RX | TP9 | TP10 | 3.3 V"]
 min = 2
 
 [[phase.step]]
@@ -718,7 +718,7 @@ how = "do"
 ready = "<OFF> Unplug supply A. Plug the loose J4 socket onto the panel (panel without power, no cable). Screw the board on with its four 0.5 mm spacers, parts toward you. Solder the 16 pins from the parts side. Take the board off again. Leave J6 empty."
 ask = "J4 is soldered, and the board is off the panel"
 gate = true
-src = ["plan: | 7b | Power off. **Solder J4 in its place:**", "panel: Power off. Solder J4 in its place", "panel: | [ ] | J6 clearance to the panel PCB"]
+src = ["plan: | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with its four 0.5 mm spacers", "plan: Then the same 13 pins against `TP1` | Over 1 kohm each (our choice)", "panel: Power off. Solder J4 in its place", "panel: | [ ] | J6 clearance to the panel PCB"]
 min = 8
 
 [[phase.step]]
@@ -741,7 +741,7 @@ gate = true
 bad = "A bridge at J4."
 own = "again, because soldering J4 comes after the first measurement"
 quiet = true
-src = ["plan: | 7b | Power off. **Solder J4 in its place:**", "plan: | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100"]
+src = ["plan: | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with its four 0.5 mm spacers", "plan: Then the same 13 pins against `TP1` | Over 1 kohm each (our choice)", "plan: | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100"]
 min = 1.5
 
 [[phase.step]]
@@ -755,7 +755,7 @@ gate = true
 bad = "A bridge to +5V at J4."
 own = "100 ohm: as against ground"
 quiet = true
-src = ["plan: | 7b | Power off. **Solder J4 in its place:**"]
+src = ["plan: | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with its four 0.5 mm spacers", "plan: Then the same 13 pins against `TP1` | Over 1 kohm each (our choice)"]
 min = 1.5
 
 [[phase.step]]
@@ -771,7 +771,7 @@ gate = true
 own = "as OE_J4"
 quiet = true
 bad = "Do not fit the panel: the joint of J4 pin 15."
-src = ["plan: | 7c | Power on, board still off the panel", "panel: | [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4"]
+src = ["plan: | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V", "panel: | [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4"]
 min = 0.7
 
 # ============================================================ M2, first half
@@ -794,7 +794,7 @@ stop = "over 1 A"
 gate = true
 own = "about 0.5 A, with 5 % each for the supply and the resistor; over 1 A cannot come from one resistor"
 bad = "Check the resistor and the cable."
-src = ["plan: **First half, board off the panel:**"]
+src = ["plan: **First half, board off the panel:**", "plan: 1, then 4 resistors: about 0.5 and 1.9 A"]
 min = 3
 
 [[phase.step]]
@@ -819,7 +819,7 @@ ask = "The same with the meter, 2 V range"
 expect = "0.19 to 0.29 V"
 own = "0.24 V +/-0.05"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15"]
+src = ["plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05"]
 min = 0.7
 
 [[phase.step]]
@@ -834,7 +834,7 @@ stop = "over 2.5 A"
 gate = true
 own = "about 1.9 A, with room for the supply and the resistors"
 bad = "Check the resistors."
-src = ["plan: **First half, board off the panel:**"]
+src = ["plan: **First half, board off the panel:**", "plan: 1, then 4 resistors: about 0.5 and 1.9 A"]
 min = 3
 
 [[phase.step]]
@@ -859,7 +859,7 @@ ask = "The same with the meter"
 expect = "0.88 to 1.02 V"
 own = "0.95 V +/-0.07"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15"]
+src = ["plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07"]
 min = 0.5
 
 [[phase.step]]
@@ -871,7 +871,7 @@ ask = "Voltage across R18, 200 mV range"
 expect = "16.8 to 21.3 mV"
 own = "10 mV per ampere +/-1.2 % at 1.7 to 2.1 A"
 bad = "R18 is not 10 mohm, or its solder."
-src = ["plan: Check: meter on `R18.1` and `R18.2`"]
+src = ["plan: Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %"]
 min = 0.7
 
 [[phase.step]]
@@ -912,7 +912,7 @@ ready = "The panel ALONE, nothing on its data header. Supply A into the socket b
 ask = "No hot part on the panel? (Light is allowed.)"
 gate = true
 bad = "Do not use this panel."
-src = ["plan: | 7d | The panel alone, its data header free"]
+src = ["plan: | 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part"]
 min = 3
 
 [[phase.step]]
@@ -967,7 +967,7 @@ stop = "over 0.5 A"
 gate = true
 own = "0: a panel may take almost nothing"
 bad = "Check R5 and TP4."
-src = ["plan: | 9 | Power off. Board onto the panel, then the cable"]
+src = ["plan: | 9 | Power off. Board onto the panel, then the cable", "plan: GPIO9 reads under 0.3 A (our choice)", "plan: or more than 0.5 A:**"]
 
 [[phase.step]]
 id = "idle_T1"
@@ -1008,7 +1008,7 @@ how = "look"
 send = "t2 0.2 {0}"
 ask = "The whole panel is {0}, both halves, no missing row?"
 bad = "Green and blue swapped: panel colour order. One half missing: one of R1 to B2 at J4."
-src = ["plan: | 10b | T2 at 0.2 A in red, in green and in blue", "time: Check red, green and blue alone too", "time: | One colour missing in one half |"]
+src = ["plan: | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where", "time: Check red, green and blue alone too", "time: | One colour missing in one half |"]
 min = 0.3
 
 [[phase.step]]
@@ -1017,7 +1017,7 @@ how = "look"
 send = "t6 lines"
 ask = "Upper half, from the left: a red, a green, a blue box, then black. Lower half: black, then red, green, blue. On the right, in both halves the same: white stripes of 1, 2, 4 and 8 rows, from left to right, dark at the top?"
 bad = "A colour or stripe is missing, doubled or at a wrong place: that line is open, joined or swapped at J4, U4 or U5. README.md, 't6 lines'."
-src = ["plan: | 10b | T2 at 0.2 A in red, in green and in blue", "plan: or one still picture in which each of the ten data and address lines has its own place", "firmware: | `t6 lines` |"]
+src = ["plan: | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where", "plan: or one still picture in which each of the ten data and address lines has its own place", "firmware: | `t6 lines` |"]
 min = 0.5
 
 [[phase.step]]
@@ -1113,7 +1113,7 @@ ask = "Heating current in the J2 cable: root of average x peak"
 expect = "2.3 to 2.8 A"
 stop = "over 3.0 A"
 bad = "Over the rating of the cable: lower the cap."
-src = ["plan: The heat in the J2 cable follows the square root of average x peak"]
+src = ["plan: The heat in the J2 cable follows the square root of average x peak: 2.3 to 2.8 A at the cap. Over 3.0 A, the rating of the cable"]
 
 [[phase.step]]
 id = "5V_2.1"
@@ -1168,7 +1168,7 @@ ask = "Both tips on J4.13: how much later is tip 2 (minus = earlier)"
 expect = "-3 to 3 ns"
 signed = true
 own = "two equal probes; subtract the value from what follows"
-src = ["plan: First both tips on `J4.13`"]
+src = ["plan: First both tips on `J4.13`", "plan: 1 V per division, 10 ns per division, trigger on the rising edge"]
 min = 4
 
 [[phase.step]]
@@ -1191,7 +1191,7 @@ at = "J4.1 to J4.4"
 ask = "phase true: from the change of R1 to the nearest rising edge"
 expect = "0 to 5 ns"
 own = "within 5 ns, either way"
-src = ["plan: **Expect:** false: R1 changes 50 ns", "plan: | M6 R1 to clock edge, false / true | 50 / 0"]
+src = ["plan: **Expect:** false: R1 changes 50 ns", "plan: | M6 R1 to clock edge, false / true | 50 / 0", "plan: R1 changes within 5 ns of the rising edge"]
 
 [[phase]]
 id = "noise"
@@ -1298,7 +1298,7 @@ at = "U5.8 to U5.10"
 ask = "Tip 1 on U5.8, tip 2 on J4.13: delay of the buffer"
 expect = "2 to 28 ns"
 own = "2 ns: less cannot be, the probes are swapped"
-src = ["plan: Delay of the buffer: tip 1 on `U5.8`", "plan: about 9 ns or less", "plan: About 12 ns, 28 ns at most"]
+src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)", "plan: about 9 ns or less"]
 min = 2
 
 [[phase.step]]
@@ -1310,7 +1310,7 @@ at = "U4.8 to U4.10"
 ask = "Tip 1 on U4.8, tip 2 on J4.6: delay of the other buffer"
 expect = "2 to 28 ns"
 own = "as delay_U5"
-src = ["plan: Delay of the buffer: tip 1 on `U5.8`"]
+src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)"]
 min = 1.5
 
 [[phase.step]]
@@ -1323,7 +1323,7 @@ ask = "Difference between the two buffers: this is what counts"
 expect = "0 to 9 ns"
 own = "0: equal chips"
 bad = "The higher speeds may fail on G1 and G2."
-src = ["plan: Delay of the buffer: tip 1 on `U5.8`"]
+src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)", "plan: about 9 ns or less is likely"]
 min = 0
 
 [[phase.step]]
@@ -1399,7 +1399,7 @@ stop = "under 4.0 V"
 tolerance = 0.25
 own = "0.25 V either way for the supply itself, the line 'Range' of M3; 4.0: its line 'Limit'"
 bad = "Under 4.5 V: this supply does not hold this current. Use A, a shorter or thicker cable, or a lower cap."
-src = ["plan: {4}", "plan: **Limit: 4.5 V**", "plan: **Range:** +0.05 V with a cold F1", "plan: | M3 lowest +5V, {0}", "panel: 5 V droop: scope on TP1", "panel: at the 2.1 A cap. Never below 4.5 V"]
+src = ["plan: {4}", "plan: **Limit: 4.5 V**", "plan: **Range:** +0.05 V with a cold F1", "plan: | M3 lowest +5V, {0}", "panel: 5 V droop: scope on TP1", "panel: at the 2.1 A cap. Never below 4.5 V", "plan: **Switch off below 4.0 V** (our choice)"]
 min = 2
 
 [[phase.step]]
@@ -1442,7 +1442,7 @@ at = "{0}.20 to {0}.19"
 ask = "Lowest +5V at the buffer {0}, changing picture"
 expect = "over 4.5 V"
 bad = "Solder 100 nF across pins 19 and 20."
-src = ["panel: Fast +5V ripple at the buffers while the panel shows"]
+src = ["panel: Fast +5V ripple at the buffers while the panel shows", "panel: never below 4.5 V, and no extra clock edges at J4 pin 13"]
 min = 2
 
 [[phase.step]]
@@ -1598,7 +1598,7 @@ how = "meter"
 ready = "J1 EMPTY. Supply A through the socket board and the switch (relay or MOSFET) to TP1 (+) and TP3 (-). Tips on TP2 and TP12. Mode T0. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each."
 ask = "How many of the 60 starts were bad (the chip hangs)? Only the number"
 expect = "0 to 0"
-bad = "Brown-out reset at its highest level, and again. If it still hangs, tell the owner: reset chip on the next board."
+bad = "Brown-out reset at 2.98 V instead of 2.84 V, and again. If it still hangs, tell the owner: reset chip on the next board."
 src = ["plan: **Short power gaps:**", "plan: Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each", "plan: | M10 bad starts after gaps, of 60 | 0"]
 min = 12
 
@@ -1658,7 +1658,7 @@ id = "light"
 title = "M11. The two light sensors"
 power = true
 panel = true
-setup = "Supply A at J1, then the serial adapter again. Case closed with its window, or both sensors free. Nothing in J5. One lamp for all five boards, always at the same place: daylight or a battery lamp, because the firmware reads U6 every 10 ms and a mains lamp can flicker in step with that."
+setup = "Supply A at J1, then the serial adapter again. Case closed with its window, or both sensors free. Nothing in J5. One lamp for all five boards, always at the same place."
 
 [[phase.step]]
 id = "lx_{0}"
@@ -1686,7 +1686,7 @@ ask = "U6 at {0} lx (from the reading above)"
 expect = "{1}"
 own = "low: the weakest allowed part gives a third, less 10 mV of the ADC at 10 lx; high: 25 % over the typical value"
 bad = "Under 0.2 V at 100 lx: check R16 and the direction of U6."
-src = ["plan: | M11 U6 at 10 / 100 lx | 0.07 / 0.71", "plan: Keep it if, after one correction for all boards", "plan: within 25 % from 10 to 400 lx", "plan: **Expect at U6:** 7 mV per lux"]
+src = ["plan: | M11 U6 at 10 / 100 lx | 0.07 / 0.71", "plan: Keep it if, after one correction for all boards", "plan: within 25 % from 10 to 400 lx", "plan: **Expect at U6:** 7 mV per lux", "plan: 2.3 mV per lux, 0.23 V at 100 lx"]
 
 [[phase.step]]
 id = "i2c_{0}"
@@ -1815,7 +1815,7 @@ send = "clock 20; t6"
 wait = 10
 ask = "Board still warm, 20 MHz for 10 minutes: not one wrong pixel?"
 bad = "20 MHz does not pass warm."
-src = ["plan: Cold, and again warm after M4", "time: Run the test images below at 10, 16 and a true 20 MHz"]
+src = ["plan: Cold, and again warm after M4", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
 
 [[phase.step]]
 id = "warm_light"
@@ -1827,7 +1827,7 @@ at = "U6"
 ask = "U6 in the dark, hot"
 expect = "0 to 30 mV"
 own = "as als_dark"
-src = ["plan: Repeat after M4, when the board is hot"]
+src = ["plan: Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot"]
 min = 0.5
 
 [[phase.step]]
@@ -1840,7 +1840,7 @@ at = "{0}.8 to {0}.10"
 ask = "Still warm: delay of {0}, tip 2 on {1}"
 expect = "2 to 28 ns"
 own = "as delay_U5"
-src = ["plan: Delay of the buffer: tip 1 on `U5.8`"]
+src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)"]
 min = 1.5
 
 [[phase.step]]
@@ -1866,7 +1866,7 @@ ask = "Error of the reading of GPIO9 while hot"
 expect = "0 to 0.04 A"
 own = "0: no change"
 bad = "Average more readings. If it stays: set the cap lower by that amount."
-src = ["plan: **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending"]
+src = ["plan: **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending", "plan: Expect less than 0.04 A of change"]
 min = 0
 
 [[phase]]
@@ -1898,7 +1898,7 @@ ask = "Voltage across F1 after 30 minutes. Look at it every 10 minutes: if it st
 expect = "{2}"
 own = "low end: M4 has 82 mV at 2.1 A; high end with a load: a quarter over the expected value"
 bad = "Rising or higher: F1 is overloaded. Stop, and ask for a lower panel cap."
-src = ["panel: {3}", "panel: Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12", "plan: 82 to 117 mV at 2.1 A"]
+src = ["panel: {3}", "panel: Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12", "plan: 82 to 117 mV at 2.1 A", "panel: Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6"]
 min = 4
 hours = 0.5
 
@@ -2010,7 +2010,7 @@ expect = "-75 to -20 dBm"
 signed = true
 own = "-75 dBm: enough for a clock. Compare it with a bare module at the same place"
 bad = "Compare with the panel off and with 8 or 20 MHz. Then the antenna or the WROOM-1U."
-src = ["panel: Wi-Fi RSSI in the closed case", "panel: | [ ] | Antenna tip above the panel edge"]
+src = ["panel: Wi-Fi RSSI in the closed case", "panel: | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate)"]
 min = 4
 
 [[phase.step]]
@@ -2037,7 +2037,7 @@ ready = "FM radio 3 m away on a weak station."
 send = "clock 20; t6"
 ask = "No hum or hiss that comes from the clock?"
 bad = "A clip-on ferrite on the USB cable. This is a hint, not a pass: the real test needs a spectrum analyzer."
-src = ["plan: | Radio noise of the USB cable", "panel: Radio noise on the cables, before a production order"]
+src = ["plan: | Radio noise of the USB cable", "panel: Radio noise on the cables, before a production order", "plan: FM radio on a weak station, 3 m away"]
 min = 5
 
 # ============================================================ What is not a step
@@ -2057,7 +2057,7 @@ left = [
   ["panel", "Tell the owner. Keep U6", "A decision, from validate.py --compare"],
   ["panel", "| Board number | Module MAC |", "The report of each board has it"],
   ["plan", "### Weak supplies", "Needs the rule for weak supplies, which only the clock's own firmware will have. The test firmware stays dark after a restart; m10_computer tests the plug-in at a computer"],
-  ["plan", "**One value of U6 is the mean of 25 readings, 4 ms apart.", "A job for the firmware, which still reads every 10 ms; the setup text of the part 'light' asks for a lamp without flicker"],
+  ["plan", "**One value of U6 is the mean of 25 readings, 4 ms apart.", "The firmware does it; prove.py tests it with a lamp that flickers at 100 and 120 Hz"],
   ["plan", "**Measure the resistance table on all five boards before one of them gets power.**", "An order between boards: it is in the setup text of the part 'bench', and ohm_TP2 compares the boards"],
   ["plan", "**Only board 1 goes onto a panel with power until it has passed step 11.**", "An order between boards: it is in the setup text of the part 'bench'"],
   ["plan", "| Static discharge | Discharge gun", "Not possible at home"],

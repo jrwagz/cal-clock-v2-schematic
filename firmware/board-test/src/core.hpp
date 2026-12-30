@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.2";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.3";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -567,6 +567,34 @@ struct LineReader {
 };
 
 // ---- U8, VEML7700. Vishay 84286 rev 1.8: 0.0042 lx per count at gain 2 and 800 ms; twice that for half the gain or time.
+// U6 at GPIO2. One value = the mean of 25 readings, 4 ms apart: ten periods of a lamp's flicker at 100 Hz, twelve at 120 Hz.
+// Range 0 = 0 dB (small error, to about 0.95 V), range 1 = 12 dB. The highest reading decides, not the mean: the peaks of the flicker must fit too.
+constexpr int ALS_N = 25;
+constexpr int ALS_EVERY_MS = 4;
+constexpr float ALS_UP_MV = 800;
+constexpr float ALS_DOWN_MV = 600;  // the gap: more than the 50 mV error of 12 dB, and than the peaks that 25 readings can miss
+struct LightMean {
+    int range = 0, n = 0;
+    float sum = 0, top = 0, mv = 0;  // mv: the last whole value
+    // Every ms. `read(range, raw)` reads the pin in this range, false if it failed; `volts(range, raw)` gives mV by the calibration of this range
+    template <class Read, class Volts>
+    void step(uint32_t tick, Read read, Volts volts) {
+        if (tick % ALS_EVERY_MS) return;
+        int raw = 0;
+        if (!read(range, raw)) return again(range);
+        const float v = volts(range, raw);
+        if (range == 0 && v >= ALS_UP_MV) return again(1);
+        sum += v;
+        top = std::fmax(top, v);
+        if (++n < ALS_N) return;
+        mv = sum / n;
+        again(range == 1 && top < ALS_DOWN_MV ? 0 : range);
+    }
+
+  private:
+    void again(int r) { range = r, n = 0, sum = top = 0; }
+};
+
 struct LuxRange {
     uint16_t conf;  // ALS_GAIN bits 12:11, ALS_IT bits 9:6
     float lx;

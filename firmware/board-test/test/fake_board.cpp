@@ -59,12 +59,22 @@ static float amps(const Want &w) {
     return a > 1.6f ? a + of("surge") : a;
 }
 
+// U6 in the light of a mains lamp that goes fully dark `hz` times per second, read in the range that core.hpp asks for
+static const float ALS_FULL[2] = {950, 3100};
+static bool als_read(uint32_t t, int range, int &raw) {
+    const float mv = 7.1f * of("lux") * of("u6", 1) * (1 + std::sin(6.2831853f * std::fmod(t * of("hz", 100) / 1000, 1.f)));
+    raw = (int)(std::fmin(mv, ALS_FULL[range]) / ALS_FULL[range] * 4095);
+    return true;
+}
+static float als_volts(int range, int raw) { return raw * ALS_FULL[range] / 4095; }
+
 static Stored flash;
 static Last last;
 
 static Reset boot(Reset why) {
     Control c;
     Guard g;
+    LightMean light;
     LineReader reader;
     char line[1000], start_text[sizeof c.say];
     const uint32_t t0 = ms(), route = why == Reset::POWER ? OE_RESET : of("route") ? (uint32_t)of("route") : OE_HELD;
@@ -88,6 +98,7 @@ static Reset boot(Reset why) {
         if (pressed) return pressed = 0, Reset::POWER;
         if (hung && now - beat > 3000) return Reset::WATCHDOG;
         for (; step < now; step++) {
+            light.step(step, [&](int range, int &raw) { return als_read(step, range, raw); }, als_volts);
             mv += ((amps(c.want) * MV_PER_A * of("gain", 1) + of("offset")) - mv) * 0.63f;
             const Trip t = g.step(c.want, c.st.cal, true, sim_mv(c.want, clock_board ? mv : 3), step, hung ? beat : step);
             if (t == Trip::NONE) continue;
@@ -139,7 +150,7 @@ static Reset boot(Reset why) {
             s.t = now;
             s.mv = g.avg.mean();
             s.lux = c.real_board ? of("lux") : -1;
-            s.als = std::fmin(7.1f * of("lux") * of("u6", 1), 3000);
+            s.als = light.mv;
             s.online = clock_board && c.want.net;
             s.rssi = of("rssi", -30);
             s.channel = of("other_channel") ? 11 : 6;
