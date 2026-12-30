@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import release  # noqa: E402
-from fab_outputs import BY_HAND, ROOT, bom_md  # noqa: E402
+from fab_outputs import BY_HAND, POLARISED, ROOT, bom_md  # noqa: E402
 from sexpr import kids, props, sexpr  # noqa: E402
 
 BOM = (ROOT / "BOM.md").read_text()
@@ -71,6 +71,18 @@ class FittedParts(unittest.TestCase):
     def test_release_notes_name_every_part_that_is_not_placed(self):
         row = re.search(r"^\| Not placed \| (.+?): in neither file", release.manifest("v0", "commit", "date"), re.M)[1]
         self.assertEqual(set(re.findall(r"\b[A-Z]+\d+\b", row)), bom_parts(BOM)[1] | BY_HAND, "row 'Not placed' in scripts/release.py")
+
+    def test_every_part_that_can_be_turned_is_in_polarised(self):
+        # A bidirectional clamp works both ways. A part that is soldered by hand has no rotation in the placement file.
+        both_ways = {r.strip() for row in re.findall(r"^\| \d+ \| ([^|]+) \| [^|]*bidirectional", BOM, re.M) for r in row.split(",")}
+        turnable = {r for r in bom_md(BOM) if re.fullmatch(r"(D|J|SW|U)\d+|C2", r)}
+        self.assertEqual(sorted(POLARISED), sorted(turnable - both_ways - BY_HAND), "POLARISED in scripts/fab_outputs.py")
+
+    def test_first_line_of_the_netlist_counts_the_lines_below_it(self):
+        head, *rest = (ROOT / "netlist-check.txt").read_text().splitlines()
+        nets = {k: v.split(", ") for k, v in (line.split(": ") for line in rest if line)}
+        parts, nc = {pin.split(".")[0] for pins in nets.values() for pin in pins}, nets.pop("NC")
+        self.assertEqual(head, f"components={len(parts)} nets={len(nets)} nc_pins={len(nc)}")
 
 
 if __name__ == "__main__":
