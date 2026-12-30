@@ -646,18 +646,22 @@ constraints:
 
   light:
     - id: sensor-window
-      rule: The light sensor U6 looks out of the back of the case through a window. It is not behind the diffuser.
-      values: {today: [76.9, 4.9]}
+      rule: The light sensors U6 and U8 look out of the back of the case through one window. They are not behind the diffuser.
+      values: {today: [74.4, 5.5], size_mm: [10, 4.5]}   # centre and size of the window, both approximate
       level: hard
       basis: decision
-      source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Rear-facing is accepted, and the case must follow the position of U6.
+      source: docs/design-decisions.md, "Circuit" (owner, Dec 22 and 30, 2026)
+      why: Rear-facing is accepted, and the case must follow the positions of U6 and U8. One window for both keeps their
+        comparison fair.
       check: by eye
       measure: Light sensor window for U6 and U8
       changed:
         - date: Dec 28, 2026
           old: "today: [4.5, 4.9]"
           reason: U6 moved right of U3 in the layout that the owner chose.
+        - date: Dec 30, 2026
+          old: "today: [76.9, 4.9]"
+          reason: The owner put the I2C sensor U8 beside U6, and one window serves both.
 
     - id: sensor-shade
       rule: U6 is not in the shadow of U3's metal can or of a cable.
@@ -766,6 +770,7 @@ constraints:
           old: "parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15]"
           reason: The I2C light sensor U8 and its capacitor C15 are asked for only on the first five boards. If production keeps
             U8, I2C becomes a production signal and this list must change again. GPIO41 and 42 stay either way.
+            The owner said yes on Dec 30, 2026.
 
 # What an explorer may change. Everything here must still keep the constraints above.
 free:
