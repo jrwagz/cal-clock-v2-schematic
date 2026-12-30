@@ -664,6 +664,8 @@ class Cut(Slow):
     def wait(self, beat):
         self.last.send = lambda text: None
         super().wait(beat)
+        for _ in self.last.lines(3):  # 70 s of text are more than the wire of the simulation holds: an old line would look like a sign of life
+            pass
 
 
 def silence(work, fake, good, M=V):
