@@ -369,8 +369,7 @@ class ProtectionTests(unittest.TestCase):
 
     def test_substitute_protection_parts(self):
         for ref, lcsc in (
-            ("U1", "C465736"),
-            ("U1", "C260431"),
+            ("U1", "C2969755"),
             ("D1", "C151296"),
             ("F1", "C163127"),
             ("F1", "C187596"),
@@ -379,6 +378,16 @@ class ProtectionTests(unittest.TestCase):
             with self.subTest(ref=ref, lcsc=lcsc):
                 sheets = with_property(self.sheets, ref, "LCSC", lcsc)
                 self.assertEqual(problems(self.netlist, sheets, self.board), [])
+
+    def test_separate_channels_at_u1_are_not_approved(self):
+        """USB runs through U1. These parts do not join pins 1 and 6, or 3 and 4, so USB would be open."""
+        for lcsc in ("C465736", "C260431"):
+            with self.subTest(lcsc=lcsc):
+                sheets = with_property(self.sheets, "U1", "LCSC", lcsc)
+                self.assertEqual(
+                    problems(self.netlist, sheets, self.board),
+                    [f"U1: {lcsc} is not an approved protection part"],
+                )
 
     def test_five_amp_fuse_is_not_approved(self):
         sheets = with_property(self.sheets, "F1", "LCSC", "C136351")
