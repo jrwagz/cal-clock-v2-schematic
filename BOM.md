@@ -85,14 +85,15 @@ JLCPCB file and pays no feeder fee: order it separately from LCSC.
 
 ## Substitutes for the Extended parts
 
-For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. JLCPCB stock on Dec 23, 2026;
-50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
+For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. The owner has already approved two
+for the first five boards (Dec 30, 2026), only if the fitted part is sold out at the order: C51940129 for J5 and C2913205 for U3.
+JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
 "Listing" means that only JLCPCB's catalogue data was: read the datasheet first.
 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
-| U3 | C2913204, 17,890 (Dec 25, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Leave J6 GPIO35–37 open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
-| U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 1,219 (Dec 25, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C |
+| U3 | C2913204, 6,631 (Dec 30, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Leave J6 GPIO35–37 open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
+| U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 883 (Dec 30, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C. **Goes on the first five boards if C2913204 is sold out** (owner, Dec 30, 2026) |
 | U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings. Leave J6 GPIO35–37 open and verify memory operation |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
@@ -113,7 +114,7 @@ For use if a part runs out. Not fitted: a swap needs the owner's approval and a 
 | D2 | C22461793, 882,115 (Dec 25, 2026) | Worldsemi WS2812B-V6, C52917433 | 241,807 (Dec 25, 2026) | Datasheet; fitted until Dec 24, 2026 | JLCPCB leaves it unticked (difficult processing), so tick it by hand. Needs a longer low time for a 1 bit |
 | U7 | C2059691, 10,115 (Dec 25, 2026) | TI INA180A2IDBVR, C192764 | 472 (Dec 25, 2026) | Datasheet | Same chip without the automotive grade; cheaper. Pinout A only: the INA180B2 has other pins |
 | R18 | C188070, 288,439 (Dec 25, 2026) | PSA FMF06FTHR010-LH, C105362 | 138,703 (Dec 25, 2026) | Listing | Same 10 mohm, 1 %, 1 W |
-| J5 | C160390, 2,622 (Dec 25, 2026) | None known | | | If it is out of stock at assembly, leave J5 empty and solder it by hand later, with hot air. LCSC had none that day, so buy spares elsewhere. The side-entry SM04B-SRSS-TB (C160404) has other pads |
+| J5 | C160390, 441 (Dec 30, 2026) | XYECONN XY-BM04B-SRSS-TB, C51940129 | 8,782 (Dec 30, 2026) | Datasheet | **Goes on the first five boards if C160390 is sold out**, instead of leaving J5 empty (owner, Dec 30, 2026). It fits our pads by its drawing. No cable was tried. Its rotation in JLCPCB's preview is not confirmed: check pin 1. The side-entry SM04B-SRSS-TB (C160404) has other pads |
 
 ## Notes / open items
 

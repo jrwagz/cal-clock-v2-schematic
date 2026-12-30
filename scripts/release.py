@@ -117,7 +117,7 @@ def manifest(tag, commit, date, cost=""):
         "| Type | Standard, top side only (JLCPCB takes U3 and D2 in Standard only) |",
         "| Edge Rails/Fiducials | Added by JLCPCB: 5 mm on the top and bottom edges, 100 x 85.5 mm in all |",
         f"| BOM / CPL | `{f}-bom.csv` / `{f}-cpl.csv` |",
-        "| Not placed | J4 (hand-soldered on the bottom): in neither file. There is no J3 |",
+        "| Not placed | J4 (hand-soldered on the bottom), J6 (expansion header, not fitted), R20 (light sensor range, not fitted): in neither file. There is no J3 |",
         '| Confirm parts placement | Yes, and tick "Do not confirm automatically": else production starts by itself after 72 hours |',
         "",
         "## Ordering checklist",

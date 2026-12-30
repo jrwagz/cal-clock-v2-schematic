@@ -1,7 +1,8 @@
 # Cross-checks and tool trials
 
-Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 29, 2026 for the
-copper of v0.1.0-alpha.12. **None of
+Second opinions on the PI/SI numbers, from issue #12. FYPA was rerun on Dec 30, 2026 for the copper of
+v0.1.0-alpha.13. The figures of atlc and ngspice are from Dec 29, 2026, on v0.1.0-alpha.12. They stay valid: alpha.13 changed copper only
+on I2C_SDA, I2C_SCL, ALS_OUT, +3V3 and GND, near the light sensors and J5. The USB pair, the stackup and every HUB75 track are the same. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -149,7 +150,7 @@ estimates U2 at 66 C at 40 C ambient. The EMC score is a rough risk guide.
 
 ## Assembly files
 
-`fab_outputs.py` found 51 fitted parts, 29 part numbers and 50 placed parts. J4 is
+`fab_outputs.py` found 53 fitted parts, 30 part numbers and 52 placed parts. J4 is
 the one difference, and it is hand-soldered.
 
 `renders/ibom.html` lists one row per part number, in assembly order:
@@ -161,7 +162,7 @@ the one difference, and it is hand-soldered.
 
 - `fab_outputs.py` leaves the 13 bare test pads out of `bom.csv`.
 - The toolkit applies its own rotation fixes. Check every part's rotation in
-  JLCPCB's preview, above all U1 to U7, J5, D1, D2 and C2.
+  JLCPCB's preview, above all U1 to U8, J5, D1, D2 and C2.
 - Fabrication Toolkit was chosen because it has a command line.
 - Before ordering: upload the zip to [JLCDFM](https://jlcdfm.com) for a second
   opinion.
