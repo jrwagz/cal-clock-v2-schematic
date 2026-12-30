@@ -997,6 +997,7 @@ class BomWatchTests(unittest.TestCase):
             line("module", ["U3"], "C1", "high", [
                 sub("C7", "firmware", "good", 9, None, ["PSRAM", "Antenna"]),
                 sub("C8", "none", "good", 8, 12.9, []),
+                sub("C11", "none", "low", 10, 0.0, []),
                 missing,
             ]),
             line("j5", ["J5"], "C2", "high", []),
@@ -1016,6 +1017,7 @@ class BomWatchTests(unittest.TestCase):
         self.assertNotIn("C9", section)
         self.assertIn("| C8 | TC8 | none | - | good | 8 | 12 |", section)
         self.assertIn("| C7 | TC7 | firmware | PSRAM, Antenna | good | 9 | - |", section)
+        self.assertIn("| C11 | TC11 | none | - | low | 10 | 0 |", section)
         self.assertIn("| C10 | - | - | - | unknown | - | - |", section)
         self.assertLess(section.index("| C8 |"), section.index("| C7 |"))
         self.assertLess(section.index("| C7 |"), section.index("| C10 |"))
