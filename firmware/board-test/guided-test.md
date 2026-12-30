@@ -18,9 +18,9 @@
 
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
-| Boards 3 to 5 | 141 | 39 | About 1 h 25 min, and 45 min of waiting |
-| Second board | 166 | 44 | About 2 h 55 min, and 8 hours of heat tests |
-| First board | 240 | 57 | About 6 h 5 min, and 9.5 hours of heat tests |
+| Boards 3 to 5 | 150 | 39 | About 1 h 30 min, and 45 min of waiting |
+| Second board | 175 | 44 | About 3 h, and 8 hours of heat tests |
+| First board | 250 | 57 | About 6 h 15 min, and 9.5 hours of heat tests |
 
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
   adapter off first, then the power.**

@@ -137,7 +137,7 @@ class Script:
             self.set(lux=lux)
         if name == "hot_amps":
             self.set(load=1.9, panel=0)
-        if name in ("serial", "OE_T0", "hot_amps", "amps_1", "amps_4", "fit", "polarity", "m12_bare", "m12_clock") or kind == "setup" and phase == "table":
+        if name in ("serial", "OE_pin", "hot_amps", "amps_1", "amps_4", "fit", "polarity", "m12_bare", "m12_clock") or kind == "setup" and phase == "table":
             self.power_cycle()
 
     def good(self, step):
@@ -309,6 +309,11 @@ def reports(good, M=V):
     steps = M.load_steps("first")
     text = M.report(good)
     bad += ["a good board is not GOOD"] if not text.startswith("# Board 1: GOOD") else []
+    bad += ["a passed quiet step is on the page"] if "`bridge_R1.1`" in text or "| bridge_R1.1 |" in text else []
+    with tempfile.TemporaryDirectory() as d:
+        f = M.File(d, "1")
+        f.data |= {"role": "first", "results": {**good.data["results"], "bridge_R1.1": {**good.data["results"]["bridge_R1.1"], "result": "STOP", "value": 4.9}}}
+        bad += ["a failed quiet step is not on the page"] if "- `bridge_R1.1`: 4.9 V" not in M.report(f) else []
     bad += [f"{len(text.splitlines())} lines: more than a page"] if len(text.splitlines()) > 75 else []
     with tempfile.TemporaryDirectory() as d:
         for n, value in (("1", 5.0), ("2", 5.02), ("3", 4.8)):

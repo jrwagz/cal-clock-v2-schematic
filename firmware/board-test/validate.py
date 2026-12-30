@@ -899,7 +899,7 @@ def report(file, bench=None):
     rows = []
     for s in steps:
         g = res.get(s["id"])
-        if g and s["how"] not in ("look", "do") and g["result"] != "SKIPPED" and not s["id"].startswith("ohm_J4."):
+        if g and s["how"] not in ("look", "do") and g["result"] != "SKIPPED" and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
             rows.append((s["id"], show(s, g) + ("" if g["result"] == "PASS" else f" **{g['result']}**"), s["expect"].text if s["expect"] else ""))
     pins = [(res[s["id"]]["value"], s) for s in steps if s["id"].startswith("ohm_J4.") and s["id"] in res and res[s["id"]]["value"] is not None]
     if pins:

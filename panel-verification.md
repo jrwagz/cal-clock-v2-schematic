@@ -65,7 +65,7 @@ the order): ____________
 | [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
 | [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
-| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light sensor window (6.7 to the left) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down |
+| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light sensor window (its edge is 4.2 to the left, the centre of U6 6.7) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down |
 | [ ] | J2 plug end to the case bottom wall | 4.1 (assumed case; 8.8 on the four-layer board). The plug ends 2.9 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.1 | Cable bends without straining the crimps | Add more depth at the bottom of the case |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further |
 | [ ] | USER button tip to the inner wall. The button is centred at y **19.0**, on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger |
@@ -81,10 +81,10 @@ the order): ____________
 ## Bring-up
 
 This needs a built board, so it does not gate the first order. Do it on every new board, in this order. Tick the rows for the first board, and record the others in the batch table.
-All pads are on the side with the parts, so they can be reached on the panel with the case open. With the case closed, only USB, BOOT and RESET can.
+All pads are on the side with the parts, so they can be reached on the panel with the case open. With the case closed, only USB, USER, BOOT and RESET can.
 Pads are written part.pin. **If a reading is wrong, switch off and find the cause before the next step.**
 
-What to measure after that on the first boards, with the expected numbers: [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). M1 to M11 below are its measurements.
+What to measure after that on the first boards, with the expected numbers: [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). M1 to M12 below are its measurements.
 
 ### Never two 5 V supplies, never a live plug
 
@@ -135,12 +135,12 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
    overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. **No bench supply:** a USB supply through a socket board and one 10 ohm resistor, [first power, step 1](docs/prototype-test-plan.md#2-first-power). Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
    short or a turned part. +3V3 always comes up together with +5V.
 3. Bench supply off and **disconnected**. Then USB: first the bundled supply, then a computer. Load the firmware: see "Programming".
-4. Power off. Solder J4, fit the board on the panel and plug in J2. Power on, and repeat the supply rows.
+4. Power off. Solder J4 in its place, screwed to the panel: [first power, step 7b](docs/prototype-test-plan.md#without-the-panel). Then fit the board on the panel and plug in J2. Power on, and repeat the supply rows.
 
 | Done | Net | Probe | Ground | Expect | If it is wrong |
 |---|---|---|---|---|---|
 | [ ] | VBUS_RAW | TP16 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A. By calculation an ordinary 5.0 V supply with 1 m of 22 AWG gives only 4.55 V there, and a 5.1 V supply with 1.5 m of 18 AWG 4.76 V | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
-| [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.31 to 2.04 V with a USB-C supply of 3 A, the other near 0 V. 0.70 to 1.16 V means 1.5 A, 0.25 to 0.61 V less. **With a USB-A supply the cable makes this voltage, about 0.42 V, whatever the supply can give**: measure the supply itself (M1) | Both near 0 V: J1 solder. Too low with a USB-C supply: it is too weak for the panel |
+| [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.31 to 2.04 V with a USB-C supply of 3 A, the other near 0 V. 0.70 to 1.16 V means 1.5 A, 0.25 to 0.61 V less. **With a USB-A supply the cable makes this voltage, about 0.42 V, whatever the supply can give**: measure the supply itself (M1) | Both near 0 V: J1 solder. Too low with a USB-C supply: it is too weak for the panel. On a weak supply the finished clock restarts a few times, then runs darker for good (planned, calculated): [the rule](hub75-timing.md#weak-supply-the-rule-for-the-firmware) |
 | [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
 | [ ] | +5V_PANEL | TP17 | J2.2 | As +5V; from TP1 to TP17, about 24 mV at 2.1 A, of which R18 is 21 | R18 solder |
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
@@ -179,6 +179,8 @@ The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" belo
 3. Open: F1 has blown, or its solder is bad. **Find the short first**: measure from TP1 to TP3. A good board starts near 0 ohm and climbs while C2
    charges; a short stays at a few ohm or less. If it goes away with J2 unplugged, it is in the panel or its cable. Plug J2 in again before you power the board.
    Only then fit a new F1, the part in `BOM.md`. A new fuse on the same short blows too.
+
+Other faults of a prototype: [`docs/prototype-repairs.md`](docs/prototype-repairs.md).
 
 ### Supply tests
 
@@ -229,6 +231,7 @@ Tests, on one prototype:
 - [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
 - [ ] Start in medium light: set the light until TP14 reads 1.4 to 2.0 V (about 200 to 280 lx with R16 = 47 kohm). 20 resets and 20 power-ups all start. Espressif asks that an ADC pin stays
       out of that range for the first 5 ms ([hardware guide, ADC](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)). If a start fails: tell the owner; a smaller R16 moves the range to brighter light.
+      With 470 kohm the band would be 20 to 28 lx after RESET and 60 to 111 lx at power-up (calculated, Dec 30, 2026).
 
 ## Prototype tests
 
