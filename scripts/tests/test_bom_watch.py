@@ -982,6 +982,65 @@ class BomWatchTests(unittest.TestCase):
         self.assertLess(md.index("| H1, H2 |"), md.index("| M1 |"))
         self.assertEqual(md.strip().splitlines()[-1], "Low risk: none.")
 
+    def test_render_markdown_swap_options(self):
+        def sub(part, change, state, stock, days_left, misses, **extra):
+            return {"part": part, "mpn": "T" + part, "change": change, "checked": "datasheet",
+                    "misses": misses, "state": state, "stock": stock, "days_left": days_left, **extra}  # fmt: skip
+
+        def line(lid, refs, part, risk, substitutes):
+            return {"id": lid, "refs": refs, "part": part, "state": "out", "stock": 0,
+                    "need": 10, "days_left": None, "risk": risk, "substitutes": substitutes}  # fmt: skip
+
+        missing = {"part": "C10", "change": None, "state": "unknown", "stock": None,
+                   "days_left": None, "misses": []}  # fmt: skip
+        lines = [
+            line("module", ["U3"], "C1", "high", [
+                sub("C7", "firmware", "good", 9, None, ["PSRAM", "Antenna"]),
+                sub("C8", "none", "good", 8, 12.9, []),
+                sub("C11", "none", "low", 10, 0.0, []),
+                missing,
+            ]),
+            line("j5", ["J5"], "C2", "high", []),
+            line("other", ["R1"], "C3", "medium", [sub("C9", "none", "good", 9, None, [])]),
+            line("low", ["C4"], "C4", "low", []),
+        ]
+        risk = {k: sum(1 for l in lines if l["risk"] == k) for k in ("high", "medium", "low")}
+        data = {"today": "2026-12-30", "boards": 20, "risk": risk, "since": None,
+                "news": [], "savings": [], "lines": lines}  # fmt: skip
+        md = bom_watch.render_markdown(data)
+        self.assertIn("## Swap options", md)
+        a = md.index("## Swap options")
+        self.assertLess(a, md.index("## Savings"))
+        section = md[a:md.index("## Savings")]
+        self.assertIn("### U3 (module), fitted C1", section)
+        self.assertNotIn("J5", section)
+        self.assertNotIn("C9", section)
+        self.assertIn("| C8 | TC8 | none | - | good | 8 | 12 |", section)
+        self.assertIn("| C7 | TC7 | firmware | PSRAM, Antenna | good | 9 | - |", section)
+        self.assertIn("| C11 | TC11 | none | - | low | 10 | 0 |", section)
+        self.assertIn("| C10 | - | - | - | unknown | - | - |", section)
+        self.assertLess(section.index("| C8 |"), section.index("| C7 |"))
+        self.assertLess(section.index("| C7 |"), section.index("| C10 |"))
+        self.assertEqual(md.strip().splitlines()[-1], "Low risk: C4 (low).")
+
+    def test_render_markdown_no_swap_options_section(self):
+        def line(lid, risk, substitutes):
+            return {"id": lid, "refs": [lid], "part": "C1", "state": "low", "stock": 10,
+                    "need": 10, "days_left": None, "risk": risk, "substitutes": substitutes}  # fmt: skip
+
+        lines = [
+            line("M", "medium", [{"part": "C9", "mpn": "T9", "change": "none", "state": "good",
+                                  "stock": 10, "days_left": None, "misses": []}]),
+            line("H", "high", []),
+            line("L", "low", []),
+        ]
+        risk = {k: sum(1 for l in lines if l["risk"] == k) for k in ("high", "medium", "low")}
+        data = {"today": "2026-12-30", "boards": 20, "risk": risk, "since": None,
+                "news": [], "savings": [], "lines": lines}  # fmt: skip
+        md = bom_watch.render_markdown(data)
+        self.assertNotIn("## Swap options", md)
+        self.assertEqual(md.strip().splitlines()[-1], "Low risk: L (L).")
+
     def test_render_markdown_low_line(self):
         line = {"id": "L", "refs": ["C2"], "part": "C5", "state": "good", "stock": 100,
                 "need": 10, "days_left": None, "risk": "low", "substitutes": []}  # fmt: skip

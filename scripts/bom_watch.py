@@ -20,6 +20,7 @@ every part failed.
 import argparse
 import datetime
 import json
+import math
 import os
 import sys
 import tempfile
@@ -381,19 +382,19 @@ def duty_rate():
     return pricing["landed"]["duty"]["rate"]
 
 
+def _substitute_key(sub):
+    stock = sub.get("stock")
+    return (
+        0 if sub.get("state") == "good" else 1,
+        _WORK.get(sub.get("change"), 99),
+        -(stock if stock is not None else -1),
+    )
+
+
 def best_substitute(substitutes):
     if not substitutes:
         return None
-
-    def key(s):
-        stock = s.get("stock")
-        return (
-            0 if s.get("state") == "good" else 1,
-            _WORK.get(s.get("change"), 99),
-            -(stock if stock is not None else -1),
-        )
-
-    return sorted(substitutes, key=key)[0]
+    return sorted(substitutes, key=_substitute_key)[0]
 
 
 def build_data(rows, requirements, bom, today, since=None, duty=None, by_hand_refs=BY_HAND):
@@ -461,6 +462,30 @@ def render_markdown(data):
         out.append("")
     else:
         out += ["No line is at high or medium risk.", ""]
+    swap_lines = [l for l in data["lines"] if l["risk"] == "high" and l.get("substitutes")]
+    if swap_lines:
+        out += ["## Swap options", ""]
+        for line in swap_lines:
+            out += [
+                f"### {', '.join(line['refs'])} ({line['id']}), fitted {line['part']}",
+                "",
+                "| Option | Type | Work | Misses | State | Stock | Days left |",
+                "|---|---|---|---|---|---:|---:|",
+            ]
+            for sub in sorted(line["substitutes"], key=_substitute_key):
+                misses = sub.get("misses") or []
+                days = sub.get("days_left")
+                cells = [
+                    sub["part"],
+                    sub.get("mpn") or "-",
+                    sub.get("change") or "-",
+                    ", ".join(misses) if misses else "-",
+                    sub.get("state") or "-",
+                    _num(sub.get("stock")),
+                    "-" if days is None else str(math.floor(days)),
+                ]
+                out.append("| " + " | ".join(cells) + " |")
+            out.append("")
     out += [
         "## Savings",
         "",
