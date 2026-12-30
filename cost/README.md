@@ -28,6 +28,7 @@ The script writes to `build/cost/`, and CI does the same on every PR:
 A part that LCSC does not list keeps its JLCPCB stock, and its LCSC stock is empty.
 `--report DIR` writes `report.md` and `report.json` after reading the stock: risk per line, what changed since the
 last earlier day with a reading, and savings from good substitutes (part price with duty, without the work of the change).
+The report lists every swap option for each high-risk line that has a substitute under "Swap options".
 A substitute approved by the owner in `requirements.yaml` counts as a backup in the risk even if it changes something.
 `--no-fetch` reports from `FILE` alone; `--requirements FILE`, `--since YYYY-MM-DD` and `--today YYYY-MM-DD` (with `--no-fetch`) adjust the run.
 

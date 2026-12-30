@@ -54,6 +54,14 @@ lines:
       - {part: C2913201, mpn: ESP32-S3-WROOM-1-N8R8, change: firmware, checked: fitted before, misses: [], note: "Fitted until Dec 25, 2026. Leave GPIO35-37 open on J6 and verify memory operation. 8 MB octal PSRAM, so the firmware build settings differ. Dearer. Rated to 65 C, not 85 C."}
       - {part: C2913202, mpn: ESP32-S3-WROOM-1-N16R8, change: firmware, checked: datasheet, misses: [], note: "16 MB flash, 8 MB octal PSRAM. Leave GPIO35-37 open on J6 and verify memory operation. Same datasheet as the fitted part."}
       - {part: C2913205, mpn: ESP32-S3-WROOM-1-N16R2, change: none, checked: datasheet, misses: [], note: "16 MB flash, 2 MB quad PSRAM as fitted. Same datasheet, pins and 85 C rating. Low stock on Dec 25, 2026."}
+      - {part: C2913198, mpn: ESP32-S3-WROOM-1-N8, change: firmware, checked: datasheet, misses: [PSRAM], note: "8 MB flash, no PSRAM. Rated to 85 C. ESP32-S3-WROOM-1 datasheet v1.8, p.3."}
+      - {part: C2913199, mpn: ESP32-S3-WROOM-1-N16, change: firmware, checked: datasheet, misses: [PSRAM], note: "16 MB flash, no PSRAM. Rated to 85 C. ESP32-S3-WROOM-1 datasheet v1.8, p.3."}
+      - {part: C3013944, mpn: ESP32-S3-WROOM-1U-N8R2, change: value, checked: datasheet, misses: [Antenna], note: "8 MB flash, 2 MB quad PSRAM. Rated to 85 C. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3."}
+      - {part: C3013945, mpn: ESP32-S3-WROOM-1U-N16R2, change: value, checked: datasheet, misses: [Antenna], note: "16 MB flash, 2 MB quad PSRAM. Rated to 85 C. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3."}
+      - {part: C2980300, mpn: ESP32-S3-WROOM-1U-N8R8, change: firmware, checked: datasheet, misses: [Antenna], note: "8 MB flash, 8 MB octal PSRAM. Rated to 65 C. Leave GPIO35-37 open on J6 and verify memory operation. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3 and 12."}
+      - {part: C3013946, mpn: ESP32-S3-WROOM-1U-N16R8, change: firmware, checked: datasheet, misses: [Antenna], note: "16 MB flash, 8 MB octal PSRAM. Rated to 65 C. Leave GPIO35-37 open on J6 and verify memory operation. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3 and 12."}
+      - {part: C2980297, mpn: ESP32-S3-WROOM-1U-N8, change: firmware, checked: datasheet, misses: [PSRAM, Antenna], note: "8 MB flash, no PSRAM. Rated to 85 C. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3."}
+      - {part: C2980298, mpn: ESP32-S3-WROOM-1U-N16, change: firmware, checked: datasheet, misses: [PSRAM, Antenna], note: "16 MB flash, no PSRAM. Rated to 85 C. Needs a separate antenna of at most 2.33 dBi (p.44). WROOM-1U is 18.0 x 19.2 mm with a connector instead of the PCB antenna; same 40 pads and thermal pad (p.3, 45 and 46). ESP32-S3-WROOM-1U datasheet v1.8, p.3."}
     combine:
       U3: "It already holds the processor, Wi-Fi, antenna, USB, RAM and ADC. It cannot take the job of U4 and U5: its pins drive 3.3 V, not 5 V."
     only_source: null
@@ -395,8 +403,10 @@ lines:
     needs:
       - {what: Type, value: "JST SH, 4 pins, 1.0 mm, vertical (top entry), SMD", level: hard, basis: standard, source: "STEMMA QT and Qwiic cables", why: "Ready-made cables fit."}
     pads: "JST_SH_BM04B-SRSS-TB"
-    substitutes: []
-    only_source: "No other vertical part was checked. If it is out of stock, J5 stays empty and is soldered by hand later. The side-entry SM04B-SRSS-TB (C160404) needs other pads."
+    substitutes:
+      - {part: C51940129, mpn: "XYECONN XY-BM04B-SRSS-TB", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. XYECONN drawing XY-BMNB-SRSS-TB rev. A (marked preliminary): recommended pads 0.6 mm wide, 1.0 mm pitch, side pads 1.2 x 2.0 mm at 0.7 mm, 4.1 mm over all. 4.4 mm high (JST: 4.25). 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. The side-entry SM04B-SRSS-TB (C160404) needs other pads. If all are out of stock, J5 stays empty."}
+      - {part: C7430453, mpn: "Megastar ZX-SH1.0-4PLT", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. Megastar drawing ZX-SH1.0-NPLT v2.0: recommended pads 0.5 x 1.4 mm, 1.0 mm pitch, side pads 1.2 x 2.0 mm, side tabs 1.1 mm from the middle of the outer pin, so they lie on our side pads; 4.15 mm over all. 4.4 mm high. 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. If all are out of stock, J5 stays empty."}
+    only_source: null
 
   - id: c-100n
     refs: [C1, C5, C7, C9, C10, C11, C12, C13, C14]
