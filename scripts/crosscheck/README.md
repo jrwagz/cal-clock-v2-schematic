@@ -2,7 +2,7 @@
 
 Second opinions on the PI/SI numbers, from issue #12. FYPA was rerun on Dec 30, 2026 for the copper of
 v0.1.0-alpha.13. The figures of atlc and ngspice are from Dec 29, 2026, on v0.1.0-alpha.12. They stay valid: alpha.13 changed copper only
-on I2C_SDA, I2C_SCL, ALS_OUT, +3V3 and GND, near the light sensor and J5. The USB pair, the stackup and every HUB75 track are the same. **None of
+on I2C_SDA, I2C_SCL, ALS_OUT, +3V3 and GND, near the light sensors and J5. The USB pair, the stackup and every HUB75 track are the same. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh

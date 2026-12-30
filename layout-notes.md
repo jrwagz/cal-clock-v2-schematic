@@ -162,8 +162,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.1 % of its ground is one piece, 28.8 mm of tracks cross
-it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 681 vias are on the board.
+and most tracks. B.Cu is the ground plane: 95.1 % of its ground is one piece, 26.9 mm of tracks cross
+it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 679 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
