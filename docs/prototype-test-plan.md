@@ -356,7 +356,7 @@ Do M7 before M8, because its result sets the drive strength.
 
 ## 4. Test firmware
 
-The firmware is not in this repository yet. This is what it must do.
+The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). This is what it must do.
 
 **Rules for all modes**
 
@@ -364,7 +364,7 @@ The firmware is not in this repository yet. This is what it must do.
 - Refuse white over 1.0 A until the serial command "allow". Go dark if GPIO9, averaged over 0.1 s, passes 1.15 A without "allow" or 2.3 A with it, or if the main loop hangs (watchdog).
   Use the larger of the raw and the corrected current, so that a wrong calibration cannot raise the limit.
 - Commands and readings on the serial line (`TP8`, `TP9`, ground `TP10`, 115,200 baud), because USB is in use by the supply. The USER button steps through the modes.
-- One log line per second (T5: every 10 s): time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
+- One log line per second: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
 - Start values: 10 MHz, `clkphase` false, drive strength 1.
 
 | Mode | What it does | For |
