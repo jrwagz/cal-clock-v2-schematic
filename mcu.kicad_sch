@@ -9,7 +9,6 @@
 		(date "2026-12-22")
 		(rev "A")
 		(company "Wagner")
-		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
 		(symbol "CalClock:ESP32-S3-WROOM-1"
@@ -2687,7 +2686,7 @@
 		)
 		(uuid "e2a19a95-b8aa-43fc-9f28-d4e1cdb7a101")
 	)
-	(text "Layout: silkscreen \"3V3 SENSE ONLY\" next to TP2."
+	(text "Printed on the board: \"NOT WITH USB\" at TP1, \"3V3 SENSE ONLY\" at TP2."
 		(exclude_from_sim no)
 		(at 203.2 75.692 0)
 		(effects
@@ -6726,7 +6725,7 @@
 				)
 			)
 		)
-		(property "Note" "Rear, inside case; PLACEHOLDER footprint"
+		(property "Note" "Rear, inside case"
 			(at 53.34 106.68 0)
 			(hide yes)
 			(show_name no)
@@ -7525,7 +7524,7 @@
 				)
 			)
 		)
-		(property "Note" "Rear, inside case; PLACEHOLDER footprint"
+		(property "Note" "Rear, inside case"
 			(at 53.34 50.8 0)
 			(hide yes)
 			(show_name no)

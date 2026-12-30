@@ -93,9 +93,13 @@ runpy.run_path(script, run_name="__main__")
 """
 # Fabrication Toolkit erases silkscreen at mask openings and has no option for it. That removes the white from
 # two swatches of the logo sample, so plot the front silkscreen without it. Other layers stay as the tool makes them.
+# KiCad's library draws outlines 0.12 mm wide, and JLCPCB asks for SILK_LINE. So widen them here, in memory only: on the board,
+# the footprints would no longer match the library. Width 0 means a filled drawing without an outline, which stays.
+# A line that then comes too close to a pad (test pad rings, SW1, U6) goes 0.02 mm away from it.
 # It also ignores a failed refill. So empty the pours first, so that no old copper hides that, and look at each one after.
-GERBERS = """
-import runpy, sys
+SILK_LINE = 0.15  # mm. jlcpcb.com/capabilities/pcb-capabilities, "Legend"
+GERBERS = f"SILK_LINE = {SILK_LINE}" + """
+import math, runpy, sys
 import pcbnew
 from plugins.process import ProcessManager
 plot = pcbnew.PLOT_CONTROLLER.PlotLayer
@@ -108,7 +112,25 @@ def plot_layer(self):
     return done
 pcbnew.PLOT_CONTROLLER.PlotLayer = plot_layer
 fill = ProcessManager.update_zone_fills
+def widen(board):
+    least = pcbnew.FromMM(SILK_LINE)
+    for d in [*board.GetDrawings(), *(g for f in board.GetFootprints() for g in f.GraphicalItems())]:
+        if isinstance(d, pcbnew.PCB_SHAPE) and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS) and 0 < d.GetWidth() < least:
+            d.SetWidth(least)
+            if d.GetShape() in (pcbnew.SHAPE_T_SEGMENT, pcbnew.SHAPE_T_CIRCLE):
+                clear_pads(board, d, least)
+def clear_pads(board, d, least):
+    side = pcbnew.F_Cu if d.GetLayer() == pcbnew.F_SilkS else pcbnew.B_Cu
+    near = [p.GetBoundingBox() for p in board.GetPads() if p.IsOnLayer(side) and d.GetEffectiveShape().Collide(p.GetEffectiveShape(side), least)]
+    # The ends of a line. Of a circle: the middle, which stays because it is in the pad, and a point on it.
+    for at, put in ((d.GetStart(), d.SetStart), (d.GetEnd(), d.SetEnd)) if near else ():
+        x, y = min((from_box(at, box) for box in near), key=lambda v: math.hypot(*v))
+        if far := math.hypot(x, y):
+            put(pcbnew.VECTOR2I(round(at.x + x / far * 20000), round(at.y + y / far * 20000)))
+def from_box(at, box):
+    return at.x - min(max(at.x, box.GetLeft()), box.GetRight()), at.y - min(max(at.y, box.GetTop()), box.GetBottom())
 def refill(self):
+    widen(self.board)
     pours = [z for z in self.board.Zones() if not z.GetIsRuleArea()]
     for z in pours:
         z.UnFill()

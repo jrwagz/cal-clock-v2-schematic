@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""fab_check.py on shapes with known answers. It does not need gerbonara: only read() does."""
+"""fab_check.py on shapes with known answers. It does not need gerbonara: only read() does, and uv gets it for the test of pads()."""
 
+import json
 import math
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -90,6 +93,50 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(str(error.exception), "fab_check.py: hole without a tool: X1.0Y-2.0")
 
 
+GERBER = "%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\nG01*\n%ADD10C,0.000000*%\n%ADD11C,0.120000*%\n%ADD12C,0.150000*%\n%ADD13R,1.0X1.0*%\n"
+
+
+class SilkscreenTests(unittest.TestCase):
+    def test_strokes(self):
+        line = "X1000000Y-2000000D02*\nX3000000Y-4000000D01*\n"
+        arc = "X5000000Y0D02*\nG02*\nG75*\nX7000000Y0I1000000J0D01*\nG01*\n"
+        area = "D10*\nG36*\n" + line + "G37*\n"
+        self.assertEqual(fab_check.strokes(GERBER + area + "D11*\n" + line + "D12*\n" + arc), [(0.12, 3, -4), (0.15, 7, 0)])
+        self.assertEqual(fab_check.strokes(GERBER + "D11*\n%LPC*%\n" + line + "%LPD*%\nD12*\n" + line), [(0.15, 3, -4)])
+
+    def test_strokes_stops_at_what_it_cannot_read(self):
+        for text in (GERBER + "D13*\nX1Y1D01*\n", GERBER + "D11*\nX1D01*\n", GERBER.replace("46", "36") + "D11*\nX1Y1D01*\n"):
+            with self.subTest(text=text), self.assertRaises(SystemExit):
+                fab_check.strokes(text)
+
+    def test_pads_are_flashed_and_open_in_the_mask(self):
+        square = "X{0}000000Y0D02*\nX{1}000000Y0D01*\nX{1}000000Y1000000D01*\nX{0}000000Y1000000D01*\nX{0}000000Y0D01*\n"
+        copper = (GERBER + "D13*\nX1000000Y2000000D03*\n"  # a pad, open in the mask
+                  "X5000000Y2000000D03*\n"  # a via, covered
+                  "G36*\n" + square.format(0, 2) + "G37*\nM02*\n")  # a filled area, open in the mask
+        code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import fab_check; from shapely import box\n"
+                "print(json.dumps([p.bounds for p in fab_check.pads(sys.argv[2], box(-1, -1, 3, 3))]))")
+        # The tests run without gerbonara, so read the Gerber text with the packages of fab_check.py.
+        packages = re.search(r"^# dependencies = (\[.*\])$", Path(fab_check.__file__).read_text(), re.M)[1]
+        command = ["uv", "run", "--no-project", *(f"--with={p}" for p in json.loads(packages)), "python", "-c", code]
+        p = subprocess.run([*command, str(Path(fab_check.__file__).parent), copper], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(p.stdout), [[0.5, 1.5, 1.5, 2.5]])
+
+    def test_shape_of_an_arc(self):
+        class Arc:
+            def __init__(self, x1, y1, x2, y2, clockwise):
+                self.__dict__ |= {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "cx": 0, "cy": 0, "clockwise": clockwise, "width": 0.2}
+
+        ring = fab_check.shape(Arc(1, 0, 1, 0, True))
+        self.assertAlmostEqual(ring.area, 0.4 * math.pi, 2)
+        self.assertAlmostEqual(ring.distance(Point(0, 0)), 0.9, 2)
+        for clockwise, y in ((True, -1), (False, 1)):  # Y goes up: anticlockwise from the right to the left goes over the top
+            half = fab_check.shape(Arc(1, 0, -1, 0, clockwise))
+            self.assertTrue(half.covers(Point(0, y)))
+            self.assertFalse(half.covers(Point(0, -y)))
+
+
 class OrderFileTests(unittest.TestCase):
     def test_missing(self):
         names = ("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs", "F_Paste.gtp", "B_Paste.gbp",
@@ -169,18 +216,19 @@ LIMITS = [
 def board(**more):
     return dict.fromkeys(("F_Cu.gtl", "B_Cu.gbl", "F_Mask.gts", "B_Mask.gbs"), PLATE) | {
         "PTH.drl": [], "NPTH.drl": [], "Edge_Cuts.gm1": OUTLINE, "F_Paste.gtp": Polygon(), "holes": [], "empty": [],
+        "F_Silkscreen.gto": Polygon(), "B_Silkscreen.gbo": Polygon(), "F lines": [], "B lines": [], "F pads": [PLATE], "B pads": [PLATE],
     } | more
 
 
 class CheckTests(unittest.TestCase):
     def failed(self, name, content):
         rows = fab_check.check(board(**{name: content}))
-        self.assertEqual(len(rows), 15)
+        self.assertEqual(len(rows), 19)
         return [rule for rule, *_, found in rows if found]
 
     def row(self, name, **files):
         rows = fab_check.check(board(**files))
-        self.assertEqual(len(rows), 15)
+        self.assertEqual(len(rows), 19)
         return next(row for row in rows if row[0] == name)
 
     def test_each_limit_from_both_sides(self):
@@ -190,6 +238,27 @@ class CheckTests(unittest.TestCase):
                     side = "" if name.endswith("drl") else name[0] + "."
                     self.assertEqual(self.failed(name, below), [side + rule])
                     self.assertEqual(self.failed(name, above), [])
+
+    def test_silkscreen_line_width(self):
+        for side in "FB":
+            with self.subTest(side=side):
+                self.assertEqual(self.failed(f"{side} lines", [(0.15, 1, -2), (0.12, 3, -4)]), [f"{side}.Silkscreen line width"])
+                self.assertEqual(self.failed(f"{side} lines", [(0.15, 1, -2), (0.2, 3, -4)]), [])
+        self.assertEqual(self.row("F.Silkscreen line width", **{"F lines": [(0.12, 3, -4)]})[3], ["0.12 wide, to (3.00, 4.00)"])
+
+    def test_silkscreen_to_pad(self):
+        for side, silk in (("F", "F_Silkscreen.gto"), ("B", "B_Silkscreen.gbo")):
+            for gap, expected in ((0.145, ["0.145 from the pad at (1.00, -1.00)"]), (0.15, []), (0, ["0.000 from the pad at (1.00, -1.00)"])):
+                with self.subTest(side=side, gap=gap):
+                    found = self.row(f"{side}.Silkscreen to pad", **{f"{side} pads": [PLATE], silk: box(2 + gap, 0, 3, 2)})[3]
+                    self.assertEqual(found, expected)
+
+    def test_a_side_without_pads_fails(self):
+        for side, mask in (("F", "F_Mask.gts"), ("B", "B_Mask.gbs")):
+            with self.subTest(side=side):
+                rule = f"{side}.Silkscreen to pad"
+                self.assertEqual(self.failed(f"{side} pads", []), [rule])
+                self.assertEqual(self.row(rule, **{f"{side} pads": [], mask: Polygon()})[3], [])
 
     def test_an_open_outline_stops(self):
         for edge in (Polygon(), OUTLINE.difference(box(-1, 1, 1, 1.1))):

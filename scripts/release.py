@@ -36,6 +36,11 @@ PAD_1 = {
 # Not at pad 1. SW2 and SW3 work the same turned by 180.
 FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left"
 
+REMARK = (
+    "The module U3 extends 5.95 mm past the top board edge. Please make a cut-out in the top edge rail around the antenna of U3. "
+    "No clamp and no V-cut through this cut-out. Do not put any snapping force on the module when you remove the rails."
+)
+
 
 def stamp(tag):
     text, n = SILK_VERSION.subn(rf"\g<1>{tag}\g<3>", PCB.read_text())
@@ -126,6 +131,7 @@ def manifest(tag, commit, date, cost=""):
         '- [ ] Somebody who has not seen the board\'s history has reviewed this version ("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.',
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
         "- [ ] The production file shows the edge rails on the top and bottom edges only (100 x 85.5 mm with rails), with a cut-out in the top rail for the antenna of U3, and none on the left and right, where J1 and SW1 stick out. JLCPCB accepts U3, J1 and SW1 past the edge, and the parts closer than 2.5 mm that `NEAR_EDGE` in `scripts/panel_check.py` lists.",
+        f'- [ ] This text is in the PCB remark field of the order: "{REMARK}"',
         "- [ ] The production file shows the window cut out (24.6 x 25 mm), and H5, the 5.0 mm hole above J1, as an unplated hole.",
         "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
         f"- [ ] All {rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",

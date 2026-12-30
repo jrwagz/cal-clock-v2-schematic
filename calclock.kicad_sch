@@ -11,7 +11,7 @@
 		(company "Wagner")
 	)
 	(lib_symbols)
-	(text "order, light sensor/RGB placement, outline/mounting, logo zone. See README.md."
+	(text "polarity, see panel-verification.md. Also open: RGB LED placement, logo artwork."
 		(exclude_from_sim no)
 		(at 15.24 40.64 0)
 		(effects
@@ -22,7 +22,7 @@
 		)
 		(uuid "243b10e0-c66c-4829-b50a-72b68b5c7bf6")
 	)
-	(text "Open layout items do not block schematic: HUB75 socket orientation, VH pin"
+	(text "Open until measured on the panel: HUB75 socket mating height and the J2 cable"
 		(exclude_from_sim no)
 		(at 15.24 36.576 0)
 		(effects

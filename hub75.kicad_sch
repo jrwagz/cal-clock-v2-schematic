@@ -9,7 +9,6 @@
 		(date "2026-12-22")
 		(rev "A")
 		(company "Wagner")
-		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
 		(symbol "CalClock:74HCT245"

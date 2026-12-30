@@ -80,6 +80,54 @@ class FabOutputsTests(unittest.TestCase):
         self.assertIn("why\nFAILED", str(caught.exception))
         self.assertTrue(self.plot(["calclock.zip"]).kwargs.get("check", True))
 
+    def test_thin_silkscreen_lines_get_wider_and_stay_clear_of_pads(self):
+        mm = 1_000_000
+        point = lambda x, y: types.SimpleNamespace(x=x, y=y)
+
+        class Shape:
+            """A drawing. near: the pads that it is too close to."""
+
+            def __init__(self, layer="F", width=0.12, start=(0, 0), end=(9, 9), kind="line", near=()):
+                self.layer, self.width, self.kind, self.near = layer, round(width * mm), kind, near
+                self.start, self.end = (point(round(x * mm), round(y * mm)) for x, y in (start, end))
+
+            GetLayer = lambda self: self.layer
+            GetWidth = lambda self: self.width
+            GetShape = lambda self: self.kind
+            GetStart = lambda self: self.start
+            GetEnd = lambda self: self.end
+            GetEffectiveShape = lambda self: mock.Mock(Collide=lambda pad, least: pad in self.near and least == 150000)
+            SetWidth = lambda self, v: setattr(self, "width", v)
+            SetStart = lambda self, v: setattr(self, "start", v)
+            SetEnd = lambda self, v: setattr(self, "end", v)
+
+        def pad(name, *sides):
+            edges = dict(zip(("GetLeft", "GetTop", "GetRight", "GetBottom"), (lambda v=round(v * mm): v for v in sides)))
+            return types.SimpleNamespace(IsOnLayer=lambda side: side == "F.Cu", GetEffectiveShape=lambda side: name, GetBoundingBox=lambda: types.SimpleNamespace(**edges))
+
+        ring = Shape(end=(0.72, 0), kind="circle", near=["TP"])
+        line = Shape(start=(5, 1.22), end=(5, 2.78), near=["A", "B"])  # between two pads, 0.22 from each
+        far, back, filled, wide, copper = Shape(), Shape("B"), Shape(width=0), Shape(width=0.2), Shape("Cu")
+        text = mock.Mock()  # not a PCB_SHAPE
+        pads = [pad("TP", -0.5, -0.5, 0.5, 0.5), pad("A", 4, 0, 6, 1), pad("B", 4, 3, 6, 4)]
+        part = types.SimpleNamespace(GraphicalItems=lambda: [ring, line, text, back])
+        board = types.SimpleNamespace(GetDrawings=lambda: [far, filled, wide, copper], GetFootprints=lambda: [part], GetPads=lambda: pads)
+        pcbnew = types.SimpleNamespace(
+            PLOT_CONTROLLER=mock.Mock(), PCB_SHAPE=Shape, F_SilkS="F", B_SilkS="B", F_Cu="F.Cu", B_Cu="B.Cu", SHAPE_T_SEGMENT="line",
+            SHAPE_T_CIRCLE="circle", FromMM=lambda v: round(v * mm), VECTOR2I=point)  # fmt: skip
+        fakes = {"pcbnew": pcbnew, "plugins": mock.MagicMock(), "plugins.process": mock.MagicMock()}
+        code = {}
+        with mock.patch.dict(sys.modules, fakes), mock.patch("runpy.run_module"):
+            exec(fab_outputs.GERBERS, code)
+        code["widen"](board)
+        self.assertEqual([d.width for d in (ring, line, far, back)], [150000] * 4)
+        self.assertEqual([d.width for d in (filled, wide, copper)], [0, 200000, 120000])
+        text.SetWidth.assert_not_called()
+        at = lambda p: (p.x / mm, p.y / mm)
+        self.assertEqual((at(ring.start), at(ring.end)), ((0, 0), (0.74, 0)))
+        self.assertEqual((at(line.start), at(line.end)), ((5, 1.24), (5, 2.76)))
+        self.assertEqual((at(far.start), at(far.end)), ((0, 0), (9, 9)))
+
     def refill(self, fills):
         """Run GERBERS on a board with two pours that have old copper, and a rule area. fills: the pours that the refill fills."""
 
@@ -108,7 +156,7 @@ class FabOutputsTests(unittest.TestCase):
         zones = [Zone(n) for n in ("GND", "5V", "RULE")]
 
         class ProcessManager:
-            board = mock.Mock(Zones=lambda: zones)
+            board = mock.MagicMock(Zones=lambda: zones)
 
             def update_zone_fills(self):
                 for z in zones:
@@ -119,6 +167,7 @@ class FabOutputsTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, fakes), mock.patch("runpy.run_module"):
             exec(fab_outputs.GERBERS, {})
         ProcessManager().update_zone_fills()
+        ProcessManager.board.GetDrawings.assert_called_once_with()  # by widen()
 
     def test_a_failed_refill_stops_the_plot(self):
         self.refill(["GND", "5V"])
@@ -222,6 +271,12 @@ class FabOutputsTests(unittest.TestCase):
         self.assertLess(text.index(production), text.index("## JLCPCB assembly settings"))
         self.assertLess(text.index("## JLCPCB assembly settings"), text.index(placement))
         self.assertLess(text.index(placement), text.index("## Ordering checklist"))
+
+    def test_checklist_has_the_remark_about_the_antenna(self):
+        text = release.manifest("v0", "commit", "date")
+        line = next(l for l in text[text.index("## Ordering checklist"):].splitlines() if "PCB remark" in l)
+        for want in ("cut-out in the top edge rail around the antenna of U3", "No clamp and no V-cut", "snapping force on the module"):
+            self.assertIn(want, line)
 
     def test_manifest_checklist_asks_for_fresh_blind_review(self):
         text = release.manifest("v0", "commit", "date")
