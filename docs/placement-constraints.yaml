@@ -385,7 +385,6 @@ constraints:
         jlc_gap_mm: 2.5
         near:
           SW1: "USER button at the left edge, pressed from the side"
-          U6: "light sensor window"
           C7: "at U3's supply pin; the EN track is below"
       level: hard
       basis: decision
@@ -393,6 +392,9 @@ constraints:
       why: Snapping off the edge rails bends the board, and that can crack a ceramic capacitor, most of all one that stands end-on to the edge.
       check: panel_check.py
       changed:
+        - date: Dec 30, 2026
+          old: "U6 was also listed under near: light sensor window"
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now.
         - date: Dec 27, 2026
           old: SW2 and R15 were also listed under near
           reason: The owner removed them. On the board of v0.1.0-alpha.10 they are 2.85 and 4.08 from the edge.
@@ -513,16 +515,19 @@ constraints:
     - id: test-pads
       rule: There is at least this number of test pads (TP...) on each of these nets.
       values: {pads_per_net: {+5V: 1, +3V3: 1, GND: 2, HUB_OE_MCU: 1, UART_TX: 1, UART_RX: 1,
-        EN: 1, BOOT_IO0: 1, ALS_OUT: 1, PANEL_I: 1, VBUS_RAW: 1, +5V_PANEL: 1}}
+        EN: 1, BOOT_IO0: 1, PANEL_I: 1, VBUS_RAW: 1, +5V_PANEL: 1}}
       level: hard
       basis: decision
-      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; EN, BOOT_IO0,
-        ALS_OUT and PANEL_I are from the owner, Dec 25, 2026, VBUS_RAW and +5V_PANEL from the owner, Dec 28, 2026
+      source: docs/design-decisions.md, "Module and pins"; less the pads that the owner removed on Dec 24, 2026; EN, BOOT_IO0
+        and PANEL_I are from the owner, Dec 25, 2026, VBUS_RAW and +5V_PANEL from the owner, Dec 28, 2026
       why: Bench power, programming and measuring. One GND pad belongs to +5V, one to the UART pads. EN and BOOT_IO0 let a fixture
         reset the module and start its loader. PANEL_I is on GPIO9, a pin of ADC1.
         VBUS_RAW and +5V_PANEL show the drop across the fuse and the shunt.
       check: constraints.py
       changed:
+        - date: Dec 30, 2026
+          old: "one pad on ALS_OUT"
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now.
         - date: Dec 28, 2026
           old: no pads for VBUS_RAW and +5V_PANEL
           reason: The owner wants to measure the fuse and the panel branch.
@@ -664,41 +669,50 @@ constraints:
           reason: The owner put the I2C sensor U8 beside U6, and one window serves both.
 
     - id: sensor-shade
-      rule: U6 is not in the shadow of U3's metal can or of a cable.
-      values: {can_height_mm: 3.1, sensor_height_mm: 0.6}
+      rule: U8 is not in the shadow of U3's metal can or of a cable.
+      values: {can_height_mm: 3.1, sensor_height_mm: 2.35}
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
-      why: A shaded sensor reads too low. No source gives a distance; U6 is 28 mm from U3 today, centre to centre, and
-        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5.7 mm to the right of U6's
-        centre, if the plug is as wide as J5's body (assumed). The second sensor U8 is nearest, 1.2 mm to the left, body to
-        body. It is 2.35 mm high and its body is clear. Its shading is not measured.
+      why: A shaded sensor reads too low. No source gives a distance. U8's light spot is 13.9 mm from the body of U3 today.
+        The plug of J5, 6.3 mm high, is nearer, 10.7 mm to the right of the light spot, if the plug is as wide as J5's
+        body (assumed).
       check: by eye
-      changed: []
+      changed:
+        - date: Dec 30, 2026
+          old: "for U6: sensor_height_mm 0.6"
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now.
 
     - id: leds-off-sensor
-      rule: The LEDs D2, D3 and D4 are at least this far from U6, centre to centre.
+      rule: The LEDs D2, D3 and D4 are at least this far from U8, centre to centre.
       values: {parts: [D2, D3, D4], distance_mm: 65}
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3
-      why: Their light must not reach the sensor.
+      why: Their light must not reach the sensor. The distance was chosen for U6. Today D2 is 59.9 mm from U8, so the board
+        breaks this wish by 5 mm. The self-light part of M11 in docs/prototype-test-plan.md measures if that matters.
       check: constraints.py
       changed:
+        - date: Dec 30, 2026
+          old: measured from U6
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now.
         - date: Dec 25, 2026
           old: about 90 for D2 (issue 2)
           reason: The owner accepted 65 for all three.
 
     - id: boot-reset-place
-      rule: The buttons BOOT (SW2) and RESET (SW3) are between the light sensor U6 and J2.
-      values: {parts: [SW2, SW3], between: [U6, J2]}
+      rule: The buttons BOOT (SW2) and RESET (SW3) are between the light sensor U8 and J2.
+      values: {parts: [SW2, SW3], between: [U8, J2]}
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
-      why: Not written down. Today's layout breaks it. RESET is in the top left corner. BOOT is beside U6, above the window.
+      why: Not written down. Today's layout breaks it. RESET is in the top left corner. BOOT is beside U8, above the window.
       check: by eye
       changed:
+        - date: Dec 30, 2026
+          old: "between: [U6, J2]"
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now.
         - date: Dec 25, 2026
           old: hard (owner, Dec 22, 2026)
           reason: Moving both on a study board cut the reset line from 75 to 16 mm and freed the right side for signals.
@@ -719,12 +733,12 @@ constraints:
         connects only to the listed J6 pin. For a later map, the nets under `adc1` are on a pin of the converter ADC1, and the
         nets under `never` are on U3, but not on one of the GPIOs listed for them.
       values:
-        fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44, PANEL_I: 9, ALS_OUT: 2, ALS_RANGE: 1, BTN_USER: 4,
+        fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44, PANEL_I: 9, BTN_USER: 4,
           R1_MCU: 8, G1_MCU: 10, B1_MCU: 18, R2_MCU: 17, G2_MCU: 11, B2_MCU: 16, HUB_A_MCU: 15, HUB_B_MCU: 12, HUB_C_MCU: 7,
           HUB_D_MCU: 13, HUB_CLK_MCU: 6, HUB_LAT_MCU: 14, HUB_OE_MCU: 21, RGB_DATA_MCU: 5, I2C_SDA: 42, I2C_SCL: 41}
-        adc1: [ALS_OUT, PANEL_I]
+        adc1: [PANEL_I]
         adc1_gpios: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        unused: [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+        unused: [1, 2, 3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34]
         header: {35: 1, 36: 2, 37: 4, 38: 6, 39: 8, 40: 10, 47: 7, 48: 5}
         never: {HUB_OE_MCU: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 38, 39]}
       level: hard
@@ -735,6 +749,9 @@ constraints:
         mode or for a moment at power-up.
       check: constraints.py, from the nets on U3 and all pads on each header GPIO
       changed:
+        - date: Dec 30, 2026
+          old: "fixed: also ALS_OUT 2 and ALS_RANGE 1; adc1 [ALS_OUT, PANEL_I]; GPIO1 and 2 not under unused"
+          reason: The owner removed the analog light sensor U6 with R16, R20, C11 and TP14. U8 is the light sensor now. GPIO1 and 2 are free, both on ADC1.
         - date: Dec 28, 2026
           old: "fixed: only USB_DN, USB_DP, BOOT_IO0, UART_TX and UART_RX, as now; header {35: 1, 36: 2, 37: 4, 38: 6, 41: 8, 42: 10, 47: 7, 48: 5}"
           reason: The owner chose a new pin map with the layout that has the logo below the window, and fixed every signal.
@@ -758,14 +775,18 @@ constraints:
         needs least. From the prototype order on, every net stays on its GPIO, and the GPIOs of removed signals stay
         unconnected.
       values:
-        parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15, U8, C15]
-        signals: [ALS_RANGE, I2C_SCL, I2C_SDA, PANEL_I]
+        parts: [U7, R19, C13, C14, J5, D3, D4, R14, R15, TP15]
+        signals: [PANEL_I]
       level: hard
       basis: decision
       source: owner, Dec 26, 2026; BOM.md, "Prototype only"
       why: One firmware build runs on prototype and production boards.
       check: constraints.py for the signals; a layout study of the board without these parts for the rest
       changed:
+        - date: Dec 30, 2026
+          old: "parts: also R6, R7, R20, U8 and C15; signals: also ALS_RANGE, I2C_SCL and I2C_SDA"
+          reason: U8 is the light sensor of production too, so C15 and the pull-ups R6 and R7 stay and I2C is a production signal.
+            ALS_RANGE and R20 are gone.
         - date: Dec 29, 2026
           old: "parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15]"
           reason: The I2C light sensor U8 and its capacitor C15 are asked for only on the first five boards. If production keeps

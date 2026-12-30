@@ -337,7 +337,6 @@ class ValueCheckTests(unittest.TestCase):
         cases = [
             ("C2913204", "CalClock:ESP32-S3-WROOM-1_Via0.3mm"),
             ("C5979", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"),
-            ("C146233", "CalClock:Everlight_ALS-PT19-315C"),
             ("C460314", "Package_TO_SOT_SMD:SOT-223-3_TabPin2"),
             ("C165948", "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk"),
             ("C7519", "Package_TO_SOT_SMD:SOT-23-6"),
@@ -364,7 +363,6 @@ class ValueCheckTests(unittest.TestCase):
         cases = [
             ("C2913204", "CalClock:ESP32-S3-WROOM-1_Via0.3mm"),
             ("C5979", "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"),
-            ("C146233", "CalClock:Everlight_ALS-PT19-315C"),
             ("C460314", "Package_TO_SOT_SMD:SOT-223-3_TabPin2"),
             ("C165948", "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk"),
             ("C7519", "Package_TO_SOT_SMD:SOT-23-6"),
@@ -398,7 +396,6 @@ class ValueCheckTests(unittest.TestCase):
             ("C17414", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
             ("C17477", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
             ("C17630", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
-            ("C17713", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
             ("C27834", "0805", "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"),
             ("C28323", "0805", "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"),
             ("C49678", "0805", "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"),
@@ -623,7 +620,7 @@ class ValueCheckTests(unittest.TestCase):
 
     def test_dnp_symbol_footprint_is_ignored(self):
         findings = self.footprint_findings(
-            [symbol("R20", "10k", "0805W8F1002T5E", "C17414", dnp="yes", footprint="Wrong:FP")],
+            [symbol("R90", "10k", "0805W8F1002T5E", "C17414", dnp="yes", footprint="Wrong:FP")],
             {"C17414": "0805W8F1002T5E"},
             {"C17414": "0805"},
         )

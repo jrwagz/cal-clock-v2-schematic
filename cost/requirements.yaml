@@ -87,34 +87,18 @@ lines:
       U5: "See U4. The RGB LED already shares it."
     only_source: null
 
-  - id: light-sensor
-    refs: [U6]
-    part: C146233
-    does: Tells the firmware how bright the room is.
-    needs:
-      - {what: Type, value: "analog phototransistor, pin 1 collector, pin 2 emitter", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Replaced an I2C sensor to save cost."}
-      - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U6.1", why: "Collector is on the 3.3 V rail."}
-      - {what: Photocurrent, value: about 15 uA at 100 lx, level: wish, basis: calculated, source: "docs/design-decisions.md, Circuit: 0.71 V at 100 lx across R16 = 47 kohm (owner, Dec 25, 2026)", why: "Otherwise R16 changes. R16 is confirmed on the prototype."}
-    pads: "Two pads 1.1x0.8 mm at +/-0.9 mm, for a 1.7x0.8 mm part"
-    substitutes:
-      - {part: C47416518, mpn: DYWH-ALS-PT19-315C/4T, change: none, checked: datasheet, misses: [], note: "TONYU. Pad drawing on its page 3 fits. Check the collector mark on a sample."}
-    combine:
-      U6: "U8 also senses light, on the first five boards only. Both are fitted on purpose, to choose one for production."
-    only_source: null
-
   - id: light-sensor-i2c
     refs: [U8]
     part: C1850416
-    does: Second light sensor on the first five boards, to compare with U6. Production is open.
+    does: Tells the firmware how bright the room is.
     needs:
-      - {what: Type, value: "digital ambient light sensor on I2C, light from above", level: hard, basis: decision, source: "owner, Dec 29, 2026; docs/design-decisions.md, Circuit", why: "It looks out of the back of the case, like U6."}
+      - {what: Type, value: "digital ambient light sensor on I2C, light from above", level: hard, basis: decision, source: "owner, Dec 29 and 30, 2026; docs/design-decisions.md, Circuit", why: "It looks out of the back of the case."}
       - {what: Pins, value: "1 SCL, 2 supply, 3 GND, 4 SDA", level: hard, basis: decision, source: "netlist-check.txt", why: "The board is routed for it."}
       - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U8.2", why: "Supply and bus are on the 3.3 V rail."}
     pads: "Vishay's top-view land pattern: four pads 0.7x1.6 mm, 1.27 mm pitch"
     substitutes: []
-    combine:
-      U8: "U6 also senses light. Both are fitted on purpose, to choose one for production."
-    only_source: "No other part with these pads is known. If it is out of stock, U8 and C15 stay empty and U6 does the job. The side-view VEML7700-TR (C504893) needs other pads."
+    combine: {}
+    only_source: "No other part with these pads is known. If it is out of stock, U8 and C15 stay empty, and the clock runs at a fixed brightness until they are fitted by hand. The side-view VEML7700-TR (C504893) needs other pads."
 
   - id: ldo
     refs: [U2]
@@ -320,27 +304,15 @@ lines:
     only_source: null
 
   - id: r-10k
-    refs: [R3, R4, R5, R8, R13, R19, R20]
+    refs: [R3, R4, R5, R8, R13, R19]
     part: C17414
-    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13), current sensor filter (R19), light sensor range (R20, not fitted).
+    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13), current sensor filter (R19).
     needs:
       - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Pull-ups and pull-down."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
     pads: "R_0805 hand-solder"
     substitutes:
       - {part: C84376, mpn: RC0805FR-0710KL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
-    only_source: null
-
-  - id: r-47k
-    refs: [R16]
-    part: C17713
-    does: Light sensor load; sets the light range.
-    needs:
-      - {what: Resistance, value: "47 kohm, 5 percent or better", level: hard, basis: decision, source: "owner, Dec 25, 2026; docs/design-decisions.md, Circuit", why: "0.71 V at 100 lx; saturates at about 400 lx."}
-      - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
-    pads: "R_0805 hand-solder"
-    substitutes:
-      - {part: C126351, mpn: RC0805FR-0747KL, change: none, checked: datasheet, misses: [], note: "YAGEO"}
     only_source: null
 
   - id: r-330
@@ -422,9 +394,9 @@ lines:
     only_source: null
 
   - id: c-100n
-    refs: [C1, C5, C7, C9, C10, C11, C12, C13, C14, C15]
+    refs: [C1, C5, C7, C9, C10, C12, C13, C14, C15]
     part: C49678
-    does: Decoupling at each chip; C11 filters the light sensor, C13 the current sensor.
+    does: Decoupling at each chip; C13 filters the current sensor.
     needs:
       - {what: Capacitance, value: 100 nF, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Usual decoupling value."}
       - {what: Rated voltage, value: at least 10 V, level: hard, basis: assumed, source: "twice the 5 V rail", why: "Some sit on +5V and VBUS."}

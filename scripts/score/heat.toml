@@ -71,13 +71,7 @@ top = 60
 height = 1.6
 limit = 85           # XINGLIGHT: highest air temperature
 at = "pads"
-[parts.U6]           # light sensor, no loss of its own
-all = 100
-top = 100
-height = 0.6
-limit = 85           # Everlight p. 3
-at = "pads"
-[parts.U8]
+[parts.U8]           # light sensor, no loss of its own
 all = 100
 top = 100
 height = 3.0

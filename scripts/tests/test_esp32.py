@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from constraints import U3_GPIO  # noqa: E402
 from sexpr import kids, props, sexpr  # noqa: E402
 
-ANALOG = {"U6": "2", "U7": "1"}
+ANALOG = {"U7": "1"}
 NOT_ANALOG = {"U1", "U2", "U3", "U4", "U5", "U8"}
 MODULE = re.compile(r"ESP32-S3-WROOM-1U?-(?:N|H)(\d+)(R2|R8|R16V|R16VA)?")
 RESERVED = {"R8": {35, 36, 37}, "R16V": {35, 36, 37, 47, 48}, "R16VA": {35, 36, 37, 47, 48}}
@@ -308,16 +308,16 @@ def without_net(netlist, name):
 
 
 SMALL_NETLIST = """\
-+3V3: R6.1, R4.1, U6.1, U7.5
++3V3: R6.1, R4.1, U8.2, U7.5
 +5V: U4.1, U4.20, U5.1, U5.20, U7.3
 +5V_PANEL: R18.2, U7.4
 GND: SW2.3, SW2.4
 VBUS_RAW: U1.5, C1.1, F1.1
-ALS_OUT: U3.4, U6.2, R20.1
-ALS_RANGE: U3.6, R20.2
 BOOT_IO0: U3.27, R4.2, SW2.1, SW2.2, TP13.1
 EN: U3.3, TP12.1
-I2C_SDA: U3.39, R6.2
+I2C_SDA: U3.39, R6.2, U8.4
+SENSE: U3.4, R20.1
+SENSE_RANGE: U3.6, R20.2
 PANEL_I: U3.17, R19.2
 PANEL_I_AMP: U7.1, R19.1
 R1_MCU: U3.9, U4.7
@@ -332,7 +332,7 @@ GPIO37: U3.30, J6.4
 GPIO47: U3.24, J6.7
 GPIO48: U3.25, J6.5
 """
-SMALL_ADC1 = ["ALS_OUT", "PANEL_I"]
+SMALL_ADC1 = ["PANEL_I"]
 LABEL_PADS = (
     ("UART_TX", "TP8", "TX"),
     ("UART_RX", "TP9", "RX"),
@@ -411,11 +411,11 @@ class FiveVoltTests(unittest.TestCase):
                 ],
             ),
             (
-                "U6.1 to +5V",
-                move(n, "U6.1", "+5V"),
+                "U8.2 to +5V, and through a resistor",
+                move(move(n, "U8.2", "+5V"), "U8.4", "SENSE"),
                 [
-                    "ALS_OUT: U6.2 can put more than 3.3 V on it",
-                    "ALS_RANGE: U6.2 can put more than 3.3 V on it",
+                    "SENSE: U8.4 can put more than 3.3 V on it",
+                    "SENSE_RANGE: U8.4 can put more than 3.3 V on it",
                 ],
             ),
             (
@@ -475,26 +475,14 @@ class AnalogTests(unittest.TestCase):
             (
                 "PANEL_I not under adc1",
                 n,
-                ["ALS_OUT"],
+                [],
                 ["PANEL_I carries the output of U7.1 but is not under adc1"],
             ),
             (
-                "ALS_OUT not under adc1",
-                n,
-                ["PANEL_I"],
-                ["ALS_OUT carries the output of U6.2 but is not under adc1"],
-            ),
-            (
                 "unknown analog part",
-                add(n, "U9.1", "ALS_OUT"),
+                add(n, "U9.1", "PANEL_I"),
                 adc1,
                 ["U9: say in ANALOG or NOT_ANALOG if it has an analog output"],
-            ),
-            (
-                "U6.2 missing",
-                remove(n, "U6.2"),
-                adc1,
-                ["U6.2 is on no net"],
             ),
             (
                 "U7.1 missing",

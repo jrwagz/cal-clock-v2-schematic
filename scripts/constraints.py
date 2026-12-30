@@ -520,7 +520,7 @@ def version_text(v, f):
 
 
 def leds_off_sensor(v, f):
-    return smallest({r: round(math.dist(f.parts[r].at, f.parts["U6"].at), 1) for r in v["parts"]}, v["distance_mm"])
+    return smallest({r: round(math.dist(f.parts[r].at, f.parts["U8"].at), 1) for r in v["parts"]}, v["distance_mm"])
 
 
 def part_turns(v, f):
