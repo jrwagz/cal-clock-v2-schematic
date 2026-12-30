@@ -14,7 +14,7 @@ import pcbnew
 from pcbnew import FromMM as F
 from pcbnew import ToMM as T
 
-b = pcbnew.LoadBoard(sys.argv[1])
+b = pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")
 fp = {f.GetReference(): f for f in b.GetFootprints()}
 net = lambda n: next(v for k, v in b.GetNetsByName().items() if str(k).lstrip("/") == n)
 V = lambda x, y: pcbnew.VECTOR2I(F(x), F(y))

@@ -54,7 +54,7 @@ def main():
     if layer_name not in LAYERS:
         raise SystemExit(f"Unsupported layer: {layer_name}")
     layer = LAYERS[layer_name]
-    b = pcbnew.LoadBoard(board_path)
+    b = pcbnew.LoadBoard(board_path) or sys.exit(f"KiCad cannot load {board_path}")
     entries = []
 
     def add(kind, net, polys):

@@ -28,7 +28,7 @@ for blk in re.split(r"\(net\s", t[t.index("(nets") :])[1:]:
     n = re.search(r'\(name "([^"]*)"', blk)[1].lstrip("/")
     for r, p in re.findall(r'\(node\s+\(ref "([^"]+)"\)\s+\(pin "([^"]+)"', blk):
         sch[n].add(r + "." + p)
-b = pcbnew.LoadBoard(sys.argv[3])
+b = pcbnew.LoadBoard(sys.argv[3]) or sys.exit(f"KiCad cannot load {sys.argv[3]}")
 brd = collections.defaultdict(set)
 for f in b.GetFootprints():
     for q in f.Pads():

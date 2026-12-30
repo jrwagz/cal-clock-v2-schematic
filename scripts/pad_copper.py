@@ -79,4 +79,4 @@ def check(b):
 
 
 if __name__ == "__main__":
-    print("\n".join(check(pcbnew.LoadBoard(sys.argv[1]))))
+    print("\n".join(check((pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")))))

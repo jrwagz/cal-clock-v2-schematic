@@ -16,7 +16,7 @@ from collections import defaultdict
 import pcbnew
 from common import B_Cu, F_Cu, SCREW_KEEPOUT, SCREWS, T, edge_rings, inside, own_clearance, xy
 
-b = pcbnew.LoadBoard(sys.argv[1])
+b = pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")
 LY = [F_Cu, B_Cu]
 items = []
 

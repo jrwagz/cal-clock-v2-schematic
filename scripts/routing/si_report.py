@@ -20,7 +20,7 @@ from common import B_Cu, COPPER, F_Cu, SCREWS, T, edge_rings, outline, seg_dist,
 COPPER_ONLY = "--copper-only" in sys.argv
 if COPPER_ONLY:
     sys.argv.remove("--copper-only")
-b = pcbnew.LoadBoard(sys.argv[1])
+b = pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")
 C = COPPER
 P = xy
 # ---- export copper for PI

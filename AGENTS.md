@@ -88,6 +88,9 @@ Never commit a key, a login or a `.env` file.
 - The owner's own manual commits are not covered by these rules.
 - Start read-only, and write only in your worktree. Commit before and after each change, so that every edit can be
   compared and reverted.
+- In KiCad Python, a wrong call ends the process without an error message. Use `board.Delete(item)`, not
+  `board.Remove(item)`. Fill `zone.Outline()` in place, never `zone.SetOutline()`. Write
+  `pcbnew.LoadBoard(p) or sys.exit(...)`. Never hide stderr or the exit code: 139 means crashed, not clean.
 
 ### What needs the owner's yes
 

@@ -58,7 +58,7 @@ REPORT_ALL = dict.fromkeys(("OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP",
 REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "STUD_TOL", "AT_EDGE_TOL"), -1)
 PANEL_RUN = (
     "import json, sys, pcbnew, panel_check as p; vars(p).update(json.loads(sys.argv[2])); "
-    "print('PANEL' + json.dumps(p.check(pcbnew.LoadBoard(sys.argv[1]))))"
+    "print('PANEL' + json.dumps(p.check((pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f'KiCad cannot load {sys.argv[1]}')))))"
 )
 
 

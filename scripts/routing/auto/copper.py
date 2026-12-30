@@ -74,7 +74,7 @@ def take(B, routed):
     """Only the tracks and vias: the outside tool also changes drawings, for example the copper of the logo."""
     for t in list(B.b.GetTracks()):
         B.b.Delete(t)
-    for t in pcbnew.LoadBoard(routed).GetTracks():
+    for t in (pcbnew.LoadBoard(routed) or sys.exit(f"KiCad cannot load {routed}")).GetTracks():
         if is_via(t):
             new = pcbnew.PCB_VIA(B.b)
             new.SetPosition(t.GetPosition())
