@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-REMOVE = re.compile(r"\b(?:b|board)\.Remove\(([^)]*)\)")
+REMOVE = re.compile(r"\b(?:b|board)\.Remove\(")
 
 
 def bad_lines(text):
@@ -20,7 +20,10 @@ def bad_lines(text):
             found.append((n, code))
         if ".SetOutline(" in code:
             found.append((n, code))
-        if any(not re.fullmatch(r"[A-Za-z_]\w*", m[1].strip()) for m in REMOVE.finditer(code)):
+        if any(
+            not re.match(r"[A-Za-z_]\w*\s*\)", code[m.end() :])
+            for m in REMOVE.finditer(code)
+        ):
             found.append((n, code))
     return found
 
@@ -39,16 +42,28 @@ class KiCadCallTests(unittest.TestCase):
         self.assertEqual(bad_lines("board.Remove(twin)\n"), [])
         self.assertEqual(bad_lines("b.Remove(tracks[0])\n"), [(1, "b.Remove(tracks[0])")])
         self.assertEqual(bad_lines("board.Remove(foo())\n"), [(1, "board.Remove(foo())")])
+        self.assertEqual(
+            bad_lines("board.Remove(\n    item\n)\n"), [(1, "board.Remove(")]
+        )
 
     def test_comment(self):
         self.assertEqual(bad_lines("# b.Remove(item)\n# z.SetOutline(poly)\n# pcbnew.LoadBoard(p)\n"), [])
 
     def test_scripts(self):
+        load_board_files = 0
         for path in sorted(SCRIPTS.rglob("*.py")):
-            if "tests" in path.parts:
+            if "tests" in path.relative_to(SCRIPTS).parts:
                 continue
-            for n, line in bad_lines(path.read_text()):
+            text = path.read_text()
+            if "LoadBoard(" in text:
+                load_board_files += 1
+            for n, line in bad_lines(text):
                 self.fail(f"{path}:{n}: {line}")
+        self.assertGreaterEqual(
+            load_board_files,
+            14,
+            "search found too few files that contain LoadBoard(",
+        )
 
 
 if __name__ == "__main__":
