@@ -9,6 +9,7 @@
 # quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge', or repeats another reading
 # known: true = a point whose reading is certain, at the start of a group. A lead that touches nothing cannot pass it. Every protecting step that would pass
 #      with a lead in the air names one in `needs`; prove_validate.py checks that.
+# optional: true = 'skip' means 'not needed here': the board can still be GOOD, and what needs this step is not needed either
 # flows = the step that measured the current: if GPIO9 shows another current now, the meter was taken out of the + lead, and the reading does not count
 # show = points whose places are printed before `ready`. [pads] = what the board prints beside a test pad, because it prints no TP number
 # at = where to measure: "TP1 to TP3" = red lead or tip on TP1, black lead or ground on TP3
@@ -1020,6 +1021,15 @@ panel = true
 setup = "<OFF> Take the resistor cable off J2. Board OFF the panel. Leave the adapter off."
 
 [[phase.step]]
+id = "panel_chips"
+boards = "first"
+how = "note"
+ask = "The panel's back, magnifier: type the marks on its input buffer, LED drivers and row chips, and the text on its board"
+bad = "hub75-timing.md, 'Panel limit', says what each mark means. 32S on the board, or a picture-memory driver (S-PWM): do not use this panel."
+src = ["plan: **The panel's inputs:** read the marks"]
+min = 3
+
+[[phase.step]]
 id = "panel_alone"
 boards = "first"
 how = "look"
@@ -1029,6 +1039,34 @@ gate = true
 bad = "Do not use this panel."
 src = ["plan: | 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part"]
 min = 3
+
+[[phase.step]]
+id = "clk_known"
+boards = "first"
+quiet = true
+how = "meter"
+ready = "ONLY if the panel's input buffer is an MW245BC, unknown, or has no readable mark. Any other mark in the table of hub75-timing.md, 'Panel limit': type skip. Adapter still off, switch the power off. The panel ALONE on supply A, now without the 10 ohm resistor. Its back toward you, white arrows up, LEFT header, counted from the top: left row 7th = CLK, 8th = OE; right row 2nd, 4th, 8th = ground. Check these grounds with the beeper on BOTH headers: found elsewhere, that header is turned. OE through 1 kohm to +5V. CLK through 1 kohm to +5V and through 1.5 kohm to ground. Then switch the power on, adapter still off."
+ask = "Red on CLK of the RIGHT header, black on its ground"
+expect = "4 to 5.5 V"
+known = true
+optional = true
+own = "4 V: far from 3.0 V (not buffered) and from 0 V (no contact)"
+bad = "About 3 V: the panel does not buffer CLK, go by its LED driver (hub75-timing.md) and type skip. About 0 V: a wire is off."
+src = ["plan: | 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark**", "plan: The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor", "plan: in its left row the 7th pin is CLK and the 8th is OE; in its right row the 2nd, 4th and 8th are ground", "plan: First check these grounds with the beeper on **both** headers", "plan: **Known point first:** left header, OE through 1 kohm to +5V"]
+min = 6
+
+[[phase.step]]
+id = "clk_level"
+boards = "first"
+needs = ["clk_known"]
+how = "meter"
+ready = "Switch the power off, adapter still off. Swap the two resistors at CLK: now 1.5 kohm to +5V and 1 kohm to ground. OE stays. Switch the power on, adapter still off."
+ask = "The same place: red on CLK of the RIGHT header, black on its ground"
+expect = "0 to 1 V"
+own = "a low output is near 0 V"
+bad = "Over 4 V: the panel's input is TTL. 47 ohm in R17, by hand, before the board goes on the panel. Between 1 and 4 V: not decided, tell the owner."
+src = ["plan: **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL"]
+min = 2
 
 [[phase.step]]
 id = "polarity"
@@ -1043,15 +1081,6 @@ own = "about 5 V, the limits of VBUS_RAW"
 bad = "Minus sign: the cable is the wrong kind, and it would destroy the panel."
 src = ["plan: | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5", "panel: | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2"]
 min = 1.5
-
-[[phase.step]]
-id = "panel_chips"
-boards = "first"
-how = "note"
-ask = "The panel's back, magnifier: type the marks on its input chips and driver chips"
-bad = "Look up their switching level, setup and hold time, then correct the 5 ns of M8."
-src = ["plan: **The panel's inputs:** read the marks"]
-min = 3
 
 [[phase.step]]
 id = "fit"

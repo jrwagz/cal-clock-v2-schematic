@@ -24,7 +24,7 @@
 | | the same to: panel's board / pin tips / tallest round can under the paper | about 11.5 / write down / 2.3 or more | |
 | 10 | Width of the frame's bars: top / bottom / left | at most 17.9 / 16.8 / 25 | |
 | 11 | Depth of the thread at H1 to H4. Is it level with the frame? | Level. Screw length = depth + 1, head 5.7 wide or less, not the magnetic screws of the panel | |
-| 12 | Marks on the chips beside the left header, and name on the label | Write down, photo | |
+| 12 | Marks on the chips beside the left header and on the rest of the back, text on the board, name on the label | Write down, photo. **`32S` on the board, or the mark of a picture-memory driver (S-PWM) from [this table](../hub75-timing.md#panel-limit): do not use this panel, tell us** | |
 | 13 | Panel width / height / thickness, front to frame | 160 / 80, +/-0.5 / 15.4 or less | |
 | 14 | H1 to the left and to the top edge | 16.6 / 6.7, +/-0.5 | |
 | 15 | The brass threads top right and bottom right, from the right edge and from the top | Write down | |

@@ -167,6 +167,8 @@ class File:
         os.replace(new, self.path)
 
     def put(self, step, result, value=None, note="", **extra):
+        if result == "SKIPPED" and step.get("optional"):
+            result = "NOT NEEDED"
         self.data["results"][step["id"]] = {"result": result, "value": value, "note": note, "time": datetime.datetime.now().isoformat(timespec="minutes"), **extra}
         self.save()
 
@@ -873,7 +875,7 @@ def verdict(steps, file):
     stop = [n for n, v in r.items() if v == "STOP"]
     if stop:
         return "BAD", f"stopped at {', '.join(stop)}. Do not use this board before the repair."
-    hot = {n for n, v in r.items() if v == "LIMIT"}  # a result: the hotter steps after it are not needed
+    hot = {n for n, v in r.items() if v in ("LIMIT", "NOT NEEDED")}  # a result: the steps that need it are not needed
     for s in steps:
         if r[s["id"]] is None and hot & set(s["needs"]):
             r[s["id"]] = "NOT NEEDED"
@@ -884,7 +886,7 @@ def verdict(steps, file):
         return "NOT FINISHED", f"{len(open_)} of {len(r)} steps are not done" + (f", {len(outside)} outside the expected range" if outside else "") + "."
     if outside:
         return "WORKS, WITH QUESTIONS", f"all {len(r)} steps done, {len(outside)} outside the expected range."
-    return "GOOD", f"all {len(r)} steps passed" + (f", except that heat stopped {', '.join(n for n, v in r.items() if v == 'LIMIT')}: that decides about the case, not about the board." if hot else ".")
+    return "GOOD", f"all {len(r)} steps passed" + (f", except that heat stopped {', '.join(n for n, v in r.items() if v == 'LIMIT')}: that decides about the case, not about the board." if "LIMIT" in r.values() else ".")
 
 
 def show(step, got):
@@ -918,7 +920,7 @@ def report(file, bench=None):
     rows = []
     for s in steps:
         g = res.get(s["id"])
-        if g and s["how"] not in ("look", "do") and g["result"] != "SKIPPED" and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
+        if g and s["how"] not in ("look", "do") and g["result"] not in ("SKIPPED", "NOT NEEDED") and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
             rows.append((s["id"], show(s, g) + ("" if g["result"] == "PASS" else f" **{g['result']}**"), s["expect"].text if s["expect"] else ""))
     pins = [(res[s["id"]]["value"], s) for s in steps if s["id"].startswith("ohm_J4.") and s["id"] in res and res[s["id"]]["value"] is not None]
     if pins:

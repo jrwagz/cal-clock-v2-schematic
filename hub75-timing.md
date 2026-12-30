@@ -67,17 +67,36 @@ Half period needed: 17 and 12 ns.
 
 ## Panel limit
 
-| Driver chip | Rated clock | Confidence |
-|---|---|---|
-| MBI5124 | 25 MHz | Datasheet copy, seen in search results only |
-| FM6124 | 30 MHz | Datasheet copy and the JLCPCB listing, same |
-| FM6126A, ICN2037 | Not found | Look up once the panel's chip is known |
+**Read the marks on the panel's back, then look here.** Always start with `clock 10`, `phase false`, `drive 1`. All of this is read or calculated (Dec 30, 2026); nothing is measured.
+"Try" = no data sheet, only the library's list or a forum. Commands: [test firmware](firmware/board-test/README.md#commands). Clock = the data sheet's limit.
 
-**The shortest light pulse** is one clock of OE. The chips need 40 ns (FM6126C) or 50 ns (MBI5124; both from data sheets). One clock is 100 ns at 10 MHz, but 50 ns at 20 MHz:
+| Mark on the chip | Setting | R17 | Clock | What to know |
+|---|---|---|---|---|
+| **Input buffer** `74HC245`, `SM74HC245`, `MW245`, `DP245D` | None | 0 ohm | | CMOS input |
+| `MW245BC`, `MW245B`, `SM245TS`, any other `245` without HC or HCT, or no readable mark | None | 0 ohm, **after step 7e of the [test plan](docs/prototype-test-plan.md#with-the-panel)** | | Input level not published |
+| `74HCT245`, or HCT, AHCT, ACT or LS in the name | None | **47 ohm** | | TTL input: almost no noise reserve on CLK |
+| No buffer | By the LED driver | 0 ohm | | The LED drivers are CMOS |
+| **LED driver** `ICN2037`, `ICN2037BP`, `SM16206`, `SM16208`, `DP5125` | `chip shiftreg` | | 30 MHz | Green and blue swapped? One owner of this panel says so (forum). Look with `t2 0.5 green` |
+| `FM6124`, `FM6126A`, `ICN2038S` | `chip` with that name | | 30 MHz | FM6126A stays dark without it. The sheets of FM6126A and ICN2038S want LAT 3 clocks long, the library gives 1; it lists both as working |
+| `MBI5124` | `chip mbi5124` | | 25 MHz | The library wants `phase true`, our firmware keeps `false`, which is right by the sheet (p. 12). Wrong picture: try `true` |
+| `DP3246` | `chip dp3246` | | 25 MHz | Phase as MBI5124. Often comes with shift register rows, see below |
+| `GS6238`, `RUL2038S` | Try `chip shiftreg` | | Not found | GS6238: green and blue swapped (forum) |
+| `RUL6024` | Try `chip shiftreg` | | 25 MHz | The library says unsupported, one user says it works (forum). Its sheet asks for an OE pulse of 300 ns on p. 7, but 40 ns on p. 1: the darkest steps may fail |
+| `ICN2053`, `ICND2153`, `ICND1065`, `FM6353`, `FM6363`, `FM6373`, `DP3264`, `DP3265`, `DP3364`, `DP3365`, `SM16169`, `SM16380`, `MBI515x` | **None** | | | Has its own picture memory (S-PWM). **Do not use this panel, tell us** |
+| **Row chip** `74HC138`, `RUC7258`, `TC7258`, `TC7262`, `SM5166`, `DP32019B`, `ICN2012` | None | | | Parallel address: fits |
+| `SM5266`, `SM5368`, `SM5388`, `DP32020` | **None in our firmware** | | | Shift register: rows wrong or dark. The library can do `SM5266`, `SM5368` and `DP32020` |
+| **On the board** `32S` instead of `16S` | **None** | | | Needs line E, but our J4 pin 8 is ground. **Do not use this panel, tell us** |
+
+- **Expected** (from photos of this panel, [the maker's](https://www.waveshare.com/rgb-matrix-p2.5-64x32.htm) and [an owner's](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/issues/706); other batches can differ):
+  board `P2.5-16S-V1.0`, buffer MW245BC (blurred), rows RUC7258D, LED drivers ICN2037BP. So: `chip shiftreg`.
+- **LED driver not readable:** try `shiftreg`, `fm6126a`, `icn2038s`, `mbi5124`, `dp3246`, each with `t2 0.5`.
+- **Why the buffer matters:** at drive strength 1, the noise on CLK leaves a typical CMOS input 1.17 V of reserve (0.11 V if the noise is 1.8 times as high), but a TTL input only 0.07 V; 47 ohm in R17 raises that to 0.70 V.
+  10 MHz and night dimming suit every chip here with a published sheet, except perhaps RUL6024. (Calculated, not measured.)
+
+**The shortest light pulse** is one clock of OE. Most chips need 30 to 50 ns (data sheets; an old sheet of the ICN2037 says 60, RUL6024 300). One clock is 100 ns at 10 MHz, but 50 ns at 20 MHz:
 at the limit, and the 74HCT245 can take up to 28 ns of it. So the darkest step may fail or look uneven at 20 MHz. A faster clock does not make the night darker either (calculated, Dec 30, 2026).
 
-The panel's own input buffers and wiring can lower this. Read the chip markings
-on the real panel and record them in `panel-verification.md`.
+The panel's own input buffers and wiring can lower the clock limit. Record the marks of the real panel in `panel-verification.md`.
 
 ## Expected firmware settings
 
@@ -89,7 +108,7 @@ the values apply to any driver.
 | Setting | Start with | Then |
 |---|---|---|
 | `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. **In library version 3.1.3 `HZ_20M` is really 160 / 7 = 22.9 MHz** (`gdma_lcd_parallel16.cpp` line 124). The build flag `S3_LCD_DIV_NUM=8` gives a true 20 MHz; it overrides every `i2sspeed`, also 10 MHz. |
-| `driver` | `SHIFTREG` | Match the chip on the panel. FM6126A stays dark or wrong without its own setting. |
+| `driver` | `SHIFTREG` | Match the chip on the panel: [table above](#panel-limit). |
 | `clkphase` | `false` | The library's default, `true`, inverts the clock: by its source the clock then rises while the data change. Check it on the scope: M6 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). The library forces the setting for some chips. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
 | Drive strength of the panel lines | 1 on all of them; the library sets 3, so set it again after its start | Noise at U5's clock input is 83 % of the guaranteed limit at drive 1 and 172 % at drive 3 (calculated, Dec 30, 2026, times or divided by 1.8; nothing measured). M7 checks it |
@@ -185,7 +204,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 
 - **Ringing clock:** not expected; a simulation shows clean edges without a
   resistor (`scripts/crosscheck/README.md`). R17, marked CLK, stays 0 ohm for the order.
-  Only if J4 pin 13 shows more than 1.4 V after its falling edge (M7): 47 ohm, by hand on one board. It takes this noise from 1.33 to 0.70 V, for about 1 ns of delay (calculated, Dec 30, 2026).
+  Only if the panel's buffer has a TTL input ([table above](#panel-limit)), or if J4 pin 13 shows more than 1.4 V after its falling edge (M7): 47 ohm, by hand on one board. It takes this noise from 1.33 to 0.70 V, for about 1 ns of delay (calculated, Dec 30, 2026).
 - **Buffer skew or slow edges:** lower the clock. Do not fit the SN74AHCT245, [see above](#prototype-test-10-or-20-mhz). G1 and G2 are the colour lines in the other package, so they show it first.
 - **5 V droop:** almost all of it is lost in the USB cable, the supply and F1. Use a shorter or thicker USB cable or a 5.1 V supply, shorten the
   pigtail, or lower the cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV.
@@ -193,6 +212,9 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 ## Sources
 
 - Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); faster, but too noisy for this board: [TI SN74AHCT245](https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf)
+- Panel chips: [ICN, FM, MBI5124, MW245, TC7258 and SM74HC138](https://github.com/ironsheep/P2-HUB75-LED-Matrix-Driver/tree/main/DOCs); [SM16208SJ, SM5266, SM5368](https://www.linkage.cn/xianshiping/620.html);
+  [MW245BC](https://www.chinaasic.com/websiteManage/product/20260511152722345.pdf) (one page, no level); [RUC7258](http://www.chelec.com.cn/uploadfile/2019/0918/20190918052835171.pdf); [RUL6024](http://en.ruichips.com/Solutions/20.html);
+  [DP3246B](https://www.lipuxin.com/_120241227/1505147262.pdf), [DP5125E](https://www.lipuxin.com/_120241227/1504598661.pdf), [DP245D](https://www.lipuxin.com/_120241227/1530254976.pdf), [DP32020A](https://www.lipuxin.com/_120250318/1616173923.pdf)
 - MBI5124: [datasheet copy](https://static.chipdip.ru/lib/133/DOC013133408.pdf)
 - FM6124: [datasheet copy](https://www.docdroid.net/Oy5GKYW/fm6124-pdf), [JLCPCB listing](https://jlcpcb.com/partdetail/Shenzhen_FumanElec-FM6124/C2887410)
 - Settings: [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), [ESPHome HUB75](https://esphome.io/components/display/hub75/) (offers 8, 10, 16 and 20 MHz)

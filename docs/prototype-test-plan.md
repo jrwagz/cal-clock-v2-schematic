@@ -40,7 +40,7 @@ All points are on the side with the parts, and the board can stay on the panel. 
 - Small clips, or thin wire to solder on: many steps need more than two hands. M3 and M10 need probes that hold by themselves.
 - Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. Two or three more thermocouples. A thermal camera helps, but is not needed.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
-- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile.
+- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
 - **Two** crossed J2 cables (C49384153): one to use, one to cut. Four M3 screws and four spacers of 0.5 mm, not metal (step 7b). A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
 - A USB adapter without data wires, for supply C.
@@ -123,12 +123,22 @@ Now do the first half of M2, with resistors instead of the panel.
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
 | 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part | **A hot part:** do not use this panel |
+| 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel |
 | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5 V, plus on the marked wire. Do not hold the plug beside the print: that is its mirror image | **Minus sign: stop.** The cable is the wrong kind, and it would destroy the panel. Power off again |
 | 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** (see below). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **A colour or a stripe missing or at a wrong place:** that line is open, joined or swapped at J4, U4 or U5 |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
 | 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
+
+**Step 7e, the panel's CLK input.** Calculated, never tried. The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor: step 7d showed no hot part. Change wires only without power.
+
+- **Places:** back toward you, white arrows up. **Left** header, counted from the top: in its left row the 7th pin is CLK and the 8th is OE; in its right row the 2nd, 4th and 8th are ground. The right header has the same order.
+  First check these grounds with the beeper on **both** headers. Found elsewhere: that header is turned, count from its other end.
+- **Known point first:** left header, OE through 1 kohm to +5V (keeps the panel dark), CLK through 1 kohm to +5V and through 1.5 kohm to ground: 3.0 V. Power on. CLK of the **right** header against ground: about 5 V with both kinds of input.
+  About 3 V: the panel does not buffer CLK. Go by its LED driver and leave out the rest. About 0 V: a wire is off.
+- **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL. Between: not decided, tell the owner.
+- It assumes that the panel sends CLK on to its right header through a buffer of the same type. That is usual, but not checked.
 
 **The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data
 sheet, p. 20). Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there
@@ -320,7 +330,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Range:** the typical value divided or multiplied by 1.8, or up to the fast chip. By that much the model can be wrong, compared with published measurements of similar chips (calculated, Dec 30, 2026). Ohms per drive setting are assumed.
 - **The real spikes are higher** (typical -0.74 / +0.53 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with this table.
 - **The worst case is not in T7:** it leaves out the row, LAT and the clock. So also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope (calculated).
-  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm.
+  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e found a TTL input.
 - **Decides:** the lowest drive strength that still passes M8. Expect 1.
 - **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
   The **first** spike at `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
@@ -341,7 +351,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   So read the time from where the data line has passed 0.7 x VCC (rising) or 0.3 x VCC (falling), to where the clock passes the same level.
 - **Edge time:** 10 to 90 % at `J4.13` and `J4.6`, ground as above. Expect about 5 ns, 15 ns at most (p. 7); a 100 MHz scope shows about 6 for 5.
   Over 15 ns: look for a wrong part or a short on that line, and stay at 10 MHz.
-- **The panel's inputs:** read the marks on its input and driver chips. Look up in their data sheets the switching level, and the setup and hold time (5 ns assumed). Then correct the 5 ns below.
+- **The panel's inputs:** read the marks on its input and driver chips. [This table](../hub75-timing.md#panel-limit) says what to do for each. Setup and hold are 5 ns in most of their sheets, as assumed below; another chip: look it up and correct the 5 ns.
 
 - Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet). Repeat with `U4.8` (G2 input, ground `U4.10`) and `J4.6`: the difference between the two chips is what counts, about 9 ns or less is likely. Cold, and warm after M4.
 - **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.

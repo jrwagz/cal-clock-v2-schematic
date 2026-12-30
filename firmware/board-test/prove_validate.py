@@ -617,6 +617,21 @@ def names(M=V):
     return [] if said == ["TP1 (printed '+5V', 22 mm from the left, 56 mm from the top)", "C1.2 (14 mm from the left, 68 mm from the top)"] else said
 
 
+def needless(M=V):
+    """Run 55: a panel with a known buffer needs no step 7e, and the board can still be GOOD. No contact at the known point: no second reading."""
+    steps, bad = M.load_steps("first"), []
+    level = next(s for s in steps if s["id"] == "clk_level")
+    for result, word, open_ in (("SKIPPED", "GOOD", False), ("OUTSIDE", "NOT FINISHED", False), ("PASS", "NOT FINISHED", True)):
+        with tempfile.TemporaryDirectory() as d:
+            f = M.File(d, "1")
+            f.data |= {"role": "first", "results": {s["id"]: {"result": "PASS", "value": None, "note": "", "time": "2026-12-30T10:00"} for s in steps if s is not level}}
+            f.put(next(s for s in steps if s["id"] == "clk_known"), result)
+            got = M.verdict(steps, f), "clk_known" not in M.blockers(level, steps, f)
+            if (got[0][0], got[1]) != (word, open_) or "heat" in got[0][1]:
+                bad.append(f"clk_known {result}: {got}")
+    return bad
+
+
 class Slow(Script):
     """Thinks for 70 s (of the board) at the first question while the panel runs."""
 
@@ -683,6 +698,8 @@ TOOL_FAULTS = [
     ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
     ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
     ("--first forgotten: no way out", "To start again: delete", "Not"),
+    ("a step that is not needed keeps the board open", 'if result == "SKIPPED" and step.get("optional"):', "if False:"),
+    ("what needs it stays open", 'if v in ("LIMIT", "NOT NEEDED")}', 'if v == "LIMIT"}'),
     ("the printed names are missing", 'if name in step["print"] else ""', 'if False else ""'),
 ]
 
@@ -730,7 +747,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -773,7 +790,7 @@ def main():
             tell("a slow person, a computer that sleeps, a cut wire", silent)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M) or clears(M) or names(M))]
+            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M) or clears(M) or names(M) or needless(M))]
             slow = list(zip(WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:

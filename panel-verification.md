@@ -30,8 +30,8 @@ If a part or the outline moves, that area needs new routing. The scripts cannot 
 
 Panel brand / model / revision: ____________  Measured on: ____________
 
-Driver chip markings on the panel's back (for `hub75-timing.md`; does not gate
-the order): ____________
+Chip markings on the panel's back (does not gate the order, but some marks mean that this panel cannot be used:
+[table](hub75-timing.md#panel-limit)): ____________
 
 ## Panel fit
 
