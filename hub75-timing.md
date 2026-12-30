@@ -30,7 +30,7 @@ clock period has to cover every timing error.
 The owner chose the slower, cheaper and well-stocked 74HCT245D on Dec 23, 2026, and
 left this question to the first prototypes.
 
-1. Run the test images below at 10, 16 and 20 MHz, on every prototype, cold and after
+1. Run the test images below at 10, 16 and a true 20 MHz (see `i2sspeed` below), on every prototype, cold and after
    an hour in the closed case.
 2. At 20 MHz, measure data against clock at J4 (step 2 under "Where to measure").
    Pass: data steady for at least 5 ns on both sides of the clock edge.
@@ -63,9 +63,9 @@ the values apply to any driver.
 
 | Setting | Start with | Then |
 |---|---|---|
-| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. |
+| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. **In library version 3.1.3 `HZ_20M` is really 160 / 7 = 22.9 MHz** (`gdma_lcd_parallel16.cpp` line 124). The build flag `S3_LCD_DIV_NUM=8` gives a true 20 MHz; it overrides every `i2sspeed`, also 10 MHz. |
 | `driver` | `SHIFTREG` | Match the chip on the panel. FM6126A stays dark or wrong without its own setting. |
-| `clkphase` | Library default | The library forces it for some chips. Otherwise try both. |
+| `clkphase` | `false` | The library's default, `true`, inverts the clock: by its source the clock then rises while the data change. Check it on the scope: M6 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). The library forces the setting for some chips. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
 | Colour depth | 8 bits | Lower it if refresh is too slow |
 | `min_refresh_rate` | 60 | Raise it if flicker is visible or shows on camera |
@@ -80,7 +80,7 @@ the values apply to any driver.
 Production boards cannot measure panel current, so firmware estimates it. The prototype can: GPIO9 reads 0.5 V per A
 ([`docs/design-decisions.md`](docs/design-decisions.md#circuit)). On the prototype:
 
-1. Compare GPIO9 with a meter in the panel lead at about 0.5 and 2.1 A, and correct offset and scale. Then measure with the
+1. Calibrate GPIO9 with resistors on J2 (M2 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md)). Then measure with the
    panel black (below about 60 mA, trust only the meter), and with full white at a few low brightness steps. Stay below 2.1 A.
 2. Fit a line: current = idle + k x brightness x average pixel level.
 3. In firmware, compute the estimate for each frame and lower brightness when
@@ -153,9 +153,8 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
   10, 22, 33 or 47 ohm. Take the smallest value that gives a clean edge: a resistor also makes the edge slower.
 - **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
   pads. G1 and G2 are the colour lines in the other package, so they show it first.
-- **5 V droop:** shorten the pigtail or use heavier wire first, then more bulk
-  capacitance (C2 range is in
-  [`docs/design-decisions.md`](docs/design-decisions.md#circuit)).
+- **5 V droop:** almost all of it is lost in the USB cable, the supply and F1. Use a shorter or thicker USB cable or a 5.1 V supply, shorten the
+  pigtail, or lower the cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV.
 
 ## Sources
 
