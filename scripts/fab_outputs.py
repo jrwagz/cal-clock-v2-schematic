@@ -13,8 +13,9 @@ Usage: uv run scripts/fab_outputs.py
 
 BOM.md stays the source of truth; nothing here changes it. Exits 1 if a part
 number, quantity or placed part differs from it, if cost/parts.yaml lacks a part, if
-the placement file turns a polarised part in another way than TURN says, or if it puts a
-part away from the centre of its pads. The tools are downloaded to
+the placement file turns a polarised part in another way than TURN says, if it puts a
+part away from the centre of its pads, or if order_check.py finds that the finished files do
+not make the board of the schematic. The tools are downloaded to
 build/tools/ on the first run.
 """
 
@@ -329,7 +330,10 @@ def main():
     print("\n".join(bad) or "No differences from BOM.md.")
     print("".join(f"{line}\n" for line in wrong + moved), end="")
     print(f"Wrote renders/ibom.html and {out.relative_to(ROOT)}/")
-    sys.exit(int(bool(bad or wrong or moved)))
+    # Last, on the finished files. In its own process: it needs packages that this script does without.
+    failed, text = run("uv", "run", ROOT / "scripts/order_check.py", out / "calclock.zip", out / "bom.csv", out / "positions.csv", check=False)
+    print(text)
+    sys.exit(int(bool(bad or wrong or moved or failed)))
 
 
 if __name__ == "__main__":
