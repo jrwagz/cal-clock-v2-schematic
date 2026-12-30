@@ -1608,14 +1608,16 @@
 - id: ESM-20
   rule: A case around a high-power build lets heat out through vents or airflow.
   how: review
-  where: 'Case design: where are the vents, for a panel drawing up to 2.1 A at 5 V? Fail: a closed case with no vents and no temperature test at the 2.1 A cap showing
-    F1, U2 and U3 inside their limits.'
+  where: 'Case design, docs/enclosure-requirements.md section 5: slots with 10 cm2 free at the bottom and 10 cm2 at the top (ENC-HEAT-1, -2, -4), for a panel drawing up
+    to 2.1 A at 5 V. Fail: slots missing, smaller or at one end only; or no temperature test (docs/prototype-test-plan.md, M4) that shows J1, F1, U2, U3 and the panel''s back inside
+    their limits at 2.1 A, measured or by the line in M4.'
   stage: enclosure
-  reason: About 10 W can heat the air inside a clock case; F1 has little margin at 55 C.
+  reason: About 11 W at 2.1 A. By calculation, in a room at 25 C, the air behind the board reaches 70 C in a closed case and 41 C with the slots. F1 allows 64 C, 57 C with a load on J6.
 - id: ESM-21
   rule: Temperatures are tested early in development under real operating conditions.
   how: review
-  where: 'panel-verification.md, Supply tests: F1 and U2 temperature in the closed case at the 2.1 A cap. Fail: the limits written there.'
+  where: 'panel-verification.md, Supply tests: F1, J6 and U2 at 2.0 to 2.1 A on the open table, then the case at 2.1 A by the line in docs/prototype-test-plan.md, M4. Never
+    2.1 A in the closed case: the panel''s back reaches its stop first. Fail: the limits written in both, or a test not done.'
   stage: bring-up
   reason: Calculated heat estimates are only screening.
 - id: ESM-22
@@ -1646,8 +1648,8 @@
 - id: ESM-30
   rule: A long stress test runs the product hot.
   how: review
-  where: 'panel-verification.md Supply tests run 30 minutes at 55 C internal air. Add hours at the top room temperature with release firmware. Fail: a reset, hang
-    or a part over its limit.'
+  where: 'panel-verification.md Supply tests run 30 minutes on the open table; the warm case is calculated for the air that M4 gives, and for 55 C if that is hotter. Add hours
+    in the final case with its slots, at the top room temperature, with release firmware. Stop at the limits of docs/prototype-test-plan.md, M4. Fail: a reset, hang or a part over its limit.'
   stage: bring-up
   reason: Heat shows weak margins.
 - id: ESM-31

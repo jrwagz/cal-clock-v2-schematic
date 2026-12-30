@@ -72,11 +72,11 @@ lines:
     does: Lifts the 3.3 V HUB75 and RGB LED signals to 5 V for the panel.
     needs:
       - {what: Function and pins, value: "8-bit buffer, 245 pinout: 1 DIR, 2-9 A, 10 GND, 11-18 B, 19 /OE, 20 VCC", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "The board is routed for it."}
-      - {what: Input high level, value: VIH at most 2.0 V with a 5 V supply, level: hard, basis: calculated, source: "ESP32-S3 GPIO drives 3.3 V; TTL-level (HCT or AHCT) inputs accept that", why: "A CMOS-level HC or AHC part needs 3.5 V."}
+      - {what: Input high level, value: VIH at most 2.0 V with a 5 V supply, level: hard, basis: calculated, source: "ESP32-S3 GPIO drives 3.3 V; TTL-level (HCT or AHCT) inputs accept that", why: "A CMOS-level HC or AHC part needs 3.5 V. The SN74AHCT245DWR (C94773) meets this, but is not for this board: it can make wrong clock edges (calculated, run 53)."}
       - {what: Supply, value: 4.5 to 5.5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on U4.20 and U5.20", why: "Powered from the panel rail."}
       - {what: Body, value: wide SOIC-20, 7.5 mm, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Narrow SOP-20 does not fit the pads."}
       - {what: Delay for 10 MHz, value: at most 43 ns at 4.5 V up to 85 C, level: hard, basis: calculated, source: "hub75-timing.md, Board limit: 50 ns half period less 7.1 ns of other errors, with 0 as the unpublished minimum", why: "R/G/B go through U4 and CLK through U5."}
-      - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 14 MHz or more."}
+      - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 11.6 MHz. We use 10."}
     pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
     substitutes:
       - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}

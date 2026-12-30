@@ -101,8 +101,7 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 | U8 | C1850416, 2,401 (Dec 29, 2026) | None with these pads | | | If it is out of stock, leave U8 empty: U6 works without it. The side-view VEML7700-TR (C504893) has other pads |
 | U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |
 | J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
-| U1 | C7519, 34,198 (Dec 25, 2026) | TI TPD4E001DBVR, C465736 | 4,312 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.17 dearer each at 50 |
-| U1 | | onsemi NUP4114HMR6T1G, C260431 | 1,981 (Dec 25, 2026) | Datasheet | Same pins; 5.5 V stand-off; about $0.18 dearer each at 50 |
+| U1 | C7519, 43,542 (Dec 30, 2026) | ST USBLC6-2SC6Y, C2969755 | 6,085 (Dec 30, 2026) | Datasheet | Automotive version, same maker. Same pins, and 1–6 and 3–4 joined inside as in the fitted part; about $0.17 dearer each at 50 |
 | F1 | C136349, 37,595 (Dec 27, 2026) | TA-I CFS12V3T4R0, C163127 | 21,727 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 15.5 milliohm, not 35; melting I2t 1.54 A2s, not 1.73; cheaper |
 | F1 | | Littelfuse 0466004.NRHF, C187596 | 7,292 (Dec 27, 2026) | Datasheet | Same size, 4 A, 32 V. 14 milliohm; sure to open within 5 s from 8 A, not 10 A; loses more rating when hot: 2.49 A up to about 65 C, not 88 C |
 | D1 | C193402, 346,872 | Littelfuse SMF5.0A, C151296 | 77,272 | Ratings only | None found |
@@ -122,8 +121,9 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
   D4 at 50 boards. JLCPCB does not publish what clears it, so the footprints stay as they are.
 
 - JLC assembles U3 (every WROOM-1 variant in stock) and D2 in Standard assembly only.
-- U4, U5: the wide 7.5 mm SOIC body only; narrow SOP-20 is not a substitute. If the prototype needs more
-  than 10 MHz and fails, SN74AHCT245DWR (C94773) fits the same pads (`hub75-timing.md`).
+- U4, U5: the wide 7.5 mm SOIC body only; narrow SOP-20 is not a substitute. SN74AHCT245DWR (C94773)
+  fits the same pads, but **not on this board**: it can make wrong clock edges (calculated, run 53).
+- U1: TPD4E001DBVR (C465736) and NUP4114HMR6T1G (C260431) are not substitutes: their four channels are separate, so both USB data lines would be open.
 - U2: order the "HA" suffix. Plain AP2114H has the 1117 pin order and would put 5 V on ground.
 - U6: 1.7 x 0.8 mm, collector (pin 1) to +3V3. Its orientation matters. Moisture level 4: bake or use within 72 h of opening.
 - U8: order the **-TT** suffix (top view). Pin 1 (SCL) is at the printed dot, the four leads point down. Moisture level 4, as U6.
