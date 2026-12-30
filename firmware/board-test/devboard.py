@@ -174,9 +174,9 @@ def check_start(b):
 
 
 def check_refusals(b):
-    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "test stuck", "watch 601", "nonsense"):
+    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "test stuck", "watch 601", "t9 12", "nonsense"):
         b.ask(command, "REFUSED")
-    return "8 wrong commands refused"
+    return "9 wrong commands refused"
 
 
 def check_panel(b):
@@ -264,6 +264,7 @@ def check_t6(b):
         need(p["phase"] == phase and p["drive"] == drive, f"phase {phase}, drive {drive}: {p}")
         text.append(f"{p['clk']}")
     b.ask("phase false", "clkphase set")
+    b.climb("t6 lines", 6)
     return f"CLK {', '.join(text)} MHz, R1 half of it, phase and drive as asked"
 
 

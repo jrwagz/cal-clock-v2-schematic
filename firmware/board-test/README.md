@@ -1,6 +1,6 @@
 # Board test firmware
 
-For testing a new clock board, not the clock itself. Nine modes, T0 to T8, for the measurements M1 to M11 of
+For testing a new clock board, not the clock itself. Ten modes, T0 to T9, for the measurements M1 to M12 of
 [`docs/prototype-test-plan.md`](../../docs/prototype-test-plan.md). It has never run on a real board.
 **It always starts dark, and only a command or the USER button lights the panel.**
 
@@ -30,8 +30,10 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `t4`, `t4 full`, `t4 off` | Radio at full power: 1 ms every 11 ms, or without pauses (**fills Wi-Fi channel 1 for the neighbours, so it ends by itself after 30 s**). Type it during T1, T2, T3 or T5 and the picture stays |
 | `t5 1.5` | As T2, with Wi-Fi traffic; the lines also come over Wi-Fi. On the computer: `nc -ul 4210` |
 | `t6` | Checkerboard, 0.5 A at most |
+| `t6 lines` | One still picture that shows an open, joined or swapped data or address line: see below |
 | `t7` | Six colour lines at 1 MHz, panel dark |
 | `t8`, `t8 white`, `t8 led`, `t8 white led` | Light sensors, with black or 1.5 A white, D2 off or on |
+| `t9 6`, `t9 6 white` | Wi-Fi signal once per second, only on this channel (1 to 11), with black (works without a panel) or 0.5 A white. First `wifi name` and `wifi pass`. `ap=6/3fa2` = channel and end of the address of the access point: it must stay the same |
 | `allow`, `forbid` | White over 1.0 A. `allow` ends with a restart or when the protection acts |
 | `watch 60` | **Dark if the computer sends no line for 60 s** (1 to 600; `watch 0` = off). Any line counts, so a program repeats `watch 60`. Off after each start, so a person at a terminal can be silent |
 | `clock 10`, `16`, `20`; `phase false`, `true`; `drive 0` to `3` | For T6 and all other pictures. Start values: 10, false, 1 |
@@ -43,6 +45,16 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 
 - Every setting except `watch` makes the panel dark first. After it, T3 needs a new T2.
 - USER steps from T0 to T8 and never asks for more than 0.5 A.
+
+**`t6 lines` must look like this.** Every fault in one or two of these ten lines changes at least 192 of the 2048 LEDs (`prove.py`).
+
+```text
+             |  left half: 6 boxes, 6 wide    |  right half: white stripes, 7 wide each
+ upper half  |  RED GREEN BLUE  -    -    -   |  A: every 2nd row | B: 2 rows | C: 4 rows | D: 8 rows
+ lower half  |   -    -    -   RED GREEN BLUE |  the same; the first row is dark, the last one full
+```
+
+A box shows R1, G1, B1 (upper) and R2, G2, B2 (lower); a stripe shows the address line of its letter.
 
 **Calibrate** (M2, mode T0, resistors on J2): I1, I2 = amperes on the meter; G1, G2 = `gpio9` in mV on the line.
 `scale` = 500 x (I2 - I1) / (G2 - G1), `offset` = G1 - 500 x I1 / `scale`. Example: 0.5 and 1.9 A, 255 and 965 mV give 0.986 and 1.4.
@@ -148,7 +160,7 @@ USER button, if wanted: GPIO4 -- button -- GND.
 9. **Drive.** `t6` with `drive 0`, then `3`, short ground spring on the probe. *Slower, then faster edges on GPIO6.*
 10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.*
 11. **Button.** Press it. *One mode further for each press.* In T2 wait for "holds" first, or T3 refuses.
-12. **Wi-Fi.** `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210`. *A signal in dBm, and a line every second.* Then `wifi clear`.
+12. **Wi-Fi.** `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210`. *A signal in dBm, and a line every second.* `t9 CHANNEL`: *`ap=` shows that channel; with a wrong channel there is no signal.* Then `wifi clear`.
 
 ## Files
 
@@ -157,6 +169,7 @@ USER button, if wanted: GPIO4 -- button -- GND.
 | `src/core.hpp`, `src/main.cpp` | All rules and commands; the hardware |
 | `src/pins.h` | Made from the board file by `gen_pins.py`. A test in `scripts/tests/` compares them on every pull request |
 | `build.sh`, `devboard.py` | Build and load; the checks on a development board |
+| `validate.py`, `steps.toml`, `prove_validate.py` | [The guided test](guided-test.md): leads a person through the test of one board, with this firmware |
 | `prove.py`, `test/` | Every proof that needs no board, in about a minute. Needs `./build.sh` first. Run it after each change |
 
 ## Licences
@@ -169,4 +182,4 @@ This folder: CERN-OHL-P-2.0, as the rest of the repository. Nothing below is cop
 | [ESP-IDF](https://github.com/espressif/esp-idf) 5.5.4, part of the program | Apache-2.0; its parts have their own (FreeRTOS: MIT; lwIP: BSD-3-Clause; the Wi-Fi libraries: Espressif's binaries, Apache-2.0) |
 | [platform-espressif32](https://github.com/pioarduino/platform-espressif32) (pioarduino) 55.03.39, [PlatformIO](https://github.com/platformio/platformio-core) 6.1.19 | Apache-2.0 |
 | GCC for Xtensa, [esptool](https://github.com/espressif/esptool), only tools | GPL; the run-time part of GCC has the GCC exception |
-| [pyserial](https://github.com/pyserial/pyserial) 3.5, only for `devboard.py` | BSD-3-Clause |
+| [pyserial](https://github.com/pyserial/pyserial) 3.5, only for `devboard.py` and `validate.py` | BSD-3-Clause |

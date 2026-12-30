@@ -130,6 +130,17 @@ int main() {
             for (int x = 0; x < 64; x++) right &= (s.on[y][x][0] > 0) == ((x + y) & 1);
         CHECK(right);           // the checkerboard is where it should be
         CHECK(s.r1_same == 0);  // R1 changes at every clock, as M6 needs
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 64; x++) {
+                auto v = [&](int k) { return core::line_lit(k + y / 16 * 3, y % 16, x) ? 255 : 0; };
+                p.drawPixelRGB888(x, y, v(0), v(1), v(2));
+            }
+        const Seen t = look();
+        right = true;
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 64; x++)
+                for (int k = 0; k < 3; k++) right &= (t.on[y][x][k] > 0) == core::line_lit(k + y / 16 * 3, y % 16, x);
+        CHECK(right);  // "t6 lines" too
         p.fillScreenRGB888(255, 0, 0);
         const Seen red = look();
         CHECK(red.on[20][30][0] > 0 && !red.on[20][30][1] && !red.on[20][30][2]);
