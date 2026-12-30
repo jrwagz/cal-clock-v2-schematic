@@ -1,0 +1,172 @@
+# Board test firmware
+
+For testing a new clock board, not the clock itself. Nine modes, T0 to T8, for the measurements M1 to M11 of
+[`docs/prototype-test-plan.md`](../../docs/prototype-test-plan.md). It has never run on a real board.
+**It always starts dark, and only a command or the USER button lights the panel.**
+
+## Load it
+
+You need a computer with [uv](https://docs.astral.sh/uv/), and a USB cable (tried on macOS only). Do the first load with the board **off the panel**.
+
+1. Hold BOOT, plug the board into the computer, release BOOT. (Later loads work without BOOT.)
+2. In this folder: `./build.sh upload`. The first build needs the internet: 1 to 3 minutes if PlatformIO is already on the computer, otherwise about 5 minutes and 4 GB.
+3. Press RESET.
+4. 3.3 V serial adapter with 1 kohm in both data wires: RX to `TP8`, TX to `TP9`, ground to `TP10`. **Leave its supply wire off. Board power first, adapter last;
+   adapter off first, then the power.**
+5. `ls /dev/cu.*`, then `./build.sh monitor /dev/cu.usbserial-XXXX`. Press RESET: "Dark, mode T0" appears, then one line per second.
+   The same text also comes over the USB cable of step 1 (`/dev/cu.usbmodem...`); only the text of a crash does not.
+6. `board 1` (to 5), then calibrate GPIO9 (below).
+
+A computer port may give only 0.5 A. **Use supply A for every lit mode**, and only one 5 V source at a time.
+
+## Commands
+
+| Type | It does |
+|---|---|
+| `t0` or `off` | Dark at once, lines still, radio off |
+| `t1` | Black picture, panel running. Any light is a fault |
+| `t2 1.0` | Climbs to white at 1.0 A (0.1 to 2.1; 0.5 without a number), then holds. `t2 0.5 red`, `green`, `blue` |
+| `t3` | Black and white, 0.5 s each, at the level where the last white `t2` held |
+| `t4`, `t4 full`, `t4 off` | Radio at full power: 1 ms every 11 ms, or without pauses (**fills Wi-Fi channel 1 for the neighbours, so it ends by itself after 30 s**). Type it during T1, T2, T3 or T5 and the picture stays |
+| `t5 1.5` | As T2, with Wi-Fi traffic; the lines also come over Wi-Fi. On the computer: `nc -ul 4210` |
+| `t6` | Checkerboard, 0.5 A at most |
+| `t7` | Six colour lines at 1 MHz, panel dark |
+| `t8`, `t8 white`, `t8 led`, `t8 white led` | Light sensors, with black or 1.5 A white, D2 off or on |
+| `allow`, `forbid` | White over 1.0 A. `allow` ends with a restart or when the protection acts |
+| `watch 60` | **Dark if the computer sends no line for 60 s** (1 to 600; `watch 0` = off). Any line counts, so a program repeats `watch 60`. Off after each start, so a person at a terminal can be silent |
+| `clock 10`, `16`, `20`; `phase false`, `true`; `drive 0` to `3` | For T6 and all other pictures. Start values: 10, false, 1 |
+| `chip fm6126a` | Panel chip: `shiftreg` (start value), `fm6124`, `fm6126a`, `icn2038s`, `mbi5124`, `dp3246` |
+| `cal offset 3.5`, `cal scale 1.02`, `board 2` | Stored in the board |
+| `wifi name NAME`, `wifi pass PASSWORD`, `wifi clear` | Stored in the board as plain text: clear it before you give a board away |
+| `info`, `pins` | Version, start reason, memory, U8 (`0xC481`, or `none`), how OE came through the restart; CLK, R1 and OE as the chip measures them on its own pads |
+| `test hang`, `test crash` | Try the protection: dark at once or after 0.5 s, then a restart into T0 |
+
+- Every setting except `watch` makes the panel dark first. After it, T3 needs a new T2.
+- USER steps from T0 to T8 and never asks for more than 0.5 A.
+
+**Calibrate** (M2, mode T0, resistors on J2): I1, I2 = amperes on the meter; G1, G2 = `gpio9` in mV on the line.
+`scale` = 500 x (I2 - I1) / (G2 - G1), `offset` = G1 - 500 x I1 / `scale`. Example: 0.5 and 1.9 A, 255 and 965 mV give 0.986 and 1.4.
+
+## When it goes dark by itself
+
+It says why, and what ran. Then type the mode again.
+
+| Text | Meaning |
+|---|---|
+| panel current over the limit | Average of 0.1 s over 2.3 A, or over 1.15 A without `allow` |
+| GPIO9 does not rise with the brightness | At level 8 it has not risen by 40 mA: J2 cable, U7, R18, R19. **Also a panel of another chip that stays dark** |
+| GPIO9 stuck at full scale, or cannot be read | U7, R19 |
+| the computer went silent (watch) | The program on the computer ended, the computer sleeps, or a wire came off. "allow" is off too |
+| main loop hung | Fault in the firmware: note the line |
+| Start after BROWN-OUT | The 3.3 V fell. See "Before the restart" for the mode and level; use a better supply (M3) |
+| Start after power-on-or-RESET, but nobody pressed RESET | The supply switched off or collapsed |
+
+## If it stays dark
+
+1. No text at `TP8`: D4 lit? Adapter wires swapped? Load again with BOOT held.
+2. Text, but `REFUSED`: read the reason. Over 1.0 A needs `allow`; T3 needs T2.
+3. `level` climbs and `gpio9` does not: panel power (J2), then `chip fm6126a`, then the other chips. **Read the marking on the panel's chips first.**
+4. `gpio9` rises, but no light: `TP4` must pulse while lit. If it does, look at `J4.15`.
+5. Wrong or shifted picture: `phase true`, then the chip setting.
+
+## Before the boards arrive: a development board
+
+Any plain ESP32-S3 board without a panel, display or camera. (a) needs only the USB cable. (b) needs parts, wires and a scope.
+
+### Does the board fit?
+
+Plug it in and compare `ls /dev/cu.*` before and after: the new name is PORT. After one `./build.sh`, from this folder:
+
+`../../build/pio/penv/bin/esptool --port PORT flash-id`
+
+| Line | Runs | Does not run |
+|---|---|---|
+| Chip type | ESP32-S3 | Any other chip, also ESP32-S2, C3, C6 |
+| Detected flash size | 4 MB, 8 MB, 16 MB or more | Under 4 MB |
+| Flash type set in eFuse | quad | **octal** (WROOM-2; module names with N32R8V, N32R16V, N16R8V) |
+| Features: Embedded PSRAM | none, 2 MB (quad), 8 or 16 MB (octal) | |
+
+One program fits all of them: it is marked for 4 MB flash, and it never starts the PSRAM. So it does not test the PSRAM either.
+
+**Pins:** we use 1, 2, 4 to 18, 21 and 41 to 44. None belongs to USB (19, 20), to flash and octal PSRAM (26 to 37) or to the RGB LED of the DevKitC-1
+(48, or 38 on v1.1). `prove.py` checks this. A board of another maker can have a LED or button on one of ours: look at its pin picture.
+
+### Which connector?
+
+- **Two connectors (DevKitC-1): use "UART".** Its port is `/dev/cu.usbserial-...`, `wchusbserial...` or `SLAB_USBtoUART`. It loads and carries all text.
+- **Only the native USB connector** (`/dev/cu.usbmodem...`): works the same, for loading, commands and `devboard.py`. The text of a crash is missing, and the port
+  can vanish for a second at a restart; the script waits for it. If the port stays away: hold BOOT, press RESET, release BOOT, load again.
+- For the crash text on such a board: 3.3 V serial adapter, RX to GPIO43, TX to GPIO44, ground to GND, its supply wire off.
+
+### (a) What an agent can do alone, over USB
+
+Nothing wired to the pins. About 4 minutes; it fills Wi-Fi channel 1 for 30 s.
+
+```sh
+./devboard.py --port PORT --load     # reads the variant, refuses a wrong one, loads, then checks
+./devboard.py --port PORT            # checks again
+```
+
+It prints PASS or FAIL for each of 15 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
+30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
+
+- GPIO21, GPIO6 and GPIO8 are read back by the chip itself. After each restart it says how OE came through: `held` (we kept it high), `pin-reset` (the pin
+  was released, the 10 k resistor holds it) or `LEFT-WITH-DISPLAY` (fault). **A short pulse, or the first moment after power-on, needs the scope: (b).**
+- No panel, so `test panel` simulates the reading of GPIO9 until the next restart. `allow` is refused with it, and a clock board (U8 answers) refuses it.
+
+**No text from the board:** press RESET once; other connector; another cable (some only charge); then `--load` again.
+
+### (b) What needs a person
+
+Wire this with the board unplugged. Five parts act as a panel of 2.7 A:
+
+```text
+ 3V3 ----+----------------+
+         |                |
+       10 k (as R5)     10 k
+         |                |
+GPIO21 --+-- 10 k --B   C-+-- 22 k --+------+------ GPIO9
+   |             NPN 2N3904          |      |
+ scope 1            E              22 k   1 uF
+                    |                |      |
+ GND ---------------+----------------+------+------ GND
+
+The five: 2N3904, 10 k at its base, 10 k at its collector, 2 x 22 k. Extra: 10 k as R5, and 1 uF (+ to GPIO9).
+USER button, if wanted: GPIO4 -- button -- GND.
+```
+
+2N3904 seen from its flat side, legs down: E, B, C. Then `./build.sh monitor PORT`. Do **not** type `test panel`.
+
+1. **Power-on.** Scope 1 on GPIO21, trigger on a falling edge under 1.5 V. Plug in, press RESET five times, load again. *High, never a low pulse.* The rise at power-on is normal.
+2. **T2.** `t2 0.5`. *Low pulses that get wider step by step, then "holds" between level 9 and 16 with `cor` just under 0.5 A.* (The transistor switches off late, so the level is not exact.)
+3. **T3.** `t3`. *0.5 s with pulses, 0.5 s flat high.*
+4. **Hang.** `t2 1.0`, wait for "holds", `test hang`. *Pulses stop after 0.5 s, flat high, also through the restart at 3 s.*
+5. **Crash.** `t2 0.5`, "holds", `test crash`. *Flat high at once, no low pulse in the restart.*
+6. **Broken sensor.** `t2 0.5`, "holds", then a wire from GPIO9 to GND. *Flat high within 0.2 s; the text says "does not rise".* Again with GPIO9 to 3V3: *"over the limit" or "full scale".*
+7. **Allow.** `t2 1.1`: *refused*. `allow`, `t2 1.5`: *holds just under 1.5 A.*
+8. **Clock phase.** `t6`, scope 1 on GPIO6, scope 2 on GPIO8. *10 MHz and 5 MHz; GPIO8 changes when GPIO6 falls.* `phase true`, `t6`: *when it rises.* Again with `clock 16` and `20`.
+9. **Drive.** `t6` with `drive 0`, then `3`, short ground spring on the probe. *Slower, then faster edges on GPIO6.*
+10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.*
+11. **Button.** Press it. *One mode further for each press.* In T2 wait for "holds" first, or T3 refuses.
+12. **Wi-Fi.** `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210`. *A signal in dBm, and a line every second.* Then `wifi clear`.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `src/core.hpp`, `src/main.cpp` | All rules and commands; the hardware |
+| `src/pins.h` | Made from the board file by `gen_pins.py`. A test in `scripts/tests/` compares them on every pull request |
+| `build.sh`, `devboard.py` | Build and load; the checks on a development board |
+| `prove.py`, `test/` | Every proof that needs no board, in about a minute. Needs `./build.sh` first. Run it after each change |
+
+## Licences
+
+This folder: CERN-OHL-P-2.0, as the rest of the repository. Nothing below is copied into the repository; `build.sh` and `uv` fetch it.
+
+| Fetched | Licence |
+|---|---|
+| [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), part of the program | MIT |
+| [ESP-IDF](https://github.com/espressif/esp-idf) 5.5.4, part of the program | Apache-2.0; its parts have their own (FreeRTOS: MIT; lwIP: BSD-3-Clause; the Wi-Fi libraries: Espressif's binaries, Apache-2.0) |
+| [platform-espressif32](https://github.com/pioarduino/platform-espressif32) (pioarduino) 55.03.39, [PlatformIO](https://github.com/platformio/platformio-core) 6.1.19 | Apache-2.0 |
+| GCC for Xtensa, [esptool](https://github.com/espressif/esptool), only tools | GPL; the run-time part of GCC has the GCC exception |
+| [pyserial](https://github.com/pyserial/pyserial) 3.5, only for `devboard.py` | BSD-3-Clause |
