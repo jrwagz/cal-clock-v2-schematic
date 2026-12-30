@@ -12,7 +12,7 @@
 <text x="403.75" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Panel with its frame</text>
 <rect x="512.5" y="64" width="7.5" height="120" fill="#fff" stroke="#777"/>
 <path d="M516.25 184V209" stroke="#777"/>
-<text x="516.25" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Gap: 0.5</text>
+<text x="516.25" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Spacers: 0.5</text>
 <rect x="520" y="64" width="24" height="120" fill="#111" stroke="#777"/>
 <text x="532" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">1.6</text>
 <text x="532" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
@@ -25,14 +25,14 @@
 <rect x="730" y="64" width="45" height="120" fill="#8a8f98" stroke="#777"/>
 <text x="752.5" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">3</text>
 <text x="752.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
-<text x="152.5" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Diffuser: 3</text>
+<text x="152.5" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Diffuser: 3 (*)</text>
 <text x="532" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Board</text>
 <text x="752.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Back wall</text>
 <rect x="544" y="134" width="157.5" height="40" fill="#ddd" stroke="#777"/>
 <text x="622" y="158" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">J2 with plug 10.5</text>
 <text x="118" y="124" text-anchor="end" font-size="14" font-weight="bold" fill="#222">FRONT</text>
 <text x="787" y="124" text-anchor="start" font-size="14" font-weight="bold" fill="#222">BACK</text>
-<text x="452.5" y="246" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">43 in all</text>
+<text x="452.5" y="246" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">43 in all. (*) Sheet and lip need 3.8: ENC-Q-10</text>
 <text x="20" y="290" text-anchor="start" font-size="16" font-weight="bold" fill="#222">2. From behind: x to the right, y down, zero at the top left corner of the panel. Seen from the front, left and right change places.</text>
 <g id="rear" transform="translate(200 370) scale(5.2)">
 <rect id="case" x="-8" y="-8" width="176" height="96" fill="#d9dbdf" stroke="#555" stroke-width=".35" />
