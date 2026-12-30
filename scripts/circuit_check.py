@@ -72,6 +72,7 @@ SUPPLY = {
     "U5.20": (("C10", "100nF"),),
     "D2.1": (("C12", "100nF"),),
     "U7.5": (("C14", "100nF"),),
+    "U8.2": (("C15", "100nF"),),
 }
 # Pins on a supply net that the SUPPLY table does not cover, and why.
 SUPPLY_EXEMPT = {

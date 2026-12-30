@@ -43,6 +43,7 @@ REPOS = {
 HOTPLATE = {  # stencil paste, place all, then heat once
     "R1": 0.45, "R3": 0.45, "R12": 0.45, "R14": 0.45, "R16": 0.45, "R17": 0.45, "R18": 0.6, "U6": 0.6, "F1": 0.8, "D1": 1.0, "D3": 1.1, "D5": 1.1,
     "C1": 1.25, "C6": 1.25, "U7": 1.45, "SW2": 1.5, "U1": 1.55, "C3": 1.6, "C4": 1.6, "D2": 1.6, "U2": 1.7,
+    "U8": 2.35,
     "U4": 2.75, "U3": 3.1, "J1": 3.25, "SW1": 3.3, "J5": 4.25, "C2": 7.7,
 }  # fmt: skip
 HAND = {"J2": 8.5, "J4": 8.5}  # through-hole; J4 last, with the board screwed to the panel
@@ -121,7 +122,7 @@ runpy.run_module("plugins.cli", run_name="__main__")
 """
 BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 # Parts that JLCPCB can place turned the wrong way.
-POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7")
+POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8")
 # {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
 # package differently. Source: JLCPCB's part preview of Dec 26, 2026.
 # Fabrication Toolkit adds 180 to each SOT-23 and CP_Elec. Its field "FT Rotation Offset" (90 on U1, 180 on C2 and U7) adds the rest.

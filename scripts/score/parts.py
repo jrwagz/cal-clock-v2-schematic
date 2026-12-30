@@ -20,6 +20,7 @@ CAP_PINS = (
     ("C10", "U5.20", "U5.10"),
     ("C12", "D2.1", "D2.3"),
     ("C14", "U7.5", "U7.2"),
+    ("C15", "U8.2", "U8.3"),
 )
 # Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
 NOT_SUPPLY = {"C6": "reset delay", "C11": "light sensor filter", "C13": "current sensor filter"}

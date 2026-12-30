@@ -160,8 +160,8 @@ class FabOutputsTests(unittest.TestCase):
         self.assertEqual({r: right[r] for r in ("C2", "J2", "U1", "U7")}, {"C2": 0, "J2": 0, "U1": 270, "U7": 0})
         # A new part number is not confirmed: no failure, but a line in the order checklist.
         other = parts | {"U7": (parts["U7"][0], "C1")}
-        self.assertEqual(fab_outputs.unconfirmed(parts), [])
-        self.assertEqual(fab_outputs.unconfirmed(other), ["U7 (C1)"])
+        self.assertEqual(fab_outputs.unconfirmed(parts), ["U8 (C1850416)"])
+        self.assertEqual(fab_outputs.unconfirmed(other), ["U7 (C1)", "U8 (C1850416)"])
 
     def test_positions(self):
         # Three pads whose box is centred 3 mm right of and 1 mm below the origin at 0 degrees. Pad 3 is long and turned by 90.
@@ -189,10 +189,11 @@ class FabOutputsTests(unittest.TestCase):
         for want in ("C2 + left", "D1 band right", "D3 band left", "D4 band right", "U1 pin 1 top left", "U4 pin 1 top right", "U5 pin 1 top right"):
             self.assertIn(want, text)
         self.assertEqual({r for r in fab_outputs.POLARISED if r not in text}, {"SW2", "SW3"})
-        self.assertNotIn("Rotation not confirmed", release.manifest("v0", "commit", "date"))
+        # U8 is new: nobody has seen its part in JLCPCB's preview yet, so the checklist must ask.
+        self.assertIn("Rotation not confirmed for U8 (C1850416)", release.manifest("v0", "commit", "date"))
         with mock.patch.dict(fab_outputs.TURN):
             del fab_outputs.TURN["C5246507"]
-            self.assertIn("Rotation not confirmed for C2 (C5246507)", release.manifest("v0", "commit", "date"))
+            self.assertIn("Rotation not confirmed for C2 (C5246507), U8 (C1850416)", release.manifest("v0", "commit", "date"))
 
     def test_manifest_cost_part_is_between_gates_and_board_settings(self):
         cost = "## What an order costs\n\n| 20 | $1.00 |\n"

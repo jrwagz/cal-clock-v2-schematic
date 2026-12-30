@@ -653,7 +653,7 @@ constraints:
       source: docs/design-decisions.md, "Circuit" (owner, Dec 22, 2026)
       why: Rear-facing is accepted, and the case must follow the position of U6.
       check: by eye
-      measure: Light sensor window, centred on U6
+      measure: Light sensor window for U6 and U8
       changed:
         - date: Dec 28, 2026
           old: "today: [4.5, 4.9]"
@@ -667,7 +667,8 @@ constraints:
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
       why: A shaded sensor reads too low. No source gives a distance; U6 is 28 mm from U3 today, centre to centre, and
-        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5 mm to the right.
+        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5 mm to the right. The body of the second sensor U8,
+        2.35 mm high, is nearest, 1.2 mm to the left. It hides less of the sky than that plug.
       check: by eye
       changed: []
 
@@ -752,14 +753,18 @@ constraints:
         needs least. From the prototype order on, every net stays on its GPIO, and the GPIOs of removed signals stay
         unconnected.
       values:
-        parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15]
+        parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15, U8, C15]
         signals: [ALS_RANGE, I2C_SCL, I2C_SDA, PANEL_I]
       level: hard
       basis: decision
       source: owner, Dec 26, 2026; BOM.md, "Prototype only"
       why: One firmware build runs on prototype and production boards.
       check: constraints.py for the signals; a layout study of the board without these parts for the rest
-      changed: []
+      changed:
+        - date: Dec 29, 2026
+          old: "parts: [U7, R19, C13, C14, J5, R6, R7, R20, D3, D4, R14, R15, TP15]"
+          reason: The I2C light sensor U8 and its capacitor C15 are asked for only on the first five boards. If production keeps
+            U8, I2C becomes a production signal and this list must change again. GPIO41 and 42 stay either way.
 
 # What an explorer may change. Everything here must still keep the constraints above.
 free:
