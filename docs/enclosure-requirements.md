@@ -121,7 +121,7 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-CABLE-1 | The power cable (200 mm, 4 wires) leaves J2 downwards, turns up behind the board and ends at the panel's connector in the board's window. Give the bend and the spare length a place. The bend needs 8.3 mm below the plug (wires of 1.7 mm, inner bend of twice that), which a flat case of 96 mm does not have: ENC-Q-1 | **must** | drawing | [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
+| ENC-CABLE-1 | The power cable (200 mm, 4 wires) leaves J2 downwards, turns up **over the side with the parts**, between the board and the back wall, and ends at the panel's connector in the board's window. It does not fit between board and panel: 0.5 mm there, a wire is 1.7. Lead it beside the plug of J2, not over it: only 1.9 mm are free there. Give the bend and the spare length a place. The bend needs 8.3 mm below the plug (wires of 1.7 mm, inner bend of twice that), which a flat case of 96 mm does not have: ENC-Q-1 | **must** | drawing | [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
 | ENC-CABLE-2 | It stays clear of the bottom slots, the sensor window, both guide tubes and the antenna. A clip or a rib holds it. No slots where it bends, x 24 to 50. At 96 mm: ENC-Q-1 | **must** | calculated, Dec 30 | ENC-HEAT-4 | Look with the back off, then shake and look again |
 | ENC-CABLE-3 | Supply and return wires stay side by side: less radio noise | should | calculated, Dec 30 | Model of the cable loop | Look |
 | ENC-CABLE-4 | A pull or a push on the USB cable goes into the case, not only into the solder joints of J1: the opening guides the plug's body. With the play of ENC-OPEN-1 it no longer does: ENC-Q-14 | should | assumed | [Checklist](review-checklist.yaml) ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
@@ -265,6 +265,8 @@ Calculated, Dec 30, 2026, on a simple printed case. J2's plug has 4.1 mm below i
 | 101 mm | Fits with 0.8 mm to spare; not with the wider bend | Breaks the limit of 96. 15 g more plastic. Black border below the picture 13 instead of 8 mm |
 | 96 mm with a pocket for the cable between the feet | Fits with 0.8 mm to spare; the pocket can be made 2 mm deeper | Stands 3.5 mm into the 6 mm of the feet, so the clock is no higher on the shelf. It shows when the clock hangs |
 
+All three count with the cable on the side with the parts: a bundle of 2 x 2 wires, 3.1 to 6.5 mm above the board, bent beside the plug of J2 to its right, with 12.4 mm to the back wall. So the pocket fits as the table says.
+
 ### Light at the sensors (ENC-Q-4 and ENC-Q-6)
 
 Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In the shape with 35 and 62 % the case values are about a quarter lower for U6 and 6 % for U8.
@@ -288,6 +290,7 @@ Calculated, Dec 30, 2026, for the funnel with 48 and 66 %, and a typical U6. In 
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 30, 2026 | v0.1.0-alpha.13 | ENC-CABLE-1: the power cable runs over the side with the parts. "Behind the board" could be read as between board and panel, where it does not fit. The pocket of ENC-Q-1 was calculated that way already: no number changes |
 | Dec 30, 2026 | v0.1.0-alpha.13 | A trial case and the light window were calculated. New: ENC-MOUNT-10 (spacers), ENC-Q-14 (play of the panel), options for ENC-Q-1, -4 and -6. Changed numbers: USB opening 14.5 x 8.2 (was 13.5 x 7.6), row of slots 157 mm (was 130), tipping at 18 to 19 degrees (was 23). Requirements that cannot be met together now point to their open line |
 | Dec 30, 2026 | v0.1.0-alpha.13 | Radio: calculated costs of metal and paint. New ENC-RADIO-5 (paint, filament, foil, before in ENC-RADIO-1). ENC-RADIO-2 and ENC-Q-11: 1.5 mm above the antenna is enough. ENC-Q-8: M5 has the ring now |
 | Dec 30, 2026 | v0.1.0-alpha.13 | First version |

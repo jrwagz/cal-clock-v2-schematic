@@ -46,6 +46,7 @@ IDLE_MINUTES = 20  # nobody answers while the panel is lit: dark
 WATCH_S = 60  # the firmware makes the panel dark after this silence, for example if this computer falls asleep
 BEAT_S = 15  # a sign of life while we wait
 READINGS = 50  # M12: in each direction
+FEW = 5  # --redo clears so many results without a question
 
 
 class Quit(Exception):
@@ -104,14 +105,16 @@ def load_steps(role, path=HERE / "steps.toml"):
     """Steps in order for role first, second, other or bench; None = all."""
     boards = {"first": ("all", "two", "first"), "second": ("all", "two"), "other": ("all",), "bench": ("bench",)}.get(role)
     out, data = [], tomllib.loads(path.read_text())
-    speak = lambda text: re.sub(r"<(\w+)>", lambda m: data["words"][m[1]], text)  # noqa: E731
+    word = lambda text: re.sub(r"<(\w+)>", lambda m: data["words"][m[1]], text)  # noqa: E731
+    speak = lambda text: word(word(text))  # noqa: E731  a word may use another one
     for phase in data["phase"]:
         phase["setup"], steps = speak(phase["setup"]), []
         for raw in phase.pop("step"):
             for words in raw.pop("each", [None]):
                 s = {k: fill(v, words) if words else v for k, v in raw.items()}
                 s["phase"], s["boards"] = phase, s.get("boards", phase.get("boards", "all"))
-                s["ready"] = speak(s.get("ready", ""))
+                s["ready"], s["print"] = speak(s.get("ready", "")), data["pads"]
+                s["one_meter"] = speak("<METER>")
                 if " to " in s.get("at", ""):
                     s["at"], s["gnd"] = s["at"].split(" to ")
                 s.setdefault("min", 0.1 if s["how"] == "auto" else 1)
@@ -143,7 +146,7 @@ def places(steps, board):
         for pad in kids(part, "pad"):
             x, y = (float(v) for v in kids(pad, "at")[0][1:3])
             where.setdefault(f"{ref}.{pad[1]}", (at[0] + x * math.cos(turn) + y * math.sin(turn), at[1] - x * math.sin(turn) + y * math.cos(turn)))
-    need = {s[k] for s in steps for k in ("at", "gnd") if s.get(k)}
+    need = {s[k] for s in steps for k in ("at", "gnd") if s.get(k)} | {n for s in steps for n in s.get("show", [])}
     if missing := need - set(where):
         raise ValueError(f"not on the board: {sorted(missing)}")
     return {n: (round(where[n][0] - left), round(where[n][1] - top)) for n in need}
@@ -675,21 +678,35 @@ class Run:
 
     # ---- one step
 
-    def where(self, name):
+    def where(self, step, name):
         x, y = self.places[name]
-        return f"{name} ({x} mm from the left, {y} mm from the top)"
+        print_ = f"printed '{step['print'][name]}', " if name in step["print"] else ""
+        return f"{name} ({print_}{x} mm from the left, {y} mm from the top)"
 
-    def run_step(self, step, first_of_phase):
+    def still_flows(self, step):
+        """M2: a meter that is taken out of the + lead stops the current, and then no other reading means anything."""
+        if "flows" not in step:
+            return
+        was, now = self.file.data["results"][step["flows"]]["kept"], self.read("gpio9_mV")[0]
+        if abs(now - was) > 0.2 * was:
+            self.b = None  # the next words let somebody switch the power
+            raise self.dev_failed(f"the current through J2 has changed: GPIO9 shows {now:.0f} mV, before {was:.0f}. {step['one_meter']}")
+
+    def run_step(self, step, first_of_phase, last=""):
+        """`last`: what was prepared last in this part, if it had begun before a break."""
         say, phase = self.person.say, step["phase"]
         if self.now and (first_of_phase or step.get("ready")):
             self.dark()  # somebody is about to touch it
         if first_of_phase:
-            say(f"\n==== {phase['title']} ====\n{phase['setup']}")
+            say(f"\n==== {phase['title']} ====")
+            say(f"You go on in the middle of this part. This is how it BEGAN, do not do it again: {phase['setup']}\nFollow only what was prepared last: {last}" if last else phase["setup"])
             if self.word(step, "setup", "Ready?", ("ok", "quit")) == "ok":
                 self.b = None  # cables may have moved: open it again and look whose board it is
         ids = [s["id"] for s in self.steps]
         say(f"\n[{ids.index(step['id']) + 1} of {len(ids)}] {step['id']}")
         if step.get("ready"):
+            if step.get("show"):
+                say(f"  Places: {'; '.join(self.where(step, n) for n in step['show'])}")
             say(f"  {step['ready']}")
             if self.word(step, "ready", "  Done?", ("ok", "skip")) == "skip":
                 return self.file.put(step, "SKIPPED")
@@ -700,7 +717,7 @@ class Run:
         if step["how"] == "do":
             return self.file.put(step, "PASS", note="done")
         if step.get("at") and step["how"] != "auto":
-            say(f"  {'Red / tip' if step.get('gnd') else 'At'}: {self.where(step['at'])}" + (f"   Black / ground: {self.where(step['gnd'])}" if step.get("gnd") else ""))
+            say(f"  {'Red / tip' if step.get('gnd') else 'At'}: {self.where(step, step['at'])}" + (f"   Black / ground: {self.where(step, step['gnd'])}" if step.get("gnd") else ""))
         if step["expect"]:
             say(f"  Expected: {step['expect'].text}" + (f" (+/-{step['tolerance']} for the supply)" if "tolerance" in step else "") + (f". STOP: {', '.join(r.text for r in step['stop'])}" if step["stop"] else ""))
         tries = 0
@@ -757,6 +774,9 @@ class Run:
             value = self.number(step, "value", f"  {step['ask']}:", step["expect"], step["stop"], step.get("signed"))
             if value is None:
                 return put(step, "SKIPPED")
+            if step.get("known") and not step["expect"].has(value):
+                raise self.dev_failed(f"{step['expect'].show(value)} at a known point. {step['bad']}")
+            self.still_flows(step)
             if "keep" in step:
                 extra["kept"] = self.read(step["keep"])[0]
         result = self.judge(step, value)
@@ -808,6 +828,7 @@ class Run:
     def go(self):
         say, bench = self.person.say, File(self.folder, "bench")
         say(f"Places and values are those of version {(ROOT / 'VERSION').read_text().strip()}. The board must show the same version, otherwise use the files of its release.")
+        say("Places count from the left and the top edge of the board, not of the antenna, with the parts toward you. renders/ibom.html shows every pad.")
         phase = None
         try:
             for step in self.steps:
@@ -819,9 +840,7 @@ class Run:
                 if had or blockers(step, self.steps, self.file, bench):
                     continue
                 ready = [s["ready"] for s in self.steps[: self.steps.index(step)] if s["phase"] is step["phase"] and s.get("ready")]
-                if phase is not step["phase"] and ready:
-                    say(f"\nYou go on in the middle of a part. The last thing that was prepared: {ready[-1]}")
-                self.run_step(step, phase is not step["phase"])
+                self.run_step(step, phase is not step["phase"], ready[-1] if ready else "")
                 phase = step["phase"]
                 got = self.file.data["results"][step["id"]]
                 if got["result"] == "STOP":
@@ -1010,7 +1029,7 @@ def main():
     file = File(a.dir, a.board)
     role = "bench" if a.board == "bench" else "first" if a.first else "second" if a.second else None
     if file.data["role"] and role and role != file.data["role"]:
-        sys.exit(f"board {a.board} was started as '{file.data['role']}'. That cannot change.")
+        sys.exit(f"board {a.board} was started as '{file.data['role']}'. That cannot change. To start again: delete {file.path}, which clears its {len(file.data['results'])} results. Then type the same command.")
     file.data["role"] = file.data["role"] or role or "other"
     steps = {s["id"]: s for s in load_steps(file.data["role"])}
     for name in (a.redo, a.accept):
@@ -1023,9 +1042,14 @@ def main():
         file.save()
     if a.redo:
         later = list(steps)[list(steps).index(a.redo) :] if steps[a.redo].get("gate") else [a.redo]
-        for name in later:  # a repair at a gate can change everything after it
-            if file.result(name):
-                file.forget(name)
+        later = [n for n in later if file.result(n)]  # a repair at a gate can change everything after it
+        if len(later) > FEW:
+            hours = sum(steps[n].get("hours", 0) for n in later)
+            print(f"This clears {len(later)} results" + (f", with {hours:g} hours of waiting" if hours else "") + f": {a.redo} protects what comes after it. Type yes:", end=" ", flush=True)
+            if sys.stdin.readline().strip().lower() != "yes":
+                sys.exit("\nNothing is cleared.")
+        for name in later:
+            file.forget(name)
     if not a.report and not a.accept:
         file.save()
         Run(file, a.dir, a.port, Terminal()).go()

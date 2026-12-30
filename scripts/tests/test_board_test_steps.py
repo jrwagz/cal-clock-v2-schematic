@@ -6,6 +6,7 @@ the checks in panel-verification.md that asks for something is a step, or stands
 """
 
 import functools
+import math
 import re
 import sys
 import tomllib
@@ -123,7 +124,7 @@ class Steps(unittest.TestCase):
     def test_a_quote_that_ends_before_the_number_is_seen(self):
         steps = {s["id"]: s for s in STEPS}
         for step, src in (
-            ("diode_panel", ["plan: The panel alone, unplugged: diode test at the same connector"]),  # `own` is no excuse
+            ("diode_panel", ["plan: The panel alone, unplugged: diode test at its 5 V connector"]),  # `own` is no excuse
             ("panel_alone", ["plan: | 7d | The panel alone, its data header free"]),  # a step without `expect`
             ("amps_1", ["plan: **First half, board off the panel:**"]),  # derived from numbers that nobody quotes
         ):
@@ -135,6 +136,34 @@ class Steps(unittest.TestCase):
         self.assertGreater(len(validate.places(STEPS, board)), 70)
         with self.assertRaisesRegex(ValueError, "TP15"):
             validate.places(STEPS, board.replace('"TP15"', '"TP99"'))
+
+    def test_pads_have_their_printed_names(self):
+        """The board prints no TP number. The list in the plan has the same names and places as the program, and each name stands on the board beside its pad."""
+        board = (ROOT / "calclock.kicad_pcb").read_text()
+        texts = re.findall(r'\(gr_text "([^"]*)"\s*\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*\(layer "F.SilkS"', board)
+        edge = re.findall(r'\(gr_line\s*\(start ([-\d.]+) ([-\d.]+)\)[^"]*"Edge.Cuts"', board)
+        left, top = min(float(x) for x, _ in edge), min(float(y) for _, y in edge)
+        table = {n: (words, int(x), int(y)) for n, words, x, y in re.findall(r"\| `([A-Z]+[\d.]+)` \| ([^|]+) \| (\d+), (\d+) (?=\|)", doc("plan"))}
+        pads = STEPS[0]["print"]
+        self.assertLessEqual(set(pads) | {"C1.1", "C1.2", "C2.1", "C2.2"}, set(table))
+        places = validate.places([{"at": name} for name in table], board)
+        for name, (words, x, y) in table.items():
+            self.assertEqual((x, y), places[name], name)
+            if name in pads:
+                self.assertRegex(words, rf"^{re.escape(pads[name])}( \(|$)")
+                near = min(math.dist((float(a) - left, float(b) - top), (x, y)) for text, a, b in texts if text == pads[name])
+                self.assertLess(near, 8, f"{name}: '{pads[name]}' is not printed beside it")
+
+    def test_rows_say_when(self):
+        """Every row of the first two tables of panel-verification.md says when it counts, and the text above them has the right numbers."""
+        text = doc("panel")
+        when = {}
+        for name in ("Panel fit", "Case fit"):
+            for line in re.findall(r"^\| \[.\] .*", text.split(f"\n## {name}\n")[1].split("\n## ")[0], re.M):
+                self.assertRegex(line, r"\| (Before the order|With the first board) \|$")
+                when.setdefault(line.rsplit(" | ", 1)[1].removesuffix(" |"), []).append(name)
+        self.assertIn(f"Those are {len(when['Before the order'])} rows", text)
+        self.assertIn(f"The other {len(when['With the first board'])}", re.sub(r"\s+", " ", text))
 
 
 if __name__ == "__main__":
