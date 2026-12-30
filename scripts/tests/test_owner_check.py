@@ -97,6 +97,8 @@ class CheckRulesTests(unittest.TestCase):
             "scripts/constraints.py",
             "scripts/sexpr.py",
             "docs/placement-constraints.yaml",
+            "scripts/order_check.py",
+            "scripts/jlc_pads.json",
         ):
             with self.subTest(path=path):
                 _, check = judge((path, 1, 0, False))
@@ -106,6 +108,18 @@ class CheckRulesTests(unittest.TestCase):
                 )
         _, check = judge(("scripts/check.py", 10, 0, True))
         self.assertEqual(check, [])
+
+    def test_order_check_is_treated_as_the_other_checks(self):
+        # (added, deleted): a removed finding, a wider limit, a new comment. The script cannot tell which one
+        # is harmless, so it asks each time, as for check.py.
+        for added, deleted in ((0, 2), (1, 1), (1, 0)):
+            for path in ("scripts/order_check.py", "scripts/jlc_pads.json"):
+                with self.subTest(path=path, added=added, deleted=deleted):
+                    owner, check = judge((path, added, deleted, False))
+                    _, other = judge(("scripts/check.py", added, deleted, False))
+                    self.assertEqual(owner, [])
+                    self.assertEqual(check, [line.replace("scripts/check.py", path) for line in other])
+                    self.assertEqual(len(check), 1)
 
     def test_test_lines_removed(self):
         _, check = judge(("scripts/tests/test_example.py", 0, 2, False))

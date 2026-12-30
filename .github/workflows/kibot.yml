@@ -13,7 +13,9 @@ on:
       - calclock.kibot.yaml
       - scripts/check.py
       - scripts/fab_outputs.py
+      - scripts/jlc_pads.json
       - scripts/kibot.py
+      - scripts/order_check.py
       - .github/workflows/kibot.yml
   pull_request:
     paths: *paths
