@@ -133,9 +133,9 @@ a 2.1 A panel cap, 0.35 A module peaks during Wi-Fi and 0.04 A for LEDs.
 | Both outputs together | **0.20 A total** at the panel cap. Add the two currents because U2 draws from 5 V. Both bypass the panel current sensor and share F1. |
 | 5 V, pins 15 and 16 together | **1.0 A maximum**. First lower the firmware panel cap by every ampere of combined load above 0.20 A. For example, 1 A on 5 V alone needs a cap of 1.30 A or less. |
 | 3.3 V, pins 11 and 12 together | **0.15 A maximum** within the combined budget. U2 shares its 1 A rating with the module. Heat limits continuous use. |
-| 5 V with 0.20 A on 5 V alone and board loads at peak | About **4.83 V** for 5.00 V at J1 or **4.58 V** for 4.75 V at J1. Allow for cable loss upstream of J1. The model drops 11 mV to F1, 135 mV in F1 (assumed 50 mΩ), 18 mV to J6 and 2 mV on ground. |
+| 5 V with 0.20 A on 5 V alone and board loads at peak | About **4.83 V** for 5.00 V at J1 or **4.58 V** for 4.75 V at J1. Allow for cable loss upstream of J1. The model drops 11 mV to F1, 135 mV in F1 (assumed 50 mΩ), 17 mV to J6 and 2 mV on ground. |
 | 3.3 V with 0.15 A on 3.3 V and 0.35 A at U3 | **3.29 V nominal**, 13 mV below U2 on the positive trace. Allow for regulation, tolerance and ground return. |
-| Copper only, header load alone, paired pins | F1 to 5 V measures 65 mΩ in the model (13 mV at 0.20 A or 65 mV at 1 A). U2 to 3.3 V measures 68 mΩ (14 mV at 0.20 A for comparison only, above the operating limit). |
+| Copper only, header load alone, paired pins | F1 to 5 V measures 63 mΩ in the model (13 mV at 0.20 A or 63 mV at 1 A). U2 to 3.3 V measures 68 mΩ (14 mV at 0.20 A for comparison only, above the operating limit). |
 
 At about 1.53 V across U2, each ampere dissipates about 1.53 W. With the
 [AP2114 Rev. 2.2](https://www.diodes.com/datasheet/download/AP2114.pdf) no-heatsink estimate

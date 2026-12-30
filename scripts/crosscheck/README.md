@@ -1,7 +1,7 @@
 # Cross-checks and tool trials
 
-Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 28, 2026 for the
-layout with the logo below the window. **None of
+Second opinions on the PI/SI numbers, from issue #12. The three simulations were rerun on Dec 29, 2026 for the
+copper of v0.1.0-alpha.12. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -20,7 +20,7 @@ copper change.
 
 | Trial | Answer | Keep? |
 |---|---|---|
-| FYPA, DC drop | 16.0 mV against 17.5 mV from `pi_report.py` (-8%) | Keep |
+| FYPA, DC drop | 15.2 mV against 16.6 mV from `pi_report.py` (-8%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
 | kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
@@ -30,8 +30,8 @@ copper change.
 
 ## DC drop: FYPA
 
-At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 14.0 mV on the 5 V side and
-2.1 mV on ground; `pi_report.py` gives 15.3 and 2.3. FYPA's copper is scaled to
+At 2.5 A from J1 to J2, copper only, without F1 and R18, FYPA gives 13.1 mV on the 5 V side and
+2.1 mV on ground; `pi_report.py` gives 14.3 and 2.3. FYPA's copper is scaled to
 the same 45 C resistivity.
 
 The one larger gap has a known cause. FYPA by default lets ground current return
@@ -45,8 +45,8 @@ With F1 included, at 5.000 V on J1:
 | Current in F1 | 2.49 A | 2.89 A |
 | Drop in F1 | 125 mV | 145 mV |
 | Drop in R18 (10 mohm, panel only) | 21 mV | 25 mV |
-| J2 | 4.841 V | 4.815 V |
-| U2 input | 4.849 V | 4.827 V |
+| J2 | 4.842 V | 4.816 V |
+| U2 input | 4.849 V | 4.828 V |
 | U3 | 3.297 V | 3.297 V |
 
 - **F1 causes about 80% of the drop to J2**, so copper changes would gain nothing.

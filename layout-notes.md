@@ -55,8 +55,8 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   Pins 3, 9, 13 and 14 are ground. The 13/14 column separates the two supplies.
   The 3.3 V feed runs directly through pin 11 to pin 12 at 0.5 mm or wider.
   A 0.6 mm track joins pins 15 and 16. With each pin loaded alone at 0.2 A, the copper
-  model gives 13.93 and 13.65 mV from U2 to pins 11 and 12 respectively, and
-  12.96 and 13.31 mV from F1 to pins 15 and 16 respectively.
+  model gives 13.79 and 13.51 mV from U2 to pins 11 and 12 respectively, and
+  12.55 and 12.90 mV from F1 to pins 15 and 16 respectively.
 - J5 (STEMMA QT) is above the window, right of BOOT, turned 90 degrees. R6 is left of it and R7 below it. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the highest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
   Do not lead them up or left**: the light sensor is 6.7 mm to the left, the paperclip hole for BOOT 10.5 mm, and the antenna of U3 is farther left.
@@ -160,8 +160,8 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.2 % of its ground is one piece, 25.0 mm of tracks cross
-it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 573 vias are on the board.
+and most tracks. B.Cu is the ground plane: 95.3 % of its ground is one piece, 20.4 mm of tracks cross
+it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 672 vias are on the board.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
@@ -171,14 +171,14 @@ differential over the back alone (a second solver gives 117), and about 101 with
 71.3 mm, D- 71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
-**+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 4.89 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.
-About 18 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to the buffers, J6 and U2 (LDO) goes up between J4 and the window.
-On its way to U2 it passes behind signals in two tracks on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 29 mV at 0.5 A with the panel on, which is harmless:
-the LDO has more than 1 V to spare. **+3V3.** 4.1 mV from U2 to U3 at 0.5 A.
+**+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 3.76 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.
+About 17 mV of copper in total. The fuse F1, and the shunt R18 (25 mV), come on top. The branch to the buffers, J6 and U2 (LDO) goes up between J4 and the window.
+On its way to U2 it passes behind signals in two tracks on B.Cu, 0.5 mm wide, with two vias at each end. From F1 to the LDO input the copper drops 28 mV at 0.5 A with the panel on, which is harmless:
+the LDO has more than 1 V to spare. **+3V3.** 3.9 mV from U2 to U3 at 0.5 A.
 
 **HUB75.** U3 to J4 totals 11 to 47 mm, all on F.Cu without a via. HUB_CLK is 21 mm to U5 and 26 mm from there to J4, including R17. The R, G and B lines are 15 to 36 mm shorter than the clock, about 0.2 ns at most.
 
-**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 27 % of its limit, with fast edges, on the LED data line.
+**Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 13 % of its limit, with fast edges, on HUB_A between U3 and U5.
 ALS_OUT is 20.5 mm long, all on F.Cu, and no other signal runs within 1 mm of it. Its noise is not measured: average the readings.
 The panel current signal is 44 mm long from U7 to R19 and 33 mm from there to GPIO9. No panel signal runs within 1 mm of it, but the LED data line does
 for 10 mm before R19, and USB D+ for 18 mm after it. Its noise is not calculated either: on the prototype, compare
