@@ -87,7 +87,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. The light sensor U8 is on the same bus at 0x10, so do not plug in
-  another board that uses 0x10. For the cable, see `layout-notes.md`, "Placement".
+  another board that uses 0x10. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
+  With 5.1 kΩ, the rise time at 400 kHz (300 ns) allows only about 69 pF on each line; at 100 kHz (1,000 ns) it allows about 231 pF.
+  For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
   pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
   and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). VBUS_RAW (TP16) and +5V_PANEL (TP17) show the drop across F1 and
@@ -230,7 +232,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   C15 = 100 nF at its supply. It needs no other GPIO. The first design had this part; U6 replaced it on Dec 23, 2026 to save cost.
   **Open: which sensor production keeps.** If U8 stays, I2C becomes a production signal, and U8, C15, R6 and R7 must leave the
   list of `production-pin-map` in [placement-constraints.yaml](placement-constraints.yaml). GPIO41 and 42 stay either way.
-  U8 is 61.1 mm from the RGB LED D2, less than the 65 mm wished for U6: firmware switches D2 off while it reads U8.
+  U8 is 61.0 mm from the RGB LED D2, less than the 65 mm wished for U6: firmware switches D2 off while it reads U8.
   U8 and C15 add about $2.08 per board at 5 boards, $1.43 at 20 and $1.27 at 50 (model of Dec 29, 2026).
 - Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
   chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives

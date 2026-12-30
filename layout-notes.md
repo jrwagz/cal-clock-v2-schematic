@@ -75,12 +75,13 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - D5, the clamp of the USER line, is 5.6 mm right of SW1, on the way to U3. D6, the clamp of the BOOT line, is between BOOT and J6. Each has a
   ground via at its pad.
 - U6 (ALS-PT19 light sensor) is at the top edge, right of U3, at (76.9, 4.9). It is 19 mm from the metal can of U3, which is too low to shade it. The
-  tallest neighbour is the plug of J5, 5 mm to the right, on prototypes only. C11 and R20 (switched range, not fitted) are between U3 and
+  tallest neighbour is the plug of J5, 5.7 mm to the right of U6's centre, on prototypes only. C11 and R20 (switched range, not fitted) are between U3 and
   U8; C11 is 8.6 mm from the ADC pin, GPIO2. R16 is right of U6.
 - U8 (VEML7700-TT, I2C, first five boards) is left of U6, its light spot at **(71.95, 6.1)**, 5.1 mm from U6, so that one case window serves both and
-  both see the same light. It is 2.35 mm high, and its body ends 1.2 mm from U6's: it hides the sky for U6 below about 48 degrees on the left. The
-  plug of J5 hides about 53 degrees on the right. For U8, that plug hides about 23 degrees and U3's can under 4.
-- **U8 is 61.1 mm from D2, less than the 65 mm wished for U6** (`leds-off-sensor` is for U6 only). By distance alone, D2 is about 14 % brighter there. There is
+  both see the same light. It is 2.35 mm high, and its body ends 1.2 mm from U6's: by geometry it stands before the sky for U6 below about
+  48 degrees on the left, but its body is clear, so the real shading is not known. The plug of J5 hides about 45 degrees on the right. For U8, that plug
+  hides about 20 degrees and U3's can under 4. The outline of the plug is assumed: as wide as J5's body, 6.3 mm high.
+- **U8 is 61.0 mm from D2, less than the 65 mm wished for U6** (`leds-off-sensor` is for U6 only). By distance alone, D2 is about 14 % brighter there. There is
   no place within 15 mm of U6 that keeps 65 mm. Firmware must switch D2 off while it reads U8. D4 is 68 mm away and D3 94 mm.
 - C15 is below left of U8, about 4 mm along the copper from its supply pin. The +3V3 feed, right of U8, and SCL, left of it, pass other tracks on B.Cu, 1.9 and 4.6 mm long.
 - BOOT (SW2) is above the window, between U3 and J5. RESET (SW3) is in the top left corner, above SW1.
@@ -186,7 +187,7 @@ the LDO has more than 1 V to spare. **+3V3.** 3.9 mV from U2 to U3 at 0.5 A.
 **HUB75.** U3 to J4 totals 11 to 47 mm, all on F.Cu without a via. HUB_CLK is 21 mm to U5 and 26 mm from there to J4, including R17. The R, G and B lines are 15 to 36 mm shorter than the clock, about 0.2 ns at most.
 
 **Noise.** `scripts/score/report.py` passes all 17 limits. The worst simulated noise is 13 % of its limit, with fast edges, on HUB_A between U3 and U5.
-ALS_OUT is 20.6 mm long, all on F.Cu, and no other signal runs within 1 mm of it. Its noise is not measured: average the readings.
+ALS_OUT is 25.8 mm long, all on F.Cu, and no track of another signal runs within 1 mm of it (nearest: 1.07 mm). Only pads are nearer: the two pins of U3 beside its own, and TP8, each 0.7 mm away. Its noise is not measured: average the readings.
 The panel current signal is 44 mm long from U7 to R19 and 33 mm from there to GPIO9. No panel signal runs within 1 mm of it, but the LED data line does
 for 10 mm before R19, and USB D+ for 18 mm after it. Its noise is not calculated either: on the prototype, compare
 its readings with the clock, the LED and USB on and off.

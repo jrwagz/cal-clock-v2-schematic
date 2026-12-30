@@ -667,8 +667,9 @@ constraints:
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
       why: A shaded sensor reads too low. No source gives a distance; U6 is 28 mm from U3 today, centre to centre, and
-        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5 mm to the right. The body of the second sensor U8,
-        2.35 mm high, is nearest, 1.2 mm to the left. It hides less of the sky than that plug.
+        19 mm from the body of U3. The plug of J5, 6.3 mm high, is nearer, 5.7 mm to the right of U6's
+        centre, if the plug is as wide as J5's body (assumed). The second sensor U8 is nearest, 1.2 mm to the left, body to
+        body. It is 2.35 mm high and its body is clear. Its shading is not measured.
       check: by eye
       changed: []
 

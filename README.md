@@ -85,7 +85,7 @@ To release:
 
 - Pins: R1=GPIO8 G1=10 B1=18 R2=17 G2=11 B2=16 A=15 B=12 C=7 D=13
   LAT=14 OE=21 CLK=6; button=4; RGB LED data=5; SDA=42 SCL=41;
-  light sensor U8 on the I2C lines; light sensor U6 on ALS_OUT=2 (ADC1) and ALS_RANGE=1; panel current PANEL_I=9 (ADC1).
+  light sensor U8 on the I2C lines, run at 100 kHz; light sensor U6 on ALS_OUT=2 (ADC1) and ALS_RANGE=1; panel current PANEL_I=9 (ADC1).
 - [J6](#expansion-header-j6) reserves GPIO35–40, 47 and 48. GPIO3, 45 and 46 stay
   unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U

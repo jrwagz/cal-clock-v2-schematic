@@ -61,7 +61,7 @@ the order): ____________
 | [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case |
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top |
-| [ ] | Light sensor window for U6 and U8 | One window for U6 and U8, centred between them at (74.4, 5.5), about 10 x 4.5. U6 at (76.9, 4.9), U8 at (71.95, 6.1) (layout) | Clear view through the case back, for both sensors, not shaded by the STEMMA QT cable, whose plug is 5 right of U6, nor by the guide tube for BOOT | Move or widen the window |
+| [ ] | Light sensor window for U6 and U8 | One window for U6 and U8, centred between them at (74.4, 5.5), about 10 x 4.5. U6 at (76.9, 4.9), U8 at (71.95, 6.1) (layout) | Clear view through the case back, for both sensors, not shaded by the STEMMA QT cable, whose plug is 5.7 right of U6's centre (plug outline assumed), nor by the guide tube for BOOT | Move or widen the window |
 | [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back |
 | [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length |
@@ -111,7 +111,7 @@ do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts 
 | U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
 | U5, buffer | As U4 | As U4 | (29.7, 26.6) |
 | U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the closed end of the printed outline. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
-| U8, I2C light sensor (first five boards) | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.5) is the pad row |
+| U8, I2C light sensor (first five boards) | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.6) is the pad row |
 | U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
 | J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
 | J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |

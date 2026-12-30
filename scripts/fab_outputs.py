@@ -124,10 +124,10 @@ BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 # Parts that JLCPCB can place turned the wrong way.
 POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8")
 # {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
-# package differently. Source: JLCPCB's part preview of Dec 26, 2026.
+# package differently. Source: JLCPCB's part preview of Dec 26, 2026; for C1850416 (U8), of Dec 29, 2026.
 # Fabrication Toolkit adds 180 to each SOT-23 and CP_Elec. Its field "FT Rotation Offset" (90 on U1, 180 on C2 and U7) adds the rest.
 TURN = {
-    "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C146233": 0,
+    "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C146233": 0, "C1850416": 0,
     "C5246507": 0, "C157996": 0, "C2059691": 0, "C7519": 270, "C5979": 270, "C460314": 180,
 }  # fmt: skip
 # JLCPCB places a part by the centre of the box around its pads. Fabrication Toolkit gives the footprint's origin for an
