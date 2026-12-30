@@ -165,24 +165,24 @@ prices for all nine quantities (5, 10, 15, 20, 25, 30, 50, 75 and 100 boards) wi
 Bare boards: 57 live quotes of Dec 23 and 28, 2026 are in `pricing.yaml`. The formulas reproduce all of
 them within 1%.
 
-**Our own files on JLCPCB's order page:** Dec 29, 2026, v0.1.0-alpha.12, 100 x 85.5 mm with edge rails,
+**Our own files on JLCPCB's order page:** Dec 30, 2026, v0.1.0-alpha.13, 100 x 85.5 mm with edge rails,
 2 layers, Standard assembly, one side, not ordered. The totals below are PCB + assembly, without J4 and
 without the $7.94 for baking, which JLCPCB adds in the cart, before shipping and duty. Our estimate uses the
-part prices of Dec 28, 2026.
+part prices of Dec 28, 2026, and of Dec 29, 2026 for U8.
 
 | Boards | Order page | Our estimate |
 |--:|--:|--:|
-| 5 | $131.92 | $132.07 |
-| 10 | $169.78 | $170.33 |
-| 15 | $220.03 | $220.75 |
-| 20 | $263.06 | $264.04 |
-| 25 | $302.88 | $302.98 |
-| 30 | $330.97 | $331.15 |
-| 50 | $489.60 | $489.76 |
-| 75 | $670.42 | $672.50 |
-| 100 | $807.87 | $810.58 |
+| 5 | $139.56 | $139.78 |
+| 10 | $181.51 | $182.17 |
+| 15 | $236.85 | $237.74 |
+| 20 | $284.98 | $285.16 |
+| 25 | $329.90 | $330.13 |
+| 30 | $359.75 | $360.08 |
+| 50 | $534.40 | $536.94 |
+| 75 | $739.76 | $742.35 |
+| 100 | $885.91 | $889.30 |
 
-All nine are within 0.4%. On the page for alpha.11 (Dec 28, 2026), the largest difference in one line was SMT placement, up to $0.70 low, and
+All nine are within 0.5%. On the page for alpha.11 (Dec 28, 2026), the largest difference in one line was SMT placement, up to $0.70 low, and
 it showed $0 for the placement confirmation at 75 and 100 boards, where we charge $0.45.
 
 Assembly fees: JLCPCB's [example Economic quote](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype)
