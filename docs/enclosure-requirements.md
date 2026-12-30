@@ -179,12 +179,16 @@ Limits that count, and what the model gives at room 25 / 35 °C (closed case, an
 
 ## 7. Radio
 
+The dB values here are calculated (Dec 30, 2026, a 3D field model of module, board, panel, case and cables), not measured. Uncertainty: about 1.5 dB in total, 2 dB for
+front and back, 4 dB in one direction. In total the closed clock should send about as well as the bare board: 0.6 dB less, with 3 dB less to the front.
+
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-RADIO-1 | No metal, foil, metallic paint, carbon-filled plastic, screw, insert or magnet within 15 mm of the antenna: x 40 to 58, y -3.5 to 2.5 | **must** | datasheet | `antenna-clear` | Look; then ENC-RADIO-3 |
-| ENC-RADIO-2 | Plastic as far away as the size allows. Today the top wall is 1.5 mm above the antenna; Espressif asks for 15 mm on all sides | should | datasheet | `antenna-clear` | Calipers |
-| ENC-RADIO-3 | Wi-Fi in the closed case with the panel lit is compared with a bare module at the same place | **must** | assumed | [Prototype tests](../panel-verification.md#prototype-tests) | Signal strength, open and closed |
+| ENC-RADIO-1 | No screw, insert, magnet or other metal of the case within 15 mm of the antenna: x 40 to 58, y -3.5 to 2.5. A steel M3 screw 3 mm beside it costs about 3 dB more, at 10 mm 0.4 dB (one screw position calculated) | **must** | datasheet for the 15 mm; calculated, Dec 30, for the cost | `antenna-clear` | Look; then ENC-RADIO-3 |
+| ENC-RADIO-2 | 1.5 mm from the antenna to the plastic of the top wall, as today, is enough. 3 mm gains only 0.3 dB | should | calculated, Dec 30 | `antenna-clear` | Calipers |
+| ENC-RADIO-3 | The signal strength of the closed clock with the panel lit is compared with the bare board at the same place | **must** | calculated, Dec 30, for the expected values | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | M12 |
 | ENC-RADIO-4 | No slots above the radio module, x 40 to 58: nothing should drop onto it, and no hand should come close | should | assumed | | Look |
+| ENC-RADIO-5 | No metallic or carbon-filled paint, filament or foil anywhere on the case. Conductive paint on all of it except the front costs about 5 dB in total and 10 dB to the back. A foil only on the top cost nothing in the model: do not rely on it | **must** | calculated, Dec 30 | ENC-HEAT-8 | Data sheet of paint and filament; then ENC-RADIO-3 |
 
 ## 8. Electricity and safety
 
@@ -235,17 +239,17 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 
 | ID | What is not known or does not fit together | Who or what settles it | Changes |
 |---|---|---|---|
-| ENC-Q-1 | **Height.** 96 mm is a hard limit, and about 5 mm more below J2 was accepted. Both were decided on Dec 25, 2026. With a panel of 80 mm, 3 mm walls and 5 mm above the panel for the antenna, both together need about 101 mm | Owner | ENC-SIZE-1, -2, -5, the diffuser |
+| ENC-Q-1 | **Height.** 96 mm is a hard limit, and about 5 mm more below J2 was accepted. Both were decided on Dec 25, 2026. With a panel of 80 mm, 3 mm walls and 5 mm above the panel for the antenna, both together need about 101 mm. The antenna itself does not need more than these 5 mm (ENC-Q-11) | Owner | ENC-SIZE-1, -2, -5, the diffuser |
 | ENC-Q-2 | **Current.** The firmware may let the panel take 2.1 A. By the model the panel's back stays under 70 °C only up to about 1.4 A with slots in a room of 25 °C (range 1.0 to 1.9), 1.1 A at 35 °C, and 1.2 and 0.9 A in a closed case. The owner knows it; **the cap stays 2.1 A until it is measured**. 70 °C is our choice: the panel maker's own limit is not known | M4, M5; panel maker | Section 5 |
 | ENC-Q-3 | **Panel.** Not measured: outline, depth, frame, inserts that are left for the case, second stud, weight. Our 14.5 mm of depth names a [product page](https://www.adafruit.com/product/5036) that says 14.7 now; then 42.3 of the 43 mm are used | Measuring a real panel, planned before Jan 8, 2027 | ENC-SIZE-4, section 2 |
 | ENC-Q-4 | **Wall.** The light sensors look backwards. On a wall they see little light, and flat on it none. Nobody has decided if the clock must hang flat, with a gap, or at all | Owner; test at several wall distances | ENC-USE-1, ENC-HEAT-6, ENC-OPEN-6 |
 | ENC-Q-5 | **D2.** The RGB LED faces the back wall, and its place is open. Does it need a window or a light guide? | Owner, after the prototype | ENC-LIGHT-7 |
 | ENC-Q-6 | **Reading of the light sensors.** R16 = 47 kohm gives 0.71 V at 100 lx for a bare sensor. Behind a plain hole it would be about 0.04 V | Prototype, both sensors behind the real window | ENC-OPEN-6, ENC-LIGHT-5, R16 |
 | ENC-Q-7 | **Room behind the panel.** The frame looks 11.5 mm deep, J4 gives about 11, and the stack counts 0.5 mm of gap. A taller J4 moves the board back; only 0.9 mm are left | Panel measurement, choice of J4 | ENC-SIZE-3, -4, every z |
-| ENC-Q-8 | **Air between panel and board.** By the photo the panel's frame closes this gap at the top and bottom. The numbers here count on that. The [test plan](prototype-test-plan.md#m5-the-empty-box-with-two-heaters) (M5) still expects 70 / 59 °C with open slots, for a gap that lets air through. With a ring like the frame in the box, expect about 72 / 60 °C; without the ring 65 / 54 °C | Look at the panel; M5 | Section 5 |
+| ENC-Q-8 | **Air between panel and board.** By the photo the panel's frame closes this gap at the top and bottom. The numbers here count on that. The [heater box](prototype-test-plan.md#m5-the-empty-box-with-two-heaters) (M5) has a ring like the frame for this reason: about 72 / 60 °C with open slots. If the real gap lets air through, 65 / 54 °C | Look at the panel; M5 | Section 5 |
 | ENC-Q-9 | **55 °C air** is assumed for F1, J6 and the material in other documents. The model gives 42 to 79 °C closed, and 33 to 51 °C with slots | M4 | ENC-HEAT-7, limits of J6 |
 | ENC-Q-10 | **Front.** The stack has 3 mm for "diffuser or front wall", but the sheet is 2.6 mm, and a lip that holds it from the front needs depth too. The diffuser (170 x 90) is as large as the inside of the walls, without clearance | Case design; owner if the depth grows | ENC-SIZE-4, ENC-MOUNT-5 |
-| ENC-Q-11 | **Antenna.** Espressif asks for 15 mm of free space, the case leaves 1.5 mm to the top wall and the panel is 13 mm away | Wi-Fi test in the closed case | ENC-RADIO-2, height |
+| ENC-Q-11 | **Antenna.** Espressif asks for 15 mm of free space, the case leaves 1.5 mm to the top wall and the panel is 13 mm away. **Answered by calculation, Dec 30, 2026:** this is enough, and more height gains 0.7 dB at most. To be confirmed on the prototype | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | ENC-RADIO-2 |
 | ENC-Q-12 | **USB plug.** The supply and its cable are not chosen, so the size of its plug is not known | M1, then calipers | ENC-OPEN-1 |
 | ENC-Q-13 | No fire rating of the plastic and no market for approval tests is decided | Owner, before production | ENC-HEAT-7, ENC-SAFE-3 |
 
@@ -253,6 +257,7 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 30, 2026 | v0.1.0-alpha.13 | Radio: calculated costs of metal and paint. New ENC-RADIO-5 (paint, filament, foil, before in ENC-RADIO-1). ENC-RADIO-2 and ENC-Q-11: 1.5 mm above the antenna is enough. ENC-Q-8: M5 has the ring now |
 | Dec 30, 2026 | v0.1.0-alpha.13 | First version |
 
 Dropped IDs stay in this list with their date, so that nobody uses them again: none yet.
