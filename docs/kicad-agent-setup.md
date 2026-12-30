@@ -52,7 +52,7 @@ RULES: 49 tested, 0 dead
 All checks pass.
 ```
 
-Then the script tests, which need no KiCad. They take about a minute and end with `Ran 399 tests` and `OK`:
+Then the script tests, which need no KiCad. They take one to two minutes and end with `Ran ... tests` (over 750 on Dec 30, 2026) and `OK`:
 
 ```sh
 uv run --python 3.13 --with pyyaml==6.0.3 --with shapely==2.1.2 --with numpy==2.3.5 --with scipy==1.17.1 python -m unittest discover -s scripts/tests

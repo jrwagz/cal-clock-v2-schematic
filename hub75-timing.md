@@ -46,13 +46,15 @@ left this question to the first prototypes.
    an hour in the closed case.
 2. At 20 MHz, measure data against clock at J4 (step 2 under "Where to measure").
    Pass: data steady for at least 5 ns on both sides of the clock edge.
-3. Check whether 10 MHz is enough: refresh rate, flicker and colour depth.
+3. Check whether 10 MHz is enough: refresh rate, flicker and colour depth. **By calculation it is**, with `min_refresh_rate` 200: 287 pictures per second with
+   8 bits (calculated, Dec 30, 2026, from the data stream of the library; not measured). Still to be seen on the prototype: flicker and the smallest brightness, M8 in
+   [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). Use the same `min_refresh_rate` at every clock.
 
 | Result | Do |
 |---|---|
 | 20 MHz passes with margin | Keep the 74HCT245D |
-| 20 MHz fails, 10 MHz looks good | Keep the 74HCT245D and limit firmware to 10 MHz |
-| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz, likely about 41 (calculated, Dec 30, 2026, see below). Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
+| 20 MHz fails, no wrong pixel at 10 MHz | Keep the 74HCT245D and limit firmware to 10 MHz |
+| Wrong pixels at 10 MHz too | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz, likely about 41 (calculated, Dec 30, 2026, see below). Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
 
 **The SN74AHCT245 with the same budget** (TI data sheet SCLS233S, p. 6 and 8): 1 to 9.5 ns delay, so 8.5 ns of difference at worst; 4 ns likely (9 ns scaled by
 5.3 / 12). TI gives no edge time. The delay grows by 1.0 ns from 15 to 50 pF, which means about 1 ns more from 50 % (where TI measures) to 0.7 x VCC.
@@ -67,6 +69,9 @@ Half period needed: 17 and 12 ns.
 | MBI5124 | 25 MHz | Datasheet copy, seen in search results only |
 | FM6124 | 30 MHz | Datasheet copy and the JLCPCB listing, same |
 | FM6126A, ICN2037 | Not found | Look up once the panel's chip is known |
+
+**The shortest light pulse** is one clock of OE. The chips need 40 ns (FM6126C) or 50 ns (MBI5124; both from data sheets). One clock is 100 ns at 10 MHz, but 50 ns at 20 MHz:
+at the limit, and the 74HCT245 can take up to 28 ns of it. So the darkest step may fail or look uneven at 20 MHz. A faster clock does not make the night darker either (calculated, Dec 30, 2026).
 
 The panel's own input buffers and wiring can lower this. Read the chip markings
 on the real panel and record them in `panel-verification.md`.
@@ -85,7 +90,7 @@ the values apply to any driver.
 | `clkphase` | `false` | The library's default, `true`, inverts the clock: by its source the clock then rises while the data change. Check it on the scope: M6 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). The library forces the setting for some chips. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost |
 | Colour depth | 8 bits | Lower it if refresh is too slow |
-| `min_refresh_rate` | 60 | Raise it if flicker is visible or shows on camera |
+| `min_refresh_rate` | 200 (library default: 60) | At 10 MHz and 8 bits, 200 gives 287 pictures per second, for 6 % less light than 60, which gives only 76. 500 gives 514, for 16 % less light. Raise it if flicker is visible; a camera with a short exposure shows stripes at any clock. Calculated, not measured |
 | Display buffer | Internal RAM | Keep it there and do not define `SPIRAM_DMA_BUFFER`. PSRAM is slower; about 13 MHz is a reported limit, not found in the library's current documentation. |
 | Panel size | 64 x 32, 1/16 scan, one panel | |
 | Pins | The pin map in [`docs/design-decisions.md`](docs/design-decisions.md#module-and-pins), E unused (-1) | |
@@ -106,12 +111,21 @@ Production boards cannot measure panel current, so firmware estimates it. The pr
 
 Until that is done, use a fixed low brightness.
 
-Two more jobs for the firmware:
+**Use a watchdog that resets the chip** when the panel refresh stops. After a crash with OE low, one row pair stays lit at full current; a
+reset releases OE, and R5 turns the panel off.
 
-- **Start dim** and stay dim until the supply is known to be strong enough. The board cannot read what the USB port offers, and a computer
-  port may give only 0.5 A. For example: raise the brightness in steps, and only after a setting confirms the bundled supply.
-- **Use a watchdog that resets the chip** when the panel refresh stops. After a crash with OE low, one row pair stays lit at full current; a
-  reset releases OE, and R5 turns the panel off.
+### Weak supply: the rule for the firmware
+
+The board cannot read what the USB supply can give; a computer port may give only 0.5 A. Without a rule the clock restarts for ever on most supplies under about 2.4 A.
+With this one, all 12 supplies tried and 400 random ones end in a clock that runs (calculated, Dec 30, 2026, not measured; [table](docs/prototype-test-plan.md#weak-supplies)).
+
+1. **Four levels** of average panel current: the cap (2.1 A today), 1.0, 0.4 and 0.1 A. Keep the level and a counter **in flash**: most supplies cut the power, and RTC memory is lost.
+2. **Down**, at the start, before the panel lights. After a brown-out reset: one level. After a power-on: counter + 1; at 3, one level and counter 0. After 24 h of running: counter 0.
+3. **Up only by hand:** USER held for 5 s sets the highest level, also needed after a change to a better supply. A search upwards finds the limit only by falling over it. Show a small "weak supply" sign.
+4. **Brown-out reset on, at 2.84 V** (default 2.44 V). With it off, the panel can stay lit while the chip is dead.
+5. Prototype only: GPIO9 under 90 % of the expected current for 0.1 s: one level down.
+
+The price: up to 9 restarts, once. Three pulls of the plug within a day also cost a level.
 
 ## Troubleshooting
 
@@ -130,7 +144,7 @@ Two more jobs for the firmware:
 | Rows in the wrong place or repeated | A/B/C/D line or scan setting | Light one row at a time; check A to D at J4 |
 | One colour missing in one half | One of R1 to B2 | Solid red, green, blue; check that line at J4 |
 | Green and blue swapped | Panel colour order | Swap in firmware |
-| Flicker | Refresh too low | Lower colour depth or raise the speed |
+| Flicker | Refresh too low | Raise `min_refresh_rate` to 200 or 500, then lower the colour depth |
 | Dimming, colour shift or resets on white | 5 V droop | Scope 5 V at TP1 and at the panel |
 | Panel cuts out after minutes, returns after cooling | The supply's own current or heat limit. Not F1: a one-time fuse stays open | Measure total current; try another supply; lower the cap |
 | Wi-Fi drops when the panel runs | Clock noise at the antenna | Compare RSSI at 8, 10, 16 and 20 MHz and with the panel off |

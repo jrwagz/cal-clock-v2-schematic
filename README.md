@@ -179,14 +179,16 @@ Panel clock limits, expected firmware settings and display troubleshooting:
 `hub75-timing.md`.
 
 What to measure on the first boards, in which order, with the expected numbers:
-[`docs/prototype-test-plan.md`](docs/prototype-test-plan.md).
+[`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). Faults and repairs:
+[`docs/prototype-repairs.md`](docs/prototype-repairs.md).
 
 ## Open layout items (do not block schematic)
 
 HUB75 socket mating height; VH pin order;
 Light sensor placement (not behind diffuser without window) and RGB
-placement; board outline/mounting/antenna overhang; logo/test
-field (silver HASL / black mask / white silk, ≥25×18 mm rear);
+placement; antenna overhang; logo artwork (box 23.5 x 21.4 mm, silver HASL /
+black mask / white silk). Outline, holes and window are decided, but their
+positions come from photos;
 bulk cap C2 stays 680 µF: a larger one does not help
 against 5 V droop (by calculation 1000 µF gains 12 mV).
 
