@@ -419,9 +419,7 @@ class Run:
         if name == "oe_%":
             return self.b.pins()["oe"], "%"
         lines = self.status(count)
-        pick = {"gpio9_mV": (r"gpio9=(-?\d+)mV", "mV"), "amps": (r"cor=(-?[\d.]+)A", "A"), "als_mV": (r"als=(-?\d+)mV", "mV"), "lux": (r"lux=([\d.]+)", "lx"), "rssi_dBm": (r"wifi=(-\d+)dBm", "dBm")}
-        if name == "als_per_lux":
-            return self.read("als_mV")[0] / max(self.read("lux")[0], 0.01), ""
+        pick = {"gpio9_mV": (r"gpio9=(-?\d+)mV", "mV"), "amps": (r"cor=(-?[\d.]+)A", "A"), "lux": (r"lux=([\d.]+)", "lx"), "rssi_dBm": (r"wifi=(-\d+)dBm", "dBm")}
         found = [re.search(pick[name][0], x["line"]) for x in lines]
         if None in found:
             raise self.dev.Failed(f"the line has no {name}: {lines[-1]['line']}")
@@ -566,22 +564,15 @@ class Run:
         amps = self.read("amps")[0]
         return math.sqrt(amps * self.do_peak(step)[0]), "", {}
 
-    def do_light(self, step):
-        return self.read("lux")[0], "", {"kept": self.read("als_mV")[0]}
-
-    def do_u6(self, step):
-        return self.file.data["results"][f"lx_{step['arg'][0]}"]["kept"] / 1000, "", {}
-
     def do_self_light(self, step):
-        got = {}
+        got = []
         for mode in ("t8", "t8 led", "allow", "t8 white", "t8 white led"):
             self.now = [{}, [mode]]
             self.command(mode)
             if mode != "allow":
-                got[mode] = (self.read("als_mV")[0] / 7.1, self.read("lux")[0])
+                got.append(self.read("lux")[0])
         self.dark()
-        values = [v[step["arg"][0] == "U8"] for v in got.values()]
-        return max(values) - min(values), "", {}
+        return max(got) - min(got), "", {}
 
     def do_wifi(self, step):
         """Name and password go to the board only: never into our files."""
@@ -952,22 +943,6 @@ def differs(step, values):
     return high - low > max(limit, noise)
 
 
-def light(files):
-    """M11: do the boards agree within 25 % from 10 to 400 lx, after one correction for all, and after one for each board?"""
-    gain = {}
-    for f in files:
-        got = [f.data["results"].get(f"lx_{n}", {}) for n in (10, 50, 100, 400)]
-        if all(g.get("value") and g.get("kept") for g in got):
-            gain[f.data["board"]] = [g["kept"] / g["value"] for g in got]
-    if len(gain) < 2:
-        return []
-    middle = lambda v: (max(v) + min(v)) / 2  # noqa: E731
-    all_ = [g for v in gain.values() for g in v]
-    one = max(abs(g / middle(all_) - 1) for g in all_)
-    each = max(abs(g / middle(v) - 1) for v in gain.values() for g in v)
-    return [f"- U6 after ONE correction for all boards: within {100 * one:.0f} % ({'keep U6' if one <= 0.25 else 'not enough for U6'}, the limit is 25 %). After one correction for EACH board: within {100 * each:.0f} %."]
-
-
 def listing(steps):
     names = {"auto": "automatic", "do": "action", "heat": "thermometer", "note": "write down"}
     out, phase = [], None
@@ -996,12 +971,12 @@ def compare(folder):
             if s["expect"] and len(values) > 1 and differs(s, values) == want:
                 rows.append(f"| {s['id']} ({s['expect'].text}) | " + " | ".join((show(s, g) + ("" if g["result"] == "PASS" else " **" + g["result"] + "**")) if g and g["value"] is not None else "-" for g in got) + " |")
         out += ["", f"## {title}: {len(rows) or 'none'}", ""] + (["| Step | " + " | ".join(f"{n}" for n in names) + " |", "|---|" + "---|" * len(files)] + rows if rows else [])
-    said = light(files)
+    said = []
     for s in steps:
         got = [f.result(s["id"]) for f in files]
         if not s["expect"] and "PASS" in got and any(g in ("STOP", "OUTSIDE", "ACCEPTED") for g in got):
             said.append(f"- `{s['id']}`: " + ", ".join(f"board {n} {g.lower()}" for n, g in zip(names, got) if g))
-    return "\n".join(out + (["", "## Light sensor U6, and checks that differ", ""] + said if said else [])) + "\n"
+    return "\n".join(out + (["", "## Checks that differ", ""] + said if said else [])) + "\n"
 
 
 def main():

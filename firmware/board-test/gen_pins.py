@@ -24,7 +24,7 @@ TAKEN = {  # pins that a development board or a module with other memory uses it
     **{n: "flash and PSRAM" for n in range(26, 33)}, **{n: "octal flash and PSRAM" for n in range(33, 38)},
 }  # fmt: skip
 OTHER = {  # name: a pad at the far end of the line
-    "LED": "U5.9", "USER": "SW1.1", "ALS_OUT": "U6.2", "ALS_RANGE": "R20.2", "PANEL_I": "R19.2",
+    "LED": "U5.9", "USER": "SW1.1", "PANEL_I": "R19.2",
     "SDA": "U8.4", "SCL": "U8.1", "UART_TX": "TP8.1", "UART_RX": "TP9.1",
 }  # fmt: skip
 

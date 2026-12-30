@@ -97,7 +97,8 @@ lines:
       - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U8.2", why: "Supply and bus are on the 3.3 V rail."}
     pads: "Vishay's top-view land pattern: four pads 0.7x1.6 mm, 1.27 mm pitch"
     substitutes: []
-    combine: {}
+    combine:
+      U8: "No. It is the only chip that senses light."
     only_source: "No other part with these pads is known. If it is out of stock, U8 and C15 stay empty, and the clock runs at a fixed brightness until they are fitted by hand. The side-view VEML7700-TR (C504893) needs other pads."
 
   - id: ldo

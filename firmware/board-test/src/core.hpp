@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.3";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.4";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -516,7 +516,7 @@ class Control {
         snprintf(say, sizeof say,
                  "t0 or off: dark | t1 black | t2 [A] [white|red|green|blue] | t3 black/white at the level of t2\r\n"
                  "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines | t7 six lines, dark\r\n"
-                 "t8 [black|white] [led] light sensors | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: white over 1.0 A\r\n"
+                 "t8 [black|white] [led] light sensor | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: white over 1.0 A\r\n"
                  "clock 10|16|20 | refresh 60|200|500 | phase false|true | drive 0-3 | chip NAME\r\n"
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
                  "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
@@ -567,34 +567,6 @@ struct LineReader {
 };
 
 // ---- U8, VEML7700. Vishay 84286 rev 1.8: 0.0042 lx per count at gain 2 and 800 ms; twice that for half the gain or time.
-// U6 at GPIO2. One value = the mean of 25 readings, 4 ms apart: ten periods of a lamp's flicker at 100 Hz, twelve at 120 Hz.
-// Range 0 = 0 dB (small error, to about 0.95 V), range 1 = 12 dB. The highest reading decides, not the mean: the peaks of the flicker must fit too.
-constexpr int ALS_N = 25;
-constexpr int ALS_EVERY_MS = 4;
-constexpr float ALS_UP_MV = 800;
-constexpr float ALS_DOWN_MV = 600;  // the gap: more than the 50 mV error of 12 dB, and than the peaks that 25 readings can miss
-struct LightMean {
-    int range = 0, n = 0;
-    float sum = 0, top = 0, mv = 0;  // mv: the last whole value
-    // Every ms. `read(range, raw)` reads the pin in this range, false if it failed; `volts(range, raw)` gives mV by the calibration of this range
-    template <class Read, class Volts>
-    void step(uint32_t tick, Read read, Volts volts) {
-        if (tick % ALS_EVERY_MS) return;
-        int raw = 0;
-        if (!read(range, raw)) return again(range);
-        const float v = volts(range, raw);
-        if (range == 0 && v >= ALS_UP_MV) return again(1);
-        sum += v;
-        top = std::fmax(top, v);
-        if (++n < ALS_N) return;
-        mv = sum / n;
-        again(range == 1 && top < ALS_DOWN_MV ? 0 : range);
-    }
-
-  private:
-    void again(int r) { range = r, n = 0, sum = top = 0; }
-};
-
 struct LuxRange {
     uint16_t conf;  // ALS_GAIN bits 12:11, ALS_IT bits 9:6
     float lx;
@@ -622,7 +594,7 @@ inline float lux(int r, uint16_t counts) {
 // ---- The lines that devboard.py reads. Here, so that test/fake_board.cpp prints the same.
 struct Shown {  // measured by the hardware side
     uint32_t t = 0;
-    float mv = 0, als = 0, lux = -1, chip = 0;
+    float mv = 0, lux = -1, chip = 0;
     bool online = false;
     int rssi = 0, channel = 0;
     uint8_t ap[2] = {};  // the end of the access point's address: is it still the same one?
@@ -632,9 +604,9 @@ inline void status_line(char *to, size_t size, const Control &c, const Shown &s,
     if (s.lux >= 0) snprintf(light, sizeof light, "%.2f", s.lux);
     if (s.online) snprintf(signal, sizeof signal, "%d", s.rssi), snprintf(ap, sizeof ap, " ap=%d/%02x%02x", s.channel, s.ap[0], s.ap[1]);
     static const char *tx[] = {"", "+burst", "+full"};
-    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s als=%.0fmV lux=%s chip=%.0fC wifi=%sdBm%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
+    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s lux=%s chip=%.0fC wifi=%sdBm%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
              c.mode, tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode >= 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), s.mv, raw_a(s.mv),
-             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", s.als, light, s.chip, signal, ap, reset_text(why));
+             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", light, s.chip, signal, ap, reset_text(why));
 }
 struct Pins {
     float clk_mhz = 0, r1_mhz = 0, oe_low = 0;  // oe_low: % of the time

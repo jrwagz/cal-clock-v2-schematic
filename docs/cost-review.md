@@ -15,9 +15,10 @@ one ground area, and removed J5, R6 and R7. They came back for the prototype on 
 
 - The saving is about $0.15 @20 and $0.08 @50 less than the five items added up. Items 4 and 5 both count the feeder of the
   old I2C pull-ups, and the board keeps R6 and R7 (as 5.1k) so that J5 still works.
-- **Open for the prototype:** 10 or 20 MHz panel clock (`hub75-timing.md`), the light sensor's range (R16), and 3.3 V
+- **Open for the prototype:** 10 or 20 MHz panel clock (`hub75-timing.md`), and 3.3 V
   ripple with the new LDO.
 - **Adopted on Dec 25, 2026:** item 3, the N8R2 module.
+- **Taken back on Dec 30, 2026 (owner):** item 5. The board uses the VEML7700 again, as U8, and U6, R16 and C11 are gone.
 
 **The rest of this file is the analysis as it was made, against v0.1.0-alpha.1.** "Now" and "today" below mean that
 version. To reproduce its numbers, run the script at commit `c24d4da`. The script on this branch prices what is left.

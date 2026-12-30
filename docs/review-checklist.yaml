@@ -318,7 +318,7 @@
 - id: ESS-62
   rule: Keep analog traces apart from digital and switching ones.
   how: review
-  where: 'For ALS_OUT, PANEL_I and PANEL_I_AMP: list parallel runs beside digital or power copper. Fail: a long run beside a switching signal with no measurement
+  where: 'For PANEL_I and PANEL_I_AMP: list parallel runs beside digital or power copper. Fail: a long run beside a switching signal with no measurement
     or filter at the ADC end.'
   stage: layout
   reason: ''
@@ -785,7 +785,7 @@
 - id: ESP-08
   rule: ADC readings are checked against a known voltage.
   how: review
-  where: Compare TP14 and TP15 ADC readings with a meter at two voltages.
+  where: Compare the ADC readings of TP15 with a meter at two voltages.
   stage: bring-up
   reason: ''
 - id: ESP-09
@@ -990,7 +990,7 @@
 - id: GND-02
   rule: No sensor's ground return uses the same copper as noisy return current of another circuit.
   how: review
-  where: 'Layout review: draw the panel return from J2.1 and J2.2 to the J1 ground pins and compare it with the ground ways of R16, C11, U7 and C13. Fail: a sensor
+  where: 'Layout review: draw the panel return from J2.1 and J2.2 to the J1 ground pins and compare it with the ground ways of U7, U8 and C13. Fail: a sensor
     ground between the two ends of the panel return with a calculated offset above the ADC error budget (20 mV).'
   stage: layout
   reason: Shared copper adds the voltage drop of another current to a reading.
@@ -1017,21 +1017,21 @@
 - id: GND-23
   rule: The connections of sensors are kept short.
   how: review
-  where: 'Layout review: measure the tracks of ALS_OUT, ALS_RANGE, PANEL_I and PANEL_I_AMP and look at what each runs beside. Fail: an analog track with no filter
+  where: 'Layout review: measure the tracks of PANEL_I and PANEL_I_AMP and look at what each runs beside. Fail: an analog track with no filter
     capacitor at the ADC end, or one that runs beside a fast digital line closer than the crosstalk result allows.'
   stage: layout
   reason: A long analog track picks up more noise.
 - id: GND-24
   rule: Heavy ground current is routed so that it stays clear of the analog parts.
   how: review
-  where: 'Layout review: mark the areas of U6, R16, U7 and R19 and the straight returns J2 to J1 and U3 to U2. Fail: a return current of 0.3 A or more crosses one
+  where: 'Layout review: mark the areas of U7 and R19 and the straight returns J2 to J1 and U3 to U2. Fail: a return current of 0.3 A or more crosses one
     of those areas, except at the shunt R18 that U7 must sit beside.'
   stage: layout
   reason: Its voltage drop appears in the reading.
 - id: GND-29
   rule: Analog and digital circuits stand in separate areas of the board.
   how: review
-  where: 'Placement review: mark U6, R16, C11, U7, R19 and C13 against U4, U5, J4 and the HUB75 tracks. Fail: an analog part inside the block of the buffers and the
+  where: 'Placement review: mark U7, R19 and C13 against U4, U5, J4 and the HUB75 tracks. Fail: an analog part inside the block of the buffers and the
     panel connector.'
   stage: layout
   reason: Distance takes the place of a cut in the plane.
@@ -1366,15 +1366,15 @@
   rule: Every probe pad, not only the programming ones, has a silkscreen name beside it.
   how: review
   where: 'Input calclock.kicad_pcb; new function in scripts/constraints.py (entry in docs/placement-constraints.yaml): each TP* pad has an F.SilkS text within 1.5
-    mm of its edge (bounding boxes). Limit from today''s layout, so report only. Passes today (largest gap 1.03 mm, TP2). Planted fault: delete the text ALS near
-    TP14.'
+    mm of its edge (bounding boxes). Limit from today''s layout, so report only. Passes today (largest gap 1.03 mm, TP2). Planted fault: delete the text IO9 near
+    TP15.'
   stage: layout
   reason: An unnamed pad gets probed by mistake.
 - id: DFM-10
   rule: A ground pad is close to each group of probe pads.
   how: review
   where: 'Input calclock.kicad_pcb; new function in scripts/constraints.py: for each non-GND TP*, edge distance to the nearest GND pad that a probe can clip to (GND
-    TP* or through-hole GND pad of a J*). The document gives no number: report only, 10 mm as our guide. Today TP4, TP12, TP14, TP15 and TP2 exceed it. Planted fault:
+    TP* or through-hole GND pad of a J*). The document gives no number: report only, 10 mm as our guide. Today TP4, TP12, TP15 and TP2 exceed it. Planted fault:
     remove TP10 and TP8/TP9 gaps grow.'
   stage: layout
   reason: A short ground clip gives a true scope reading.
@@ -1511,7 +1511,7 @@
 - id: PWR-04
   rule: Each major chip's datasheet is read for the order and timing of its supplies at start-up.
   how: review
-  where: 'For U3, U4, U5, U6, U7, D2 and each new IC: what does the datasheet ask about supply order, ramp time and signals before supply? +5V rises before +3V3.
+  where: 'For U3, U4, U5, U7, U8, D2 and each new IC: what does the datasheet ask about supply order, ramp time and signals before supply? +5V rises before +3V3.
     Fail: a stated requirement that the circuit does not meet, or a chip with no note.'
   stage: schematic
   reason: A wrong order can stop a boot or damage a chip.
@@ -1546,7 +1546,7 @@
 - id: PWR-38
   rule: Analog inputs, sensors and the radio are fed from a low-noise supply (filtered, or regulated after any switcher).
   how: review
-  where: 'Schematic review: name the supply of U3, U6 and U7 and every noise source on it. Fail: a sensor or radio fed from a switching output or the panel rail without
+  where: 'Schematic review: name the supply of U3, U7 and U8 and every noise source on it. Fail: a sensor or radio fed from a switching output or the panel rail without
     a filter.'
   stage: schematic
   reason: Supply noise shows up in readings and radio range.
@@ -1893,7 +1893,7 @@
 - id: REL-21
   rule: Solder joints are inspected early in production, before the whole batch is built or shipped.
   how: review
-  where: 'Production step: inspect the first boards under magnification (J1, U3, U4, U5, SW1, U6, J4). Fail: no written inspection step with a record, or a defect
+  where: 'Production step: inspect the first boards under magnification (J1, U3, U4, U5, SW1, U8, J4). Fail: no written inspection step with a record, or a defect
     passed on.'
   stage: production
   reason: A process fault found early spoils few boards.
@@ -2321,7 +2321,7 @@
 - id: THM-22
   rule: Heat sources stay away from analog circuits.
   how: review
-  where: 'Layout review: give the distance from U2, F1 and D2 to U6, R16 and U7. Fail: a source close enough that the reading drifts in the warm-up test.'
+  where: 'Layout review: give the distance from U2, F1 and D2 to U7 and U8. Fail: a source close enough that the reading drifts in the warm-up test.'
   stage: layout
   reason: Warmth shifts offsets and sensor current.
 - id: THM-31
@@ -2353,14 +2353,14 @@
 - id: THM-48
   rule: The parts that heat harms are listed.
   how: review
-  where: 'Design review: list parts with their temperature limit and drift (U3 85 C, C2, F1 derating, U6, U7). Fail: a part with a limit near the expected case temperature
+  where: 'Design review: list parts with their temperature limit and drift (U3 85 C, C2, F1 derating, U7, U8). Fail: a part with a limit near the expected case temperature
     that is not on the list.'
   stage: parts
   reason: Only listed parts get placed and tested with care.
 - id: THM-49
   rule: Heat-sensitive parts stand away from regulators and power MOSFETs.
   how: review
-  where: 'Layout review: distance from U2 to C2, U3, U6 and F1. Fail: a sensitive part so close to U2 that its copper heats it past its limit in the closed-case test.'
+  where: 'Layout review: distance from U2 to C2, U3, U8 and F1. Fail: a sensitive part so close to U2 that its copper heats it past its limit in the closed-case test.'
   stage: layout
   reason: The regulator is the hottest part on the board.
 - id: THM-51
@@ -2822,7 +2822,7 @@
 - id: FCC-23
   rule: A grounded guard track separates a noisy signal from a sensitive one.
   how: review
-  where: 'For ALS_OUT, PANEL_I and PANEL_I_AMP: find long runs beside switching or digital tracks. Fail: such a run that has neither more distance, nor a ground track
+  where: 'For PANEL_I and PANEL_I_AMP: find long runs beside switching or digital tracks. Fail: such a run that has neither more distance, nor a ground track
     with vias between, nor a filter or measurement that shows it is harmless.'
   stage: layout
   reason: Fields reach past a track and couple into its neighbour.
@@ -3193,7 +3193,7 @@
 - id: RSC-20
   rule: An analog IC has decoupling of its own, not shared with digital ICs, where its maker recommends that.
   how: review
-  where: 'Schematic review: for U7 and U6, name the capacitor that serves the supply and every other IC that it also serves. Fail: the datasheet asks for a capacitor
+  where: 'Schematic review: for U7 and U8, name the capacitor that serves the supply and every other IC that it also serves. Fail: the datasheet asks for a capacitor
     of its own and the part shares one with a digital IC.'
   stage: schematic
   reason: Digital supply noise would reach the analog reading.
@@ -3214,15 +3214,15 @@
 - id: RSC-40
   rule: Each ADC input that needs it has a low-pass filter ahead of it.
   how: automated
-  where: 'Input: netlist-check.txt and sheet values. In scripts/circuit_check.py find, a table ADC_NETS = ALS_OUT, PANEL_I: each needs a fitted capacitor to GND of
-    at least 10nF (presence of the filter is the design intent; the 10nF floor is from today''s layout choice of 100nF, so it only reports). Passes today: C11 on
-    ALS_OUT, C13 on PANEL_I. Planted fault: remove C13.1 from the PANEL_I line of a copy.'
+  where: 'Input: netlist-check.txt and sheet values. In scripts/circuit_check.py find, a table ADC_NETS = PANEL_I: each needs a fitted capacitor to GND of
+    at least 10nF (presence of the filter is the design intent; the 10nF floor is from today''s layout choice of 100nF, so it only reports). Passes today: C13 on
+    PANEL_I. Planted fault: remove C13.1 from the PANEL_I line of a copy.'
   stage: schematic
   reason: Noise above half the sample rate folds into the reading.
 - id: RSC-42
   rule: The circuit between each sensor and its ADC pin is checked for scaling, load and range.
   how: review
-  where: 'Schematic review: for U6 with R16/R20 and for U7 with R18/R19, recompute the voltage at the pin over the full range of the measured quantity. Fail: the
+  where: 'Schematic review: for U7 with R18/R19, recompute the voltage at the pin over the full range of the measured quantity. Fail: the
     reading clips or loses the needed resolution and no document accepts it.'
   stage: schematic
   reason: A wrong load resistor or gain makes the reading useless.
@@ -3561,14 +3561,13 @@
 - id: SWP-32
   rule: No cadmium sulfide photoresistor is used.
   how: review
-  where: 'Parts review of U6 and its substitutes: sensing material. Fail: a CdS cell.'
+  where: 'Parts review of U8 and its substitutes: sensing material. Fail: a CdS cell.'
   stage: parts
   reason: Cadmium is restricted in the EU.
 - id: SWP-33
   rule: Ambient light is read by a calibrated digital lux sensor chip over I2C.
   how: review
-  where: 'Schematic review of U6: digital lux sensor, or a written owner decision for an analog part. Fail: neither. Contradicts our need ''Type'' of light-sensor
-    in cost/requirements.yaml.'
+  where: 'Schematic review of U8: a digital lux sensor, as our need ''Type'' of light-sensor-i2c in cost/requirements.yaml asks. Fail: another kind of part.'
   stage: schematic
   reason: Readings in lux with little unit-to-unit spread.
 - id: SWP-35

@@ -33,7 +33,6 @@ TP9 = "RX"
 TP10 = "GND"
 TP12 = "EN"
 TP13 = "IO0"
-TP14 = "ALS"
 TP15 = "IO9"
 TP16 = "VBUS"
 TP17 = "+5V PANEL"
@@ -138,7 +137,7 @@ each = [["C2", "bulk capacitor: the coloured segment points RIGHT, the cut corne
   ["U3", "radio module: the antenna end points UP, past the board edge", "| U3, radio module |"],
   ["U4", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U4, buffer |"],
   ["U5", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U5, buffer |"],
-  ["U8", "I2C light sensor: the four leads point DOWN, light spot on top", "| U8, I2C light sensor"],
+  ["U8", "light sensor: the four leads point DOWN, light spot on top", "| U8, light sensor |"],
   ["U7", "current amplifier: three legs LEFT, two right", "| U7, current amplifier"],
   ["J1", "USB-C: the opening points LEFT, at the board edge", "| J1, USB-C |"],
   ["J2", "panel power: the opening points DOWN, the square pad is left", "| J2, panel power |"],
@@ -151,16 +150,7 @@ at = "{0}"
 ask = "{0}, {1}?"
 gate = true
 bad = "One turned part: do not switch on. Turn it first."
-src = ["panel: {2}", "plan: Look at the direction of the 19 parts"]
-min = 0.2
-
-[[phase.step]]
-id = "way_U6"
-how = "look"
-at = "U6"
-ask = "U6, light sensor: flat on its pads? (Nothing marks its direction; the light test comes later.)"
-own = "its direction cannot be seen, so this looks only at the joints; als_ratio finds a turned one"
-src = ["panel: | U6, light sensor |"]
+src = ["panel: {2}", "plan: Look at the direction of the 18 parts"]
 min = 0.2
 
 [[phase.step]]
@@ -755,29 +745,28 @@ src = ["plan: The USER button steps through the modes"]
 min = 0.2
 
 [[phase.step]]
-id = "als_dark"
+id = "lux_dark"
 how = "auto"
-read = "als_mV"
-ready = "Cover U6 and U8 with black tape or a thumb."
-at = "U6"
-ask = "U6 covered (ALS_OUT)"
-expect = "0 to 30 mV"
-own = "30 mV: near 0 V, with the 10 mV error of the ADC"
-bad = "U6 turned, or R16."
-src = ["panel: | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm, 0.23 V with the weakest allowed U6"]
+read = "lux"
+ready = "Cover U8 with black tape or a thumb."
+at = "U8"
+ask = "U8 covered"
+expect = "0 to 0.5 lx"
+bad = "Cover it better. Always the same number: U8."
+src = ["plan: Covered: 0.5 lx at most (our choice)"]
 min = 0.3
 
 [[phase.step]]
-id = "als_ratio"
+id = "lux_lamp"
 how = "auto"
-read = "als_per_lux"
-ready = "Uncover them. Lamp from the front, both sensors in the same light, 50 to 200 lx."
-at = "U6"
-ask = "U6 against U8, mV per lux"
-expect = "2.3 to 14"
-own = "14: double the typical 7 mV per lux, because the maker gives no maximum"
-bad = "Near 0: U6 is turned. No lux: U8 turned, or R6, R7."
-src = ["plan: **Expect at U6:** 7 mV per lux", "plan: 2.3 mV per lux, 0.23 V at 100 lx", "plan: 7 mV at 1 lx, 71 mV at 10, 0.36 V at 50, 0.71 V at 100", "panel: | [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm, 0.23 V with the weakest allowed U6"]
+read = "lux"
+ready = "Uncover it. Lamp from the front, 50 to 200 lx."
+at = "U8"
+ask = "U8 in the light"
+expect = "35 to 280 lx"
+own = "50 to 200 lx, 30 % down and 40 % up as in M11"
+bad = "No lux: U8 turned, or R6, R7."
+src = ["plan: 30 % down to 40 % up (our choice). Covered: 0.5 lx", "plan: **Outside:** no lux at all: U8 is turned"]
 min = 0.5
 
 [[phase.step]]
@@ -932,7 +921,7 @@ ask = "The same with the meter, 2 V range"
 expect = "0.19 to 0.29 V"
 own = "0.24 V +/-0.05"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05"]
+src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05"]
 min = 0.7
 
 [[phase.step]]
@@ -974,7 +963,7 @@ ask = "The same with the meter"
 expect = "0.88 to 1.02 V"
 own = "0.95 V +/-0.07"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07"]
+src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07"]
 min = 0.5
 
 [[phase.step]]
@@ -1777,15 +1766,6 @@ src = ["panel: Dark start: with the panel fitted, 20 power-ups and 20 resets", "
 min = 3
 
 [[phase.step]]
-id = "start_medium"
-how = "look"
-ready = "Light on U6 so that TP14 (ground R16.2) reads 1.4 to 2.0 V. Then 20 resets and 20 power-ups. To see the starts: only ground and the RX wire (TP8) of the adapter, and ./build.sh monitor PORT in another window."
-ask = "All 40 starts worked?"
-bad = "Tell the owner; a smaller R16 moves the range to brighter light."
-src = ["panel: Start in medium light", "panel: until TP14 reads 1.4 to 2.0 V"]
-min = 6
-
-[[phase.step]]
 id = "EN_rise"
 how = "scope"
 at = "TP12 to SW3.3"
@@ -1813,38 +1793,24 @@ min = 2
 
 [[phase]]
 id = "light"
-title = "M11. The two light sensors"
+title = "M11. The light sensor"
 power = true
 panel = true
-setup = "Supply A at J1, then the serial adapter again. Case closed with its window, or both sensors free. Nothing in J5. One lamp for all five boards, always at the same place."
+setup = "Supply A at J1, then the serial adapter again. Case closed with its window, or the sensor free. Nothing in J5. One lamp for all five boards, always at the same place."
 
 [[phase.step]]
 id = "lx_{0}"
-each = [["0", "dark room, sensors covered", "0 to 0.5 lx"], ["1", "1 lx", "0.5 to 2 lx"], ["10", "10 lx", "7 to 14 lx"], ["50", "50 lx", "35 to 70 lx"], ["100", "100 lx", "70 to 140 lx"], ["400", "400 lx", "280 to 560 lx"], ["1000", "1000 lx", "700 to 1400 lx"]]
+each = [["0", "dark room, sensor covered", "0 to 0.5 lx"], ["1", "1 lx", "0.5 to 2 lx"], ["10", "10 lx", "7 to 14 lx"], ["50", "50 lx", "35 to 70 lx"], ["100", "100 lx", "70 to 140 lx"], ["400", "400 lx", "280 to 560 lx"], ["1000", "1000 lx", "700 to 1400 lx"]]
 how = "auto"
-do = "light"
+read = "lux"
 ready = "Set the light to {1} by the lux meter. No lux meter: by the 'lux' that U8 shows."
 send = "t8"
 at = "U8"
-ask = "U8 at {0} lx, D2 off (U6 is read at the same time)"
+ask = "U8 at {0} lx, D2 off"
 expect = "{2}"
-own = "the plan has no limit for U8: 30 % down, 40 % up"
-src = ["panel: Read U6 (TP14 or the ADC) and U8 (lux) together at about 0, 1, 10, 50, 100, 400", "plan: | M11 U8 at 10 / 100 lx | 10 / 100"]
+own = "30 % down, 40 % up; for 1 lx half to double"
+src = ["plan: **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx", "plan: 30 % down to 40 % up (our choice). Covered: 0.5 lx", "plan: | M11 U8 at 10 / 100 lx | 10 / 100"]
 min = 1
-
-[[phase.step]]
-id = "U6_{0}"
-needs = ["lx_{0}"]
-each = [["10", "0.013 to 0.09 V"], ["100", "0.23 to 0.89 V"]]
-how = "auto"
-do = "u6"
-arg = ["{0}"]
-at = "TP14 to R16.2"
-ask = "U6 at {0} lx (from the reading above)"
-expect = "{1}"
-own = "low: the weakest allowed part gives a third, less 10 mV of the ADC at 10 lx; high: 25 % over the typical value"
-bad = "Under 0.2 V at 100 lx: check R16 and the direction of U6."
-src = ["plan: | M11 U6 at 10 / 100 lx | 0.07 / 0.71", "plan: Keep it if, after one correction for all boards", "plan: within 25 % from 10 to 400 lx", "plan: **Expect at U6:** 7 mV per lux", "plan: 2.3 mV per lux, 0.23 V at 100 lx"]
 
 [[phase.step]]
 id = "i2c_{0}"
@@ -1859,17 +1825,16 @@ bad = "Over 0.2 V: a bad ground at U8, or unplug the board at J5."
 src = ["plan: **I2C level at U8:**", "plan: over 0.2 V** (our choice)", "plan: Expect the low level under 0.05 V"]
 
 [[phase.step]]
-id = "self_{0}"
-each = [["U6", "lx", "| U6"], ["U8", "lx", "| U8"]]
+id = "self_light"
 how = "auto"
 do = "self_light"
-arg = ["{0}"]
 ready = "Dark room. The program changes the panel from black to 1.5 A and switches D2 on and off."
-ask = "{0}: largest change by our own light"
+at = "U8"
+ask = "U8: largest change by our own light"
 expect = "0 to 1 lx"
 own = "0: none"
 bad = "The clock would dim itself. Window or place of the sensor."
-src = ["plan: dark room, panel from black to 1.5 A, D2 off and on", "plan: by more than 1 lx (our choice)", "panel: Turn the panel from dark to full brightness in a dark room"]
+src = ["plan: dark room, panel from black to 1.5 A, D2 off and on", "plan: by more than 1 lx (our choice)"]
 min = 0.7
 
 [[phase.step]]
@@ -1921,7 +1886,7 @@ at_limit = "{8}"
 limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
 bad = "Stopped by a limit: a result, not a fault. {9}"
 own = "the values are for a room of 25 C; open: only middle values are calculated"
-src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: **Closed box:** the panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C | Module: 85 C of air. The light sensors and D2", "plan: | Air beside F1 | 64 C | F1 carries less current when it is hot: [F1", "plan: | U2, tab | 110 C | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150", "plan: {6}", "plan: {7}", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
+src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: **Closed box:** the panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C | Module: 85 C of air. The light sensor and D2", "plan: | Air beside F1 | 64 C | F1 carries less current when it is hot: [F1", "plan: | U2, tab | 110 C | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150", "plan: {6}", "plan: {7}", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
 min = 12
 hours = "{10}"
 
@@ -1978,14 +1943,14 @@ src = ["plan: Cold, and again warm after M4", "time: Run the test images below a
 [[phase.step]]
 id = "warm_light"
 how = "auto"
-read = "als_mV"
+read = "lux"
 send = "t8"
-ready = "Board still hot. Dark room, sensors covered."
-at = "U6"
-ask = "U6 in the dark, hot"
-expect = "0 to 30 mV"
-own = "as als_dark"
-src = ["plan: Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot"]
+ready = "Board still hot. Dark room, sensor covered."
+at = "U8"
+ask = "U8 in the dark, hot"
+expect = "0 to 0.5 lx"
+own = "as lux_dark"
+src = ["plan: U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot"]
 min = 0.5
 
 [[phase.step]]
@@ -2209,13 +2174,10 @@ left = [
   ["panel", "## Before production", "Production firmware and papers. The test firmware is not that firmware; its own watchdog and ADC are tested here"],
   ["panel", "### The board is dead", "Repair guide, for a failed ohm_, amps_ or VBUS step"],
   ["panel", "Static discharge on the clock in its case", "Needs a discharge gun. Not possible at home"],
-  ["panel", "The light sensor that you keep", "After the choice between U6 and U8, with the final case"],
+  ["panel", "The light sensor U8 against a reference", "Needs the final case"],
   ["panel", "Panel current: M2.", "Same as the phases 'current' and 'lit'"],
-  ["panel", "Repeat on all five boards", "validate.py --compare"],
-  ["panel", "Tell the owner. Keep U6", "A decision, from validate.py --compare"],
   ["panel", "| Board number | Module MAC |", "The report of each board has it"],
   ["plan", "### Weak supplies", "Needs the rule for weak supplies, which only the clock's own firmware will have. The test firmware stays dark after a restart; m10_computer tests the plug-in at a computer"],
-  ["plan", "**One value of U6 is the mean of 25 readings, 4 ms apart.", "The firmware does it; prove.py tests it with a lamp that flickers at 100 and 120 Hz"],
   ["plan", "**Measure the resistance table on all five boards before one of them gets power.**", "An order between boards: it is in the setup text of the part 'bench', and ohm_TP2 compares the boards"],
   ["plan", "**Only board 1 goes onto a panel with power until it has passed step 11.**", "An order between boards: it is in the setup text of the part 'bench'"],
   ["plan", "| Static discharge | Discharge gun", "Not possible at home"],
@@ -2224,7 +2186,6 @@ left = [
   ["plan", "| Current inside a row", "Needs a current probe; peak_scope and m10_F1 stand in"],
   ["plan", "| Slots of 10 cm2 at bottom and top", "Only if M4 says that the case needs slots: then heat_closed_ again with --redo"],
   ["plan", "**Box with open slots:** the same order", "The same"],
-  ["plan", "**Optional, the very last test: 470 kohm for dim rooms.**", "On paper only: the limits here belong to 47 kohm, and the test firmware cannot switch GPIO1"],
   ["plan", "**The window of the case** (one board, once the back is printed", "Needs the printed back with its window, which does not exist yet. A test of the case, not of a board: by hand with T8, as M11 describes"],
   ["plan", "**A stop is a result, not a fault.**", "A rule: the result LIMIT, which is not BAD"],
   ["plan", "**Only one 5 V source at a time.**", "A rule: it is in the setup texts of the parts 'bench', 'usb' and 'firmware'"],

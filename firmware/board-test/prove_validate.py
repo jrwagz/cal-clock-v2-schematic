@@ -131,7 +131,7 @@ class Script:
         name, phase = step["id"], step["phase"]["id"]
         self.set(load={"amps_1": 0.5, "amps_4": 1.9}.get(name, self.world.get("load", 0) if phase == "current" else 2.05 if phase == "table" else 0))
         self.set(panel=2.9 if step["phase"].get("panel") and name != "polarity" and phase != "dark" or name == "fit" else 2.9 if phase == "dark" and name in ("dark_look", "idle_T0", "idle_T1", "black_look") else 0)
-        lux = {"als_dark": 0, "als_ratio": 100, "warm_light": 0, "self_U6": 0, "self_U8": 0}.get(name)
+        lux = {"lux_dark": 0, "lux_lamp": 100, "warm_light": 0, "self_light": 0}.get(name)
         lux = float(name[3:]) if name.startswith("lx_") else lux
         if lux is not None:
             self.set(lux=lux)
@@ -332,11 +332,7 @@ def reports(good, M=V):
         for n, value in (("1", 5.0), ("2", 5.02), ("3", 4.8)):
             f = M.File(d, n)
             f.data |= {"role": "first", "results": {**good.data["results"], "VBUS_RAW": {**good.data["results"]["VBUS_RAW"], "value": value}}}
-            for lx in (10, 50, 100, 400):
-                f.data["results"][f"lx_{lx}"] = {**good.data["results"][f"lx_{lx}"], "value": float(lx), "kept": lx * (2.3 if n == "3" else 7.1)}
             f.save()
-        if "within 51 % (not enough for U6" not in M.compare(d) or "EACH board: within 0 %" not in M.compare(d):
-            bad.append("compare: the spread of U6 is wrong")
         differ, same = M.compare(d).split("## All other values")
         bad += ["compare does not show 4.8 V beside 5.0 V"] if "VBUS_RAW" not in differ else []
         bad += ["compare shows equal values as different"] if "| 3V3 " in differ or "| 3V3 " not in same else []
