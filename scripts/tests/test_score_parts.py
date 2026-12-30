@@ -335,9 +335,29 @@ class TurnedCapTests(unittest.TestCase):
     def test_turned_180_is_free(self):
         self.assertEqual(
             self.caps(
-                entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
-                entry("pad", "GND", "F", (2, 3, 3, 4), name="C12.2"),
+                entry("pad", "GND", "F", (0, 0, 1, 1), name="C12.2"),
+                entry("pad", "V", "F", (2, 0, 3, 1), name="C12.1"),
                 entry("pad", "V", "F", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_pin_on_another_layer_is_no_pair(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "V", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "V", "B", (9, 0, 10, 1), name="D2.1"),
+            ),
+            [],
+        )
+
+    def test_pads_without_a_net_are_no_pair(self):
+        self.assertEqual(
+            self.caps(
+                entry("pad", "", "F", (0, 0, 1, 1), name="C12.1"),
+                entry("pad", "GND", "F", (2, 0, 3, 1), name="C12.2"),
+                entry("pad", "", "F", (9, 0, 10, 1), name="D2.1"),
             ),
             [],
         )
