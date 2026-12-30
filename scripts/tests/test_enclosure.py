@@ -58,6 +58,9 @@ def problems(doc, svg, pcb, limits):
             want = want.get(step, {})
         compare(key, numbers.split(", "), want) if want != {} else out.append(f"{key}: not in the constraints")
 
+    case = [n.split(", ") for n, key in shared if key == "inside-case.outer_size_mm"]
+    compare("case depth", [c[-1] for c in case], values["part-height"]["case_depth_mm"])
+
     # Boxes of the drawing
     width, height, _ = values["inside-case"]["outer_size_mm"]
     wall, inner = values["inside-case"]["wall_mm"], values["inside-case"]["inner_box"]
@@ -111,6 +114,9 @@ class EnclosureTests(unittest.TestCase):
             self.found(limits=new),
             ["inside-case.outer_size_mm: 176, 96, 43 here, 176, 101, 43 there", "drawing, case: -8.0, -8.0, 168.0, 88.0 here, -8, -8, 168, 93 there"],
         )
+
+    def test_finds_a_changed_depth(self):
+        self.assertEqual(self.found(limits=self.limits.replace("case_depth_mm: 43", "case_depth_mm: 44")), ["case depth: 43 here, 44 there"])
 
     def test_finds_wrong_ids(self):
         self.assertEqual(self.found(doc=self.doc.replace("| ENC-HEAT-2 |", "| ENC-HEAT-3 |")), ["ENC-HEAT-3: used 2 times"])

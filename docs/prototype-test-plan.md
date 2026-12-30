@@ -118,6 +118,7 @@ Do M7 before M8, because its result sets the drive strength.
 | M9 | Does +3V3 stay up while the radio sends? | Capacitors at U2 and U3 | one |
 | M10 | Does plugging in overload anything, and does the chip always start? | Soft start and a reset chip on the next board; which supply | one |
 | M11 | Which light sensor is better? | U6 or U8 in production | all |
+| M12 | What do panel and case cost the Wi-Fi? | Metal, paint and cables near the antenna | one |
 
 ### M1. The supply alone under load
 
@@ -182,21 +183,28 @@ Do M7 before M8, because its result sets the drive strength.
 - **Probe:** thermocouples with polyimide tape at the wide tab of U2 (`U2.2`), on the metal can of U3, on the shell of J1, and on `F1.2`. **`F1.2` carries +5V: put tape under the thermocouple.**
   Two more hang free in the air: 10 mm behind the board, and beside F1. One on the panel's back.
   Thermal camera: only with the case open, and with matte tape on U2, U3 and F1, because bare metal reads far too cold. Take the picture within 10 s of opening.
-- **Firmware:** T5 at 0.5, 1.5 and 2.1 A. Wait until nothing moves by more than 1 C in 10 minutes. First open on the table, then in the closed box, always from low to high load.
+- **Firmware:** T5, always from low to high load. Settled means: nothing moves by more than 1 C in 10 minutes. The stop table below counts in every run.
+- **Open on the table:** 0.5, 1.5 and 2.1 A, each until it settles.
+- **Closed box:** the panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6). So:
+  1. 0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop: write down current, time and all temperatures, and tell the owner.
+  2. 1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**
+  3. Calculate the rest for each point: the rise above the room at 0.5 and at 1.0 A, and a straight line through both, gives 1.5 and 2.1 A.
+     In our model this line is at most 5 C wrong at 2.1 A (panel's back 5 too high, F1 3 too low).
+- **Box with open slots:** the same order. Here the panel's back should reach 70 C at about 1.4 A (1.0 to 1.9).
 
-| Closed box, room 25 C | 0.5 A | 1.5 A | 2.1 A |
-|---|---|---|---|
-| Air behind the board | **42** (39 to 48) | **60** (52 to 71) | **71** (60 to 85) |
-| Panel's back | 49 (44 to 56) | 80 (68 to 95) | 96 (81 to 115) |
-| U2, tab | 52 (47 to 58) | 76 (67 to 89) | 91 (79 to 107) |
-| U3, can | 51 (47 to 57) | 75 (66 to 87) | 89 (78 to 105) |
-| F1 | 46 (42 to 52) | 74 (64 to 86) | 92 (80 to 108) |
-| J1 | 46 (41 to 52) | 71 (62 to 83) | **87** (75 to 102) |
+| Closed box, room 25 C | 0.5 A | 1.0 A | 1.5 A, not reached | 2.1 A, not run |
+|---|---|---|---|---|
+| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85) |
+| Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115) |
+| U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107) |
+| U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105) |
+| F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108) |
+| J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102) |
 
-| Middle values | 0.5 A | 1.5 A | 2.1 A |
-|---|---|---|---|
-| Slots of 10 cm2 at bottom and top: air / U2 / U3 / F1 / J1 | 35 / 45 / 44 / 39 / 39 | 42 / 60 / 59 / 58 / 55 | 46 / 71 / 69 / 71 / 66 |
-| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37 |
+| Middle values | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
+|---|---|---|---|---|
+| Slots of 10 cm2 at bottom and top: air / panel's back / U2 / U3 / F1 / J1 | 33 / 45 / 46 / 45 / 40 / 40 | 36 / 59 / 54 / 53 / 49 / 48 | 38 / 72 / 62 / 60 / 59 / 56 | 41 / 85 / 72 / 70 / 73 / 67 |
+| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37 |
 
 - The ranges come from the unknown case. The heat model itself, compared with published measurements of other boards, was up to 30 % too low and 39 % too high in the rise above the air.
   The module is assumed to draw 0.10, 0.15 and 0.20 A on average. The air was calculated for slightly more heat on the board, so it is somewhat too warm.
@@ -212,17 +220,18 @@ Do M7 before M8, because its result sets the drive strength.
 | U2, tab | 110 C | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150 C |
 | A box of PLA | 50 C | It goes soft near 60 C |
 
-- **Expect to stop in the closed box at 1.5 or 2.1 A. That is a result, not a fault:** write down the time and the temperatures.
-- **Outside:** hotter than the range at 0.5 A: do not go on; repeat M5. Within or above it at 1.5 A: slots at bottom and top, or a lower cap for long full-white pictures.
+- **A stop is a result, not a fault.** No limit is raised to finish a table.
+- **Outside:** hotter than the range at 0.5 A: do not go on; repeat M5. Within or above it at 1.5 A, reached or calculated: slots at bottom and top, or a lower cap for long full-white pictures.
   Cooler than the range: the case may stay closed; repeat on a second board first.
 - Check F1 by its voltage too: `C1.1` against `TP1`, 200 mV range, 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A.
 
 ### M5. The empty box with two heaters
 
 - **Build:** the printed box with 10 cm2 of slots in the bottom and in the top, closed with tape. Two matte plates, one the size of the panel (160 x 80) and one of the board (100 x 75), at their places, 11 mm apart.
+  **On the back of the panel plate a ring of plastic like the panel's frame:** 160 x 80 outside, 141 x 52 opening, about 10.5 high, so that it ends 0.5 mm before the board plate. It stops the air between the plates at the top and bottom.
   Panel plate: 10, 10 and 15 ohm side by side, 6.7 W at 5.0 V. Board plate: 15 ohm, 1.7 W. Spread them over the plate. Measure the voltage: watts = volts x volts / ohms.
 - **Probe:** a thermocouple in the middle of each plate, on the side of the gap between them. Wait until the drift is under 0.2 C in 10 minutes. No firmware.
-- **Expect at 25 C:** slots closed: panel plate 80 C (73 to 89), board plate 74 C (68 to 83). Slots open: 70 C (65 to 79) and 59 C (54 to 68).
+- **Expect at 25 C:** slots closed: panel plate 80 C (73 to 89), board plate 74 C (68 to 82). Slots open: 72 C (67 to 82) and 60 C (57 to 70). Without the ring it would be 65 and 54 C.
 - **Outside:** correct the model of the case before you print the final one. Slots gain less than 5 C on the board plate: something blocks the air; change their place, not their size.
 - Do not use PLA for this, and do not leave it alone.
 
@@ -321,6 +330,20 @@ Do M7 before M8, because its result sets the drive strength.
 - **Decides:** U6 is much cheaper. Keep it if, after one correction for all boards, the five boards agree within 25 % from 10 to 400 lx and can tell 1 from 5 lx (our choice). Otherwise U8. The known spread makes this hard to pass: write down also how well they agree after one correction **for each board**.
 - **Outside:** U6 reads the same in light and dark: it is turned (nothing marks it on top). It is near 3.3 V already at 200 lx: a smaller R16.
 
+### M12. Wi-Fi signal, bare board against closed clock
+
+- **Set up:** an access point on channel 6 or 7 with a known 20 dBm (EIRP), 1 m away, same height, free line of sight, nothing metallic within 1 m. Mark 8 directions of 45 degrees on the table; 0 = the front (for the bare board: the side without parts) looks at the access point.
+- **Do:** firmware T9. 50 readings in each direction. First the bare board, off the panel, on supply A. Then the closed clock at the same place, with all cables, panel white at 0.5 A.
+- **Only the difference counts.** The absolute values depend on the access point: about -21 dBm (+/-6) at 1 m for both, and -35 dBm (+/-8) at 5 m.
+
+| Closed clock minus bare board | Expected | Look for a cause |
+|---|---|---|
+| Mean of all 8 directions | -0.5 dB (+/-2) | More than 4 dB lower |
+| Mean of the 3 front directions | -3 dB (+/-3) | More than 8 dB lower |
+| Mean of the 3 back directions | +2 dB (+/-3) | - |
+
+- Calculated, Dec 30, 2026. **Causes to look for:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
+
 ### What a home workshop cannot measure
 
 | Wish | Needs | Next best |
@@ -355,6 +378,7 @@ The firmware is not in this repository yet. This is what it must do.
 | T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start | M6, M8 |
 | T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
 | T8 Light sensors | U6 as the average of 100 readings, U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
+| T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |
 
 ## 5. Results
 
@@ -375,8 +399,11 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M3 lowest +5V, B, 2.1 A | 4.22 to 4.57 V | | - | - | - | - |
 | M3 lowest +5V, C, 1.2 A | 4.25 to 4.63 V | | - | - | - | - |
 | M4 closed, 0.5 A: air / U2 / U3 / F1 / J1 | 42 / 52 / 51 / 46 / 46 C | | | - | - | - |
-| M4 closed, 1.5 A: air / U2 / U3 / F1 / J1 | 60 / 76 / 75 / 74 / 71 C | | | - | - | - |
-| M4 closed, 2.1 A: air / U2 / U3 / F1 / J1 | 71 / 91 / 89 / 92 / 87 C | | | - | - | - |
+| M4 closed, 1.0 A: air / U2 / U3 / F1 / J1 | 51 / 64 / 63 / 59 / 58 C | | | - | - | - |
+| M4 closed, panel's back at 0.5 / 1.0 A | 49 / 65 C | | | - | - | - |
+| M4 closed, 1.5 A: first limit, after how many minutes | Panel's back, 70 C; time not known | | | - | - | - |
+| M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | 60 / 80 / 76 / 75 / 74 / 71 C | | | - | - | - |
+| M4 closed, 2.1 A by the line: the same | 71 / 96 / 91 / 89 / 92 / 87 C | | | - | - | - |
 | M6 R1 to clock edge, false / true | 50 / 0 ns | | - | - | - | - |
 | M7 `U5.11`, lines fall | -0.35 / +0.30 V | | | - | - | - |
 | M7 `U5.8`, drive 3 / 1 | 0.15 / 0.05 V | | | - | - | - |
@@ -390,6 +417,7 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M10 bad starts after gaps, of 60 | 0 | | - | - | - | - |
 | M11 U6 at 10 / 100 lx | 0.07 / 0.71 V, a third at least | | | | | |
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
+| M12 clock minus bare board: all / front / back | -0.5 / -3 / +2 dB | | - | - | - | - |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |
 |---|---|---|---|---|---|---|---|
@@ -400,6 +428,6 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | Box with heaters (M5) | Panel plate | Board plate |
 |---|---|---|
 | Slots closed, expect 80 / 74 C | | |
-| Slots open, expect 70 / 59 C | | |
+| Slots open, with the ring, expect 72 / 60 C | | |
 
 **Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz, light sensor ______
