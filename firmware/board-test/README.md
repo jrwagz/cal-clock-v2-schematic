@@ -32,7 +32,7 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `t6` | Checkerboard, 0.5 A at most |
 | `t6 lines` | One still picture that shows an open, joined or swapped data or address line: see below |
 | `t7` | Six colour lines at 1 MHz, panel dark |
-| `t8`, `t8 white`, `t8 led`, `t8 white led` | Light sensors, with black or 1.5 A white, D2 off or on |
+| `t8`, `t8 white`, `t8 led`, `t8 white led` | Light sensors, with black or 1.5 A white, D2 off or on. `als` = U6: one mean of 25 readings, 4 ms apart, so a lamp on 50 or 60 Hz mains does not disturb it |
 | `t9 6`, `t9 6 white` | Wi-Fi signal once per second, only on this channel (1 to 11), with black (works without a panel) or 0.5 A white. First `wifi name` and `wifi pass`. `ap=6/3fa2` = channel and end of the address of the access point: it must stay the same |
 | `allow`, `forbid` | White over 1.0 A. `allow` ends with a restart or when the protection acts |
 | `watch 60` | **Dark if the computer sends no line for 60 s** (1 to 600; `watch 0` = off). Any line counts, so a program repeats `watch 60`. Off after each start, so a person at a terminal can be silent |
@@ -71,7 +71,7 @@ It says why, and what ran. Then type the mode again.
 | GPIO9 stuck at full scale, or cannot be read | U7, R19 |
 | the computer went silent (watch) | The program on the computer ended, the computer sleeps, or a wire came off. "allow" is off too |
 | main loop hung | Fault in the firmware: note the line |
-| Start after BROWN-OUT | The 3.3 V fell. See "Before the restart" for the mode and level; use a better supply (M3) |
+| Start after BROWN-OUT | The 3.3 V fell under about 2.84 V. See "Before the restart" for the mode and level; use a better supply (M3) |
 | Start after power-on-or-RESET, but nobody pressed RESET | The supply switched off or collapsed |
 
 ## If it stays dark

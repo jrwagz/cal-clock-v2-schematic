@@ -10,6 +10,7 @@ import re
 import sys
 import tomllib
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,9 @@ def items(name, text):
     return out
 
 
+VALUE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?) (ohm|V|mV|A|mm|m|minute)s?\b")  # in a step without `expect`, the text itself says what to see
+
+
 def numbers(text):
     return {round(float(n), 6) for n in re.findall(r"\d+(?:\.\d+)?", text)}
 
@@ -67,7 +71,15 @@ def sources(texts):
             wrong.append(f"{s['id']}: no source")
         if (s.get("gate") or s["stop"]) and not s.get("bad") and s["how"] != "do":
             wrong.append(f"{s['id']}: does not say what to do")
-        known = numbers(" ".join(found))
+        known, quoted = numbers(" ".join(found)), " ".join(s["src"])
+        same = lambda n: {n, round(n / 1000, 6), round(n * 1000, 6)}  # noqa: E731  mV and V
+        want = set().union(*(numbers(r.text) for r in filter(None, [s["expect"], *s["stop"]])), *(numbers(t.split(" ", 1)[1]) for t in s.get("points", []) + s.get("limits", [])))
+        silent = {n for n in want - {0} if same(n) & known and not same(n) & numbers(quoted)}  # 0: only the lower end of a range
+        if not want:
+            silent = set(VALUE.findall(" ".join([s.get("ask", ""), s["ready"]]))) & set(VALUE.findall(" ".join(found))) - set(VALUE.findall(quoted))
+        elif known and not re.search(r"\d", re.sub(r"`[^`]*`|\b[A-Z]+\d\S*", "", " ".join(q.split(": ", 1)[1] for q in s["src"]))):
+            silent = {"no number at all"}
+        wrong += [f"{s['id']}: its source has {n}, but the quote ends before it: a change there would not be seen" for n in sorted(silent, key=str)]
         for text in s.get("points", []) + s.get("limits", []):
             wrong += [f"{s['id']}: {n:g} of '{text}' is not in its source" for n in numbers(text.split(" ", 1)[1]) - known]
         wrong += [f"{s['id']}: {a} is not in its source" for a in s.get("arg", []) if a.startswith("0x") and a not in " ".join(found)]
@@ -97,6 +109,9 @@ class Steps(unittest.TestCase):
             ("plan", "`D4.1` | 3.25 to 3.35 V |", "`D4.1` | 3.20 to 3.35 V |", "3V3"),  # a value that a step uses as it is
             ("plan", "0.95 V +/-0.07", "0.95 V +/-0.08", "gpio9_4"),  # one that a step derives its own from
             ("plan", "| 2.1 A | 1.05 V | 55 to 81 %", "| 2.1 A | 1.05 V | 55 to 85 %", "share_2.1"),
+            ("plan", "Expect 0.3 to 0.8 V", "Expect 0.3 to 0.9 V", "diode_panel"),
+            ("plan", "| Under 0.1 V; under 3.6 V;", "| Under 0.2 V; under 3.6 V;", "bridge_R1.1"),
+            ("plan", "**one 10 ohm resistor** to its 5 V connector", "**one 5 ohm resistor** to its 5 V connector", "panel_alone"),
             ("panel", "0xC481", "0xC482", "identity"),
             ("plan", "\n## 2. First power", "\n7. Smell the board.\n## 2. First power", "left out silently: 7. Smell"),  # a new instruction
         ):
@@ -104,6 +119,16 @@ class Steps(unittest.TestCase):
             self.assertEqual(texts[name].count(old), 1, old)
             texts[name] = texts[name].replace(old, new)
             self.assertIn(step, "\n".join(sources(texts)), f"{old} changed to {new}")
+
+    def test_a_quote_that_ends_before_the_number_is_seen(self):
+        steps = {s["id"]: s for s in STEPS}
+        for step, src in (
+            ("diode_panel", ["plan: The panel alone, unplugged: diode test at the same connector"]),  # `own` is no excuse
+            ("panel_alone", ["plan: | 7d | The panel alone, its data header free"]),  # a step without `expect`
+            ("amps_1", ["plan: **First half, board off the panel:**"]),  # derived from numbers that nobody quotes
+        ):
+            with unittest.mock.patch.dict(steps[step], src=src):
+                self.assertRegex("\n".join(sources({n: doc(n) for n in DOCS})), f"{step}: .*the quote ends before it")
 
     def test_probe_points_are_on_the_board(self):
         board = (ROOT / "calclock.kicad_pcb").read_text()

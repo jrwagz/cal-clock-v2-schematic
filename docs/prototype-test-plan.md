@@ -353,7 +353,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   **Outside:** later than 1 ms (our choice), or low again afterwards: check R5, C4 and C8.
 - **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`, mode T0. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
   Expect a normal start or no interruption every time. When +3V3 is gone, EN needs 10 to 18 ms to fall under its reset level, so short gaps may not reset the chip; C2 also bridges the first milliseconds.
-  Write down the gap at `TP2`, not the one of the switch. **Outside, the chip hangs:** switch the brown-out reset on at its highest level and repeat. If it still hangs, tell the owner: reset chip on the next board.
+  Write down the gap at `TP2`, not the one of the switch. **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat. If it still hangs, tell the owner: reset chip on the next board.
 
 ### M11. The two light sensors side by side
 
@@ -362,7 +362,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Expect at U6:** 7 mV per lux: 7 mV at 1 lx, 71 mV at 10, 0.36 V at 50, 0.71 V at 100, and no more change above about 400 lx. These are typical values. **The weakest allowed part gives a third:** 2.3 mV per lux, 0.23 V at 100 lx (5 uA at least, 15 uA typical, no maximum: Everlight data sheet, p. 4; calculated, Dec 30, 2026). Under 0.2 V at 100 lx: check R16 and the direction of U6.
   The ADC's own error of 10 mV equals 1.4 lx, so U6 is weak below about 10 lx.
 - **One value of U6 is the mean of 25 readings, 4 ms apart. Never 10 ms apart:** a lamp on 50 Hz mains flickers 100 times per second, so all readings would hit the same point of its flicker, up to 32 % wrong (calculated, Dec 30, 2026).
-  The test firmware still reads every 10 ms. Until that is changed, use daylight or a battery lamp.
+  The test firmware does this, so a mains lamp is fine. It reads with 0 dB until a reading passes 800 mV, and with 12 dB (error up to 50 mV, about 7 lx) from there until all stay under 600 mV.
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V. U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2);
   U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026). **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
@@ -420,7 +420,7 @@ The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). T
 | T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
 | T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
 | T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
-| T8 Light sensors | U6 as the mean of 25 readings, 4 ms apart (today 100 readings, 10 ms apart: M11), U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
+| T8 Light sensors | U6 as the mean of 25 readings, 4 ms apart, U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
 | T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |
 
 ## 5. Results
