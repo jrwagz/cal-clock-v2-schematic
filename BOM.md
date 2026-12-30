@@ -134,8 +134,8 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
   (decided Dec 23, 2026). Test in the closed case: `panel-verification.md`.
 - Bulk cap 680 uF exceeds the USB 10 uF attach spec; accepted for rev A
   (dedicated 5 V/3 A supply, F1 in series). Attach/inrush test on
-  prototype; eFuse soft-start is the rev B fix if needed. Final value
-  470-1000 uF from measured droop.
+  prototype; eFuse soft-start is the rev B fix if needed. Keep 680 uF:
+  a larger one does not help against 5 V droop (by calculation 1000 uF gains 12 mV).
 - J4 socket height/mating depth, VH pigtail pin order, and all panel
   mechanical positions: see `panel-verification.md`. No tapeout until
   measured on a real panel.
