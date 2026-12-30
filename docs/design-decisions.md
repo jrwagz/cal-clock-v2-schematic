@@ -22,7 +22,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 - **ESP32-S3-WROOM-1-N8R2** (C2913204; owner, Dec 25, 2026, in place of N8R8): rated to 85 C (N8R8: 65 C
   without PSRAM ECC), better stocked and cheaper. 2 MB quad PSRAM; the firmware is built for it. A heap log on
-  hardware can reverse this with no new layout. Dual-antenna footprint: lay out
+  hardware can reverse this with no new layout. If the N8R2 is sold out when the first five boards are ordered, the N16R2 (C2913205) goes
+  on (owner, Dec 30, 2026): 16 MB flash, the same PSRAM, pins and 85 C. Dual-antenna footprint: lay out
   for WROOM-1 (edge placement, antenna overhang/keepout, both outlines
   silkscreened) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
@@ -86,8 +87,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   signals is on a strapping pin except BOOT. BTN_USER on GPIO4 can wake the chip from deep sleep (RTC_GPIO4), with the external pull-up R8.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
-  No I2C test pads. Fitted on prototypes; open for production. The light sensor U8 is on the same bus at 0x10, so do not plug in
-  another board that uses 0x10. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
+  No I2C test pads. Fitted on prototypes; open for production. If C160390 is sold out when the first five boards are ordered, the XYECONN
+  XY-BM04B-SRSS-TB (C51940129) goes on instead of leaving J5 empty (owner, Dec 30, 2026). It fits by its drawing; no cable was tried.
+  The light sensor U8 is on the same bus at 0x10, so do not plug in another board that uses 0x10. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
   With 5.1 kΩ, the rise time at 400 kHz (300 ns) allows only about 69 pF on each line; at 100 kHz (1,000 ns) it allows about 231 pF.
   For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
