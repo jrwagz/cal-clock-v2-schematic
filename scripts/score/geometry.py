@@ -91,7 +91,7 @@ def main():
     shutil.copyfile(pro, out_dir / "board.kicad_pro")
     shutil.copyfile(dru, out_dir / "board.kicad_dru")
 
-    b = pcbnew.LoadBoard(str(dst_board))
+    b = pcbnew.LoadBoard(str(dst_board)) or sys.exit(f"KiCad cannot load {dst_board}")
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(str(dst_board), b)
 

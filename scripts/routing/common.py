@@ -6,6 +6,7 @@ panel rear-view coordinates used in layout-notes.md.
 """
 
 import math
+import sys
 
 import pcbnew
 from pcbnew import B_Cu, F_Cu, In1_Cu, In2_Cu
@@ -82,7 +83,7 @@ class Board:
     """A pcbnew board plus plain-Python geometry for fast clearance checks."""
 
     def __init__(self, path):
-        self.b = b = pcbnew.LoadBoard(str(path))
+        self.b = b = pcbnew.LoadBoard(str(path)) or sys.exit(f"KiCad cannot load {path}")
         self.fp = {f.GetReference(): f for f in b.GetFootprints()}
         self.rings = edge_rings(b)
         self.ol = self.rings[0]

@@ -68,7 +68,7 @@ sys.argv = [script] + sys.argv[3:]
 sys.path.insert(0, script.rsplit("/", 2)[0])
 from InteractiveHtmlBom.core import ibom
 order = [ref for ref, _ in steps]
-board = pcbnew.LoadBoard(sys.argv[-1])
+board = pcbnew.LoadBoard(sys.argv[-1]) or sys.exit(f"KiCad cannot load {sys.argv[-1]}")
 lcsc = {f.GetReference(): f.GetFieldText("LCSC") for f in board.GetFootprints() if f.HasField("LCSC")}
 pasted = {f.GetReference() for f in board.GetFootprints() if any(p.IsOnLayer(pcbnew.F_Paste) for p in f.Pads())}
 text = {lcsc.get(ref): t for ref, t in steps}

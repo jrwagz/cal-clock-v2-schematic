@@ -52,11 +52,12 @@ def gap(a, b):
 
 def check(b):
     out = []
+    poly = pcbnew.SHAPE_POLY_SET()
+    if not b.GetBoardPolygonOutlines(poly, False) or poly.OutlineCount() == 0:
+        return ["the board outline is not closed"]
     fps = {f.GetReference(): f for f in b.GetFootprints()}
     pos = lambda v: (T(v.x) - 40, T(v.y) - 40)
     # Edges as thin rectangles, those of windows too. The outline has only straight, axis-aligned sides.
-    poly = pcbnew.SHAPE_POLY_SET()
-    b.GetBoardPolygonOutlines(poly, False)
     edges = []
     for line in (poly.Outline(0), *(poly.Hole(0, i) for i in range(poly.HoleCount(0)))):
         pts = [pos(v) for v in line.CPoints()]
@@ -133,4 +134,4 @@ def check(b):
 
 
 if __name__ == "__main__":
-    print("\n".join(check(pcbnew.LoadBoard(sys.argv[1]))))
+    print("\n".join(check((pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")))))

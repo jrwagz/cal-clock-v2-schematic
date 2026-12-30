@@ -43,7 +43,7 @@ CASES = {
 }
 ANNOTATE = """
 import json, sys, pcbnew
-b = pcbnew.LoadBoard(sys.argv[1])
+b = pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")
 for ref, d in json.loads(sys.argv[3]).items():
     f = b.FindFootprintByReference(ref)
     for k, v in d.items():
