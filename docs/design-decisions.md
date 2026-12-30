@@ -103,7 +103,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   CD74HCT245, which sets the highest panel clock.  wide 7.5 mm SOIC-20 body — narrow SOP-20 is
   not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
   Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
-  SN74AHCT245DWR fits the same pads), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
+  SN74AHCT245DWR fits the same pads, but do not fit it on this board: it can make wrong clock edges (calculated, run 53)), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
   OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
   U4 carries G1, G2, B, D, LAT and OE; its two unused inputs (pins 2 and 3) are tied to GND, and their outputs are NC.
   U5 carries R1, B1, R2, B2, A, C, CLK and the RGB LED data (pin 9 to pin 11).
@@ -117,14 +117,17 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
   U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO9 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
   - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
-  - Error: typical about ±15 mA. At worst, all errors added, about ±90 mA (18 %) at 0.5 A and ±130 mA (6 %) at 2.1 A.
+  - Error: typical about ±15 mA. At worst, all errors added, about ±103 mA (21 %) at 0.5 A and ±148 mA (7 %) at 2.1 A.
+    So a reading of 2.1 A means at most 2.25 A, if the firmware uses the factory calibration of the ADC.
 
     | mA, worst case | 0.5 A | 2.1 A |
     |---|--:|--:|
     | U7 offset, 500 µV | 50 | 50 |
-    | U7 supply rejection and drift | 10 | 10 |
-    | U7 gain, 1.07 % | 5 | 22 |
-    | R18, 1.2 % with temperature | 6 | 25 |
+    | U7 supply rejection and drift | 14 | 14 |
+    | Drop on the ground line, 2.3 mV, and leakage at GPIO9 | 6 | 6 |
+    | U7 gain, 1.0 % | 5 | 21 |
+    | R18, 1.3 % with temperature | 7 | 27 |
+    | Copper of R18's pads, 0.5 % (assumed) | 3 | 11 |
     | ADC, ±10 mV after the factory calibration (chip datasheet, Table 5-6: 25 °C, Wi-Fi off) | 20 | 20 |
 
     Compare with a bench meter at **two** currents, about 0.5 and 2.1 A, and correct offset and scale. Then mostly the ADC's ±20 mA is left. Average
@@ -251,7 +254,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
-  680 µF/6.3 V, D6.3×L7.7 mm — tallest part on the board; check case
+  680 µF/6.3 V, D6.3×L7.7 mm. The tallest part is J2 with its plug, 10.5 mm; check case
   stack height.
 
 ### Board, fab, and parts standards

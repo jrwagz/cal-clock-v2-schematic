@@ -72,11 +72,11 @@ lines:
     does: Lifts the 3.3 V HUB75 and RGB LED signals to 5 V for the panel.
     needs:
       - {what: Function and pins, value: "8-bit buffer, 245 pinout: 1 DIR, 2-9 A, 10 GND, 11-18 B, 19 /OE, 20 VCC", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "The board is routed for it."}
-      - {what: Input high level, value: VIH at most 2.0 V with a 5 V supply, level: hard, basis: calculated, source: "ESP32-S3 GPIO drives 3.3 V; TTL-level (HCT or AHCT) inputs accept that", why: "A CMOS-level HC or AHC part needs 3.5 V."}
+      - {what: Input high level, value: VIH at most 2.0 V with a 5 V supply, level: hard, basis: calculated, source: "ESP32-S3 GPIO drives 3.3 V; TTL-level (HCT or AHCT) inputs accept that", why: "A CMOS-level HC or AHC part needs 3.5 V. The SN74AHCT245DWR (C94773) meets this, but is not for this board: it can make wrong clock edges (calculated, run 53)."}
       - {what: Supply, value: 4.5 to 5.5 V, level: hard, basis: calculated, source: "netlist-check.txt, +5V on U4.20 and U5.20", why: "Powered from the panel rail."}
       - {what: Body, value: wide SOIC-20, 7.5 mm, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Narrow SOP-20 does not fit the pads."}
       - {what: Delay for 10 MHz, value: at most 35 ns at 4.5 V up to 85 C, level: hard, basis: calculated, source: "hub75-timing.md, Board limit: 50 ns half period less 14.9 ns of other errors, with 0 as the unpublished minimum", why: "R/G/B go through U4 and CLK through U5."}
-      - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 14 MHz or more."}
+      - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 11.6 MHz. We use 10."}
     pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
     substitutes:
       - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}
@@ -154,12 +154,12 @@ lines:
     does: Protects D+, D- and VBUS from static.
     needs:
       - {what: Pins, value: "SOT-23-6, USBLC6-2 order: I/O on 1/6 and 3/4, 2 GND, 5 VBUS", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Data runs straight through it."}
+      - {what: Joined inside, value: "pins 1 and 6, and 3 and 4, joined inside the part", level: hard, basis: datasheet, source: "ST USBLC6-2 datasheet, Doc ID 11265 Rev 5, p.1, Figure 1; netlist-check.txt, USB_DN_CONN, USB_DN, USB_DP_CONN and USB_DP", why: "The board has no copper between these pins. With separate channels both USB data lines are open: no programming over USB."}
       - {what: Standoff, value: breakdown above 5.5 V, level: hard, basis: calculated, source: "USB 2.0 change notice VBUS Max Limit: up to 5.5 V, on pin 5", why: "It must not conduct in normal use."}
       - {what: Line capacitance, value: at most 10 pF, level: hard, basis: assumed, source: "assumed for full-speed USB, 12 Mbit/s", why: "Signal quality."}
     pads: "SOT-23-6"
     substitutes:
-      - {part: C465736, mpn: TPD4E001DBVR, change: none, checked: datasheet, misses: [], note: "TI. Stand-off 5.5 V, 1.5 pF, VCC up to 5.5 V. Dearer. Order the DBV, not the R version: its pins differ. I/O on 1, 3, 4 and 6 are separate channels, so each data line uses two, joined by the board copper. Rejected: UMW USBLC6-2SC6 and DT1042-04SO (5 V stand-off on VBUS), IP4220CZ6 (no stand-off given for VBUS), TPD4E1U06 (pin 5 not connected)."}
-      - {part: C260431, mpn: NUP4114HMR6T1G, change: none, checked: datasheet, misses: [], note: "onsemi, TSOP-6 with the same pins and pitch. Stand-off 5.5 V, 0.6 pF. Dearer. Same two channels per data line."}
+      - {part: C2969755, mpn: USBLC6-2SC6Y, change: none, checked: datasheet, misses: [], note: "ST, the automotive version of the fitted part, so not an independent source. Dearer. Pins 1 and 6, and 3 and 4, joined inside (p.1, Figure 1). SOT23-6L, same pin order. VBUS (pin 5) to GND breaks down at 6 V or more, at 1 mA and 25 C; leakage at most 150 nA at 5.25 V; 3.5 pF maximum to GND (p.2). Datasheet Doc ID 023201 Rev 2. Rejected: TPD4E001DBVR (C465736) and NUP4114HMR6T1G (C260431), because their four channels are separate (TI SLLS682P, p.3 and 7; onsemi NUP4114 Rev. 6, p.1): both USB data lines would be open. Also rejected: UMW USBLC6-2SC6 and DT1042-04SO (5 V stand-off on VBUS), IP4220CZ6 (no stand-off given for VBUS), TPD4E1U06 (pin 5 not connected)."}
     combine:
       U1: "D1 also clamps the supply, but after the fuse, and not the data lines. U1 must sit at the connector."
     only_source: null
@@ -290,8 +290,7 @@ lines:
       - {what: Assembly, value: JLCPCB ticks it by default, level: wish, basis: decision, source: "docs/design-decisions.md, Circuit (issue 28)", why: "Otherwise somebody must tick it in every order."}
     pads: "LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm: 1.5x0.9 mm pads at x +/-2.45, y +/-1.65"
     substitutes:
-      - {part: C2843785, mpn: XL-5050RGBC-2812B, change: none, checked: fitted before, misses: [], note: "XINGLIGHT, the same maker. Fitted until Dec 25, 2026, when it was out of stock. Same drawing, pins and supply. Brighter; idle 0.3 mA, not 0.6."}
-      - {part: C52917433, mpn: WS2812B-V6, change: firmware, checked: fitted before, misses: [Firmware timing, Assembly], note: "Worldsemi. Low time of a 1 bit must be 0.58 to 1 us. Supply limit 5.3 V. Moisture level 5a."}
+      - {part: C2843785, mpn: XL-5050RGBC-2812B, change: none, checked: fitted before, misses: [], note: "XINGLIGHT, the same maker. Fitted until Dec 25, 2026, when it was out of stock. Same drawing, pins and supply. Brighter; idle 0.3 mA, not 0.6. Rejected: WS2812B-V6 (C52917433), supply limit 5.3 V (Worldsemi data sheet V6, p.3), our need is 5.5 V."}
       - {part: C27636989, mpn: TX1812CWBA-F01, change: firmware, checked: datasheet, misses: [Firmware timing], note: "TCWIN. High time of a 1 bit must be 0.545 to 0.645 us. Its maker asks for low or mid temperature solder, peak 240 C: ask JLCPCB first."}
     only_source: null
 
@@ -418,8 +417,8 @@ lines:
       - {what: Type, value: "JST SH, 4 pins, 1.0 mm, vertical (top entry), SMD", level: hard, basis: standard, source: "STEMMA QT and Qwiic cables", why: "Ready-made cables fit."}
     pads: "JST_SH_BM04B-SRSS-TB"
     substitutes:
-      - {part: C51940129, mpn: "XYECONN XY-BM04B-SRSS-TB", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. XYECONN drawing XY-BMNB-SRSS-TB rev. A (marked preliminary): recommended pads 0.6 mm wide, 1.0 mm pitch, side pads 1.2 x 2.0 mm at 0.7 mm, 4.1 mm over all. 4.4 mm high (JST: 4.25). 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. Owner, Dec 30, 2026: goes on the first five boards if C160390 is sold out at the order, instead of leaving J5 empty. The side-entry SM04B-SRSS-TB (C160404) needs other pads. If all are out of stock, J5 stays empty."}
-      - {part: C7430453, mpn: "Megastar ZX-SH1.0-4PLT", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. Megastar drawing ZX-SH1.0-NPLT v2.0: recommended pads 0.5 x 1.4 mm, 1.0 mm pitch, side pads 1.2 x 2.0 mm, side tabs 1.1 mm from the middle of the outer pin, so they lie on our side pads; 4.15 mm over all. 4.4 mm high. 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. If all are out of stock, J5 stays empty."}
+      - {part: C51940129, mpn: "XYECONN XY-BM04B-SRSS-TB", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. XYECONN drawing XY-BMNB-SRSS-TB rev. A (marked preliminary): recommended pads 0.6 mm wide, 1.0 mm pitch, side pads 1.2 x 2.0 mm at 0.7 mm, 4.1 mm over all. 4.4 mm high (JST: 4.25). 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. The drawing does not clearly mark contact 1. In JLCPCB's preview, seen from the front with the board upright, the four leads must point left, onto the four small pads, with the two tabs on the large pads; pad 1 (GND) is then the top one. Before power, check with a cable that its GND wire meets GND and not +3V3. Owner, Dec 30, 2026: goes on the first five boards if C160390 is sold out at the order, instead of leaving J5 empty. The side-entry SM04B-SRSS-TB (C160404) needs other pads. If all are out of stock, J5 stays empty."}
+      - {part: C7430453, mpn: "Megastar ZX-SH1.0-4PLT", change: none, checked: datasheet, misses: [], note: "Our pads are 4 of 0.6 x 1.55 mm at 1.0 mm pitch, 2 side pads 1.2 x 1.8 mm at 0.7 mm, 4.2 mm over all. Megastar drawing ZX-SH1.0-NPLT v2.0: recommended pads 0.5 x 1.4 mm, 1.0 mm pitch, side pads 1.2 x 2.0 mm, side tabs 1.1 mm from the middle of the outer pin, so they lie on our side pads; 4.15 mm over all. 4.4 mm high. 1 A, 50 V, -25 to 85 C. Slots for the plug are on the side away from the leads, as on the JST part; the drawing does not say it takes a JST plug, and no cable was tried. The drawing does not mark contact 1: check it as for C51940129. If all are out of stock, J5 stays empty."}
     only_source: null
 
   - id: c-100n

@@ -1,6 +1,6 @@
 (version 1)
 
-# Project DRC rules. Policy and sources: CLAUDE.md, "Design rule checks".
+# Project DRC rules. Policy and sources: docs/design-rule-checks.md.
 #
 # KiCad uses the LAST matching rule of each constraint type, and a rule here
 # overrides Board Setup even when it is looser. So this file holds only limits

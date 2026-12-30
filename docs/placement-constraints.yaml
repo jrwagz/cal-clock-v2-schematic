@@ -335,7 +335,7 @@ constraints:
       changed: []
 
     - id: j2-plug-room
-      rule: The mated plug of J2 is clear of the screw head at H3 and of other parts, with room to pull it out and to bend the cable.
+      rule: The mated plug of J2 is clear of the screw head at H2 and of other parts, with room to pull it out and to bend the cable.
       values: {plug_box_from_pin_1: [-1.96, 7.23, 13.85, 20.53], plug_height_mm: 10.5}   # J2 not turned
       level: hard
       basis: datasheet

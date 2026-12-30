@@ -1,6 +1,6 @@
 name: kigit (report only)
 # What a PR changes in the design, for review (issue #20). Nothing here is a gate.
-# Two unrelated tools are both called kigit; CLAUDE.md says which is which.
+# Two unrelated tools are both called kigit; docs/kibot-and-kigit.md says which is which.
 on:
   pull_request:
     paths:
