@@ -577,7 +577,7 @@ static void commands() {
     CHECK(r.secret());
 }
 
-// U6, its 1 ms filter (R16 = 10 k, C11) and an ADC with two ranges, in a lamp that goes fully dark `hz` times per second.
+// U6, a 1 ms filter (C11 with only 10 k; R16 = 47 k smooths more) and an ADC with two ranges, in a lamp that goes fully dark `hz` times per second.
 struct Lamp {
     LightMean l;
     float mean = 0, hz = 100, phase = 0, error = 0, out = 0;  // error: of the 12 dB range, mV
