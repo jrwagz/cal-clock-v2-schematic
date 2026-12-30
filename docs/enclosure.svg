@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 894" font-family="Helvetica,Arial,sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="26" text-anchor="start" font-size="16" font-weight="bold" fill="#222">1. Front to back, seen from the side, mm</text>
+<rect x="130" y="64" width="45" height="120" fill="#3a3d44" stroke="#777"/>
+<text x="152.5" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">3</text>
+<text x="152.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<rect x="175" y="64" width="120" height="120" fill="#fff" stroke="#777"/>
+<text x="235" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">8</text>
+<text x="235" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Space for the light</text>
+<rect x="295" y="64" width="217.5" height="120" fill="#2f6b3a" stroke="#777"/>
+<text x="403.75" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">14.5</text>
+<text x="403.75" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Panel with its frame</text>
+<rect x="512.5" y="64" width="7.5" height="120" fill="#fff" stroke="#777"/>
+<path d="M516.25 184V209" stroke="#777"/>
+<text x="516.25" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Gap: 0.5</text>
+<rect x="520" y="64" width="24" height="120" fill="#111" stroke="#777"/>
+<text x="532" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">1.6</text>
+<text x="532" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<rect x="544" y="64" width="171" height="120" fill="#eef4fb" stroke="#777"/>
+<text x="629.5" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">11.4</text>
+<text x="629.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Parts and cables</text>
+<rect x="715" y="64" width="15" height="120" fill="#fff" stroke="#777"/>
+<path d="M722.5 184V209" stroke="#777"/>
+<text x="722.5" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Free: 1</text>
+<rect x="730" y="64" width="45" height="120" fill="#8a8f98" stroke="#777"/>
+<text x="752.5" y="202" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">3</text>
+<text x="752.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="152.5" y="222" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Diffuser: 3</text>
+<text x="532" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Board</text>
+<text x="752.5" y="56" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Back wall</text>
+<rect x="544" y="134" width="157.5" height="40" fill="#ddd" stroke="#777"/>
+<text x="622" y="158" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">J2 with plug 10.5</text>
+<text x="118" y="124" text-anchor="end" font-size="14" font-weight="bold" fill="#222">FRONT</text>
+<text x="787" y="124" text-anchor="start" font-size="14" font-weight="bold" fill="#222">BACK</text>
+<text x="452.5" y="246" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">43 in all</text>
+<text x="20" y="290" text-anchor="start" font-size="16" font-weight="bold" fill="#222">2. From behind: x to the right, y down, zero at the top left corner of the panel. Seen from the front, left and right change places.</text>
+<g id="rear" transform="translate(200 370) scale(5.2)">
+<rect id="case" x="-8" y="-8" width="176" height="96" fill="#d9dbdf" stroke="#555" stroke-width=".35" />
+<rect id="inside" x="-5" y="-5" width="170" height="90" fill="#fff" stroke="#555" stroke-width=".35" />
+<rect id="panel" x="0" y="0" width="160" height="80" fill="#e4efe6" stroke="#2f6b3a" stroke-width=".35" />
+<rect id="frame-opening" x="9.4" y="14" width="141.2" height="52" fill="none" stroke="#2f6b3a" stroke-width=".35" stroke-dasharray="1.5 1"/>
+<rect id="board" x="-4" y="2.5" width="100" height="75.5" fill="#e9e9ee" stroke="#111" stroke-width=".35" />
+<rect id="window" x="65.9" y="28.5" width="24.6" height="25" fill="#e4efe6" stroke="#111" stroke-width=".35" />
+<rect id="u3-body" x="40" y="-3.5" width="18" height="25.5" fill="#cfd3da" stroke="#777" stroke-width=".35" />
+<rect id="u3-antenna" x="40" y="-3.5" width="18" height="6" fill="#f3c9c0" stroke="#777" stroke-width=".35" />
+<rect id="j1-body" x="-4.3" y="58.27" width="7.3" height="8.94" fill="#bbb" stroke="#777" stroke-width=".35" />
+<rect id="j2-plug" x="26.39" y="67.63" width="15.81" height="13.3" fill="#ddd" stroke="#777" stroke-width=".35" />
+<rect id="sensor-window" x="69.4" y="3.25" width="10" height="4.5" fill="#fff3b0" stroke="#c08a00" stroke-width=".35" />
+<circle id="H1" cx="16.6" cy="6.7" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H2" cx="16.6" cy="73.3" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H3" cx="67.1" cy="73.3" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H4" cx="92.4" cy="6.7" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H5" cx="6.7" cy="55.5" r="2.5" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="J1" cx="-0.6" cy="62.74" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
+<circle id="J2" cx="28.35" cy="60.4" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
+<circle id="J5" cx="83.6" cy="10.3" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
+<circle id="J6" cx="62.13" cy="22.7" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
+<circle id="SW1" cx="-2" cy="19" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
+<circle id="SW2" cx="73.3" cy="12.2" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
+<circle id="SW3" cx="5.6" cy="8.9" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
+<circle id="U6" cx="76.9" cy="4.9" r="0.6" fill="#c08a00" stroke="#333" stroke-width=".2"/>
+<circle id="U8" cx="71.95" cy="7.6" r="0.6" fill="#c08a00" stroke="#333" stroke-width=".2"/>
+<circle id="D2" cx="31.95" cy="52.2" r="1" fill="#d0421b" stroke="#333" stroke-width=".2"/>
+<circle id="D3" cx="5.85" cy="73.4" r="0.8" fill="#d0421b" stroke="#333" stroke-width=".2"/>
+<circle id="D4" cx="61.2" cy="73.3" r="0.8" fill="#d0421b" stroke="#333" stroke-width=".2"/>
+<circle id="C2" cx="22.2" cy="53.2" r="3.15" fill="#777" stroke="#333" stroke-width=".2"/>
+</g>
+<path d="M229 416L138.4 400" stroke="#555" fill="none"/>
+<text x="134.4" y="404" text-anchor="end" font-size="13" font-weight="normal" fill="#222">RESET (SW3)</text>
+<path d="M184 469L138.4 468.8" stroke="#555" fill="none"/>
+<text x="134.4" y="472.8" text-anchor="end" font-size="13" font-weight="normal" fill="#222">USER (SW1)</text>
+<path d="M304 638L138.4 578.0" stroke="#555" fill="none"/>
+<text x="134.4" y="582" text-anchor="end" font-size="13" font-weight="normal" fill="#222">Capacitor C2</text>
+<path d="M235 659L138.4 640.4000000000001" stroke="#555" fill="none"/>
+<text x="134.4" y="644.4" text-anchor="end" font-size="13" font-weight="normal" fill="#222">Stud hole H5</text>
+<path d="M178 696L138.4 696.248" stroke="#555" fill="none"/>
+<text x="134.4" y="700.248" text-anchor="end" font-size="13" font-weight="normal" fill="#222">USB-C (J1)</text>
+<path d="M230 752L138.4 760.0" stroke="#555" fill="none"/>
+<text x="134.4" y="764" text-anchor="end" font-size="13" font-weight="normal" fill="#222">LED D3</text>
+<path d="M286 405L250 314.4" stroke="#555" fill="none"/>
+<text x="250" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H1</text>
+<path d="M455 365L455 314.4" stroke="#555" fill="none"/>
+<text x="455" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Antenna of U3</text>
+<path d="M587 396L575 314.4" stroke="#555" fill="none"/>
+<text x="575" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Light sensors U6, U8</text>
+<path d="M680 405L730 314.4" stroke="#555" fill="none"/>
+<text x="730" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H4</text>
+<path d="M581 433L1089.6 433.44" stroke="#555" fill="none"/>
+<text x="1093.6" y="437.44" text-anchor="start" font-size="13" font-weight="normal" fill="#222">BOOT (SW2)</text>
+<path d="M635 424L1089.6 390.8" stroke="#555" fill="none"/>
+<text x="1093.6" y="394.8" text-anchor="start" font-size="13" font-weight="normal" fill="#222">STEMMA QT (J5)</text>
+<path d="M590 488L1089.6 488.04" stroke="#555" fill="none"/>
+<text x="1093.6" y="492.04" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Header J6</text>
+<path d="M606 583L1089.6 583.2" stroke="#555" fill="none"/>
+<text x="1093.6" y="587.2" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Window: 5 V plug of the panel</text>
+<path d="M983 682L1089.6 682.0" stroke="#555" fill="none"/>
+<text x="1093.6" y="686" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Opening of the panel frame</text>
+<path d="M1032 765L1089.6 765.2" stroke="#555" fill="none"/>
+<text x="1093.6" y="769.2" text-anchor="start" font-size="13" font-weight="normal" fill="#222">Panel 160 x 80</text>
+<path d="M286 751L250 857.6" stroke="#555" fill="none"/>
+<text x="250" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="250" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H2</text>
+<path d="M377 786L385 857.6" stroke="#555" fill="none"/>
+<text x="385" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="385" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">J2 with plug</text>
+<path d="M518 751L500 857.6" stroke="#555" fill="none"/>
+<text x="500" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="500" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">LED D4</text>
+<path d="M549 751L590 857.6" stroke="#555" fill="none"/>
+<text x="590" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="590" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H3</text>
+<path d="M366 641L680 857.6" stroke="#555" fill="none"/>
+<text x="680" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="680" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">LED D2</text>
+<path d="M684 682L780 857.6" stroke="#555" fill="none"/>
+<text x="780" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="780" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Board 100 x 75.5</text>
+<path d="M876 820L900 857.6" stroke="#555" fill="none"/>
+<text x="900" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
+<text x="900" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Case 176 x 96</text>
+</svg>
