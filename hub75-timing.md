@@ -1,8 +1,8 @@
 # HUB75 speed, firmware settings and troubleshooting
 
 **Start bring-up at 10 MHz. 20 MHz is a prototype test, not a promise.** With the
-74HCT245D buffers the board is good for about 14 MHz by a worst-case estimate and
-about 31 MHz in the likely case. Typical panel chips are rated 25 to 30 MHz. Nothing here has been measured yet; there is no prototype.
+74HCT245D buffers the board is good for about 11.6 MHz by a worst-case estimate and
+about 27 MHz in the likely case (calculated, Dec 30, 2026). Typical panel chips are rated 25 to 30 MHz. Nothing here has been measured yet; there is no prototype.
 
 ## Board limit
 
@@ -13,17 +13,29 @@ clock period has to cover every timing error.
 |---|---|---|
 | Traces: R/G/B are 15 to 36 mm shorter than CLK | 0.2 ns | 0.2 ns |
 | U4 to U5 delay difference (G1 and G2 use U4; CLK, R1, B1, R2 and B2 use U5) | 28 ns | 9 ns |
+| Slope of the edges at the buffer outputs, for panel inputs that switch at 0.7 x VCC | 7.7 ns | 2.6 ns |
 | ESP32-S3 output skew (assumed) | 2 ns | 2 ns |
 | Panel chip setup or hold time (assumed) | 5 ns | 5 ns |
-| **Half period needed** | **about 35 ns** | **about 16 ns** |
-| **Maximum clock** | **about 14 MHz** | **about 31 MHz** |
+| **Half period needed** | **about 43 ns** | **about 19 ns** |
+| **Maximum clock** | **about 11.6 MHz** | **about 27 MHz** |
 
 - The traces are not the limit. The two buffer chips are.
 - 28 ns is Nexperia's 74HCT245D maximum delay (TI's CD74HCT245: 33 ns) at 4.5 V up to 85 C (12 ns typical). Its
   datasheet gives no minimum, so the worst case assumes 0. Two chips from one batch
   at the same temperature should match far better; 9 ns is an estimate.
-- At 10 MHz the half period is 50 ns, leaving about 15 ns in the worst case. At
-  20 MHz it is 25 ns: about 9 ns to spare in the likely case, 10 ns short in the worst.
+- **The slope** (calculated, Dec 30, 2026): the delay is measured where the output passes 1.3 V (Nexperia data sheet Rev. 6, p. 8). An input that
+  switches at 0.7 x VCC (CMOS), 3.15 V at 4.5 V, sees a rising edge later. The edge takes 15 ns at most from 10 to 90 %, 5 ns typical (p. 7).
+  The row counts fully only for such an input. **For an input that switches at 1.3 V it is 0:** then 35 and 16 ns are needed, for about 14 and 31 MHz.
+  Which kind the panel has is not known.
+- What is left of the half period (calculated, Dec 30, 2026):
+
+  | Clock | Half period | Worst case | Likely | Worst case, input at 1.3 V |
+  |---|--:|--:|--:|--:|
+  | 10 MHz | 50 ns | **7 ns** | 31 ns | 15 ns |
+  | 16 MHz | 31 ns | **12 ns short** | 12 ns | 4 ns short |
+  | 20 MHz | 25 ns | **18 ns short** | 6 ns | 10 ns short |
+
+- All this needs at least 4.5 V at U4 and U5. Below that the data sheet promises no delay.
 
 ### Prototype test: 10 or 20 MHz
 
@@ -40,7 +52,12 @@ left this question to the first prototypes.
 |---|---|
 | 20 MHz passes with margin | Keep the 74HCT245D |
 | 20 MHz fails, 10 MHz looks good | Keep the 74HCT245D and limit firmware to 10 MHz |
-| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz. Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
+| 20 MHz fails and 10 MHz is not enough | Fit SN74AHCT245DWR (C94773) on the same pads, no layout change. Worst case about 29 MHz, likely about 41 (calculated, Dec 30, 2026, see below). Check its stock: 37 on Dec 25, 2026 (issue #28). Prototype A/B boards: `panel-verification.md` |
+
+**The SN74AHCT245 with the same budget** (TI data sheet SCLS233S, p. 6 and 8): 1 to 9.5 ns delay, so 8.5 ns of difference at worst; 4 ns likely (9 ns scaled by
+5.3 / 12). TI gives no edge time. The delay grows by 1.0 ns from 15 to 50 pF, which means about 1 ns more from 50 % (where TI measures) to 0.7 x VCC.
+Half period needed: 17 and 12 ns.
+
 - Trace lengths: `uv run scripts/routing/run.py --check`.
 
 ## Panel limit
@@ -151,14 +168,14 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 - **Ringing clock:** not expected; a simulation shows clean edges without a
   resistor (`scripts/crosscheck/README.md`). If it does ring, change R17, the 0 ohm 0805 resistor marked CLK, to
   10, 22, 33 or 47 ohm. Take the smallest value that gives a clean edge: a resistor also makes the edge slower.
-- **Buffer skew:** lower the clock. Then fit SN74AHCT245DWR on the same
+- **Buffer skew or slow edges:** lower the clock. Then fit SN74AHCT245DWR on the same
   pads. G1 and G2 are the colour lines in the other package, so they show it first.
 - **5 V droop:** almost all of it is lost in the USB cable, the supply and F1. Use a shorter or thicker USB cable or a 5.1 V supply, shorten the
   pigtail, or lower the cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV.
 
 ## Sources
 
-- Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); the faster option: [TI SN74AHCT245-Q1](https://ti.com/document-viewer/SN74AHCT245-Q1/datasheet/GUID-40F8C4FD-4368-48D2-88DC-A9B9CEA604E2)
+- Buffer: [Nexperia 74HCT245D](https://www.lcsc.com/datasheet/C5979.pdf); the faster option: [TI SN74AHCT245](https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf)
 - MBI5124: [datasheet copy](https://static.chipdip.ru/lib/133/DOC013133408.pdf)
 - FM6124: [datasheet copy](https://www.docdroid.net/Oy5GKYW/fm6124-pdf), [JLCPCB listing](https://jlcpcb.com/partdetail/Shenzhen_FumanElec-FM6124/C2887410)
 - Settings: [ESP32-HUB75-MatrixPanel-DMA](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA), [ESPHome HUB75](https://esphome.io/components/display/hub75/) (offers 8, 10, 16 and 20 MHz)

@@ -52,7 +52,7 @@ This replaces the older estimate of about $14.30 at 10 boards, which assumed 5 E
 | # | Change | Saves @20 | Saves @50 | Effort | Risk or tradeoff | Recommendation |
 |--:|---|--:|--:|---|---|---|
 | 1 | U2: AP2114HA-3.3TRG1 (C460314) in place of AP7361C-33E | $0.94 | $0.89 | Part number | Low. Same pads and pin order | **Adopted** |
-| 2 | U4, U5: Nexperia 74HCT245D (C5979) in place of 74AHCT245 | $0.69 | $0.66 | Part number | Slower: worst-case panel clock falls from 29 to about 14 MHz | **Adopted**; speed to be tested on the prototype |
+| 2 | U4, U5: Nexperia 74HCT245D (C5979) in place of 74AHCT245 | $0.69 | $0.66 | Part number | Slower: worst-case panel clock falls from about 29 to 11.6 MHz | **Adopted**; speed to be tested on the prototype |
 | 3 | U3: N8R2 module (C2913204) in place of N8R8 | $0.51 | $0.64 | Part number | 2 MB PSRAM, not 8 MB | **Adopted** Dec 25, 2026 |
 | 4 | Share resistor values: R6, R7 to 5.1k; R15 to 1.5k | $0.22 | $0.09 | Values only | D4 about half as bright | **Adopted** |
 | 5 | U6: ALS-PT19 phototransistor (C146233) on a spare ADC pin | $1.30 | $1.13 | Schematic, layout, firmware | Uncalibrated; range and reading in the case unknown | **Adopted**; to be tested on the prototype |
@@ -96,10 +96,12 @@ cost. If self-assembled, items 1 to 3 save $2.46 and $2.24.
 
 | | 74AHCT245 | 74HCT245 |
 |---|--:|--:|
-| Worst case (no minimum delay is published, so 0 is assumed) | 29 MHz | 14 MHz |
-| Likely (same spread, scaled to the slower part) | 50 MHz | 31 MHz |
+| Worst case (74HCT245: no minimum delay is published, so 0 is assumed; 74AHCT245: 1 ns) | 29 MHz | 11.6 MHz |
+| Likely (same spread, scaled to the slower part) | 41 MHz | 27 MHz |
 
-- Bring-up starts at 10 MHz, which is still safe. The planned step to 20 MHz depends on the real parts, so the prototype decides.
+  Calculated again on Dec 30, 2026, with the slope of the edges, for a panel with CMOS inputs.
+
+- Bring-up starts at 10 MHz, which is still safe (7 ns to spare in the worst case). The planned step to 20 MHz depends on the real parts, so the prototype decides.
 - **The way back is easy:** SN74AHCT245DWR fits the same pads. Today it adds $0.69 @20 and $0.66 @50.
 - If 20 MHz must be guaranteed: TI 74AHCT245 in TSSOP-20 (C10910, stock 2,507) saves $0.33 @20 and $0.34 @50, but
   needs new footprints, re-routing, and an exception to "SOIC over TSSOP".

@@ -19,7 +19,8 @@ All points are on the side with the parts, and the board can stay on the panel. 
 - Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. Two or three more thermocouples. A thermal camera helps, but is not needed.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
 - Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile.
-- A spare J2 cable to cut (the crossed one, C49384153), and a 3.3 V serial adapter (its supply wire stays off).
+- A spare J2 cable to cut (the crossed one, C49384153), and a 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**.
+- For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
 - A USB adapter without data wires, for supply C.
 
 | Supply | What it claims | Cable |
@@ -28,12 +29,14 @@ All points are on the side with the parts, and the board can stay on the panel. 
 | B | 5.0 V, 3 A | Fixed, about 1 m, gauge not stated (20 to 24 AWG assumed) |
 | C | 5 V, 2 A, USB-A with a fast-charge mode of 9 V | USB-A to C, 1.2 m, gauge not stated (22 to 26 AWG assumed) |
 
-## Four rules that protect the board
+## Five rules that protect the board
 
 1. **Only one 5 V source at a time.** Never feed `TP1` with a USB cable in J1. Never feed `TP2`.
 2. **Power off before you plug or unplug J2 or J4.** Never power the board with J4 on the panel and J2 unplugged.
 3. **The scope's ground clip goes only on ground.** The clips of both probes are joined inside the scope, and to the mains earth.
 4. **Supply C: only through the adapter without data wires.** With them, it could switch to 9 V, and the board does not survive that.
+5. **Serial adapter: board power first, adapter last. Remove the adapter first, then the power.** An adapter on a board without power feeds +3V3 through a pin of U3, and
+   from there +5V backwards through U2. With 1 kohm in both data wires that is 3.6 mA at most (calculated, Dec 30, 2026).
 
 ## 1. Before power
 
@@ -88,10 +91,14 @@ Now do the first half of M2, with resistors instead of the panel.
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
 | 8 | Board still **off** the panel. Cable on J2 only, power on. Measure at the free panel end, against the +5V and GND print on the panel | About 5 V, plus on the panel's + contact | **Minus sign: stop.** The cable is the wrong kind, and it would destroy the panel. Power off again |
-| 9 | Power off. Board onto the panel, then the cable. Supply A, mode T0 | Panel dark, also in the moment of plugging in. GPIO9 reads under 0.3 A (our choice) | **Panel lights, or more than 0.5 A:** check R5 and `TP4` |
+| 9 | Power off. Board onto the panel, then the cable. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** (see below). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
 | 12 | T2 at 1.0 A, then 1.5 A, 5 minutes each. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
+
+**The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data
+sheet, p. 20). Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there
+the panel must stay fully dark. If you are not sure, measure `J4.15` in M10.
 
 ## 3. The measurements that decide something
 
@@ -109,7 +116,7 @@ Do M7 before M8, because its result sets the drive strength.
 | M7 | How much noise do six switching lines make? | Drive strength, output resistors on the next board | two |
 | M8 | 10, 16 or 20 MHz? | Clock speed, type of buffer | all |
 | M9 | Does +3V3 stay up while the radio sends? | Capacitors at U2 and U3 | one |
-| M10 | Does plugging in overload anything? | Soft start on the next board | one |
+| M10 | Does plugging in overload anything, and does the chip always start? | Soft start and a reset chip on the next board; which supply | one |
 | M11 | Which light sensor is better? | U6 or U8 in production | all |
 
 ### M1. The supply alone under load
@@ -132,8 +139,10 @@ Do M7 before M8, because its result sets the drive strength.
 ### M2. Panel current: average, peak and GPIO9
 
 - **First half, board off the panel:** cut the spare J2 cable. 10 ohm resistors from its + to its -, with the meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A.
-  Mode T0. Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.06.
+  Mode T0. Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07 (calculated, Dec 30, 2026, INA180-Q1 data sheet, p. 7).
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
+- **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Its data sheet promises the ADC's 10 mV only at 25 C with Wi-Fi off (ESP32-S3 v2.2, p. 66).
+  Expect less than 0.04 A of change (calculated, Dec 30, 2026). **Outside:** average more readings; if it stays, set the cap lower by that amount.
 - **Second half, panel on, mode T2:** the panel is dimmed by its OE line: in each short slot (6.4 us at 10 MHz) the LEDs are lit for a part of the time. So the **peak stays the same at every
   brightness**, and only the average changes. Tip 2 on `J4.15` (HUB_OE), ground on `J4.16`: the share of time that it is **low**, over a whole picture (5 ms per division), is the lit share.
   Peak = average / lit share.
@@ -256,11 +265,17 @@ Do M7 before M8, because its result sets the drive strength.
 
 | Steady data before and after the rising edge | 10 MHz | 16 MHz | 20 MHz |
 |---|---|---|---|
-| R1, same chip as the clock (skew under 5 ns assumed) | 45 to 55 ns | 26 to 36 ns | 20 to 30 ns |
-| G2, other chip, likely (9 ns skew) | 41 to 59 ns | 22 to 40 ns | 16 to 34 ns |
-| G2, worst case (28 ns skew) | 22 ns | 3 ns | **-3 ns: wrong pixels** |
+| R1, same chip as the clock (skew under 5 ns assumed) | 42 to 55 ns | 24 to 36 ns | 17 to 30 ns |
+| G2, other chip, likely (9 ns skew) | 38 to 59 ns | 20 to 40 ns | 13 to 34 ns |
+| G2, worst case (28 ns skew, slow edges) | 14 ns | **-4 ns: wrong pixels** | **-11 ns: wrong pixels** |
 
-- Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet).
+- Calculated, Dec 30, 2026, from the Nexperia data sheet (Rev. 6, p. 7 and 8), with the slope of the edges for a panel that switches at 0.7 x VCC: 2.6 ns likely, 7.7 ns worst.
+  So read the time from where the data line has passed 0.7 x VCC (rising) or 0.3 x VCC (falling), to where the clock passes the same level.
+- **Edge time:** 10 to 90 % at `J4.13` and `J4.6`, ground as above. Expect about 5 ns, 15 ns at most (p. 7); a 100 MHz scope shows about 6 for 5.
+  Over 15 ns: look for a wrong part or a short on that line, and stay at 10 MHz.
+- **The panel's inputs:** read the marks on its input and driver chips. Look up in their data sheets the switching level, and the setup and hold time (5 ns assumed). Then correct the 5 ns below.
+
+- Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet). Repeat with `U4.8` (G2 input, ground `U4.10`) and `J4.6`: the difference between the two chips is what counts, about 9 ns or less is likely. Cold, and warm after M4.
 - **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware, if the picture is steady enough.
   10 MHz is not enough and 20 fails: only then try the 74AHCT245 on one board, and repeat M7 on it.
 - Clock turns back between 1.5 and 3.5 V on its edge: 22 ohm at R17.
@@ -282,14 +297,28 @@ Do M7 before M8, because its result sets the drive strength.
 - The current cannot be seen without a current probe. **Next best:** the voltage between the two tips is the drop across F1, 35 mV per ampere. At the calculated peak of 21 A that is 0.75 V for about 0.1 ms.
 - **Outside:** the supply restarts, or the computer reports an overload: soft start (eFuse) on the next board. Over 5.5 V: other supply.
 
+**Does the chip always start?** Scope, no new firmware. Calculated, Dec 30, 2026, from the ESP32-S3 data sheet v2.2 (p. 30 and 65) and the values of R3 and C6.
+
+- **Rise, for each supply:** tip 1 on `TP2` (+3V3), tip 2 on `TP12` (EN), ground on `TP3`. 1 V and 2 ms per division, one shot on tip 1. Plug in 5 times each at J1.
+  Expect +3V3 from 0 to 3.3 V in under 3 ms, and EN passing 0.8 V 1 to 3.5 ms after +3V3 passes 2.8 V.
+  **Outside:** the data sheet asks for 0.05 ms at least, and a rise of over 5 ms may miss that. Do not ship that supply without 20 good starts, and tell the owner: Espressif then advises a reset chip
+  for 3.0 V on the next board ([hardware guide](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)).
+- **Light at plug-in:** tip 1 on `TP17` (+5V_PANEL), tip 2 on `J4.15` (HUB_OE), ground on `TP3`. 1 V and 0.5 ms per division. Expect HUB_OE to follow +5V, at most 0.4 ms late.
+  **Outside:** later than 1 ms (our choice), or low again afterwards: check R5, C4 and C8.
+- **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`, mode T0. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
+  Expect a normal start or no interruption every time. When +3V3 is gone, EN needs 10 to 18 ms to fall under its reset level, so short gaps may not reset the chip; C2 also bridges the first milliseconds.
+  Write down the gap at `TP2`, not the one of the switch. **Outside, the chip hangs:** switch the brown-out reset on at its highest level and repeat. If it still hangs, tell the owner: reset chip on the next board.
+
 ### M11. The two light sensors side by side
 
 - **Probe:** `TP14` (ALS_OUT) against `R16.2`, meter on 2 or 20 V DC, for U6. U8 has no test point: read lux from the firmware. A phone is not a lux meter; borrow one, or use U8 as the reference.
 - **Firmware:** T8. D2 off. Both sensors behind the same window, room lit by the same lamp.
-- **Expect at U6:** 7 mV per lux: 7 mV at 1 lx, 71 mV at 10, 0.36 V at 50, 0.71 V at 100, and no more change above about 400 lx. These are typical values; the spread between boards is not known.
+- **Expect at U6:** 7 mV per lux: 7 mV at 1 lx, 71 mV at 10, 0.36 V at 50, 0.71 V at 100, and no more change above about 400 lx. These are typical values. **The weakest allowed part gives a third:** 2.3 mV per lux, 0.23 V at 100 lx (5 uA at least, 15 uA typical, no maximum: Everlight data sheet, p. 4; calculated, Dec 30, 2026). Under 0.2 V at 100 lx: check R16 and the direction of U6.
   The ADC's own error of 10 mV equals 1.4 lx, so U6 is weak below about 10 lx.
+- **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V. U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2);
+  U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026). **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
-- **Decides:** U6 is much cheaper. Keep it if, after one correction for all boards, the five boards agree within 25 % from 10 to 400 lx and can tell 1 from 5 lx (our choice). Otherwise U8.
+- **Decides:** U6 is much cheaper. Keep it if, after one correction for all boards, the five boards agree within 25 % from 10 to 400 lx and can tell 1 from 5 lx (our choice). Otherwise U8. The known spread makes this hard to pass: write down also how well they agree after one correction **for each board**.
 - **Outside:** U6 reads the same in light and dark: it is turned (nothing marks it on top). It is near 3.3 V already at 200 lx: a smaller R16.
 
 ### What a home workshop cannot measure
@@ -351,11 +380,15 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M6 R1 to clock edge, false / true | 50 / 0 ns | | - | - | - | - |
 | M7 `U5.11`, lines fall | -0.35 / +0.30 V | | | - | - | - |
 | M7 `U5.8`, drive 3 / 1 | 0.15 / 0.05 V | | | - | - | - |
-| M8 least steady time at 20 MHz, R1 / G2 | 20 / 16 ns | | | | | |
+| M8 least steady time at 20 MHz, R1 / G2 | 17 / 13 ns | | | | | |
 | M8 wrong pixels at 10 / 16 / 20 MHz | 0 / 0 / 0 | | | | | |
 | M9 dip of +3V3 | 30 to 130 mV | | - | - | - | - |
 | M10 rise time of +5V, highest | 0.9 to 3.8 ms, 5.3 V | | - | - | - | - |
-| M11 U6 at 10 / 100 lx | 0.07 / 0.71 V | | | | | |
+| M10 rise of +3V3, supply A / B / C | under 3 ms | | - | - | - | - |
+| M10 EN at 0.8 V after +3V3 at 2.8 V, A / B / C | 1 to 3.5 ms | | - | - | - | - |
+| M10 HUB_OE late at plug-in | 0 to 0.4 ms | | - | - | - | - |
+| M10 bad starts after gaps, of 60 | 0 | | - | - | - | - |
+| M11 U6 at 10 / 100 lx | 0.07 / 0.71 V, a third at least | | | | | |
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |
