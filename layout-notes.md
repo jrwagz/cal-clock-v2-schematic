@@ -252,8 +252,8 @@ leave a wall between them, and keep the guide tube out of the sensor's view. The
 
 ## Assumptions and open questions, by rework risk
 
-Measurements and limits: `panel-verification.md`. Its panel-fit and
-case-fit tables must pass before routing sign-off or a fab order.
+Measurements and limits: `panel-verification.md`. Its rows
+marked "Before the order" must pass before routing sign-off or a fab order.
 
 1. **J4 mating height.** The panel frame looks about 11.5 mm deep behind the
    panel PCB. The candidate socket (C30734, 8.5 mm) gives roughly 11 mm
