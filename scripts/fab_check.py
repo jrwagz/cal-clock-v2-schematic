@@ -12,7 +12,7 @@ DRC compares copper of different nets. This sees shapes, not nets, so it finds n
 copper bridges, short slots and thin solder mask webs. It also finds a missing copper pour. Everything else in the
 limits is DRC's: calclock.kicad_dru and Board Setup. Positions are KiCad sheet mm; panel coordinates are 40 less.
 It also checks the order files: every file is present and not empty, each plated hole lies in copper, each solder
-hole is open in the mask, and no paste lies under the mask.
+hole is open in the mask, no paste lies under the mask, and the silkscreen is wide enough and clear of the pads.
 
 How a gap is told from a harmless corner: close the shape by the limit. Each patch that this fills is a place where a
 disc of that size does not fit. Shape on two separate sides of the patch: a gap. All around it: a pinhole. On one side
@@ -33,6 +33,8 @@ COPPER = 0.10  # space and track. JLC "Min. track width and spacing (1 oz)"; WAY
 SLOT_WIDTH = 0.50  # JLC "Min. Plated Slots Width", 2-layer; WAY "Plated slot"
 SLOT_RATIO = 2.0  # JLC "The length of the slot should be at least 2 times of the width"; WAY "Length to width"
 CUT_WIDTH = 1.0  # JLC "Min. Non-Plated Slots"; WAY 0.8
+SILK_LINE = 0.15  # JLC "Legend", minimum line width
+SILK_PAD = 0.15  # JLC "Legend", pad to silkscreen
 MASK_WEB = 0.13  # JLC "Soldermask bridge", 1 oz, black; WAY 4.5 mil = 0.114
 # Copper on each layer, in % of the board area without its cut-outs, to find a pour that was not plotted. Ours, not a
 # fab's: from the board of Dec 28, 2026. F.Cu has 79.4, or 76.2 without its largest 5 V pour (5V), 76.9 without 5V_PANEL,
@@ -60,6 +62,11 @@ def shape(p):
         return Point(p.x, p.y).buffer(p.r, quad_segs=64)
     if kind == "Line":
         return LineString([(p.x1, p.y1), (p.x2, p.y2)]).buffer(p.width / 2, quad_segs=32)
+    if kind == "Arc":
+        r, a, b = math.hypot(p.x1 - p.cx, p.y1 - p.cy), math.atan2(p.y1 - p.cy, p.x1 - p.cx), math.atan2(p.y2 - p.cy, p.x2 - p.cx)
+        turn = (a - b if p.clockwise else b - a) % math.tau or math.tau  # the same start and end: a full circle
+        steps = [a + (-turn if p.clockwise else turn) * i / 64 for i in range(65)]
+        return LineString([(p.cx + r * math.cos(t), p.cy + r * math.sin(t)) for t in steps]).buffer(p.width / 2, quad_segs=32)
     if kind == "Rectangle":
         c, s = math.cos(p.rotation) / 2, math.sin(p.rotation) / 2
         return Polygon([(p.x + c * i * p.w - s * j * p.h, p.y + s * i * p.w + c * j * p.h) for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
@@ -120,6 +127,38 @@ def holes(text):
         elif not re.match(r";|M48$|M30$|M1[56]$|G05$|G90$|%$|FMAT|METRIC$", line):
             raise SystemExit(f"fab_check.py does not know this drill line: {line}")
     return out
+
+
+def strokes(text):
+    """[(width, x, y)] of each drawn line and arc in a KiCad Gerber file, by its end point. Filled areas (G36 to G37) and
+    clear objects (LPC) are not lines."""
+    if "%FSLAX46Y46*%" not in text or "%MOMM*%" not in text:
+        raise SystemExit("fab_check.py: this Gerber file is not in mm with 6 decimals")
+    tools = {n: float(d) for n, d in re.findall(r"^%ADD(\d+)C,([\d.]+)\*%$", text, re.M)}
+    tool, dark, area, out = None, True, False, []
+    for line in text.splitlines():
+        if m := re.fullmatch(r"D(\d\d+)\*", line):
+            tool = m[1]
+        elif line in ("%LPD*%", "%LPC*%"):
+            dark = line == "%LPD*%"
+        elif line in ("G36*", "G37*"):
+            area = line == "G36*"
+        elif line.endswith("D01*") and dark and not area:
+            m = re.match(r"(?:G0[123])?X(-?\d+)Y(-?\d+)", line)
+            if not m or tool not in tools:
+                raise SystemExit(f"fab_check.py does not know this Gerber line: {line}")
+            out.append((tools[tool], int(m[1]) / 1e6, int(m[2]) / 1e6))
+    return out
+
+
+def pads(text, mask):
+    """The pads in a copper file: flashed, and open in the mask. Vias are covered, and the logo's copper is not flashed."""
+    from gerbonara import GerberFile
+    from gerbonara.utils import MM
+
+    flashes = [o for o in GerberFile.from_string(text).objects if type(o).__name__ == "Flash"]
+    merged = [unary_union([shape(p) for p in o.to_primitives(unit=MM)]) for o in flashes]
+    return [p for p in merged if mask.covers(p.centroid)]
 
 
 def missing(names):
@@ -186,10 +225,12 @@ def empty(files):
 
 def read(files):
     """The files that check() judges, as shapes, slots and holes. files: {name after the last dash: text}."""
-    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "F_Paste.gtp", "Edge_Cuts.gm1")}
+    layers = {n: layer(files[n]) for n in ("F_Cu.gtl", "F_Mask.gts", "B_Cu.gbl", "B_Mask.gbs", "F_Paste.gtp", "Edge_Cuts.gm1", "F_Silkscreen.gto", "B_Silkscreen.gbo")}
     return layers | {n: slots(files[n]) for n in ("PTH.drl", "NPTH.drl")} | {
         "holes": holes(files["PTH.drl"]),
         "empty": empty(files),
+        "F lines": strokes(files["F_Silkscreen.gto"]), "B lines": strokes(files["B_Silkscreen.gbo"]),
+        "F pads": pads(files["F_Cu.gtl"], layers["F_Mask.gts"]), "B pads": pads(files["B_Cu.gbl"], layers["B_Mask.gbs"]),
     }
 
 
@@ -205,6 +246,11 @@ def check(files):
         out.append((f"{name}.Cu copper bridge or speck", COPPER, JLC, place(bad(narrow(around(cu), COPPER), True))))
         webs = [h for h in narrow(files[mask], MASK_WEB) if h[0] == "gap"]
         out.append((f"{name}.Mask web between openings", MASK_WEB, JLC, place(webs)))
+    for name, silk in (("F", "F_Silkscreen.gto"), ("B", "B_Silkscreen.gbo")):
+        thin = [f"{w:g} wide, to ({x:.2f}, {-y:.2f})" for w, x, y in files[f"{name} lines"] if w < SILK_LINE - EPS]
+        near = [(p.distance(files[silk]), p.centroid) for p in files[f"{name} pads"]] if files[silk] else []
+        out.append((f"{name}.Silkscreen line width", SILK_LINE, JLC, thin))
+        out.append((f"{name}.Silkscreen to pad", SILK_PAD, JLC, [f"{d:.3f} from the pad at ({c.x:.2f}, {-c.y:.2f})" for d, c in near if d < SILK_PAD - EPS]))
     plated, cut = files["PTH.drl"], files["NPTH.drl"]
     where = lambda s: f"{s[0]:g} x {s[1]:g} at ({s[2]:.2f}, {-s[3]:.2f})"
     out += [

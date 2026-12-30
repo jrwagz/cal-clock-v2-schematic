@@ -1794,7 +1794,7 @@
 				)
 			)
 		)
-		(property "Description" "STEMMA QT / Qwiic JST SH 4P, DNP on production units"
+		(property "Description" "STEMMA QT / Qwiic JST SH 4P, production fitting open"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2991,7 +2991,7 @@
 				)
 			)
 		)
-		(property "Description" "JST VH 4P panel power, PLACEHOLDER pin order - verify vs pigtail"
+		(property "Description" "JST VH 4P panel power, side entry: 1=GND 2=GND 3=+5V 4=+5V"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3139,7 +3139,7 @@
 				)
 			)
 		)
-		(property "Description" "Addressable 5050 RGB LED; pins per Worldsemi WS2812B-V6 datasheet p.2: 1=VDD 2=DOUT 3=VSS 4=DIN"
+		(property "Description" "Addressable 5050 RGB LED; pins per XINGLIGHT datasheet p.11: 1=VDD 2=DOUT 3=VSS 4=DIN"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)

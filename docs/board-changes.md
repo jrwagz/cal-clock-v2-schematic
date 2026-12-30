@@ -78,6 +78,8 @@ Paths and commands are from the repo root.
     and no J4 (issue #28). Do not go back to KiCad values there.
   - The order files no longer trim the front silkscreen at mask openings, so keep silkscreen off
     openings unless the overlap is on purpose. The script stops if the final zip has erased areas.
+  - It widens silkscreen lines under 0.15 mm (JLCPCB's limit) in the order files only. KiCad's library draws them 0.12 mm wide, and the board must match
+    the library. So the board file and the renders still show 0.12 mm. `fab_check.py` measures the result, and its distance to the pads.
   - It also compares the rotation of each polarised part with `TURN`, by part number. A new part number is not confirmed: the release checklist then
     asks for a look at JLCPCB's part page. Only JLCPCB's preview proves a rotation.
   - JLCPCB places a part by the centre of its pads. The script fails if a position is more than 0.2 mm from it. Then set the part's field `FT Origin` to

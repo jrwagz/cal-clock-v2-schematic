@@ -9,7 +9,6 @@
 		(date "2026-12-22")
 		(rev "A")
 		(company "Wagner")
-		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
 		(symbol "CalClock:AP2114HA-3.3"
@@ -756,7 +755,7 @@
 					)
 				)
 			)
-			(property "Description" "JST VH 4P panel power, PLACEHOLDER pin order - verify vs pigtail"
+			(property "Description" "JST VH 4P panel power, side entry: 1=GND 2=GND 3=+5V 4=+5V"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4294,7 +4293,7 @@
 				)
 			)
 		)
-		(property "Note" "PLACEHOLDER pin order 5V/5V/GND/GND - verify vs panel pigtail; always-on"
+		(property "Note" "Pins 1-2 GND, 3-4 +5V, always on. Measure the panel polarity before the first use (#119)"
 			(at 149.86 124.46 0)
 			(hide yes)
 			(show_name no)

@@ -9,7 +9,6 @@
 		(date "2026-12-22")
 		(rev "A")
 		(company "Wagner")
-		(comment 1 "Programmatically generated schematic - review before layout")
 	)
 	(lib_symbols
 		(symbol "Amplifier_Current:INA180A2"
@@ -366,7 +365,7 @@
 					)
 				)
 			)
-			(property "Description" "STEMMA QT / Qwiic JST SH 4P, DNP on production units"
+			(property "Description" "STEMMA QT / Qwiic JST SH 4P, production fitting open"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -749,7 +748,7 @@
 					)
 				)
 			)
-			(property "Description" "Addressable 5050 RGB LED; pins per Worldsemi WS2812B-V6 datasheet p.2: 1=VDD 2=DOUT 3=VSS 4=DIN"
+			(property "Description" "Addressable 5050 RGB LED; pins per XINGLIGHT datasheet p.11: 1=VDD 2=DOUT 3=VSS 4=DIN"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
