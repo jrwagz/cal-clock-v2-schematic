@@ -91,6 +91,12 @@ FAULTS = [  # what is broken, the text, its replacement
     ("T9 on any channel", "want.channel = (int)ch;", ""),
     ("T9 without an access point", 'if (!st.ssid[0]) return no("T9', 'if (false) return no("T9'),
     ("T9 white at 2.1 A", "constexpr float T9_A = 0.5f", "constexpr float T9_A = 2.1f"),
+    ("U6: readings 10 ms apart", "constexpr int ALS_EVERY_MS = 4", "constexpr int ALS_EVERY_MS = 10"),
+    ("U6: one reading", "constexpr int ALS_N = 25", "constexpr int ALS_N = 1"),
+    ("U6: the wrong range is used for the conversion", "const float v = volts(range, raw)", "const float v = volts(1 - range, raw)"),
+    ("U6: no gap between the ranges", "constexpr float ALS_DOWN_MV = 600", "constexpr float ALS_DOWN_MV = 800"),
+    ("U6: the peaks of the lamp are cut off", "if (range == 0 && v >= ALS_UP_MV) return again(1);", "if (range == 0 && n == ALS_N - 1 && sum / n >= ALS_UP_MV) return again(1);"),
+    ("U6: a mean with a reading missing", "if (!read(range, raw)) return again(range);", "if (!read(range, raw)) return;"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
@@ -221,6 +227,12 @@ def program():
         head = (BUILD / "fw/board" / name).read_bytes()[:4]
         results[f"{name}: for 4 MB flash or more, not octal"] = head[0] == 0xE9 and head[2] <= 3 and head[3] >> 4 == 2
     results["the display library gets the refresh rate that was asked for"] = "speed, 0, c.phase, c.refresh, 8);" in (FW / "src/main.cpp").read_text()
+    main = (FW / "src/main.cpp").read_text()
+    results["U6 is read after the panel is protected"] = main.count("light.step(") == 1 and main.index("light.step(") > main.index("if (trip != Trip::NONE) {\n            oe_high();")
+    results["U6: each range has its own calibration"] = "ALS_ATTEN[2] = {ADC_ATTEN_DB_0, ADC_ATTEN_DB_12}" in main and "cali_als[r] = adc_pin(PIN_ALS_OUT, ALS_ATTEN[r])" in main and "adc_cali_raw_to_voltage(cali_als[range]" in main and "adc_range(PIN_ALS_OUT, ALS_ATTEN[range])" in main
+    config = int(re.search(r"l32r\s+a\d+, .*\((\w+) <", code("firmware.elf", "esp_brownout_init"))[1], 16)  # its brownout_hal_config_t: threshold, enabled, ...
+    data = subprocess.run([tool, "-s", f"--start-address={config}", f"--stop-address={config + 2}", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
+    results["brown-out reset on, at level 4 = 2.84 V"] = re.search(rf"^ {config:x} (\w+)", data, re.M)[1] == "0401"
     results["the program leaves the PSRAM alone"] = not re.search(r"<esp_psram_(init|chip_init|impl_enable)>:", everything)
     return all(results.values()), "\n".join(f"{'ok    ' if good else 'WRONG '} {what}" for what, good in results.items())
 
