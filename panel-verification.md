@@ -84,6 +84,8 @@ This needs a built board, so it does not gate the first order. Do it on every ne
 All pads are on the side with the parts, so they can be reached on the panel with the case open. With the case closed, only USB, BOOT and RESET can.
 Pads are written part.pin. **If a reading is wrong, switch off and find the cause before the next step.**
 
+What to measure after that on the first boards, with the expected numbers: [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). M1 to M11 below are its measurements.
+
 ### Never two 5 V supplies, never a live plug
 
 - **Never have a bench supply on TP1 and a USB cable in J1 at the same time.** F1 joins them and there is no diode, so
@@ -130,15 +132,15 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 
 1. No power, no panel. Measure resistance to ground on VBUS_RAW, +5V, +5V_PANEL and +3V3. No short; the reading climbs while the capacitors charge.
 2. Before each connection, measure voltage and polarity at the ends of the leads with a meter, and set the supply's
-   overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
+   overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A. **No bench supply:** a USB supply through a socket board and one 10 ohm resistor, [first power, step 1](docs/prototype-test-plan.md#2-first-power). Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a
    short or a turned part. +3V3 always comes up together with +5V.
 3. Bench supply off and **disconnected**. Then USB: first the bundled supply, then a computer. Load the firmware: see "Programming".
 4. Power off. Solder J4, fit the board on the panel and plug in J2. Power on, and repeat the supply rows.
 
 | Done | Net | Probe | Ground | Expect | If it is wrong |
 |---|---|---|---|---|---|
-| [ ] | VBUS_RAW | TP16 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
-| [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.5 to 1.85 V with the bundled 3 A supply, the other near 0 V. 0.8 to 1.0 V means 1.5 A, 0.3 to 0.5 V less | Both near 0 V: J1 solder. Too low: the supply is too weak for the panel |
+| [ ] | VBUS_RAW | TP16 | C1.2 | About 5 V; 4.7 V or more with the panel at 2.1 A. By calculation an ordinary 5.0 V supply with 1 m of 22 AWG gives only 4.55 V there, and a 5.1 V supply with 1.5 m of 18 AWG 4.76 V | Other cable or supply. Near 0 V, or the supply restarts: also a short behind F1, which F1 does not clear on a 3 A supply, or a short before F1 (C1, U1, J1). Switch off and measure +5V and VBUS_RAW to ground |
+| [ ] | CC1, CC2 | R1.1, R2.1 | R1.2, R2.2 | One of them 1.31 to 2.04 V with a USB-C supply of 3 A, the other near 0 V. 0.70 to 1.16 V means 1.5 A, 0.25 to 0.61 V less. **With a USB-A supply the cable makes this voltage, about 0.42 V, whatever the supply can give**: measure the supply itself (M1) | Both near 0 V: J1 solder. Too low with a USB-C supply: it is too weak for the panel |
 | [ ] | +5V | TP1 | TP3 | D3 lit. As VBUS_RAW without the panel, about 0.1 V lower at 2.1 A, up to 0.14 V at a Wi-Fi peak. Never below 4.5 V, the minimum of U4 and U5 | VBUS_RAW is there but +5V is not: F1 is open, or its solder. Power off, C1.1 to TP1 must read under 1 ohm. It is a one-time fuse: **find the short before you replace it**. Otherwise D1 or C2 turned |
 | [ ] | +5V_PANEL | TP17 | J2.2 | As +5V; from TP1 to TP17, about 24 mV at 2.1 A, of which R18 is 21 | R18 solder |
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
@@ -183,20 +185,22 @@ The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" belo
 From the validation gates in `docs/design-decisions.md`. One board is enough.
 
 - [ ] Attach, with the panel fitted: scope on C1.1 and TP1, with the bundled supply and with a laptop. Write down the values of the panel's capacitors: they charge through F1. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
-- [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V. If it is lower: larger C2, up to 1000 uF.
-- [ ] Fuse F1 in the closed case. Run 30 minutes at the 2.1 A panel cap. Measure air beside F1 and C1.1 to TP1 drop.
+- [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V.
+      If it is lower: a shorter or thicker cable, a 5.1 V supply, or a lower cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV. Expected values for three supplies: M3.
+- [ ] Fuse F1 in the closed case. **Start at 0.5 A, then 1.5 A** (M4): by calculation the air behind the board gets 42, 60 and 71 °C at 0.5, 1.5 and 2.1 A in a case
+      without slots and a room at 25 °C, so the 64 °C below will probably stop the test at the cap. Then run 30 minutes at the 2.1 A panel cap. Measure air beside F1 and C1.1 to TP1 drop.
       Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6.
       Check for a stable drop and repeat attach with the actual add-on capacitance. Without J6 load keep below 64 °C
       (2.49 A at 0.70). With 0.20 A extra check both average and peak against the [F1 table](docs/design-decisions.md#circuit).
       At 55 °C require average ≤2.56 A and peak ≤2.74 A. For 2.54 A average and 2.69 A peak keep below
       the lower ceiling of 57 °C and 61 °C. If hotter, overloaded or still rising, stop and request a lower panel cap.
-- [ ] J6 voltage. With the case closed at 55 °C internal air and panel at 2.1 A, run 30 minutes with 0.20 A on
+- [ ] J6 voltage. With the case closed and the panel at 2.1 A, write down the air temperature inside: the load sets it, and the limits of J6 assume 55 °C. Run 30 minutes with 0.20 A on
       pins 15/16, then disconnect that load and run 30 minutes with 0.15 A on pins 11/12. Monitor both pairs
       against pins 13/14 throughout both runs including Wi-Fi peaks. Require ≥4.5 V and ≥3.2 V respectively.
 - [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during both runs. Require a stable reading
-      below 110 °C. At 0.50 A peak and 1.53 V across U2, 150 − 50.9 × 0.50 × 1.53 ≈ 111 °C.
-      This is a screening estimate using typical junction-to-case resistance, not a guaranteed junction bound.
-      If measured dissipation is higher, lower the ceiling accordingly. Stop on excess temperature or voltage failure.
+      below 110 °C. The chip is hotter than the tab by about 15 °C per W (other makers of this package; Diodes gives 50.9 without
+      saying to which side, which fits the top). At 0.50 A it is at most 119 °C with 1.2 V, 121 °C with 1.53 V and 127 °C with 2.2 V across U2 (5.5 V at J1), and 150 °C is its limit.
+      This is an estimate, not a guaranteed bound. Write down the voltage across U2. Stop on excess temperature or voltage failure.
 - [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts. If it flashes: check R5 and TP4 with a scope.
 
 ## Programming
@@ -227,19 +231,18 @@ These need a built board, so they gate the production run, not the first order.
 
 - [ ] Wi-Fi RSSI in the closed case with the panel lit, compared with a bare
       module in the same place.
-- [ ] Light sensor against a reference at the front of the clock: at several
+- [ ] The light sensor that you keep ([above](#which-light-sensor-to-keep)) against a reference at the front of the clock: at several
       wall distances, after warm-up, and with D2 on and off (65 mm apart).
-- [ ] Panel current: GPIO9 (TP15) against a meter in the panel lead at 0.5, 1 and 2.1 A. Expect 0.5 V per A.
-- [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`.
+- [ ] Panel current: M2. Calibrate GPIO9 (TP15) with resistors on J2 at about 0.5 and 1.9 A: a meter in the panel lead lowers the panel's voltage and changes the current. Expect 0.5 V per A. Then the peak current.
+- [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`. Then the clock against the data (`clkphase`, M6), noise and drive strength (M7), and speed (M8).
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
-      the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V. The 10 uF capacitor C8 is
+      the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V; about 0.03 V is expected (calculated). Swings that do not die out mean that U2 is not stable: M9. The 10 uF capacitor C8 is
       12 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
-- [ ] U2 case temperature after 30 minutes at full load, compared with the limit of its datasheet.
 - [ ] Static discharge on the clock in its case, contact and air, at the USB shell, the USER button, the paperclip holes and other
       openings, at the levels that IEC 61000-4-2 asks for in the target market. Fail: damage, or a fault that does not clear by itself or by a restart.
-- [ ] +5V ripple at the buffers while the panel shows a changing picture. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
+- [ ] Fast +5V ripple at the buffers while the panel shows a changing picture. The slow drop is the 5 V droop test above. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
       the ripple; never below 4.5 V, and no extra clock edges at J4 pin 13. If it is worse: solder 100 nF across pins 19 and 20.
-- [ ] Radio noise on the cables, before a production order. Wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a
+- [ ] Radio noise on the cables, before a production order. **Needs a spectrum analyzer.** Without one, an FM radio 3 m away on a weak station, clock on and off, is a hint, not a pass. Wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a
       spectrum analyzer (30 to 300 MHz, 30 kHz bandwidth). Closed case, all cables fitted, one-pixel checkerboard at the final clock speed.
       - First sweep with the clock unplugged: those lines are radio stations. Then with the clock on. Look closer at every new line above -82 dBm between 30 and 110 MHz.
       - If there are any: try 10 MHz, then a clip-on ferrite on the USB cable. If the ferrite takes off 6 dB or more, ship one with each clock. Repeat on the J2 and J5 cables.

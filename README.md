@@ -178,13 +178,17 @@ browser; click a part to find it on the board.
 Panel clock limits, expected firmware settings and display troubleshooting:
 `hub75-timing.md`.
 
+What to measure on the first boards, in which order, with the expected numbers:
+[`docs/prototype-test-plan.md`](docs/prototype-test-plan.md).
+
 ## Open layout items (do not block schematic)
 
 HUB75 socket mating height; VH pin order;
 Light sensor placement (not behind diffuser without window) and RGB
 placement; board outline/mounting/antenna overhang; logo/test
 field (silver HASL / black mask / white silk, ≥25×18 mm rear);
-bulk cap final value 470–1000 µF from droop measurement.
+bulk cap C2 stays 680 µF: a larger one does not help
+against 5 V droop (by calculation 1000 µF gains 12 mV).
 
 ## Review SVGs
 
