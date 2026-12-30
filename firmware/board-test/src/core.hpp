@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.1";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.2";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -176,6 +176,7 @@ class Control {
     bool save = false;  // the main loop writes `st` to flash and clears this
     char test = 0;      // 'h' hang, 'c' crash: to try the watchdog on purpose
     int mode = 0, mhz = 10, drive = 1;
+    int refresh = 200;  // pictures per second, at least: asked of the display library
     bool phase = false, holding = false;
     bool real_board = false;  // U8 answers: this is our clock board
     uint16_t u8_id = 0;       // its register 7: 0xC481 for the VEML7700 at address 0x10
@@ -306,6 +307,12 @@ class Control {
             settings(now);
             mhz = (int)v;
             return ok("Dark. Clock set");
+        }
+        if (is(0, "refresh")) {
+            if (!whole || (v != 60 && v != 200 && v != 500)) return no("refresh 60, 200 or 500");
+            settings(now);
+            refresh = (int)v;
+            return ok("Dark. Refresh rate set");
         }
         if (is(0, "phase")) {
             if (n != 2 || (!is(1, "true") && !is(1, "false"))) return no("phase true or false");
@@ -510,7 +517,7 @@ class Control {
                  "t0 or off: dark | t1 black | t2 [A] [white|red|green|blue] | t3 black/white at the level of t2\r\n"
                  "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines | t7 six lines, dark\r\n"
                  "t8 [black|white] [led] light sensors | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: white over 1.0 A\r\n"
-                 "clock 10|16|20 | phase false|true | drive 0-3 | chip NAME\r\n"
+                 "clock 10|16|20 | refresh 60|200|500 | phase false|true | drive 0-3 | chip NAME\r\n"
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
                  "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
                  "info | pins | test hang | test crash: the panel must go dark\r\n"
@@ -620,8 +627,8 @@ inline const char *oe_text(uint32_t route) {
 inline void info_line(char *to, size_t size, const Control &c, Reset why, uint32_t route, const uint8_t *mac, unsigned flash_mb, int psram_mb) {
     char u8[8] = "none";
     if (c.real_board) snprintf(u8, sizeof u8, "0x%04X", c.u8_id);
-    snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
-             mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route));
+    snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
+             mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.refresh, c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route));
 }
 
 }  // namespace core

@@ -79,6 +79,11 @@ FAULTS = [  # what is broken, the text, its replacement
     ("allow stays after the silence", "return tripped(Trip::SILENT, raw_a(mv), now);", "return enter(0, now), (void)snprintf(say, sizeof say, \"DARK: the computer went silent\");"),
     ("info always shows the right U8", '"0x%04X", c.u8_id', '"0x%04X", 0xC481'),
     ("T5 has a line every 10 s", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
+    ("the refresh rate starts at 60", "int refresh = 200;", "int refresh = 60;"),
+    ("any refresh rate is taken", "if (!whole || (v != 60 && v != 200 && v != 500))", "if (!whole)"),
+    ("the refresh rate does not change", "refresh = (int)v;", ""),
+    ("a new refresh rate keeps the level of T2", "settings(now);\n            refresh", "enter(0, now);\n            refresh"),
+    ("a new refresh rate leaves the panel as it was", "settings(now);\n            refresh", "refresh"),
     ("the panel is not set up again", "w.epoch = want.epoch + 1", "w.epoch = want.epoch"),
     ("t6 lines: R1 and G2 light the same box", "x / 6 == line", "x / 6 % 4 == line % 4"),
     ("t6 lines: the same stripes for A to D", "row >> (x - 36) / 7 & 1", "row >> 3 & 1"),
@@ -93,6 +98,7 @@ BOARD_FAULTS = [  # a faulty development board, and the check of devboard.py tha
     ("t4 full never ends", "T4 full", "constexpr int FULL_MS = 30000", "constexpr int FULL_MS = 600000"),
     ("stuck at 0 is not seen", "sensor stuck at 0", "m < w.base_mv + RISE_MV", "false"),
     ("the clock does not change", "T6", "mhz = (int)v;", ""),
+    ("the refresh rate does not change", "T6", "refresh = (int)v;", ""),
     ("OE is left to the display in a restart", "test hang", "route == OE_HELD", "false"),
     ("over 1.0 A without allow", "refusals", "if (amps > FREE_A && !want.allowed)", "if (false)"),
     ("watch does nothing", "watch", "if (watch_s && mode &&", "if (false &&"),
@@ -214,6 +220,7 @@ def program():
     for name in ("bootloader.bin", "firmware.bin"):  # ESP-IDF refuses to start if the flash is smaller than the size in this header
         head = (BUILD / "fw/board" / name).read_bytes()[:4]
         results[f"{name}: for 4 MB flash or more, not octal"] = head[0] == 0xE9 and head[2] <= 3 and head[3] >> 4 == 2
+    results["the display library gets the refresh rate that was asked for"] = "speed, 0, c.phase, c.refresh, 8);" in (FW / "src/main.cpp").read_text()
     results["the program leaves the PSRAM alone"] = not re.search(r"<esp_psram_(init|chip_init|impl_enable)>:", everything)
     return all(results.values()), "\n".join(f"{'ok    ' if good else 'WRONG '} {what}" for what, good in results.items())
 

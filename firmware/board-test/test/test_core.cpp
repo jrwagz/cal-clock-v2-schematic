@@ -218,7 +218,7 @@ static void t3() {
     b.forced = 0;
     b.run(1200);
     CHECK(b.trip == Trip::STUCK_LOW);
-    for (const char *s : {"clock 20", "phase true", "drive 3", "chip fm6126a", "cal scale 1.1"}) {
+    for (const char *s : {"clock 20", "refresh 500", "phase true", "drive 3", "chip fm6126a", "cal scale 1.1"}) {
         Bench x;  // another setting, another current
         x.cmd("t2 0.5");
         x.run(12000);
@@ -261,7 +261,7 @@ static void set_up_again() {  // main.cpp builds the panel again only when want.
     Bench b;
     b.cmd("t2 0.5");
     b.run(9000);  // T3 needs its level
-    for (const char *s : {"t3", "t1", "t2 0.5", "t2 0.5 red", "t5 0.5", "t6", "t6 lines", "t7", "t8", "wifi name a", "t9 6", "t9 6 white", "t0", "clock 16", "phase true", "drive 3", "chip fm6126a"}) {
+    for (const char *s : {"t3", "t1", "t2 0.5", "t2 0.5 red", "t5 0.5", "t6", "t6 lines", "t7", "t8", "wifi name a", "t9 6", "t9 6 white", "t0", "clock 16", "refresh 60", "phase true", "drive 3", "chip fm6126a"}) {
         const uint32_t was = b.c.want.epoch;
         b.cmd(s);
         CHECK(!b.says("REFUSED") && b.c.want.epoch != was);
@@ -395,7 +395,10 @@ static void lines() {
     char line[300];
     const uint8_t mac[6] = {2, 0, 0, 0, 0, 1};
     info_line(line, sizeof line, c, Reset::POWER, OE_HELD, mac, 8, 2);
-    CHECK(strstr(line, " u8=none ") && strstr(line, "info: version="));
+    CHECK(strstr(line, " u8=none ") && strstr(line, "info: version=") && strstr(line, " refresh=200 "));  // the start value
+    c.command("refresh 500", 0);
+    info_line(line, sizeof line, c, Reset::POWER, OE_HELD, mac, 8, 2);
+    CHECK(strstr(line, " refresh=500 "));
     c.real_board = true;
     for (int id : {0xC481, 0x0012}) {
         char want[20];
@@ -527,7 +530,7 @@ static void button() {
 
 static void commands() {
     Bench b;
-    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock",
+    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
                           "drive 4", "drive -1", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
                           "wifi", "wifi pass short", "wifi name 123456789012345678901234567890123", "allow 1", "a b c d e", "test", "t4 loud", "t8 pink"}) {
         b.cmd(s);

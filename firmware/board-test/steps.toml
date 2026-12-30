@@ -1269,11 +1269,25 @@ src = ["plan: | M8 wrong pixels at 10 / 16 / 20 MHz |", "plan: Then look at the 
 [[phase.step]]
 id = "flicker"
 how = "look"
-send = "clock 10; t2 0.5"
-ask = "10 MHz: the picture is steady, no flicker, also when you look past it?"
-bad = "10 MHz may not be enough."
-src = ["time: Check whether 10 MHz is enough: refresh rate, flicker and colour depth"]
+send = "clock 10; t2 1.0"
+ask = "10 MHz, bright room, 1 m away: the picture is steady, no flicker, also when you look past it?"
+bad = "287 pictures per second are not enough: tell the owner."
+src = ["time: Check whether 10 MHz is enough: refresh rate, flicker and colour depth", "plan: ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz", "plan: 9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz"]
 min = 0.5
+
+[[phase.step]]
+id = "flicker_blind"
+boards = "first"
+how = "auto"
+do = "blind"
+send = "clock 10"
+ready = "Bright room, 1 m away, look past the clock. The program switches between 200 and 500 pictures per second in a random order, and you say which one it is. If you see no difference, guess."
+ask = "200 or 500 pictures per second: right answers of 10"
+expect = "0 to 8"
+own = "9 of 10 is too many for guessing"
+bad = "287 pictures per second can be told from 514: tell the owner."
+src = ["plan: Switch between 200 and 500 (287 and 514 real) 10 times in a random order", "plan: 9 of 10 right, or flicker at 200", "plan: | M8 200 or 500 pictures per second, right answers of 10 | 8 at most"]
+min = 6
 
 # ============================================================ One board: supplies
 
@@ -1616,6 +1630,19 @@ own = "0: none"
 bad = "The clock would dim itself. Window or place of the sensor."
 src = ["plan: dark room, panel from black to 1.5 A, D2 off and on", "plan: by more than 1 lx (our choice)", "panel: Turn the panel from dark to full brightness in a dark room"]
 min = 0.7
+
+[[phase.step]]
+id = "night"
+boards = "first"
+how = "auto"
+do = "night"
+send = "clock 10"
+ready = "Dark room, the diffuser in front of the panel, everything else that shines covered, also this screen."
+ask = "The smallest brightness of white in the dark"
+expect = "1 to 2"
+bad = "Tell the owner. Below level 1 only darker colour values are left, and this firmware cannot show them."
+src = ["plan: T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes", "plan: | M8 smallest brightness: level / good in the dark? | 1 or 2 / yes"]
+min = 13
 
 # ============================================================ Heat
 

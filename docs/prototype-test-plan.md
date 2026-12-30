@@ -287,9 +287,16 @@ Do M7 before M8, because its result sets the drive strength.
 - **The panel's inputs:** read the marks on its input and driver chips. Look up in their data sheets the switching level, and the setup and hold time (5 ns assumed). Then correct the 5 ns below.
 
 - Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet). Repeat with `U4.8` (G2 input, ground `U4.10`) and `J4.6`: the difference between the two chips is what counts, about 9 ns or less is likely. Cold, and warm after M4.
+- **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.
+  With its own 60 it would give 76, 61 and 77: flicker would then say nothing about the clock.
+- **Flicker, 200 against 500:** 10 MHz, white at 1.0 A, bright room, 1 m away, look past the clock. Switch between 200 and 500 (287 and 514 real) 10 times in a random order; the person says which one it is.
+  9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
+- **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
+  Below level 1 only darker colour values are left, and this firmware cannot show them. Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
+- These rates are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured.
 - A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
-- **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware, if the picture is steady enough.
-  10 MHz is not enough and 20 fails: only then try the 74AHCT245 on one board, and repeat M7 on it.
+- **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware to it.
+  Wrong pixels at 10 MHz: only then try the 74AHCT245 on one board, and repeat M7 on it. Against flicker, raise the refresh rate, not the clock.
 - Clock turns back between 1.5 and 3.5 V on its edge: 22 ohm at R17.
 
 ### M9. +3V3 while the radio sends
@@ -372,13 +379,13 @@ The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). T
   Use the larger of the raw and the corrected current, so that a wrong calibration cannot raise the limit.
 - Commands and readings on the serial line (`TP8`, `TP9`, ground `TP10`, 115,200 baud), because USB is in use by the supply. The USER button steps through the modes.
 - One log line per second: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
-- Start values: 10 MHz, `clkphase` false, drive strength 1.
+- Start values: 10 MHz, `clkphase` false, drive strength 1, 200 pictures per second asked of the library (60, 200 or 500 by command). Keep the same rate when clocks are compared.
 
 | Mode | What it does | For |
 |---|---|---|
 | T0 Dark | OE high, all panel lines still, Wi-Fi off, D2 off | First power, M2, M10 |
 | T1 Black | Normal refresh, all pixels black | First power |
-| T2 White at a set current | Raises the brightness step by step until GPIO9 shows the set average: 0.5, 1.0, 1.2, 1.5 or 2.1 A. Then holds it. Also red, green and blue alone. There are only 56 steps (48 above 10 MHz) of about 40 to 60 mA (assumed panel), so it **stops up to one step below the set current: use the measured value**. White is lit for at most 87 % of the time at 10 MHz and 75 % at 16 and 20 MHz, so 2.1 A may be out of reach there. Then it says so | First power, M2, M3, M9 |
+| T2 White at a set current | Raises the brightness step by step until GPIO9 shows the set average: 0.5, 1.0, 1.2, 1.5 or 2.1 A. Then holds it. Also red, green and blue alone. There are only 56 steps (48 above 10 MHz) of about 40 to 60 mA (assumed panel), so it **stops up to one step below the set current: use the measured value**. White is lit for at most 82 % of the time at 10 MHz and 74 % at 16 and 20 MHz (at 200 pictures per second; at 500: 73, 63 and 70 %), so 2.1 A may be out of reach there. Then it says so | First power, M2, M3, M9 |
 | T3 Black to white | Black for 0.5 s, white for 0.5 s, at the brightness that T2 found. It switches OE, not the picture, so the change takes under 1 us | M3 |
 | T4 Radio at full power | Raw frames of about 1 ms with pauses of 10 ms, or without pauses. No network needed. The radio waits for a free channel, so the bursts jitter, and "without pauses" has short gaps. Can run together with T1, T2, T3 and T5 | M3, M9 |
 | T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
@@ -416,6 +423,8 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M7 `U5.8`, drive 3 / 1 | 0.15 / 0.05 V | | | - | - | - |
 | M8 least steady time at 20 MHz, R1 / G2 | 17 / 13 ns | | | | | |
 | M8 wrong pixels at 10 / 16 / 20 MHz | 0 / 0 / 0 | | | | | |
+| M8 200 or 500 pictures per second, right answers of 10 | 8 at most | | - | - | - | - |
+| M8 smallest brightness: level / good in the dark? | 1 or 2 / yes | | - | - | - | - |
 | M9 dip of +3V3 | 30 to 130 mV | | - | - | - | - |
 | M10 rise time of +5V, highest | 0.9 to 3.8 ms, 5.3 V | | - | - | - | - |
 | M10 rise of +3V3, supply A / B / C | under 3 ms | | - | - | - | - |

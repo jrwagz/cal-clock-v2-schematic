@@ -37,6 +37,7 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `allow`, `forbid` | White over 1.0 A. `allow` ends with a restart or when the protection acts |
 | `watch 60` | **Dark if the computer sends no line for 60 s** (1 to 600; `watch 0` = off). Any line counts, so a program repeats `watch 60`. Off after each start, so a person at a terminal can be silent |
 | `clock 10`, `16`, `20`; `phase false`, `true`; `drive 0` to `3` | For T6 and all other pictures. Start values: 10, false, 1 |
+| `refresh 60`, `200`, `500` | Pictures per second that the display library must reach at least. Start value 200, which gives 287 at 10 MHz, 240 at 16 and 300 at 20 (calculated, not measured). **Keep it the same when you compare clocks.** `info` shows the value asked for |
 | `chip fm6126a` | Panel chip: `shiftreg` (start value), `fm6124`, `fm6126a`, `icn2038s`, `mbi5124`, `dp3246` |
 | `cal offset 3.5`, `cal scale 1.02`, `board 2` | Stored in the board |
 | `wifi name NAME`, `wifi pass PASSWORD`, `wifi clear` | Stored in the board as plain text: clear it before you give a board away |

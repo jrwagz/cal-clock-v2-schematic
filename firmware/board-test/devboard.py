@@ -32,7 +32,7 @@ STATUS = re.compile(
     r"gpio9=(?P<mv>-?\d+)mV .*?(?P<sim> SIMULATED)? als=.* reset=(?P<reset>\S+)"
 )
 PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P<oe>[\d.]+)% phase=(?P<phase>\w+) drive=(?P<drive>\d)")
-INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+)")
+INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+)")
 
 
 class Failed(Exception):
@@ -174,9 +174,9 @@ def check_start(b):
 
 
 def check_refusals(b):
-    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "test stuck", "watch 601", "t9 12", "nonsense"):
+    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "refresh 100", "test stuck", "watch 601", "t9 12", "nonsense"):
         b.ask(command, "REFUSED")
-    return "9 wrong commands refused"
+    return "10 wrong commands refused"
 
 
 def check_panel(b):
@@ -265,6 +265,10 @@ def check_t6(b):
         text.append(f"{p['clk']}")
     b.ask("phase false", "clkphase set")
     b.climb("t6 lines", 6)
+    for rate in ("60", "500", "200"):  # 200 stays: the start value
+        b.ask(f"refresh {rate}", "Refresh rate set")
+        b.climb("t6", 6)
+        need(near(b.pins()["clk"], 10, 0.02) and b.info()[0]["refresh"] == rate, f"refresh {rate}: not taken")
     return f"CLK {', '.join(text)} MHz, R1 half of it, phase and drive as asked"
 
 
