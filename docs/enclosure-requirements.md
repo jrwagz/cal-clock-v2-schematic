@@ -78,6 +78,7 @@ The same test compares these with [placement-constraints.yaml](placement-constra
 | Light shaft, inside: from z, to z | 3.2, 13.9 | `sensor-window.z_mm` |
 | Light shaft, opening in the top edge: x, z | 14, 10.7 | `sensor-window.opening_mm` |
 | Clear cover of this opening, thickness | 1.5 | `sensor-window.cover_mm` |
+| Opaque shade round U8, inside: left, top, right, bottom | 68.0, 3.6, 75.9, 8.9 | `sensor-window.shade_box` |
 
 ## 1. Size and stack
 
