@@ -72,6 +72,7 @@ FACTS = (
     ("Track on the back without ground", "back_mm"),
     ("Farthest part name", "name_far"),
     ("Part names off the board", "names_off"),
+    ("Supply capacitors with their own pad in the way", "caps_turned"),
 )
 FOOTER = (
     "The limits for ground and vias, the keys in gate.BLOCKING, now fail in check.py. "
@@ -226,7 +227,7 @@ def _fact(value, key):
         return "not measured"
     if key == "name_far":
         return f"{value[0]}, {value[1]:.1f} mm"
-    if key == "names_off":
+    if key in ("names_off", "caps_turned"):
         return ", ".join(value) if value else "none"
     if key == "layers" or key == "vias":
         return str(value)
@@ -464,6 +465,7 @@ def measure_board(board, work_dir):
     places = parts.name_places(geometry)
     values["name_far"] = places["name_far"]
     values["names_off"] = places["names_off"]
+    values["caps_turned"] = parts.turned_caps(geometry)
     return values
 
 

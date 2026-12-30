@@ -307,6 +307,34 @@ class ReportTests(unittest.TestCase):
             self.assertIn("| Farthest part name | not measured |", text)
             self.assertIn("| Part names off the board | not measured |", text)
 
+    def test_board_facts_caps_turned(self):
+        text = report.markdown(values(caps_turned=["C10", "C12"]))
+        self.assertIn(
+            "| Supply capacitors with their own pad in the way | C10, C12 |", text
+        )
+        text = report.markdown(values(caps_turned=[]))
+        self.assertIn("| Supply capacitors with their own pad in the way | none |", text)
+        for vals in (values(), values(caps_turned=None)):
+            text = report.markdown(vals)
+            self.assertIn(
+                "| Supply capacitors with their own pad in the way | not measured |",
+                text,
+            )
+
+    def test_caps_turned_does_not_change_rank_or_result(self):
+        plain = values()
+        extra = values(caps_turned=["C10", "C12"])
+        self.assertEqual(report.rank(extra), report.rank(plain))
+        self.assertEqual(report.judge(extra), report.judge(plain))
+        self.assertEqual(
+            report.markdown(extra).splitlines()[2],
+            report.markdown(plain).splitlines()[2],
+        )
+        self.assertEqual(
+            report.markdown(extra, extra, "main").splitlines()[2],
+            report.markdown(plain, plain, "main").splitlines()[2],
+        )
+
     def test_cap_paths_table_without_base(self):
         cap_paths = {
             "C3": 8.7,
