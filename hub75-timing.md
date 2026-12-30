@@ -111,12 +111,21 @@ Production boards cannot measure panel current, so firmware estimates it. The pr
 
 Until that is done, use a fixed low brightness.
 
-Two more jobs for the firmware:
+**Use a watchdog that resets the chip** when the panel refresh stops. After a crash with OE low, one row pair stays lit at full current; a
+reset releases OE, and R5 turns the panel off.
 
-- **Start dim** and stay dim until the supply is known to be strong enough. The board cannot read what the USB port offers, and a computer
-  port may give only 0.5 A. For example: raise the brightness in steps, and only after a setting confirms the bundled supply.
-- **Use a watchdog that resets the chip** when the panel refresh stops. After a crash with OE low, one row pair stays lit at full current; a
-  reset releases OE, and R5 turns the panel off.
+### Weak supply: the rule for the firmware
+
+The board cannot read what the USB supply can give; a computer port may give only 0.5 A. Without a rule the clock restarts for ever on most supplies under about 2.4 A.
+With this one, all 12 supplies tried and 400 random ones end in a clock that runs (calculated, Dec 30, 2026, not measured; [table](docs/prototype-test-plan.md#weak-supplies)).
+
+1. **Four levels** of average panel current: the cap (2.1 A today), 1.0, 0.4 and 0.1 A. Keep the level and a counter **in flash**: most supplies cut the power, and RTC memory is lost.
+2. **Down**, at the start, before the panel lights. After a brown-out reset: one level. After a power-on: counter + 1; at 3, one level and counter 0. After 24 h of running: counter 0.
+3. **Up only by hand:** USER held for 5 s sets the highest level, also needed after a change to a better supply. A search upwards finds the limit only by falling over it. Show a small "weak supply" sign.
+4. **Brown-out reset on, at 2.84 V** (default 2.44 V). With it off, the panel can stay lit while the chip is dead.
+5. Prototype only: GPIO9 under 90 % of the expected current for 0.1 s: one level down.
+
+The price: up to 9 restarts, once. Three pulls of the plug within a day also cost a level.
 
 ## Troubleshooting
 
