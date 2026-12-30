@@ -187,17 +187,22 @@ From the validation gates in `docs/design-decisions.md`. One board is enough.
 - [ ] Attach, with the panel fitted: scope on C1.1 and TP1, with the bundled supply and with a laptop. Write down the values of the panel's capacitors: they charge through F1. Each rises once, and the supply or port does not restart. If it does: eFuse with soft-start in rev B.
 - [ ] 5 V droop: scope on TP1 while the panel switches from black to white at the 2.1 A cap. Never below 4.5 V.
       If it is lower: a shorter or thicker cable, a 5.1 V supply, or a lower cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV. Expected values for three supplies: M3.
-- [ ] Fuse F1 in the closed case. **Start at 0.5 A, then 1.5 A** (M4): by calculation the air behind the board gets 42, 60 and 71 °C at 0.5, 1.5 and 2.1 A in a case
-      without slots and a room at 25 °C, so the 64 °C below will probably stop the test at the cap. Then run 30 minutes at the 2.1 A panel cap. Measure air beside F1 and C1.1 to TP1 drop.
+- **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:** the panel's back reaches its stop first ([M4](docs/prototype-test-plan.md#m4-temperatures-at-three-loads)).
+      Board open on the table, **panel off**. On the cut J2 cable of M2, instead of the panel: three 10 ohm and two 15 ohm resistors side by side, together 2.0 to 2.1 A, on a tile away from the board.
+      Supply A, radio at full power (T4, after "allow"). Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12.
+      The warm case is then calculated, with the temperatures for 2.1 A from the line in M4.
+  - **By calculation 2.1 A is not safe in a closed case without slots:** the air beside F1 gets 71 °C (60 to 85) in a room at 25 °C, over the 64 °C of F1 and the 57 °C with a load on J6.
+    So the closed case needs a lower cap: the current at which the first limit comes in M4. Expected: panel's back at 1.2 A, 57 °C at 1.3 A, 64 °C at 1.7 A, and less in a warmer room.
+    With the slots of M5 the air stays at 41 °C (38 to 56), and only the panel's back is over its limit.
+- [ ] Fuse F1. In the three runs, measure the C1.1 to TP1 drop.
       Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6.
-      Check for a stable drop and repeat attach with the actual add-on capacitance. Without J6 load keep below 64 °C
+      Check for a stable drop and repeat attach with the actual add-on capacitance. Then compare the air beside F1 from M4 with its limits: without J6 load keep below 64 °C
       (2.49 A at 0.70). With 0.20 A extra check both average and peak against the [F1 table](docs/design-decisions.md#circuit).
       At 55 °C require average ≤2.56 A and peak ≤2.74 A. For 2.54 A average and 2.69 A peak keep below
       the lower ceiling of 57 °C and 61 °C. If hotter, overloaded or still rising, stop and request a lower panel cap.
-- [ ] J6 voltage. With the case closed and the panel at 2.1 A, write down the air temperature inside: the load sets it, and the limits of J6 assume 55 °C. Run 30 minutes with 0.20 A on
-      pins 15/16, then disconnect that load and run 30 minutes with 0.15 A on pins 11/12. Monitor both pairs
-      against pins 13/14 throughout both runs including Wi-Fi peaks. Require ≥4.5 V and ≥3.2 V respectively.
-- [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during both runs. Require a stable reading
+- [ ] J6 voltage. In the two runs with a load, monitor pins 15/16 and pins 11/12
+      against pins 13/14 throughout, including Wi-Fi peaks. Require ≥4.5 V and ≥3.2 V in the warm case. It takes about 0.05 V and 0.01 V more there (calculated), so require **≥4.55 V and ≥3.21 V on the table**.
+- [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during all three runs, and note how much the load on pins 11/12 adds (about 8 °C, calculated). Add this to the tab in the closed case at 2.1 A from M4 (91 °C, 79 to 107). Require a stable reading and a sum
       below 110 °C. The chip is hotter than the tab by about 15 °C per W (other makers of this package; Diodes gives 50.9 without
       saying to which side, which fits the top). At 0.50 A it is at most 119 °C with 1.2 V, 121 °C with 1.53 V and 127 °C with 2.2 V across U2 (5.5 V at J1), and 150 °C is its limit.
       This is an estimate, not a guaranteed bound. Write down the voltage across U2. Stop on excess temperature or voltage failure.
