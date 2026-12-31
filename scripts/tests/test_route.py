@@ -493,5 +493,130 @@ class OwnVias(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class LongestTests(unittest.TestCase):
+    """How far a net may go on the back from where it left the front: `longest`."""
+
+    CHEAP = PLAIN | {"back_cost": 1, "via_factor": [{"nets": ".*", "factor": 0.1}]}
+
+    def test_the_way_round_instead_of_a_long_dive(self):
+        items = [pad("A", 4, 6, 0), pad("A", 16, 6, 1), wall(7, 1.5, 13, 12, (0,))]  # a wall of 6 mm on the front
+        for longest, under in ((0, True), (8, True), (5, False)):
+            code, out, text = route(items, self.CHEAP | {"longest": longest})
+            back = max([math.dist(s["a"], s["b"]) for s in tracks(out, "A", 1)], default=0)  # it may still cut a corner
+            self.assertEqual((code, back > 5, unjoined(items, out)), (0, under, set()), text)
+
+    def test_a_branch_counts_from_the_same_place(self):
+        """At the pad in the middle there is room for one via only, so the way to the third pad belongs to the same dive."""
+        holes = [wall(0, 0, 20, 5.4, (0,)), wall(0, 6.6, 20, 12, (0,)), wall(4.6, 5, 9.4, 7, (0,)), wall(11.4, 5, 15.4, 7, (0,))]
+        items = [*(pad("A", x, 6, x) for x in (4, 10, 16)), *holes]
+        for longest, fails in ((14, 0), (8, 1)):
+            self.assertEqual(route(items, self.CHEAP | {"longest": longest, "rounds": 3})[0], fails)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class GrowTests(unittest.TestCase):
+    """M starts and ends 0.3 mm beside A. C is 2.4 mm further on."""
+
+    ITEMS = [bar("A", (1, 4), (19, 4), 0.2), bar("C", (1, 7), (19, 7), 0.2), pad("M", 2, 4.7, 0), pad("M", 18, 4.7, 1), wall(0, 0, 20, 12, (1,)), wall(0, 0, 20, 3.6), wall(0, 7.4, 20, 12)]
+
+    def gaps(self, routed=False, **rule):
+        """Between M and its two neighbours in the middle of the board. These are fixed copper, or routed before M."""
+        items, first = self.ITEMS, []
+        if routed:
+            items, first = [*(pad(n, x, y, x, 0.4, 0.4) for n, y in (("A", 4), ("C", 7)) for x in (1, 19)), *self.ITEMS[2:]], ["^A$", "^C$"]
+        code, out, text = route(items, PLAIN | {"first": first, "noise": [{"a": "^M$", "b": "^[AC]$", "gap": 3, "cost": 20} | rule]})
+        self.assertEqual(code, 0, text)
+        y = next(s["a"][1] for s in tracks(out, "M") if min(s["a"][0], s["b"][0]) < 10 < max(s["a"][0], s["b"][0]))
+        return y - 0.1 - 4.1, 6.9 - y - 0.1
+
+    def test_a_flat_price_leaves_the_track_beside_one(self):
+        self.assertLess(self.gaps()[0], 1)
+
+    def test_a_growing_price_moves_it_to_the_middle(self):
+        for routed in (False, True):
+            a, c = self.gaps(routed, grow=True)
+            self.assertAlmostEqual(a, c, delta=0.41)
+
+    def test_it_ends_at_the_gap(self):
+        """1 mm from A nothing is left to pay, so it goes no further."""
+        self.assertAlmostEqual(self.gaps(grow=True, gap=1)[0], 1, delta=0.21)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class NearTests(unittest.TestCase):
+    """Capacitor C4 at pin U2.3, 3.4 mm apart. Fixed copper of the same net joins them the long way round, and E runs between them."""
+
+    ITEMS = [
+        *(bar("V", *line, 0.6) for line in (((12, 3), (18, 3)), ((18, 3), (18, 7)), ((12, 7), (18, 7)))),
+        pad("V", 10, 3, 1, name="C4.1"),
+        pad("V", 10, 7, 2, name="U2.3"),
+        pad("E", 4, 5, 3),
+        pad("E", 16.5, 5, 4),
+    ]
+    PAIR = [["C9", "U9.1"], ["C4", "U2.3"]]  # C9 is not on this board
+
+    def direct(self, near, more=()):
+        """Is there a track between the capacitor and its pin? Did E move? And what the router said."""
+        items = [*self.ITEMS, *more]
+        code, out, text = route(items, PLAIN | {"near": near})
+        self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+        self.assertGreater(min(dist(a, b) for a in tracks(out, "V", 0) for b in tracks(out, "E", 0)), 0.3, text)
+        return any(s["a"][0] < 11 and min(s["a"][1], s["b"][1]) < 5 < max(s["a"][1], s["b"][1]) for s in tracks(out, "V")), self.moved(out), text
+
+    def moved(self, out):
+        """E goes round, or under the track by two vias. Straight it is 12.5 mm long."""
+        return length(tracks(out, "E")) > 13 or bool(vias(out, "E"))
+
+    def test_the_net_between_moves(self):
+        for times, want in ((0, False), (2.5, True)):
+            tied, moved, text = self.direct({"pairs": self.PAIR, "times": times})
+            self.assertEqual((tied, moved), (want, want), text)
+
+    def test_the_rest_of_the_net_stays(self):
+        """Only the new track from C4 to U2.3 comes on top, although the net then needs one of its old tracks less."""
+        old, new = (route(self.ITEMS, PLAIN | {"near": {"pairs": self.PAIR, "times": times}})[1] for times in (0, 2.5))
+        self.assertGreater(len(tracks(new, "V")), len(tracks(old, "V")))
+        self.assertEqual([s for s in tracks(old, "V") if s not in new], [])
+
+    def test_a_way_that_is_short_enough_stays(self):
+        """It is about 18 mm long, 5.4 times the straight way."""
+        for times, want in ((5, True), (6, False)):
+            tied, _, text = self.direct({"pairs": self.PAIR, "times": times})
+            self.assertEqual(tied, want, text)
+
+    def shut(self):
+        """The long way is on the back here, and E fills a corridor on the front, so it cannot move."""
+        c4, u2 = (pad("V", 10, y, 1, layers=(0, 1), name=name) for y, name in ((3, "C4.1"), (7, "U2.3")))
+        long = [bar("V", *line, 0.6, 1, cl=1) for line in (((10, 3), (18, 3)), ((18, 3), (18, 7)), ((10, 7), (18, 7)))]
+        walls = [wall(*w, (0,)) for w in ((0, 0, 9, 4.6), (11, 0, 20, 4.6), (9, 0, 11, 1), (0, 5.4, 9, 12), (11, 5.4, 20, 12), (9, 7.5, 11, 12))]
+        return [c4, u2, *long, *walls, wall(0, 3.6, 17, 6.4, (1,)), pad("V", 10, 1.5, 5), *self.ITEMS[-2:]]
+
+    def test_the_old_way_stays_if_the_net_between_cannot_move(self):
+        code, out, text = route(self.shut(), PLAIN | {"near": {"pairs": self.PAIR, "times": 2.5}})
+        self.assertIn("not kept: ", text)
+        self.assertEqual((code, out), (0, route(self.shut(), PLAIN)[1]))
+
+    def test_a_pair_that_failed_leaves_nothing_behind(self):
+        """The track that was taken back must not count as copper for the next pair: here the same one again."""
+        code, out, text = route(self.shut(), PLAIN | {"near": {"pairs": self.PAIR * 2, "times": 2.5}})
+        self.assertEqual((code, text.count("near: C4 to U2.3"), text.count("not kept: ")), (0, 2, 2), text)
+        self.assertEqual(out, route(self.shut(), PLAIN)[1])
+
+    def test_the_new_track_stays_on_the_front(self):
+        """A wall on the front, the back is free: two vias in the way of a supply capacitor would cost more than they bring."""
+        items = [*self.ITEMS[:5], wall(0, 4, 17.4, 6, (0,))]
+        out, text = route(items, PLAIN | {"back_cost": 1, "near": {"pairs": self.PAIR, "times": 2.5}})[1:]
+        self.assertIn("not kept: ", text)
+        self.assertEqual(vias(out, "V"), [])
+
+    def test_hardly_shorter_is_not_worth_it(self):
+        """A wall stands between them, so the new track can only follow the old way round, a little shorter."""
+        items = [*self.ITEMS[:5], wall(0, 0, 20, 12, (1,)), wall(0, 4, 17.4, 6, (0,))]
+        out, text = route(items, PLAIN | {"near": {"pairs": self.PAIR, "times": 2.5}})[1:]
+        self.assertIn("not kept: ", text)
+        self.assertEqual(out, route(items, PLAIN)[1])
+
+
 if __name__ == "__main__":
     unittest.main()

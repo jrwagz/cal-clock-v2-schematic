@@ -10,7 +10,7 @@ export KRT_WRAP="..."          # optional: the command that starts a program in 
 uv run scripts/routing/auto/route.py PLACED.kicad_pcb OUT_DIR
 ```
 
-It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes three to ten minutes. The result is
+It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes about 16 minutes on a busy Mac. The result is
 `OUT_DIR/calclock.kicad_pcb`. `OUT_DIR/N/judge.txt` lists all findings for each set of prices. It exits 1 if a check fails
 on the best board. All old tracks, vias and pours are left out; rule areas and drawings stay.
 
@@ -21,10 +21,10 @@ on the best board. All old tracks, vias and pours are left out; rule areas and d
 | 1 | KiCadRoutingTools | The USB pair, first, because it has the least freedom |
 | 2 | `copper.py` | Ground vias at the pads and along the board edge |
 | 3 | KiCadRoutingTools | Nets that must stay on the front, then the wide supplies |
-| 4 | `copper.py` | Pair supply vias, widen narrow exits and lead short tracks out of fine-pitch supply pads |
-| 5 | `../route.js` | Try +3V3 first and then try +3V3 together with the signals. Repair each result |
-| 6 | `copper.py`, `../stitch.py` | Supply pours, but 1 mm away from ground pads that carry heat (`SOLID` in `pad_copper.py`), ground on both sides, stitching vias, also beside the bus and between its lines, and one via in each piece of the front ground that KiCad would leave out |
-| 7 | The checks of this repository | Judge each board and keep the best |
+| 4 | `copper.py` | Pair supply vias, with 0.15 mm from each new hole to any pad that gets paste, widen narrow exits and lead short tracks out of fine-pitch supply pads |
+| 5 | `../route.js` | Try +3V3 together with the signals at three prices. Repair each result |
+| 6 | `copper.py`, `../stitch.py` | Supply pours, but 1 mm away from ground pads that carry heat (`SOLID` in `pad_copper.py`), ground on both sides, stitching vias, also beside the bus and between its lines, one via in each piece of the front ground that KiCad would leave out, and no gap below 0.1 mm between a pour and copper of its own net. The pours keep the names of the board |
+| 7 | The checks of this repository, also `fab_check.py` on the order files | Judge each board and keep the best |
 
 In steps 1 and 3, thin areas without tracks ("fences") lie on the short ways that later nets need. If a net
 finds no way, the step runs again with fences on shorter ways only. During supply routing a temporary rule area also protects the return under the USB pair.
@@ -34,9 +34,12 @@ Before signal routing, back tracks on each supply get at least the smallest widt
 `copper_paths.PATHS`. At `by_track` pads the router can narrow a ground stub to 0.4 mm to make room.
 The front pours carry the higher currents. Check the finished paths because individual branches can need more width.
 
-The first try fixes +3V3 before the signals and prices a back step at twice a front step.
-The second clears `first`, so +3V3 and the signals can move around each other, and prices a back step at four times a front step.
-Both prices apply to +3V3 only.
+In all three tries +3V3 and the signals can move around each other. A step of +3V3 on the back costs 6, 7 or 8 times
+a step on the front. No price is best on every placement, so the checks choose.
+
+`noise` has two rules against slots in the ground: no track on the back under the USB pair or the space between its lines,
+and a price for a panel line above a supply track on the back, so that it crosses the track and does not follow it.
+The price is for each step, not for the longest gap: that would need a search that remembers its way.
 
 The best board has the fewest failed checks, then the fewest findings, then the most goals of the
 [layout score](../../score/), then the smallest share of the limits.
@@ -73,12 +76,14 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `first` | Nets that route first | none |
 | `soft` | Areas to avoid: `layer`, `box`, `cost` | none |
 | `back_cost` | Price of a step on the back | 1 |
-| `noise` | Price `cost` for net `a` closer than `gap` to net `b`, on both layers or on one `layer` (0 front, 1 back). `across`: near a track of net `b` on the other layer instead. `pads`: plated pads of net `b` count too | none |
+| `noise` | Price `cost` for net `a` closer than `gap` to net `b`, on both layers or on one `layer` (0 front, 1 back). `across`: near a track of net `b` on the other layer instead. `pads`: plated pads of net `b` count too. `grow`: `cost` is the price at a gap of 0, and it falls with the square to 0 at `gap`; neighbours add up, so a track between two goes to the middle | none |
 | `over` | Price for running over a track on the other layer | 0 |
 | `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch. If set, `noise` does not count inside own pads | 0 |
 | `own_via` | Smallest distance between two vias of one net, in mm | 0.58 |
+| `longest` | How far a track may go on the back from where it left the front, in mm, with its branches. A net that then has no way is reported as open. It keeps the slots in the ground of the back short | 0: no limit |
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
+| `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py` | off |
 
 If nets still have no way after the last round, it writes what it has, names them in `ROUTING INCOMPLETE: ...` and exits 1.
 
@@ -104,6 +109,24 @@ We take only tracks and vias from its files, because it also changes drawings: i
 
 ## What it reached
 
+**With these settings**, on version 0.1.0-alpha.13 (calculated, nothing measured). The production board is the same
+placement without the prototype parts. All six pass the checks of `route.py`, but for one:
+see below the table.
+
+| Placement | +3V3 price on the back | Goals, limits | No facing ground, % (goal 1.5) | Ground cut, mm (7) | Noise, % (60) |
+|---|---|---|---|---|---|
+| Production | 6 | 3/5, 30% | 1.67 | 7.51 | 29.0 |
+| **Production, selected** | 7 | 4/5, 29% | 1.21 | 7.56 | 28.4 |
+| Production | 8 | 3/5, 28% | 1.90 | 6.21 | 23.1 |
+| alpha.13 | 6 | 2/5, 31% | 1.78 | 7.51 | 62.0 |
+| **alpha.13, selected** | 7 | 4/5, 29% | 1.49 | 7.51 | 16.0 |
+| alpha.13 | 8 | 4/5, 28% | 1.21 | 7.31 | 19.2 |
+
+The alpha.13 board at price 8 fails `fab_check.py`: its front copper is just under the limit of 78%. So the board at price 7 wins.
+The ground cut misses its goal on both selected boards.
+
+**With the settings before these:**
+
 The table shows goals met out of five and the calculated share of the limits where available. Lower is better for the same number
 of goals. The same configuration ran on every placement. The hand-written copper scripts reached **22%** on alpha.13.
 
@@ -127,4 +150,4 @@ does not match lengths.
 ## Before adopting the copper
 
 Review the layout and run `uv run scripts/check.py` with the routed board in place, then check the fabrication archive.
-Get owner approval for changed rules in `design-rules.txt` and update the pour names and test locations in `break_board.py`.
+Get owner approval for changed rules in `design-rules.txt` and update the test locations in `break_board.py`.

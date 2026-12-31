@@ -6,7 +6,7 @@ Usage (normally via run.py): stitch.py in.kicad_pcb out.kicad_pcb [--avoid-names
 --beside puts vias along both sides of the tracks of these nets (a regular expression): only a ground strip with vias
 carries return current, and so lowers the noise between its neighbours
 --islands joins pieces of the front ground that KiCad would leave out: a via in each, down to the ground on the back
---cut-necks cuts gaps that no fab can etch out of the ground pours
+--cut-necks cuts gaps that no fab can etch out of the pours
 """
 
 import math
@@ -130,8 +130,12 @@ if "--islands" in sys.argv:
 
 
 def necks(zone):
-    """Places where two tongues of a filled pour end closer than NARROW: no fab etches that gap. DRC does not see it, fab_check.py does."""
+    """The gaps where a filled pour ends closer than NARROW to itself or to other copper of its net: no fab etches them.
+    DRC does not see them, fab_check.py does."""
     fill = pcbnew.SHAPE_POLY_SET(zone.GetFilledPolysList(zone.GetLayer()))
+    for c in [*B.b.GetTracks(), *B.b.GetPads()]:
+        if c.GetNetname() == zone.GetNetname() and c.IsOnLayer(zone.GetLayer()):
+            c.TransformShapeToPolygon(fill, zone.GetLayer(), 0, F(0.005), pcbnew.ERROR_INSIDE)
     fill.Simplify()
     gaps = pcbnew.SHAPE_POLY_SET(fill)
     for grow in (NARROW / 2, -NARROW / 2):
@@ -147,21 +151,21 @@ def necks(zone):
         sides.Inflate(F(0.005), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, F(0.002))
         sides.BooleanIntersection(fill)
         if sides.OutlineCount() > 1:
-            out.append(gap.BBox().Centre())
+            out.append(pcbnew.SHAPE_POLY_SET(gap))
     return out
 
 
 cut = []
 for _ in range(3 if "--cut-necks" in sys.argv else 0):
     pcbnew.ZONE_FILLER(B.b).Fill(B.b.Zones())
-    found = [(z, p) for z in B.b.Zones() if z.GetNetname() == "GND" and not z.GetIsRuleArea() for p in necks(z)]
-    for z, p in found:
-        hole = pcbnew.SHAPE_POLY_SET()
-        pcbnew.SHAPE_CIRCLE(p, F(0.25)).TransformToPolygon(hole, F(0.005), pcbnew.ERROR_OUTSIDE)
+    found = [(z, p) for z in B.b.Zones() if not z.GetIsRuleArea() for p in necks(z)]
+    for z, hole in found:
+        x, y = xy(hole.BBox().Centre())
+        hole.Inflate(F(0.2), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, F(0.005))
         z.Outline().BooleanSubtract(hole)
         z.Outline().Fracture()  # a zone outline has no holes
-        cut.append(f"({xy(p)[0]:.1f}, {xy(p)[1]:.1f})")
+        cut.append(f"{z.GetZoneName()} ({x:.1f}, {y:.1f})")
     if not found:
         break
-print("Necks cut out of the ground pours:", ", ".join(cut) or "none")
+print("Necks cut out of the pours:", ", ".join(cut) or "none")
 B.save(sys.argv[2], fill=True)
