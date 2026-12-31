@@ -77,7 +77,7 @@ The case is not built, so its walls are assumed. Rules for it: [enclosure-requir
 | [ ] | STEMMA QT cable at J5 (prototypes) | Plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed) | Wires bend right or down without strain, away from the antenna, the light shaft (its inside ends 4.6 to the left) and the hole for BOOT (10.5 to the left) | Tape the cable down | With the first board |
 | [ ] | J2 plug end to the case bottom wall | 4.1 (`j2-plug-room`, assumed), about 9.1 with the deeper case. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom** | Cable bends without straining the crimps | Add more depth at the bottom of the case | With the first board |
 | [ ] | USB-C face to the case outside | 4 (assumed) | The bundled cable's plug seats fully | Recess the wall further | With the first board |
-| [ ] | USER button tip to the inner wall, at y **19.0** on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger | With the first board |
+| [ ] | USER button tip to the inner wall, at y **19.0** on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest, a soft tip and no hard stop ([ENC-OPEN-2](docs/enclosure-requirements.md#3-openings)) | Adjust the plunger | With the first board |
 
 ## Fab quote
 

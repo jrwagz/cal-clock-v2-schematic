@@ -7,11 +7,11 @@ A calendar clock that stands on a shelf and also hangs flat on a wall. Inside, f
 ## The case on one page
 
 - **What holds what:** the case holds the panel. The board hangs on the panel, and the case never pushes on it ([section 2](#2-mounting-assembly-and-service)).
-- **Assembly:** board onto panel, then both into the case from behind. The back closes with polyamide screws and comes off for service.
+- **Assembly:** board onto panel, then both into the case from behind. The back closes with polyamide screws and comes off for service. The front frame comes off too, to change the diffuser or a nut.
 - **Air:** slots in the bottom **and** the top edge, behind the panel ([section 5](#5-heat-and-material)).
 - **Plastic:** ASA, matte black inside, no light through the walls. Only the light shaft is white inside ([section 6](#6-light)).
 - **Shelf and wall:** feet with rubber ([ENC-HEAT-5](#5-heat-and-material)), two keyholes in a flat back ([section 9](#9-use)).
-- **Still [open](#open):** the height (as it is, the power cable fits only with a pocket below: ENC-Q-1), the lip in front of the diffuser (ENC-Q-10), the play of the panel (ENC-Q-14), and whether the front frame comes off (ENC-Q-15).
+- **Still [open](#open):** the height (as it is, the power cable fits only with a pocket below: ENC-Q-1), the lip in front of the diffuser (ENC-Q-10), and the play of the panel (ENC-Q-14).
 
 ![Front to back stack, and the board seen from behind](enclosure.svg)
 
@@ -66,7 +66,7 @@ x and y are the place of the part on the board, z its height.
 | Use PLA, or PETG where it touches the panel | They get soft | ENC-HEAT-7 |
 | Let anything stand out of the back | The clock hangs flat | ENC-MOUNT-11 |
 | Give the light sensor a window in the back | On a wall it would see nothing | ENC-OPEN-6 |
-| Glue the visible area of the diffuser | It is held at its rim | ENC-MOUNT-5 |
+| Glue the front frame, or the visible area of the diffuser | The frame comes off; the sheet is held at its rim | ENC-MOUNT-5 |
 | Put a wire into a service hole of the closed clock | It leads a spark into the chip | ENC-OPEN-3 |
 | Hang the clock on adhesive strips | The back gets too warm for them | ENC-USE-8 |
 | Start from somebody else's model | Licence | ENC-MAKE-5 |
@@ -144,7 +144,7 @@ All sizes are inside, seen from behind.
 | ENC-SIZE-3 | 12.4 mm free from the board to the inner face of the back wall | **must** | assumed; `part-height` | Depth gauge; J2 with its plug does not touch the back |
 | ENC-SIZE-4 | The eight depths of [Main dimensions](#main-dimensions) add up to the outside depth. Today's parts need 42.1 mm. The front layer is too thin for sheet and lip: ENC-Q-10 | **must** | assumed; `part-height`, [layout notes](../layout-notes.md#outline) | Sum of the measured layers |
 | ENC-SIZE-5 | About 5 mm more room below J2 than the 4.1 mm of today: about 9 mm from its plug to the bottom wall. Calculated need: 9.0 (ENC-Q-1) | open | owner, Dec 25, 2026; `j2-plug-room` | Cable bends down and back without pulling the crimps |
-| ENC-SIZE-6 | Walls as in [Main dimensions](#main-dimensions), only the floor of a cable pocket 2 mm (ENC-Q-1, ENC-Q-16). Large flat walls are ribbed, or stiff enough not to press on parts or buttons | should | assumed; ESS-72, ESS-73 | Press the middle of the back by hand: no contact |
+| ENC-SIZE-6 | Walls as in [Main dimensions](#main-dimensions). Thinner only at the slots (2.5 mm), at the front rim round the diffuser (2.7) and at the floor of a cable pocket (2; ENC-Q-1). Large flat walls are ribbed, or stiff enough not to press on parts or buttons | should | assumed, thinner places owner, Dec 31, 2026; ESS-72, ESS-73 | Press the middle of the back by hand: no contact |
 
 ## 2. Mounting, assembly and service
 
@@ -154,7 +154,7 @@ All sizes are inside, seen from behind.
 | ENC-MOUNT-2 | Heads of these screws at most 5.7 mm wide, no metal washer | **must** | datasheet; [Panel fit](../panel-verification.md#panel-fit) | Calipers |
 | ENC-MOUNT-3 | H1 to H4 use four of the panel's M3 inserts. The case uses others (ENC-Q-3), or clamps the panel at its frame | **must** | photo; [Panel fit](../panel-verification.md#panel-fit) | No case screw meets a board screw |
 | ENC-MOUNT-4 | The panel's plastic stud at H5 stays free: about 3 mm high, 2.5 to 3.4 thick. There may be a second one on the opposite side | **must** | photo; `stud-hole` | Panel lies flat in its seat |
-| ENC-MOUNT-5 | The diffuser covers the whole panel and is held at its rim, without glue on the visible area | **must** | assumed; [product page](https://www.adafruit.com/product/4594) | No light at the rim; no rattle |
+| ENC-MOUNT-5 | The diffuser covers the whole panel and is held at its rim, without glue on the visible area. **The front frame that holds it comes off again,** so that a scratched diffuser can be replaced. How the frame is held is free: no metal (ENC-SAFE-5), no light through the gap | **must** | assumed, frame owner, Dec 31, 2026; [product page](https://www.adafruit.com/product/4594) | No light at the rim or the frame; no rattle; take the frame off and change the diffuser |
 | ENC-MOUNT-6 | Board onto the panel first (J4, screws, power cable), then both into the case from behind. J1 is 0.7 mm from the side wall, SW1 0.9. The tight seat (ENC-MAKE-4) leaves 0.2: make it as soon as the panel is measured. With the loose seat J1 can rub along the wall on its way in, so the case needs a groove inside the wall, 0.5 deep and 11 wide, centred on J1, from the back rim to the opening. At 96 mm height the cable of J2 is in the way: ENC-Q-1 | **must** | calculated; [Positions](#positions-on-the-board) | Assemble and take apart three times |
 | ENC-MOUNT-7 | The back opens with screws, without breaking or prying anything. Service needs it open for all test pads | **must** | owner for the pads, screws assumed; [Bring-up](../panel-verification.md#bring-up) | Open and close ten times |
 | ENC-MOUNT-8 | Snap fits, plungers and flexible parts stay below the strain that the plastic takes again and again | **must** | assumed; ESS-77 | 100 presses, 20 openings |
@@ -186,7 +186,7 @@ Places and sizes are in the table [Openings](#openings).
 | ENC-CABLE-1 | The power cable (200 mm, 4 wires of 1.7 mm) leaves J2 downwards, turns up **over the side with the parts**, between board and back wall, and ends at the panel's connector in the board's window. Lead it beside the plug of J2, not over it: only 1.9 mm are free there. Give the bend and the spare length a place. A flat case of 96 mm has no room for the bend: ENC-Q-1 | **must** | drawing; [Case fit](../panel-verification.md#case-fit) | No pull on the crimps with the back closed |
 | ENC-CABLE-2 | A clip or a rib keeps it clear of the bottom slots, the light shaft, both guide tubes and the antenna. No slots where it bends, x 26 to 52; with a pocket x 25 to 53.5, its walls included. At 96 mm: ENC-Q-1 | **must** | calculated; ENC-HEAT-4 | Look with the back off, then shake and look again |
 | ENC-CABLE-3 | Supply and return wires stay side by side: less radio noise | should | calculated; model of the cable loop | Look |
-| ENC-CABLE-4 | A pull or push on the USB cable, standing or hanging, goes into the case (clip of ENC-CABLE-7), not only into the solder joints of J1. The opening does not guide the plug | should | assumed; ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
+| ENC-CABLE-4 | A pull or push on the USB cable, standing or hanging, goes into the case (clip of ENC-CABLE-7), not only into the solder joints of J1. The opening does not guide the plug | **must** | owner, Dec 31, 2026; ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
 | ENC-CABLE-5 | No sharp edge touches a wire | **must** | assumed | Finger along every edge near a cable; after the shake test no mark on a wire |
 | ENC-CABLE-6 | The STEMMA QT cable of a prototype leaves J5 to the right or down, taped. About 5 mm are left for its bend | **must** | datasheet; [Placement](../layout-notes.md#placement) | Not against the light shaft, whose wall is 1.6 mm from the plug, and not in front of BOOT |
 | ENC-CABLE-7 | A clip on the case takes the pull of the USB cable. Reason: 10 N out of the board's plane bends the board beside C1, before the fuse, to about twice our limit; at most about 1 N may reach the socket (calculated). A tooth in the keyholes stops the clock from being lifted off: 6 N down on a straight plug is enough for that (weight of 0.43 kg estimated) | **must** | calculated; ENC-USE-4 | Hang it, pull the cable down with 10 N: it stays on both screws |
@@ -210,7 +210,7 @@ The panel makes most of the heat, about 9 of 11 W at the highest current. All te
 
 | ID | Requirement | Firm | Sure; source | Check on the printed case |
 |---|---|---|---|---|
-| ENC-LIGHT-1 | Distance from the panel's LEDs to the diffuser as in [Main dimensions](#main-dimensions), parallel within 0.5 mm. The final distance is chosen by eye. A lip in front of the sheet leaves less: ENC-Q-10 | open | assumed; [Case fit](../panel-verification.md#case-fit) | Look at a lit panel at 5, 8 and 10 mm (ENC-Q-16) |
+| ENC-LIGHT-1 | Distance from the panel's LEDs to the diffuser as in [Main dimensions](#main-dimensions), parallel within 0.5 mm. The final distance is chosen by eye. A lip in front of the sheet leaves less: ENC-Q-10 | open | assumed; [Case fit](../panel-verification.md#case-fit) | Look at a lit panel at 5, 7 and 10 mm |
 | ENC-LIGHT-2 | A black seal (rib or foam) all round between panel and case keeps the panel's light out of the space behind and the slots. It overlaps the panel's rim by 1 mm at most: the first LEDs are 1.25 mm from the edge (from the pitch). With the play of the seat 0 to 1 mm are left: ENC-Q-14 | **must** | calculated | Dark room, white picture: nothing at the slots |
 | ENC-LIGHT-3 | Matte black inside, except in the light shaft. | **must** | [calculated](enclosure-models.md#light-at-the-sensor), rough | as ENC-LIGHT-2 |
 | ENC-LIGHT-4 | An opaque [shade](#light-shaft) round U8, from the board to the shaft: the sensor sees only the room, not the panel, D2, D3 or D4. Stiff from z 2 up to the shaft, soft black foam from z 0 to 2 | **must** | owner, [numbers](enclosure-models.md#light-at-the-sensor) calculated; [Consequence of the orientation](../layout-notes.md#consequence-of-the-orientation) | Dark room, opening covered, panel from black to 1.5 A: the reading changes by 1 lx at most |
@@ -268,8 +268,8 @@ The closed clock should send about as well as the bare board: 0.6 dB less in tot
 |---|---|---|---|---|
 | ENC-MAKE-1 | 3D printed in a small series, without support in the slots and holes: gaps of 2.5 mm are bridged, slopes at most 45 degrees, also at the front wall of a cable pocket. Longer bridges, to test first: USB opening (15), floors of the light shaft (14) and of the keyhole pockets (12 and 15), a tongue for USER (6) | should | assumed | Print one end with slots first |
 | ENC-MAKE-2 | The main forces run along the layers: screws, snaps, hanger, cable pull. The slots want the body printed front down, and then short case screws pull its layers apart. Way out: screws of about 35 mm into nuts at the front end | **must** | assumed; ESS-80 | Break test on a spare part |
-| ENC-MAKE-3 | **Case screws and their nuts are polyamide**, M3, not metal and not into bare plastic. Tighten by hand. [Why, and how strong](enclosure-models.md#sparks-screws-and-plug). Whether a worn nut can be replaced is ENC-Q-15 | **must** | calculated; ENC-RADIO-1 | Open and close ten times; hang test of ENC-USE-4 |
-| ENC-MAKE-4 | Printed parts that slide or plug: at least 0.3 mm clearance each side. **Seat of the panel:** loose for the first print, 0.5 mm each side; tight once the panel is measured, at most 0.3 (ENC-Q-14). The board can move 0.2 mm more than the panel, so 0.7 or 0.5. Measure a print of 160 mm in the plastic of the case first: it can [shrink](enclosure-models.md#sparks-screws-and-plug) by more than this play | should | assumed; [Panel fit](../panel-verification.md#panel-fit) | Test print of the seat |
+| ENC-MAKE-3 | **Case screws and their nuts are polyamide**, M3, not metal and not into bare plastic. Tighten by hand. [Why, and how strong](enclosure-models.md#sparks-screws-and-plug). A worn nut can be replaced: the front frame over it comes off (ENC-MOUNT-5) | **must** | calculated, frame owner, Dec 31, 2026; ENC-RADIO-1 | Open and close ten times; hang test of ENC-USE-4 |
+| ENC-MAKE-4 | Printed parts that slide or plug: at least 0.3 mm clearance each side. **Seat of the panel:** loose for the first print, 0.5 mm each side; tight once the panel is measured, at most 0.3 (ENC-Q-14). The board can move 0.2 mm more than the panel, so 0.7 or 0.5. Measure a print of 160 mm in the plastic of the case first: it can [shrink](enclosure-models.md#sparks-screws-and-plug) by more than this play. **Open until somebody prints the case in ASA:** our gauges for the seat are PLA or PETG, so they show the shape, not how much ASA shrinks | should | assumed; [Panel fit](../panel-verification.md#panel-fit) | Test print of the seat |
 | ENC-MAKE-5 | **Own design.** [MakerWorld 1593477](https://makerworld.com/models/1593477) is only something to look at: by our notes its licence does not allow changed versions or printed copies to be passed on. The same question comes before any other model is used | **must** | owner, licence not read again; [Open items](design-decisions.md#open-items-layoutmechanical--none-block-the-electrical-schematic) | The CAD file is our own and starts from an empty model |
 | ENC-MAKE-6 | Diffuser: bought sheet, black acrylic, 305 x 305 x 2.6 mm, cut by us. A printed one is only an experiment | **must** | owner; [Product](design-decisions.md#product), [sheet](https://www.adafruit.com/product/4594) | Receipt of the sheet; calipers: size of [Main dimensions](#main-dimensions), thickness of the sheet |
 
@@ -303,8 +303,8 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 | ENC-Q-12 | **USB plug.** Supply and cable are not chosen, so the size of the plug is not known. With the tight seat the opening takes 13.4 x 7.8 (calculated). A larger plug needs a larger opening | M1, then calipers | ENC-OPEN-1 |
 | ENC-Q-13 | No fire rating of the plastic and no market for approval tests is decided. A partial short of a few ohm makes up to about 9 W in one spot, and neither the supply nor F1 ends it (calculated). **To decide before a clock is given away:** a flame-retardant back wall, wires held away from the board, a tested supply that switches off when overloaded. Until then a clock runs only while somebody is at home | Owner, before production | ENC-HEAT-7, ENC-SAFE-3 |
 | ENC-Q-14 | **Play of the panel in its seat.** The loose seat is more than the USER button and the seal can take. The button gets a soft tip, the USB cable its own clip; the seal needs the tight seat of ENC-MAKE-4 | Panel measurement, then the first print | ENC-OPEN-1, -2, -5, ENC-LIGHT-2, ENC-MAKE-4 |
-| ENC-Q-15 | **Front frame.** In the CAD trial it is glued to the body and closes over the nuts of the case screws, so a worn nut or a scratched diffuser cannot be replaced. May it come off again? Recommendation: yes | Owner | ENC-MAKE-3, ENC-MOUNT-5 |
-| ENC-Q-16 | **Small contradictions.** (a) Distances to try for the diffuser: 5, 8 and 10 mm in ENC-LIGHT-1, 5, 7 and 10 in ENC-Q-10. (b) ENC-SIZE-6 allows less than 3 mm of wall only at the floor of a pocket, but the slots have 2.5 (ENC-HEAT-3), the diffuser's rim 2.7 (ENC-Q-10). (c) USER button: no fixed stop in ENC-OPEN-2, "a hard stop" in [Case fit](../panel-verification.md#case-fit). (d) The clip for the USB cable is a should in ENC-CABLE-4, a must in ENC-CABLE-7 | Owner | The requirements named here |
+| ENC-Q-15 | **Front frame.** It comes off again (owner, Dec 31, 2026) | Closed | ENC-MAKE-3, ENC-MOUNT-5 |
+| ENC-Q-16 | **Small contradictions.** All four settled (owner, Dec 31, 2026): distances to try for the diffuser, thinner walls, no hard stop for the USER button, clip for the USB cable a must | Closed | ENC-LIGHT-1, ENC-SIZE-6, ENC-OPEN-2, ENC-CABLE-4 |
 
 ## Change log
 
@@ -312,6 +312,7 @@ Older steps with their old values: [log up to Dec 31, 2026](https://github.com/j
 
 | Date | What changed |
 |---|---|
+| Dec 31, 2026 | **Owner:** the front frame comes off again (ENC-Q-15 closed: ENC-MOUNT-5, ENC-MAKE-3). ENC-Q-16 closed: ENC-LIGHT-1 tries 7 mm (was 8), ENC-SIZE-6 names the thinner walls, ENC-CABLE-4 is a must (was should). ENC-MAKE-4: how much ASA shrinks stays open |
 | Dec 31, 2026 | **Rewritten to be read faster; no value changed.** One page first, each number in one place, [models](enclosure-models.md) on their own page. New: ENC-Q-16 |
 | Dec 31, 2026 | All numbers calculated a second time, and static discharge at every opening. Now a must: ENC-RADIO-4, ENC-MAKE-3. New: ENC-Q-15 |
 | Dec 30, 2026 | First version. **Owner:** the clock also hangs flat on a wall, and the light sensor looks out of the top edge |
