@@ -38,11 +38,11 @@ A test compares x and y with the board file, so this table is always right for t
 | BZ1 | 50.3 | 65.0 | 3 | Buzzer. Its sound port is in its lower side, at (50.3, 69.25), about 1.6 above the board (assumed), and looks down (ENC-OPEN-9) |
 | U9 | 62.0 | 6.07 | 0.7 | Motion sensor. It must feel a tap on the case (ENC-MOUNT-12) |
 | D2 | 31.95 | 52.2 | 1.6 | RGB LED, shines back |
-| D3 | 5.85 | 73.4 | 1 | Red LED, always on |
-| D4 | 61.2 | 73.3 | 1 | Red LED, always on, dimmer |
+| D3 | 5.85 | 73.4 | 1.1 | Red LED, always on |
+| D4 | 61.2 | 73.3 | 1.1 | Red LED, always on, dimmer |
 | U3 | 49.0 | 9.3 | 3.1 | Radio module, x 40 to 58, y -3.5 to 22. Antenna: y -3.5 to 2.5 |
-| J2 | 28.35 | 60.4 | 10.5 | Power to the panel. With its plug: x 26.4 to 42.2, y 67.6 to 80.9 |
-| C2 | 22.2 | 53.2 | 7.7 | Capacitor, tallest part without a plug |
+| J2 | 28.35 | 60.4 | 10.5 | Power to the panel, 8.5 high without its plug. With it: x 26.4 to 42.2, y 67.6 to 80.9 |
+| C2 | 22.2 | 53.2 | 7.7 | Capacitor. Only J2 is higher, also without its plug |
 | J5 | 83.6 | 10.3 | 6.3 | STEMMA QT socket, height with its plug |
 | J6 | 62.13 | 22.7 | 0 | Header, not fitted: 2 x 8 holes, x 62.1 to 79.9 |
 
@@ -89,8 +89,8 @@ The same test compares these with [placement-constraints.yaml](placement-constra
 | ENC-SIZE-2 | Board and radio module fit inside the walls: x -5 to 165, y -5 to 85 | **must** | owner | `inside-case` | Board on panel slides in without force |
 | ENC-SIZE-3 | 12.4 mm free from the board to the inner face of the back wall: 11.4 for parts, 1 spare | **must** | assumed | `part-height` | Depth gauge; J2 with its plug does not touch the back |
 | ENC-SIZE-4 | Layers from front to back: 3 + 8 + 14.5 + 0.5 + 1.6 + 11.4 + 1 + 3 = 43 mm. Today's parts need 42.1. The 3 mm at the front are not enough for sheet and lip: ENC-Q-10 | **must** | assumed | `part-height`; [layout notes](../layout-notes.md#outline) | Sum of the measured layers |
-| ENC-SIZE-5 | About 5 mm more room below J2 than the 4.1 mm that the case has today, so about 9 mm from its plug (y 80.9) to the bottom wall. 8.3 are needed by calculation: ENC-Q-1 | open | owner, Dec 25, 2026 | `j2-plug-room` | Cable bends down and back without pulling the crimps |
-| ENC-SIZE-6 | Walls 3 mm; large flat walls ribbed or stiff enough that they do not press on parts or buttons | should | assumed | [Checklist](review-checklist.yaml) ESS-72, ESS-73 | Press the middle of the back by hand: no contact |
+| ENC-SIZE-5 | About 5 mm more room below J2 than the 4.1 mm that the case has today, so about 9 mm from its plug (y 80.9) to the bottom wall. 9.0 are needed by calculation, 8.3 for the cable and 0.7 because the board can move: ENC-Q-1 | open | owner, Dec 25, 2026 | `j2-plug-room` | Cable bends down and back without pulling the crimps |
+| ENC-SIZE-6 | Walls 3 mm, only the floor of a cable pocket 2 (ENC-Q-1); large flat walls ribbed or stiff enough that they do not press on parts or buttons | should | assumed | [Checklist](review-checklist.yaml) ESS-72, ESS-73 | Press the middle of the back by hand: no contact |
 
 ## 2. Mounting, assembly and service
 
@@ -115,7 +115,7 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-OPEN-1 | USB-C: centre y 62.74, z 1.6. The socket's face is 3.7 mm behind the outside of the wall, so the **body of the plug** must go through the whole wall. Free opening at least 14.5 x 8.2 mm, long side along y. Along y that is the plug, plus 0.7 mm on each side, because the board can move that far with the first seat (0.5 panel, 0.2 screw holes). So it takes a plug of up to 13.1 x 7.6. For a larger one: plug + 1.4 along y, plug + 0.6 across | **must** | calculated; plug envelope 12.85 x 7.0 from second-hand sources ([1](https://yksi.ai/learn/usb-c-dimensions/), [2](https://github.com/crimpdeq/crimpdeq-case/pull/7)); position from the board | [Case fit](../panel-verification.md#case-fit) | The bundled cable clicks in fully, and so does one thicker cable |
+| ENC-OPEN-1 | USB-C: centre y 62.74, z 1.6. The socket's face is 3.7 mm behind the outside of the wall, so the **body of the plug** must go through the whole wall. Free opening at least 15 x 8.4 mm, long side along y. It takes a plug of up to 13.0 x 7.8 with 0.3 mm of clearance on each side (ENC-MAKE-4). Along y the board can also move 0.7 to each side with the first seat (0.5 panel, 0.2 screw holes). For a larger plug: plug + 2.0 along y, plug + 0.6 across. It still stops every coin, and a spark meets the socket's grounded metal first, as before | **must** | calculated; plug envelope 12.85 x 7.0 from second-hand sources ([1](https://yksi.ai/learn/usb-c-dimensions/), [2](https://github.com/crimpdeq/crimpdeq-case/pull/7)); position from the board | [Case fit](../panel-verification.md#case-fit) | The bundled cable clicks in fully, and so does one thicker cable |
 | ENC-OPEN-2 | USER button: a plunger or flexible tongue at y 19.0, z 1.7, **with a soft tip**. The switch's tip is 0.9 mm from the inner wall, travel 0.2 mm. Free play at rest. No fixed stop, because the panel can move in its seat (ENC-Q-14): the soft tip gives way at a hard push | **must** | datasheet | [Placement](../layout-notes.md#placement) | Click felt with the panel pushed to either side; not pressed at rest; the button still works after ten hard pushes |
 | ENC-OPEN-3 | BOOT: hole of 2.6 mm in the back at (73.3, 12.2) for a round wooden toothpick (2.0 to 2.2 mm), its point cut off. **No wire on the closed clock:** it leads a spark from the hand into the chip. Touch the metal of the USB socket first | **must** | calculated, Dec 31 | [Service holes](../layout-notes.md#consequence-of-the-orientation) | The blunt toothpick clicks the button at the first try |
 | ENC-OPEN-4 | RESET: the same at (5.6, 8.9) | **must** | datasheet | as ENC-OPEN-3 | as ENC-OPEN-3 |
@@ -147,9 +147,9 @@ The panel makes most of the heat, not the board: about 9 of 11 W at the highest 
 | ENC-HEAT-1 | Slots with 10 cm² free area at the bottom **and** at least 9 cm² at the top, in the bottom and top edge walls, behind the panel. **Slots in the back do not count:** the clock hangs flat. Under 5 cm² is too little, over 10 gains 2 °C. No slot from x 31 to the light shaft (ENC-RADIO-4): 9.2 cm² are left | **must** | calculated, Dec 30 and 31; +/-15 °C | Table below | M5: heaters in the empty box |
 | ENC-HEAT-2 | Never slots at one end only, and never only in the back | **must** | calculated, Dec 30 | Table below | Cover one row: the board plate gets clearly warmer |
 | ENC-HEAT-3 | Slots 2.5 mm wide, 14 mm long at the bottom and 15.5 at the top (z -4.1 to 11.4), ribs 2 mm, wall about 2.5 mm there. The row must be about **159 mm** long, and the feet at most 7 mm wide: 9.2 cm² at the top in 24 slots, at least 10.1 at the bottom. Start each part of the row beside its obstacle: cable, shaft, x 31. 130 mm give only about 7.4 at the top. A 1.5 mm slot costs 3 °C, a 90 degree bend in both rows 4 °C | should | calculated, Dec 30 | Slot losses of [Baker 1987](https://www.aivc.org/sites/default/files/airbase_2851.pdf) | Count and measure; free area |
-| ENC-HEAT-4 | At least 10 cm² free along the whole way of the air: bottom slots, behind and beside the board, top slots | **must** | calculated, Dec 30 | | In CAD: the free area at every height (17 cm² in the trial case) |
+| ENC-HEAT-4 | Between the two rows of slots the way of the air is nowhere narrower than 10 cm²: behind and beside the board. For the slots themselves ENC-HEAT-1 counts | **must** | calculated, Dec 30 | | In CAD: the free area at every height (17 cm² in the trial case) |
 | ENC-HEAT-5 | Feet at least 4 mm high, better 6 | **must** | calculated, Dec 30 | Table below | Calipers on the shelf |
-| ENC-HEAT-6 | Flat on a wall is allowed, with the slots of ENC-HEAT-1: J1 is then 8 °C warmer than on a shelf. The wall gets warm: temperatures below | **must** | calculated, Dec 30 | Tables below | M4 once more with the clock flat on a board: back wall, J1, panel |
+| ENC-HEAT-6 | Flat on a wall is allowed, with the slots of ENC-HEAT-1: J1 is then 8 °C warmer than on a shelf. **In a room of 35 °C the cap of 2.1 A is too much there:** J1 gets 85 °C, its limit is 80. J1 allows 1.8 A (0.8 at the hot end of the model), the panel's back 0.9 A (ENC-Q-2). The [proposed firmware rule](heat-tool.md#a-rule-for-the-firmware) covers this: it allows about 0.6 A, and J1 stays at 55. The wall gets warm: temperatures below | **must** | calculated, Dec 30 | Tables below | M4 once more with the clock flat on a board: back wall, J1, panel |
 | ENC-HEAT-7 | **Plastic: ASA** or one that is as firm when warm. PETG only where nothing touches the panel. No PLA. They soften under load at 93, 68 and 55 °C; creep starts lower | **must** | datasheet for [ASA](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf) and [PETG](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf) | [Checklist](review-checklist.yaml) ESS-71 | Name on the spool; no change of shape after M4 |
 | ENC-HEAT-8 | No foil and no metal paint inside. Foil on the back wall would make the air behind the board 8 °C hotter | **must** | calculated, Dec 30 | | Look |
 
@@ -164,7 +164,7 @@ Limits that count, and what the model gives at room 25 / 35 °C (closed case, an
 
 - **Hottest plastic:** where it holds the panel, close to the temperature of the panel's back.
 - **No slot area brings the panel's back under 70 °C** at 1.5 or 2.1 A. See ENC-Q-2.
-- **Flat on a wall, slots in the edges,** room 25 °C: the back wall gets 39 / 54 / 63 °C at 0.5 / 1.5 / 2.1 A, and 10 more in a room of 35 °C. At 2.1 A the panel's back gets 92 °C.
+- **Flat on a wall, slots in the edges,** room 25 °C: the back wall gets 39 / 54 / 63 °C at 0.5 / 1.5 / 2.1 A, and 10 more in a room of 35 °C. At 2.1 A the panel's back gets 92 °C, and 99 in a room of 35 °C.
   Building materials are usually kept [under 90 °C](https://iaeimagazine.org/2001/2001july/installation-clearance-requirements-for-recessed-luminaries/).
 - **Flat on a wall without slots, or with blocked ones,** the back of the case reaches about 100 °C outside, in a room of 25 °C at 2.1 A. This breaks ENC-SAFE-4.
 - J1 at 2.1 A, room 25 °C, with the slots of ENC-HEAT-1:
@@ -172,7 +172,7 @@ Limits that count, and what the model gives at room 25 / 35 °C (closed case, an
 | Case | J1 | Case | J1 |
 |---|---|---|---|
 | Free all round | 67 | Hanging, 8 mm gap | 69 |
-| Feet 6 / 4 / 2 mm | 68 / 70 / 76 | Hanging flat, slots in the edges | 76 |
+| Feet 6 / 4 / 2 mm | 68 / 70 / 76 | Hanging flat, slots in the edges | 76, and 85 in a room of 35 °C |
 | Slots in the back wall, low and high | 68 | Hanging flat, slots blocked or none | 119 |
 | Slots at one end, or no feet | 86 | Slots five times worse than the formula | 74, and 83 in a room of 35 °C |
 
@@ -231,7 +231,7 @@ front and back, 4 dB in one direction. In total the closed clock should send abo
 
 | ID | Requirement | Firm | Sure | Source | Check on the printed case |
 |---|---|---|---|---|---|
-| ENC-MAKE-1 | 3D printed in a small series, without support in the slots and holes: gaps of 2.5 mm are bridged, slopes at most 45 degrees. Longer bridges, to test first: the USB opening (14.5), the floors of the light shaft (14) and of the keyhole pockets (12 and 15), a tongue for USER (6). The front wall of a cable pocket gets a slope of 45 degrees | should | assumed | | Print one end with slots first |
+| ENC-MAKE-1 | 3D printed in a small series, without support in the slots and holes: gaps of 2.5 mm are bridged, slopes at most 45 degrees. Longer bridges, to test first: the USB opening (15), the floors of the light shaft (14) and of the keyhole pockets (12 and 15), a tongue for USER (6). The front wall of a cable pocket gets a slope of 45 degrees | should | assumed | | Print one end with slots first |
 | ENC-MAKE-2 | Print so that the main forces run along the layers: screws, snaps, hanger, cable pull. The slots want the body printed front down, and then short case screws pull its layers apart. Way out: polyamide screws of about 35 mm into nuts at the front end (ENC-MAKE-3) | **must** | assumed | [Checklist](review-checklist.yaml) ESS-80 | Break test on a spare part |
 | ENC-MAKE-3 | **Case screws and their nuts are polyamide**, M3, not metal and not into bare plastic. A metal one ends 2 mm from the front of the panel, and a spark of 8 kV jumps that. Strong enough: one M3 breaks at 370 N or more ([maker's table](https://www.nbk1560.com/en/products/technical/23_plasticscrew_tokusei/), second-hand); five times the weight of the clock is 21 N (0.43 kg estimated). Tighten by hand | **must** | calculated, Dec 31 | ENC-RADIO-1 | Open and close ten times; hang test of ENC-USE-4 |
 | ENC-MAKE-4 | Clearances for printed parts that slide or plug: at least 0.3 mm each side. Panel seat: 0.5 mm each side for the first print, at most 0.3 once the panel is measured (ENC-Q-14). The board can move 0.2 mm more than the panel | should | assumed | [Panel fit](../panel-verification.md#panel-fit) | Test print of the seat |
@@ -265,19 +265,19 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 | ENC-Q-9 | **55 °C air** is assumed for F1, J6 and the material in other documents. The model gives 42 to 79 °C closed, and 33 to 51 °C with slots | M4 | ENC-HEAT-7, limits of J6 |
 | ENC-Q-10 | **Front.** The stack has 3 mm for "diffuser or front wall", but the sheet is 2.6 mm, and a lip that holds it from the front needs about 1.2: together 3.8. Ways out: take 0.8 from the space for the light (7.2 instead of 8, judged by eye), or a case 0.8 deeper (over the limit of 43). Recommendation: 7.2 mm. To decide when a lit panel has been looked at with 5, 7 and 10 mm. The diffuser (170 x 90) is as large as the inside of the walls: with 0.3 mm of clearance the wall round it is 2.7 mm | A look at a lit panel, then the owner | ENC-SIZE-4, ENC-MOUNT-5, ENC-LIGHT-1 |
 | ENC-Q-11 | **Antenna.** Espressif asks for 15 mm of free space, the case leaves 1.5 mm to the top wall and the panel is 13 mm away. **Answered by calculation, Dec 30, 2026:** this is enough, and more height gains 0.7 dB at most. To be confirmed on the prototype | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | ENC-RADIO-2 |
-| ENC-Q-12 | **USB plug.** The supply and its cable are not chosen, so the size of its plug is not known. The opening of 14.5 x 8.2 takes a plug of up to 13.1 x 7.6 with the first seat, 13.5 x 7.6 with the seat of 0.3 mm (calculated). A larger plug needs a larger opening: ENC-OPEN-1 | M1, then calipers | ENC-OPEN-1 |
+| ENC-Q-12 | **USB plug.** The supply and its cable are not chosen, so the size of its plug is not known. The opening of 15 x 8.4 takes a plug of up to 13.0 x 7.8 with the first seat, 13.4 x 7.8 with the seat of 0.3 mm, each with 0.3 mm of clearance (calculated). The assumed plug is 12.85 x 7.0. A larger plug needs a larger opening: ENC-OPEN-1 | M1, then calipers | ENC-OPEN-1 |
 | ENC-Q-13 | No fire rating of the plastic and no market for approval tests is decided | Owner, before production | ENC-HEAT-7, ENC-SAFE-3 |
 | ENC-Q-14 | **Play of the panel in its seat.** 0.5 mm each side is more than some parts can take: the USER button travels 0.2 mm, and the seal has 1 mm of rim. The button gets a soft tip and the USB cable its own clip. The seal needs the tighter seat of ENC-MAKE-4 | Panel measurement, then the first print | ENC-OPEN-1, -2, -5, ENC-LIGHT-2, ENC-MAKE-4 |
 
 ### Options for the height (ENC-Q-1)
 
-Calculated, Dec 30, 2026, on a simple printed case. J2's plug has 4.1 mm below it at 96 mm; the cable needs 8.3 (wires of 1.7 mm, inner bend of twice that). With an inner bend of three times it needs 10.0.
+Calculated, Dec 30, 2026, on a simple printed case. J2's plug has 4.1 mm below it at 96 mm; the cable needs 8.3 (wires of 1.7 mm, inner bend of twice that). With an inner bend of three times it needs 10.0. The board, and the plug with it, can move 0.7 mm down with the first seat, 0.5 with the seat of 0.3 mm.
 
 | Outside height | Cable | What it costs |
 |---|---|---|
 | 96 mm, flat bottom | **Does not fit.** Even bent as sharply as its own thickness it needs 5.1 | - |
-| 101 mm | Fits with 0.8 mm to spare; not with the wider bend | Breaks the limit of 96. 15 g more plastic. Black border below the picture 13 instead of 8 mm |
-| 96 mm with a pocket for the cable between the feet | Fits with 0.8 mm to spare; the pocket can be made 2 mm deeper | Stands 3.5 mm into the 6 mm of the feet, so the clock is no higher on the shelf. It shows when the clock hangs |
+| 101 mm | Fits with 0.8 mm to spare, 0.1 when the board sits lowest (0.3 with the tighter seat). Each mm more of height adds 1. Not with the wider bend | Breaks the limit of 96. 15 g more plastic. Black border below the picture 13 instead of 8 mm |
+| 96 mm with a pocket for the cable between the feet | **Pocket 4.5 mm deep outside, floor 2 mm:** fits with 1.3 mm to spare, 0.6 when the board sits lowest. With 3.5 mm and a floor of 3 it does not fit (7.6 mm of room). The wider bend needs 5.5 mm and a floor of 1.5: 0.4 to spare | Ends 1.5 mm above the shelf, with feet of 6 mm, so the clock is no higher on the shelf. It shows when the clock hangs |
 
 All three count with the cable on the side with the parts: a bundle of 2 x 2 wires, 3.1 to 6.5 mm above the board, bent beside the plug of J2 to its right, with 12.4 mm to the back wall. So the pocket fits as the table says.
 
@@ -309,6 +309,7 @@ Flat, good paint: 18 to 24 % on a white wall, 12 to 17 % on a grey one, 7 to 11 
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 31, 2026 | v0.1.0-alpha.13 | Every number was calculated a second time. ENC-OPEN-1 and ENC-Q-12: USB opening 15 x 8.4 (was 14.5 x 8.2), for a plug of up to 13.0 x 7.8 with clearance; 13.1 was where plug and wall touch. ENC-Q-1: pocket 4.5 mm deep with a floor of 2 (was 3.5, no floor given), spare room with the play of the board; ENC-SIZE-5 and -6 fit to it. ENC-HEAT-4: 10 cm² only between the slots, so it agrees with ENC-HEAT-1. ENC-HEAT-6: on a wall at 35 °C, 2.1 A is too much for J1. Heights: D3 and D4 1.1 (were 1), J2 without its plug 8.5 |
 | Dec 31, 2026 | v0.1.0-alpha.13 | Static discharge at every opening was calculated. ENC-RADIO-4 is a must now: no slot from x 31 to the light shaft (was x 40 to 58), and two ribs beside the shaft. ENC-HEAT-3: slots at the top 15.5 mm long (were 14), 9.2 cm² (was 9.4). ENC-OPEN-3 to -5: holes 2.6 mm and tubes 2.6 / 4.6 (were 2.0 and 2.0 / 4) for a toothpick, no wire; 1.0 mm between tube and shaft (was 1.3). ENC-MAKE-3 is a must now: case screws of polyamide. ENC-SAFE-3: tape on TP2. Changed to fit: ENC-HEAT-1, ENC-OPEN-6, ENC-SAFE-1, -2, -5, ENC-MAKE-2 |
 | Dec 31, 2026 | v0.1.0-alpha.13 | The board can move 0.7 mm with the first seat (calculated). ENC-OPEN-1 and ENC-Q-12: the USB opening takes a plug of up to 13.1 x 7.6 (was 13.5 x 7.6, only the play of the panel). ENC-MOUNT-6: nothing is left between J1 and the side wall on the way in; tighter seat, or a groove. The opening stays 14.5 x 8.2 |
 | Dec 30, 2026 | v0.1.0-alpha.13 | **Owner:** the screw holes are 3.4 mm (were 3.2) and the stud hole H5 is 5.2 (was 5.0). The board can move 0.2 mm more than the panel (was 0.1), 0.7 in all with the first seat. Changed: ENC-OPEN-5 (the tube ends 1.0 mm above the button, was 1.5), ENC-LIGHT-4 and ENC-MAKE-4 (only the text) |
