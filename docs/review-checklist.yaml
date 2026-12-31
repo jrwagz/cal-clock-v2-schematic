@@ -568,7 +568,7 @@
   how: automated
   where: 'scripts/score/distances.py screw_to_antenna (report only); case: panel-verification.md rows on screws and antenna to case wall'
   stage: enclosure
-  reason: H1 is closest. See Screw to the antenna in uv run scripts/score/report.py. The panel and case are within the 15 mm wish.
+  reason: H1 is closest. See Screw to the antenna in uv run scripts/score/report.py. The panel and case are both closer than 15 mm to the antenna. This is a known failure of the antenna-clear wish.
 - id: LAY-34
   rule: Smallest capacitor closest to the pin, before larger ones
   how: automated

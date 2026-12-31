@@ -6,9 +6,9 @@
 **H1** = brass thread top left. **H4** = top middle. **H2** = bottom left. **H3** = bottom middle.
 **Between threads:** turn a screw into each, measure over the outside of both, subtract one screw thickness. "From H1" always means from the middle of its screw.
 
-**Work down the sheet.** The order waits for every [“Before the order” row](../panel-verification.md#panel-fit).
+**Work down the sheet.** Row numbers are names, not the order of work. **Short on time?** Do rows 1 to 10 first. They decide where holes and connectors go. Finish the remaining [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
 **Measure 6, 5 and 7 twice.** Within 0.2, record both and use the mean. Otherwise repeat.
-*Fits* as is. *Fine* may need a change. *Over* does not fit yet.
+*Fits* as is. *Fine* is normal and does not delay the order. Write down the number and go on. It fits as is or after we enter your number. *Over* does not fit yet.
 **Out of range?** Record, photograph and continue. Tagged rows hold the order until [fixed](#out-of-range-what-happens) or the owner decides. See row 9 for depth.
 **Stop** (3, 4, 12) means do not use this panel or cable as is.
 
@@ -23,10 +23,11 @@
 | | Across: H1 to H3 / H2 to H4 | About 83.6 / 100.9. Write down | |
 | 7 | Small plastic pin on the left bar, just below the big round recess at half height, from H1 to its middle. **Again:** from H2. Its thickness, its height | 9.9 to the left, 48.8 down. *Fits:* each +/-0.07. *Fine:* up to 0.3 to the left or down, 0.8 to the right or up. Again: 9.9 left of H2, 17.8 above it. At most 3.4 thick. No other stud under the paper | |
 | 8 | Power connector **with its plug**, from H1: left, right, top, bottom side | 49.8 or more, 73.4 or less, 22.3 or more, 46.3 or less | |
-| 4 | Both plugs free, latches toward you, openings up. Count from the left. Meter on beep. Touch each J2 contact in turn and find its mate on the panel plug | Only 1→4, 2→3, 3→2, 4→1. **Else stop.** Plug into panel. Only left two at J2 beep to row 3’s second right leg. **Else stop** | |
+| 4 | Both plugs free, latches toward you, openings up. Count from the left. Meter on beep. Touch each J2 contact in turn and find its mate on the panel plug | Only 1→4, 2→3, 3→2, 4→1. **Else stop** | |
+| | Plug the cable into the panel. Hold the J2 plug latch toward you, openings up. Test each contact against the second leg from the top on the right in row 3 | Only the left two beep. **Else stop** | |
 | | Diode test on the panel's power connector, red on GND, black on +5V | 0.3 to 0.8 V. Wait until it is steady. **OL, or only the other way round: stop** | |
 | 10 | Width of the frame's bars: top / bottom / left | at most 17.9 / 16.8 / 25 | |
-| 9 | **Before ordering**, measure down from a ruler across the frame to the left header floor. Subtract ruler thickness | **8.0 to 9.0.** Below 8.2 use thicker spacers. Over 9.0 change J4. Neither delays the board order | |
+| 9 | **Before ordering**, lay a ruler across the frame. Lower the caliper depth rod from the **top of the ruler** to the **plastic floor between the pins and the wall** of the left header. Subtract the ruler’s thickness | **8.0 to 9.0.** Below 8.2 use thicker spacers. Over 9.0 change J4. Neither delays the board order | |
 | | the same to: panel PCB / shroud rim / pin tips / tallest round can under the paper | about 11.5 / record both / 2.3 or more | |
 | 11 | Thread depth H1–H4. Flush? | Level. Screw length = depth + 1, head 5.7 wide or less, not the magnetic screws of the panel | |
 | 12 | Chip, board and label markings | Write down, photo. **`32S` on the board, or the mark of a picture-memory driver (S-PWM) from [this table](../hub75-timing.md#panel-limit): stop, do not use this panel** | |
