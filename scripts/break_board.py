@@ -73,6 +73,10 @@ for z in b.Zones():
         z.SetDoNotAllowZoneFills(False)
 fp["U7"].FindPadByNumber("4").Move(V(0, 1.6))
 
+# and a via of the same net with its hole 0.05 mm from the pad: DRC allows it
+x, y = pad("C14", "2")
+via(x, y + 0.725 + 0.15 + 0.05)
+
 # copper_paths.py: one +5V via left where there were two. Before the breaks below, which open the whole path.
 twin = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and spot(t) == (82.5, 65.05))
 b.Remove(twin)
