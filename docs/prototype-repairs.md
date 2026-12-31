@@ -1,7 +1,6 @@
 # Prototype repairs
 
-Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothing has been tried on a real board.
-Likelihood is an estimate. Before power, check for a short between `TP1` and `TP2`. If shorted, leave power off.
+Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothing has been tried on a real board. Likelihood is an estimate. Before power, check for a short between `TP1` and `TP2`. If shorted, leave power off.
 
 - Switch off first, and obey the [five rules](prototype-test-plan.md#five-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
@@ -17,7 +16,7 @@ Likelihood is an estimate. Before power, check for a short between `TP1` and `TP
 | Part turned | Low | Hot part or over 200 mV across 10 ohm | Correct it before power. Replace if powered backwards | Air |
 | D1, D5, D6 or U1 shorted | Low | `TP1`, `U3.4`, `TP13` or `TP16` near 0 ohm to `TP3` | Take it off. **Without U1, USB is cut:** use insulated wires from `U1.1` to `U1.6` and `U1.3` to `U1.4`, see proof 1 | Iron |
 | F1 open | Low | D3 dark; `C1.1` to `TP1` over 1 ohm | [Find the short](../panel-verification.md#the-board-is-dead), then a new F1 | Iron |
-| D4 dark | Low | `TP2` reads 3.3 V | Check R15 and D4 before U2 | Iron |
+| D4 dark | Low | `TP2` reads 3.3 V | Check R15 and D4 before replacing U2 | Iron |
 | U2 hot, dead or not stable | Hot: middle. Otherwise low | `U2.2` over 110 C (M4); `TP2`; M9 | Lower cap or slots. 47 uF electrolytic across C4. New U2, or a 3.3 V module: in (20.05, 17.6), ground (13.75, 15.3), out (20.05, 13.0) | Iron; U2 off: air |
 | **Chip does not start** on some supplies | Middle | `TP12` against `TP2` (M10). `TP13` low: D6 or SW2 | Reset chip TLV803S in place of C6: ground (28.0, 9.1), reset (28.0, 11.2), supply by wire to `C8.1` (28.1, 6.0) | Iron |
 | Panel not dark at start | Low. One weak 0.4 ms flash is normal | `TP4` low: check R5. Only `J4.15` low: check U4 | Repair R5 (10 kohm at 60.4, 26.05). Before replacing U4, power off and check continuity from `TP4` to the **leg** of `U4.4`. Resolder if open | Iron. U4 needs air |
@@ -26,25 +25,22 @@ Likelihood is an estimate. Before power, check for a short between `TP1` and `TP
 | Dead GPIO or no Wi-Fi | Low | Wrong at U3 itself | For one buffer input see below. **Never lift OE**. Otherwise replace U3 with J4 removed | Iron. U3 hard |
 | Current sensor wrong | Spread: sure. Fault: low | Meter on R18 against `TP15` (M2) | Calibrate. R18 open: a new R18. A 0 ohm part (C2988666) gives panel power but no reading, and the test firmware then goes dark | Iron |
 | Motion sensor U9 silent | Middle | No answer at address 0x19, but U8 answers at 0x10 | Reflow U9 with flux and hot air: its pads are under the part. Without it: no tap, all else works | Hot air |
-| Buzzer silent | Low | M13. No rise in current | Power off. Check R21 end to end (330 ohm) before Q1. Check D7's band points left and BZ1's joints. During a tone expect 3.3 V at `BZ1.1` and 0.7 V pulses at `Q1.1` | Iron |
-| Buzzer hums or heats in silence | Low | Low resistance from `TP2` to ground | Power off. Check `Q1.3` to `Q1.2`. A short puts the 16 ohm coil across the supply. Lifting R21 cannot help. Clear the bridge or replace Q1. Otherwise check R22 and GPIO2 if `Q1.1` stays high | Iron |
-| Light sensor U8 silent | Low | Identity fails at 0x10 | Unplug J5 with power off. Before blaming U3, check 3.3 V across `U8.2` (+) and `U8.3` (ground). Check SDA (`U8.4`) and SCL (`U8.1`) shared with U9, then R6 and R7. Repair U8 joints or replace U8 | Iron |
+| Buzzer silent | Low | M13. No rise in current | Power off. Check R21 end to end (330 ohm) before Q1. Check BZ1's joints. D7's band goes left. During a tone expect 3.3 V at `BZ1.1` and 0.7 V pulses at `Q1.1` | Iron |
+| Buzzer hums or heats in silence | Low | With power off, measure `TP2` to ground | If low, check `Q1.3` to `Q1.2` for a short. A short puts the 16 ohm coil across the supply. Lifting R21 cannot help. Clear the bridge or replace Q1. Otherwise check R22 and GPIO2 if `Q1.1` stays high | Iron |
+| Light sensor U8 silent | Low | Identity fails at 0x10 | Power off. Unplug J5. Power up and check 3.3 V across `U8.2` (+) and `U8.3` (ground). Check SDA (`U8.4`) and SCL (`U8.1`) shared with U9, then R6 and R7 before blaming U3. Resolder loose U8 leads | Iron |
 
-**One dead output, bench only.** On the fitted N8R2 with J6 empty, GPIO36 (`J6.2`) is free for any **one** of these inputs.
-Never use it on octal PSRAM modules. Leave `U4.4` (OE) on GPIO21 with R5.
+**One dead output, bench only.** On the fitted N8R2 with J6 empty, GPIO36 (`J6.2`) is free for any **one** of these inputs. Never use it on octal PSRAM modules. Leave `U4.4` (OE) on GPIO21 with R5.
 
 - U4 legs 5–9 in order: LAT, D, B, G2, G1.
 - U5 legs 2–9 in order: R1, B1, R2, B2, A, C, CLK, LED. For LED move the signal end of R13 to the lifted leg too.
 
-Lift only that input and wire it to `J6.2`. Remap that signal to GPIO36 in a separate firmware build. Rebuild and flash before fitting the panel.
-For any colour, first disable or rewrite T7 in that build. Its single register write only reaches GPIO0–31.
+Lift only that input and wire it to `J6.2`. Set the matching `PIN_*` to 36 in a repair build. For a colour, omit or rewrite the T7 code first. Its single register write only reaches GPIO0–31. Build and flash before fitting the panel.
 
-**Cannot be saved:** a board more than about 2 mm off the panel, a panel fed backwards, a wrong place of the antenna, torn shell pads of J1.
+Stop if alignment is off by over 2 mm, panel power was reversed, the antenna is misplaced or J1 shell pads are torn.
 
 ## Two proofs
 
 1. **Insulate both U1 wires.** D+ crosses VBUS and D− crosses ground copper. With insulation, no shorts or opens.
 2. **33 ohm in the six colour lines:** scrape only the 0.20 mm track. Ground copper lies under the ends of all six parts. Cut 0.5 mm out of each track and lay an 0603 across at R1 (36.7, 32.7), B1 (35.65, 35.25), R2 (35.65, 37.8), B2 (35.65, 40.3), G2 (43.25, 38.0) and G1 (42.1, 34.45, upright, 0.18 mm to the next pad).
-   Inspect the surrounding mask under magnification. Before power, check **both ends of each resistor** to ground. Stop on any short.
-   Do the [resistance and bridge checks](prototype-test-plan.md#trial-33-ohm-in-the-six-colour-lines).
+   Inspect the surrounding mask under magnification. Before power, check **both ends of each resistor** to ground. Stop on any short. Do the [resistance and bridge checks](prototype-test-plan.md#trial-33-ohm-in-the-six-colour-lines).
    With intact mask each line reaches J4 only through its resistor. Noise reduction is unproved.
