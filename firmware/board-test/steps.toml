@@ -222,6 +222,15 @@ src = ["panel: SW1 solder joints: four pads are shorter"]
 min = 0.3
 
 [[phase.step]]
+id = "mag_small"
+how = "look"
+at = "D7"
+ask = "Both ends soldered: C2 to C10, C12 to C17, D1, D5, D6 and D7 (C16, C17 and D7 only if fitted)? The wide tab of U2? Legs 2 and 5 of U1, the middle ones? The four feet of J1?"
+bad = "Solder it again. No later step misses it, but the board is weaker against noise, heat, static discharge or a pull at the cable."
+src = ["plan: - **Small parts that no later step misses:** both ends of C2 to C10, C12 to C17, D1, D5, D6 and D7"]
+min = 2
+
+[[phase.step]]
 id = "buffer"
 how = "look"
 at = "U4"
@@ -353,6 +362,88 @@ gate = true
 bad = "A bridge at this line: look at U4, U5 and the pads of J4."
 src = ["plan: | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100"]
 min = 0.2
+
+[[phase.step]]
+id = "near_5V"
+how = "look"
+at = "J4.4 to TP3"
+ask = "Meter on BEEP. At this point it beeps: a known point first. Now red on TP1 (+5V), black on U5.2, U3.13 and U3.14: NO beep?"
+gate = true
+bad = "No beep at the known point: the meter or the leads. A beep after it: a bridge from 5 V to a pin of U3, at U5 (legs 1 and 2) or U1. With power it would destroy the module."
+src = ["plan: First `J4.4` against `TP3`, both ground: it beeps.", "plan: - **5 V beside a pin of U3:** `TP1` against `U5.2`, `U3.13` and `U3.14`"]
+min = 0.6
+
+[[phase.step]]
+id = "pairs"
+how = "look"
+at = "J4.4 to TP3"
+ask = "Still on beep: here it beeps. At the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15, then R12.1 to R17.1, then TP8 to R22.1: NO beep?"
+gate = true
+bad = "A bridge between two neighbouring legs of U4 or U5, or of U3 (TP8 to R22.1). With power, two outputs push against each other, or BZ1 gets 0.2 A all the time."
+src = ["plan: First `J4.4` against `TP3`, both ground: it beeps.", "plan: - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`"]
+min = 1.3
+
+[[phase.step]]
+id = "leg_{0}.{1}"
+each = [["U4", "1", "20", "+5V"], ["U4", "10", "19", "ground"], ["U5", "1", "20", "+5V"], ["U5", "10", "19", "ground"]]
+how = "meter"
+at = "{0}.{1} to {0}.{2}"
+ask = "Meter on ohm again. {3}, from LEG to LEG: touch both high up at the black body, NOT the pads, and do not press them down"
+expect = "under 0.5 ohm"
+stop = "over 10 ohm"
+gate = true
+bad = "Leg {1} or {2} of {0} is not soldered. The buffer would live on stray current: good today, and dead or 5 V into U3 at home."
+src = ["plan: | `U4.1` and `U5.1` (+5V), `U4.10` and `U5.10` (ground) | `U4.20`, `U5.20`, `U4.19`, `U5.19` | Under 0.5 ohm from leg to leg | Over 10 ohm"]
+quiet = true
+min = 0.3
+
+[[phase.step]]
+id = "data_gnd"
+needs = ["known_ohm"]
+how = "meter"
+at = "U3.13 to TP3"
+ask = "USB D- to ground"
+expect = "over 10 kohm"
+bad = "About 5 kohm: a bridge from CC1 to D- in J1. Only USB data suffers."
+quiet = true
+src = ["plan: | `U3.13` (USB D-) | `TP3` | Over 10 kohm (our choice) |"]
+min = 0.3
+
+[[phase.step]]
+id = "ohm_R22"
+optional = true
+how = "meter"
+at = "R21.1 to TP3"
+ask = "R22, the resistor that keeps the buzzer silent (type skip if the buzzer was left out of this build on purpose)"
+expect = "5 to 11 kohm"
+bad = "R22 or R21 is not soldered: the buzzer can hum while the chip starts."
+src = ["plan: | `R21.1` (BUZZER) | `TP3` | 5 to 11 kohm (R22; the chips can lower it) |"]
+quiet = true
+min = 0.3
+
+[[phase.step]]
+id = "uF_5V"
+optional = true
+how = "meter"
+quiet = true
+at = "TP1 to TP3"
+ask = "A TRIAL on board 1. Capacitance of +5V, wait until it is steady (type skip if the meter cannot)"
+expect = "540 to 850 uF"
+bad = "Outside is no fault of the board alone: compare the boards. Under 100 uF: look at C2 with the magnifier."
+src = ["plan: - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose", "plan: **Capacitance, a trial on board 1:**"]
+min = 0.5
+
+[[phase.step]]
+id = "uF_3V3"
+optional = true
+how = "meter"
+quiet = true
+at = "TP2 to D4.1"
+ask = "A TRIAL on board 1. Capacitance of +3V3, wait until it is steady (type skip if the meter cannot)"
+expect = "30 to 50 uF"
+bad = "Outside is no fault of the board alone: compare the boards. One board 5 uF or more under the others: look at C4, C8 and C17 with the magnifier."
+src = ["plan: `TP2` against `D4.1`: 30 to 50 uF (C4, C8 and C17). One board 5 uF or more under the others", "plan: **Capacitance, a trial on board 1:**"]
+min = 0.5
 
 [[phase.step]]
 id = "diode_panel"
@@ -556,6 +647,16 @@ src = ["plan: | 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the tw
 min = 1
 
 [[phase.step]]
+id = "turned"
+how = "look"
+at = "D3"
+ready = "Unplug supply A at J1, turn the plug over, plug it in again."
+ask = "D3 and D4 light again?"
+bad = "R1, R2, or pin A5 or B5 of J1 is not soldered: the clock would run with the plug one way round only."
+src = ["plan: | 4b | Unplug supply A, turn the plug over, plug it in again | D3 and D4 light again"]
+min = 0.3
+
+[[phase.step]]
 id = "known_F1"
 how = "meter"
 at = "C1.1 to TP3"
@@ -642,6 +743,16 @@ gate = true
 bad = "No USB device: about 3 V at U3.14? Hold BOOT while plugging in. Then U1, J1, the cable."
 src = ["plan: | 6 | Unplug the supply. Hold BOOT, plug in the computer", "panel: | [ ] | USB_DP | U3.14 |", "panel: Hold BOOT, plug in USB, release BOOT", "panel: Load the firmware with esptool", "panel: Bench supply off and **disconnected**. Then USB"]
 min = 3
+
+[[phase.step]]
+id = "load_turned"
+how = "look"
+at = "J1"
+ready = "Unplug the computer at J1, turn the plug over, plug it in again."
+ask = "The computer finds the USB port again (ls /dev/cu.usbmodem*)?"
+bad = "A6, A7, B6 or B7 of J1 is not soldered. Only loading suffers: use the other way round."
+src = ["plan: | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again"]
+min = 0.4
 
 [[phase.step]]
 id = "serial"
@@ -877,6 +988,18 @@ src = ["plan: | 7b | Power off. **Solder J4 in its place:** plug the loose socke
 min = 1.5
 
 [[phase.step]]
+id = "J4_pairs"
+needs = ["known_J4"]
+how = "look"
+at = "J4.4 to TP3"
+ask = "Still no power, meter on BEEP: here it beeps. Neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14: NO beep?"
+gate = true
+quiet = true
+bad = "Solder joins two pins of J4: with power, two outputs push against each other."
+src = ["plan: | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep"]
+min = 1.3
+
+[[phase.step]]
 id = "OE_pin"
 how = "meter"
 ready = "Board still off the panel. Supply A into J1. <ON>"
@@ -1089,6 +1212,16 @@ own = "about 5 V, the limits of VBUS_RAW"
 bad = "Minus sign: the cable is the wrong kind, and it would destroy the panel."
 src = ["plan: | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5", "panel: | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2"]
 min = 1.5
+
+[[phase.step]]
+id = "J2_inner"
+how = "look"
+ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. The cable stays in J2, its other end free. Meter on BEEP."
+ask = "At the free end: the two contacts of the marked half beep against each other, and the two of the other half too?"
+gate = true
+bad = "A joint of J2 is loose (or a contact of the cable: try the second one). The contact beside it would carry 2.1 A alone, and it is made for 1.5 A."
+src = ["plan: | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of the marked half against each other, then the two of the other half | Both beep: each half is one net on the board | No beep: a joint of J2 is loose. The other contact would carry 2.1 A alone, and it is made for 1.5 A"]
+min = 0.5
 
 [[phase.step]]
 id = "fit"
@@ -2528,9 +2661,9 @@ ask = "The Wi-Fi name and password are erased from the board"
 src = ["firmware: clear it before you give a board away"]
 
 [[phase.step]]
-id = "paperclip"
+id = "toothpick"
 how = "look"
-ready = "Load any firmware that switches USB off. Serial adapter OFF. Then, case closed: hold BOOT with a paperclip, unplug and plug the computer at J1, load again."
+ready = "Load any firmware that switches USB off. Serial adapter OFF. Then, case closed: touch the metal of the USB socket, then hold BOOT with a round toothpick, its point cut off (no wire: it can lead a spark into the chip), unplug and plug the computer at J1, load again."
 ask = "It loaded again without opening the case?"
 bad = "Check the BOOT hole and tube."
 src = ["panel: Recovery in the closed case"]

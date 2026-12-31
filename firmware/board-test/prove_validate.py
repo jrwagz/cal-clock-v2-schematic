@@ -365,6 +365,20 @@ def reports(good, M=V):
     return bad
 
 
+def loose_joints(work, fake, good, M=V):
+    """The steps for one bad joint that protect nothing: a wrong reading does not pass, and the test goes on. (Those that protect: a planted fault at every one.)"""
+    steps = M.load_steps("other")
+    ids, bad = [s["id"] for s in steps], []
+    for name, said, want in (("mag_small", "no", "OUTSIDE"), ("data_gnd", "5.1 kohm", "OUTSIDE"), ("ohm_R22", "40 kohm", "OUTSIDE"), ("ohm_R22", "skip", "NOT NEEDED"), ("uF_5V", "20 uF", "OUTSIDE"),
+                             ("uF_3V3", "20 uF", "OUTSIDE"), ("uF_3V3", "skip", "NOT NEEDED"), ("turned", "no", "OUTSIDE"), ("load_turned", "no", "OUTSIDE")):  # fmt: skip
+        kind, after = "look" if said == "no" else "value", ids[ids.index(name) + 1]
+        f, _, _, _ = session(work, fake, "other", before=(good, name), bad={(name, kind): [said]}, quit_at=[(after, k) for k in ("setup", "ready", "look", "value")], M=M)
+        f.data["results"] = {**good.data["results"], name: f.data["results"].get(name, {"result": None})}
+        got = f.result(name), M.verdict(steps, f)[0]
+        bad += [f"{name}, {said}: {got}"] if got != (want, "GOOD" if want == "NOT NEEDED" else "WORKS, WITH QUESTIONS") else []
+    return bad
+
+
 def arithmetic(M=V):
     """M12: which directions are the front and the back. M4: the straight line. By hand."""
     bad, steps = [], {s["id"]: s for s in M.load_steps("first")}
@@ -1062,6 +1076,7 @@ def main():
                  + [f"T2: {t2}"] * (abs(t2 - 3) > 0.01))  # fmt: skip
             tell("a time limit for every answer while the panel is lit", free)
             tell("reports", reports(good))
+            tell("one bad joint", loose_joints(work, fakes["good"], other))
             tell("no Wi-Fi name or password in our files", [p.name for p in folder.iterdir() if AP in (t := p.read_text()) or PASSWORD in t] + [] if any(a[1] == "password" for a in who.asked) else ["never asked"])
             tell("one access point, one channel", roam.result())
             tell("200 or 500 pictures per second, and the night", look.result())
