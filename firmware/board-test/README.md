@@ -168,6 +168,9 @@ USER button, if wanted: GPIO4 -- button -- GND.
 10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.*
 11. **Button.** Press it. *One mode further for each press.* In T2 wait for "holds" first, or T3 refuses.
 12. **Wi-Fi.** `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210`. *A signal in dBm, and a line every second.* `t9 CHANNEL`: *`ap=` shows that channel; with a wrong channel there is no signal.* Then `wifi clear`.
+13. **Tone.** Scope on GPIO2, 0.5 s per division, one trigger on the rising edge. `tone 2700 2`: *2.7 kHz, half of the time high, for 2.0 s, then flat low.*
+14. **Tone while the program hangs.** Send `tone 2700 2` and at once `test hang` (paste both lines). *The tone still ends 2.0 s after its start; "Start after WATCHDOG" comes
+    only 3 s after the hang.* Then `tone 2700 5` and `test hang`: *now the watchdog ends it, about 3 s after the hang.* Interrupts still run in this hang.
 
 ## Files
 

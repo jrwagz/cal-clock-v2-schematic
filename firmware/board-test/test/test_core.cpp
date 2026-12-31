@@ -643,6 +643,8 @@ static void buzzer() {
 }
 
 static void motion() {
+    CHECK(U8_ADDRESS == WIRED_U8 && U9_ADDRESS == WIRED_U9);  // from the board and BOM.md, by prove.py
+    CHECK(U9_WHO_AM_I == 0x0F && U9_OUT_X_L == 0x28);  // data sheet p. 35 and 43; the first also in M14
     uint8_t r[64] = {};  // U9 as its data sheet describes it
     Reg setup[U9_REGS];
     u9_setup(9, setup);

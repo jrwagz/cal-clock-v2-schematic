@@ -102,6 +102,7 @@ inline Tone tone_of(int hz, uint32_t ms) {
 }
 
 // ---- Motion sensor U9, ST LIS2DW12. Pages: data sheet DS11811 rev 9.
+constexpr uint8_t U8_ADDRESS = 0x10;
 constexpr uint8_t U9_ADDRESS = 0x19;  // p. 28: SA0 high. It is open, and pulled up inside (p. 4)
 constexpr uint8_t U9_WHO_AM_I = 0x0F, U9_ID = 0x44;  // p. 35
 constexpr uint8_t U9_OUT_X_L = 0x28;  // p. 43: X, Y, Z, low byte first

@@ -319,7 +319,7 @@ static void veml_start() {
     static i2c_master_bus_handle_t bus;
     ESP_ERROR_CHECK(i2c_new_master_bus(&b, &bus));
     i2c_device_config_t d = {};
-    d.device_address = 0x10;
+    d.device_address = U8_ADDRESS;
     d.scl_speed_hz = 100000;
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &d, &veml));
     d.device_address = U9_ADDRESS;
