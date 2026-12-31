@@ -98,9 +98,10 @@ for f in list(b.GetFootprints()):
     if f.GetReference() != "J2":
         b.Delete(f)
 pcbnew.SaveBoard(sys.argv[2] + "/s.kicad_pcb", b)
-t = pcbnew.PCB_TRACK(b)  # and a signal through the free middle of the board
-t.SetStart(pcbnew.VECTOR2I_MM(65, 75)), t.SetEnd(pcbnew.VECTOR2I_MM(85, 75)), t.SetWidth(pcbnew.FromMM(0.2)), t.SetNet(b.FindNet("HUB_A"))
-b.Add(t)
+for y, net in ((75, "HUB_A"), (85, "HUB_B"), (86.27, "HUB_C")):  # and signals through the free middle of the board, two of them close
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I_MM(65, y)), t.SetEnd(pcbnew.VECTOR2I_MM(85, y)), t.SetWidth(pcbnew.FromMM(0.2)), t.SetNet(b.FindNet(net))
+    b.Add(t)
 pcbnew.SaveBoard(sys.argv[2] + "/t.kicad_pcb", b)
 print("OUT" + json.dumps(out))
 """
@@ -162,6 +163,11 @@ class WindowTests(unittest.TestCase):
             xs = near("^HUB_", side)
             self.assertLess(max(b - a for a, b in zip([26, *xs], [*xs, 44])), 3.6, side)
             self.assertLess(len(near("^NONE$", side)), 4)
+
+    def test_vias_between_two_close_nets(self):
+        """At y 45 and 46.27, as far apart as the pins of the chips: 0.23 mm to each track."""
+        xs = sorted(x for x, y in self.beside["^HUB_"] if 26 < x < 44 and 45.6 < y < 45.67)
+        self.assertLess(max(b - a for a, b in zip([26, *xs], [*xs, 44])), 3.1)
 
     def test_the_good_board_has_no_finding_about_its_holes(self):
         said = "\n".join(self.out["good"])

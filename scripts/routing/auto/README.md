@@ -23,7 +23,7 @@ on the best board. All old tracks, vias and pours are left out; rule areas and d
 | 3 | KiCadRoutingTools | Nets that must stay on the front, then the wide supplies |
 | 4 | `copper.py` | Pair supply vias, widen narrow exits and lead short tracks out of fine-pitch supply pads |
 | 5 | `../route.js` | Try +3V3 first and then try +3V3 together with the signals. Repair each result |
-| 6 | `copper.py`, `../stitch.py` | Supply pours, ground on both sides, stitching vias, also beside the bus |
+| 6 | `copper.py`, `../stitch.py` | Supply pours, but 1 mm away from ground pads that carry heat (`SOLID` in `pad_copper.py`), ground on both sides, stitching vias, also beside the bus and between its lines, and one via in each piece of the front ground that KiCad would leave out |
 | 7 | The checks of this repository | Judge each board and keep the best |
 
 In steps 1 and 3, thin areas without tracks ("fences") lie on the short ways that later nets need. If a net
