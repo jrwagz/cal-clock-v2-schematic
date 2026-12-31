@@ -72,7 +72,9 @@ How many spares is not decided: one of each is enough for one repair (our propos
 | C2, D2 to D4, U7 | C5246507, C22461793, C84256, C2059691 | Spares | Part that was turned |
 | R18 | C188070 | Spare | Open current shunt |
 | 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
-| 33 ohm, 0603 | - | 6 | Noise, the last way out |
+| 33 ohm, 0603 | - | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
+| 5.1 kohm 1 %, 0805 | C27834 | 1 | [Trial of +5V on GPIO9](#trial-5v-on-gpio9), board 3. The 10 kohm is R19 itself |
+| 220 uF, 6.3 V or more, polymer | - | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4 |
 | Reset chip TLV803S, electrolytic 47 uF, 3.3 V module | - | 1 of each | Chip does not start; U2 not stable or dead |
 
 What each spare repairs: [prototype repairs](prototype-repairs.md).
@@ -204,7 +206,7 @@ Do M7 before M8, because its result sets the drive strength.
 | M1 | Does the supply alone hold its voltage? | Which supplies may be used | none |
 | M2 | What does the panel really draw, and does GPIO9 tell the truth? | Current cap | first half all, rest one |
 | M3 | How deep does +5V fall when the panel turns white? | Supply, cable and cap | one |
-| M4 | How hot do U2, U3, F1, J1 and the air get? | Slots in the case, cap | one, then a second |
+| M4 | How hot do U2, U3, F1, J1 and the air get? | Slots in the case, cap, J5 in production | one, then a second |
 | M5 | Does the box cool as calculated? | Slots in the case | none |
 | M6 | Does the clock rise while the data stand still? | Firmware `clkphase` | one |
 | M7 | How much noise do six switching lines make? | Drive strength, output resistors on the next board | two |
@@ -215,6 +217,8 @@ Do M7 before M8, because its result sets the drive strength.
 | M12 | What do panel and case cost the Wi-Fi? | Metal, paint and cables near the antenna | one |
 | M13 | Is the buzzer loud enough, and does it stay cool? | Opening in the case, tone, longest steady current; buzzer in production | all |
 | M14 | Does the motion sensor feel a tap on the case, and only that? | Threshold for a tap, solder on HASL; sensor in production | all |
+
+Three [trials change a board](#trials-that-change-a-board), and two questions wait for [the clock's own firmware](#questions-for-the-clocks-own-firmware). Both come last.
 
 ### M1. The supply alone under load
 
@@ -345,6 +349,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler.
   **It must stay under 14 x A:** 7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A. Larger: the rule would let the panel's back over 70 C.
   Then set its 14 higher, so that the line lies at least 4 C above every point. If white gets too dark that way: a temperature sensor on the panel's back, plugged into J5. One on our board does not help, because the panel is the hot part.
+- **Decides J5 in production:** white bright enough with a line that lies above every point: J5 is not fitted. Too dark: J5 stays, for that sensor.
 
 ### M5. The empty box with two heaters
 
@@ -507,8 +512,69 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice).
 - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice).
 - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again. ST asks for 10 uF beside the 100 nF at VDD (LIS2DW12 data sheet, p. 25), but on our board the nearest one, C8, is about 36 mm away.
+- **X-ray pictures:** ask JLCPCB for those of all five U9, with the order. Look for bridges, and for pads with little solder. Five good boards alone prove little: with 45 % bad joints, five good ones in a row still happen in 5 of 100 orders (calculated).
 - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
 - **Decides:** threshold of the tap, and whether production gets the sensor. No answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board.
+  A bad joint of U9, on a board or in an X-ray picture: ask the owner about ENIG in place of HASL for production.
+
+### Trials that change a board
+
+**Only after all five boards have finished everything above.** The times are a person's, and estimated. The guided test does not lead through these trials: do not run it on a changed board.
+
+| Trial | When | Board | Time | Decides |
+|---|---|---|---|---|
+| +5V on GPIO9 | Always | 3 | 1.5 h, with putting it back | Two resistors that let the production board see a weak supply |
+| Smaller C2 | Only if M10 found a restart or an overload | 4 | 2 h | 220 uF, or a soft start |
+| 33 ohm in six lines | Only if M7 or M8 fail as written below | 5 | 3 h | Output resistors on the next board |
+
+### Trial: +5V on GPIO9
+
+Production has no current sensor, so GPIO9 is free there and could read +5V. **This board then has no current sensor, and the guard of the test firmware is gone:** GPIO9 stands at 1.69 V, and the firmware takes that for 3.4 A.
+
+- **Allowed: T0, and T4 typed in T0, without a panel.** Load: only the 10 ohm resistors at J2. Supplies A and B, and C without data wires. The status line then shows wrong amperes; only `gpio9=` in mV counts.
+- **Never a panel, and never `allow`.** Without `allow`, every mode that lights the panel goes dark within 1 ms. With `allow`, the current limit is blind below 3.4 V at +5V: white stays on until another check stops it at brightness step 8.
+  Both come from running the firmware's rules on a computer, not on a board. Write "NO PANEL" on the board, and put tape over J4.
+
+1. No power. Take off R19 and keep it. Solder 5.1 kohm from `TP15` to `TP3`, then the 10 kohm of R19 from `TP1` to `TP15`, with insulated wire. C13 stays.
+2. `TP15` against `TP3`: 3.4 to 5.2 kohm (calculated). Higher: the 5.1 kohm is loose, and GPIO9 would get 5 V through 10 kohm. No power then.
+3. Supply A in J1, then the serial adapter. T0. Meter at `TP15` against `TP3`: 0.338 x `TP1`, so 1.69 V at 5.0 V and 1.52 V at 4.5 V, 1.3 % either way with resistors of 1 % (calculated). Over 1.9 V: switch off.
+4. Write down `TP1` on the meter and the mean of 10 `gpio9=`, divided by 338, in volts: supply A with 0 and 4 resistors, B with 0 and 4, C with 0 and 3. Once more with T4.
+   Expect up to 0.2 V between the two: 0.07 V from the resistors, and 0.15 V from the ADC, which is good to 50 mV in the wide range of this firmware (ESP32-S3 v2.2, p. 66). In its range up to 1.6 V it is good to 10 mV.
+5. No power. Take both resistors and the wires off, and put R19 back. **Before this board gets a panel again:** the first half of M2, 0.24 and 0.95 V at `TP15`. Only then take "NO PANEL" off.
+
+- **Decides:** take the difference at supply A without load as the error of this board. All other points are then right to 0.05 V (our choice): propose the two resistors to the owner. Worse: GPIO9 stays open in production, as decided today.
+- **It does not show that fewer restarts happen.** That needs a panel, and a clock firmware that reads +5V and limits the current without GPIO9. Then repeat the table of [weak supplies](#weak-supplies) with and without the divider.
+
+### Trial: smaller C2
+
+**Only if** in M10 a supply restarted or the computer reported an overload. It may save the soft start: no new part, only another value.
+
+1. Board 4 as ordered: M10 with that supply or computer, 5 times. It must fail here too. If not, stop: board 1 is the odd one, look there.
+2. No power, `TP1` under 1 V. Take C2 off with hot air. Solder 220 uF in its place, **plus on `C2.1`**: a polymer capacitor for 6.3 V or more. `TP1` against `TP3` as in the table of section 1.
+3. The same 5 times. Then M3 with supply A at 2.1 A, and the short power gaps of M10, because C2 bridges them.
+
+- **Decides:** no failure, `C2.1` never under 4.5 V, no bad start: propose 220 uF. It still fails: soft start (eFuse) on the next board.
+  Its switch costs about 60 mV at 2.5 A (assumed), so `C2.1` in M3 needs that much more than 4.5 V. It passes at the plug but not in M3 or in the gaps: also soft start.
+- Put the old value back with a new C2 (spare), or keep the board for tests only.
+
+### Trial: 33 ohm in the six colour lines
+
+**Only if** `U5.11` passed 0.8 V in M7, or pixels stayed wrong at 10 MHz after everything that M8 tries first. It can cost the board: tracks are cut, and one resistor stands 0.18 mm from the next pad.
+
+1. Board 5 as ordered: `U5.11` in M7 at the chosen drive strength, and wrong pixels in T6 at 10 MHz for 10 minutes. The fault must show here too. If not, stop.
+2. Fit the six resistors as in [proof 2 of the repairs](prototype-repairs.md#two-proofs), under a microscope. Before power, 32 to 35 ohm each: `J4.1` to `U5.18`, `J4.2` to `U4.11`, `J4.3` to `U5.17`, `J4.5` to `U5.16`, `J4.6` to `U4.12`, `J4.7` to `U5.15`. Then the beep test of step 7b2.
+3. Repeat step 1 with the same probe, ground and settings, and M8 at 10 MHz: 5 ns before and after the edge must be left.
+
+- **Decides:** `U5.11` under 0.8 V, or no wrong pixels any more: plan 33 ohm at the outputs of the next board. No clear change (less than a quarter, our choice): do not plan them, the noise comes another way.
+
+### Questions for the clock's own firmware
+
+They need no soldering, but a firmware that does not exist yet.
+
+- **Memory, board 2, 10 minutes and a week of waiting.** The firmware logs once an hour the lowest free internal memory and the lowest free PSRAM since the start, with everything on: web page, pictures, encrypted connections.
+  **Decides the module:** at least 50 kB and 512 kB left (our choice): the N8R2 stays. Less: save memory first. Then a module with more PSRAM fits the same pads, but those of 8 MB are rated only to 65 C (compare the air in M4).
+- **D2, all boards, 10 minutes each.** After two weeks of use (our choice), ask each person: did the LED D2 tell you anything that the panel did not? D2 cannot be seen from the front.
+  **Decides D2 in production:** no from everybody: propose to leave it off.
 
 ### What a home workshop cannot measure
 
@@ -591,6 +657,9 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M13 more current with the tone | 62 mA (50 to 82) | | | | | |
 | M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board | | - | - | - | - |
 | M14 answer at 0x19 / taps felt of 20 | yes / 18 or more | | | | | |
+| Trial +5V on GPIO9: largest error after the correction | 0.05 V | - | - | | - | - |
+| Trial 220 uF at C2: failures of 5 / lowest +5V, A, 2.1 A | 0 / over 4.5 V | - | - | - | | - |
+| Trial 33 ohm: `U5.11` before / after, wrong pixels | under 0.8 V, 0 | - | - | - | - | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |
 |---|---|---|---|---|---|---|---|
@@ -603,4 +672,4 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | Slots closed, expect 80 / 74 C | | |
 | Slots open, with the ring, expect 72 / 60 C | | |
 
-**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz
+**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, HASL / ENIG

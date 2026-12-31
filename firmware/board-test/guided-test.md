@@ -30,6 +30,7 @@
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
   adapter off first, then the power.**
 - **Answer** with a number and its unit (`4.98 V`, `75 mV`, `open`), `yes`, `no`, `ok`, `skip` or `quit`. The same command goes on where you stopped.
+- **Never on a changed board:** the plan's [trials that change a board](../../docs/prototype-test-plan.md#trials-that-change-a-board) come after this program, by hand.
 - **Several boards side by side:** one window and one adapter for each. The program knows each board by its module and refuses another one.
 - **Buzzer and motion sensor (M13, M14):** the program asks first whether they are fitted. `skip` leaves out all their steps, and the board can still be good.
   Where you judge by ear, `not sure` is an answer: the page then says "works, with questions".
