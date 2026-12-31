@@ -16,16 +16,16 @@ front (self-cut; printed diffuser is experiment only).
 Follow-on to github.com/jrwagz/marquee-scroller. Small production run.
 Workstreams still open: case/ID, firmware, packaging/shipping.
 
-## Locked decisions (Dec 20–22, 2026)
+## Locked decisions (since Dec 20, 2026)
 
 ### Module and pins
 
 - **ESP32-S3-WROOM-1-N8R2** (C2913204; owner, Dec 25, 2026, in place of N8R8): rated to 85 C (N8R8: 65 C
-  without PSRAM ECC), better stocked and cheaper. 2 MB quad PSRAM; the firmware is built for it. A heap log on
+  without PSRAM ECC) and cheaper. 2 MB quad PSRAM; the firmware is built for it. A heap log on
   hardware can reverse this with no new layout. If the N8R2 is sold out when the first five boards are ordered, the N16R2 (C2913205) goes
   on (owner, Dec 30, 2026): 16 MB flash, the same PSRAM, pins and 85 C. Dual-antenna footprint: lay out
-  for WROOM-1 (edge placement, antenna overhang/keepout, both outlines
-  silkscreened) so WROOM-1U drops in with no respin. 1U is never
+  for WROOM-1 (edge placement, antenna overhang/keepout, the end of the
+  WROOM-1U on silkscreen) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
 - **J6 expansion** (owner, Dec 28, 2026, supersedes the Dec 25 no-connect decision).
@@ -110,15 +110,19 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
   FET; blanking via OE), firmware current cap, bundled supply 5 V/3 A.
 - **Firmware caps the panel at 2.1 A** (decided Dec 23, 2026). F1 also
-  feeds the ESP32 (0.35 A Wi-Fi peak, assumed) and LEDs (about 0.04 A), so the total stays near 2.5 A:
-  inside the 3 A supply, and below the 2.74 A that F1 may carry continuously at 55 °C. Production boards cannot
+  feeds the ESP32 (0.35 A Wi-Fi peak, assumed) and LEDs (about 0.04 A), so the total stays near 2.5 A, and 0.06 A more while the buzzer sounds:
+  inside the 3 A supply, and below the 2.74 A that F1 may carry continuously at 55 °C. In a closed case the
+  [heat rule](heat-tool.md) allows less. Production boards cannot
   measure panel current: firmware must estimate it from pixel data and
   brightness, calibrated on the prototype with its current sensor.
 - **Panel current sensor, prototypes only** (owner, Dec 25, 2026): R18 = 10 mΩ in the branch to J2 alone (net +5V_PANEL), and
   U7 = TI INA180A2-Q1, 50 V/V, on +3V3. PANEL_I on GPIO9 reads **0.5 V per A**: 1.05 V at 2.1 A, 1.25 V at 2.5 A.
-  - Use the 0 to 1600 mV range of ADC1. It covers about 3.2 A. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
+  - The clock's firmware uses the 0 to 1600 mV range of ADC1. It covers about 3.2 A.
+    The test firmware uses the wide range (0 to 2900 mV, good to 50 mV, not 10): it must also see values above 1600 mV,
+    such as a pin stuck at full scale. R19 and C13 (10 kΩ, 100 nF) filter at 160 Hz.
   - Error: typical about ±15 mA. At worst, all errors added, about ±103 mA (21 %) at 0.5 A and ±148 mA (7 %) at 2.1 A.
-    So a reading of 2.1 A means at most 2.25 A, if the firmware uses the factory calibration of the ADC.
+    So a reading of 2.1 A means at most 2.25 A, if the firmware uses the factory calibration of the ADC. In the test
+    firmware it means at most 2.33 A, until M2 has compared the board with a meter.
 
     | mA, worst case | 0.5 A | 2.1 A |
     |---|--:|--:|
@@ -167,7 +171,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     | J6 at 0.20 A, module average 0.20 A assumed | 2.54 A | 57 °C | 81 °C |
     | J6 at 0.20 A, module peak 0.35 A | 2.69 A | 40 °C | 61 °C |
 
-    Allow 0.04 A for LEDs. At 55 °C only about 0.05 A remains on the peak check (0.75)
+    Allow 0.04 A for LEDs. The buzzer is not in the table: 0.06 A on average during a tone, so no long tones with J6 loaded. At 55 °C only about 0.05 A remains on the peak check (0.75)
     and 0.02 A on the average check (0.70). Sustained peaks would fail the stricter check.
     Limit J6 to 0.20 A combined or reduce the panel cap one for one above that amount.
   - Plug-in pulse of C2 alone (680 µF, 5 V, nominal): 0.24 A²s if F1's own 35 mΩ is the only resistance; cable and supply make it
@@ -175,7 +179,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     each 1000 µF adds up to 0.36 A²s.
 - **680 µF bulk cap stays for rev A** (decided Dec 22, 2026) even though
   it exceeds the USB 10 µF attach limit: units use a dedicated 5 V/3 A
-  brick, and F1 is in series. Test attach/inrush on the prototype
+  brick, and its pulse is at most 14 % of what melts F1 (0.24 of 1.73 A²s, typical). Test attach/inrush on the prototype
   with both the bundled supply and a laptop port. If the supply hiccups or
   the port trips, the rev B fix is an eFuse with soft-start.
 - LDO: **AP2114HA-3.3TRG1** (C460314, chosen Dec 23, 2026), 1 A, SOT-223, pinout
@@ -278,8 +282,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   possible.
 - **0805 minimum passives, 1206+ for power/big caps** (≥10 µF, F1).
   SOIC over TSSOP/QFN, SOT-223 LDO, no QFN/BGA/0402, hand-solder
-  footprints, pitch floor ~0.65 mm except USB-C, the light sensor, and module
-  castellations. The board must stay assemblable by hand. Hot air and a hot
+  footprints, pitch floor ~0.65 mm except USB-C and U9 (both 0.5 mm). The board must stay assemblable by hand. Hot air and a hot
   plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
   needs one of those two, not a soldering iron, because Alps specifies reflow.
   **Second exception: U9** (owner, Dec 30, 2026), an LGA-12 of 2 x 2 mm with 0.5 mm pitch and pads under the part. By hand only with paste and hot air or a hot
@@ -345,7 +348,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 ## Open items (layout/mechanical — none block the electrical schematic)
 
 - HUB75 socket mating height; VH pin order.
-- Light sensor and RGB placement; antenna overhang. Outline, holes and window are decided, but their positions come from photos.
+- RGB placement. Outline, holes and window are decided, but their positions come from photos.
 - Case/ID (MakerWorld 1593477 is a starting reference only — its
   license bars distributing derivatives/printed versions, so the
   case needs permission or an own design), firmware,
