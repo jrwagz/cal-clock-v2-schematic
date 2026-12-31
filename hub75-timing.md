@@ -39,8 +39,8 @@ Data changes on one clock edge and the panel reads it on the other, so half a cl
 
 The owner chose the slower, cheaper 74HCT245D on Dec 23, 2026, and left this question to the prototypes.
 
-1. Run the test images below at 10, 16 and a true 20 MHz (see `i2sspeed` below), on every prototype, cold and after
-   an hour in the closed case.
+1. Run the test images below at 10, 16 and a true 20 MHz (see `i2sspeed` below), on every prototype, cold. After
+   an hour in the closed case 20 MHz is enough: a pass covers the slower ones.
 2. At 20 MHz, measure data against clock at J4 (step 2 under "Where to measure"). Pass: steady for at least 5 ns on both sides of the edge.
 3. Check whether 10 MHz is enough: refresh rate, flicker and colour depth. **By calculation it is**, with `min_refresh_rate` 200: 287 pictures per second with
    8 bits. The prototype must show flicker and the smallest brightness, M8 in
@@ -105,7 +105,7 @@ Names are from
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost, to 8 at most. Above 10 MHz it is 8 already: go back to 10 MHz and set 8 there, 0.8 instead of 0.4 or 0.5 us. Our test firmware has no command for it |
 | Drive strength of the panel lines | 1 on all of them; the library sets 3, so set it again after its start | Noise at U5's clock input is 83 % of the guaranteed limit at drive 1 and 172 % at drive 3 (calculated, times or divided by 1.8). M7 checks it |
 | Colour depth | 8 bits | Lower it if refresh is too slow |
-| `min_refresh_rate` | 200 (library default: 60) | At 10 MHz and 8 bits, 60 gives only 76 pictures per second. 200 gives 287 for 6 % less light, 500 gives 514 for 16 % less. **They also cost dark colours** at the lowest brightness: with 60, 200 and 500, values up to 4, 30 and 50 of 255 are black at level 1 (OE one clock wide), up to 4, 13 and 30 at levels 2 and 3. From level 4 (200) or 8 (500) no more is lost than with 60. Raise it if flicker is visible |
+| `min_refresh_rate` | 200 (library default: 60) | At 10 MHz and 8 bits, 60 gives only 76 pictures per second. 200 gives 287 for 6 % less light, 500 gives 514 for 16 % less. **They also cost dark colours** at the lowest brightness: with 60, 200 and 500, values up to 4, 30 and 50 of 255 are black at level 1 (OE one clock wide), up to 4, 13 and 30 at levels 2 and 3. From level 4 (200) or 8 (500) no more is lost than with 60. 200 first. 500 only for a look: it puts [C2 over its limit](#pictures-that-spare-c2-and-saving-settings) with bright bars |
 | Display buffer | Internal RAM | Do not define `SPIRAM_DMA_BUFFER`: the library allows it only with octal PSRAM (at 13.3 MHz), and our N8R2 has quad. |
 | Panel size | 64 x 32, 1/16 scan, one panel | |
 | Pins | The pin map in [`docs/design-decisions.md`](docs/design-decisions.md#module-and-pins), E unused (-1) | |
@@ -171,7 +171,7 @@ For the clock's firmware. Calculated with 470 uF assumed on the panel, picture a
 | Rows in the wrong place or repeated | A/B/C/D line or scan setting | Light one row at a time; check A to D at J4 |
 | One colour missing in one half | One of R1 to B2 | Solid red, green, blue; check that line at J4 |
 | Green and blue swapped | Panel colour order | Swap in firmware |
-| Flicker | Refresh too low | Raise `min_refresh_rate` to 200 or 500, then lower the colour depth |
+| Flicker | Refresh too low | Raise `min_refresh_rate` to 200, then lower the colour depth. 500 only for a look: too much for [C2](#pictures-that-spare-c2-and-saving-settings) with bright bars |
 | Dimming, colour shift or resets on white | 5 V droop | Scope 5 V at TP1 and at the panel |
 | Panel cuts out after minutes, returns after cooling | The supply's own current or heat limit. Not F1: a one-time fuse stays open | Measure total current; try another supply; lower the cap |
 | Wi-Fi drops when the panel runs | Clock noise at the antenna | Compare RSSI at 10, 16 and 20 MHz and with the panel off |

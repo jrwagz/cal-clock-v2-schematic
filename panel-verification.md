@@ -9,7 +9,7 @@
 
 **Do not connect J2 until both polarity checks pass (#119).** Use a crossed C49384153: with the expected panel pinout, a straight cable reverses polarity and can destroy the panel.
 **Latch toward you, openings up, count from the left** at both plugs: otherwise a good cable looks wrong and a wrong one good (JST's VH catalogue p. 3, side entry). The alternating wire colours do not show polarity.
-The cable is rated 1.5 A per contact, 3 A total. Keep the 2.1 A firmware cap: the 4 A fuse F1 does not protect this cable.
+The cable's drawing says 1.5 A, not whether per contact. We read it as per contact, so 3 A for two. Keep the 2.1 A firmware cap: the 4 A fuse F1 does not protect this cable.
 
 **Places, limits and distances count in [placement-constraints.yaml](docs/placement-constraints.yaml).** Names such as `j4-pin-1` are its entries, each with its origin. `scripts/panel_check.py` has the panel zones again, and a test compares the two.
 After measuring, change both (`basis: measured`), then run `uv run scripts/check.py` and the unit tests. If a part or the outline moves, that area needs [new routing](scripts/routing/README.md), which the scripts cannot do for this board.
@@ -43,7 +43,7 @@ Chip markings on the panel's back (some mean that this panel cannot be used: [ta
 | [ ] | Tallest panel part under the board. Look at the capacitor cans near (51, 26), (28, 42), (69, 55) and (89.4, 28.1) | Heights not known; positions from the photo. At the last one there is only ground copper within 7 | At least 1 mm below the lowest pin tail or solder on the board's back (our choice); day 9 | Taller socket and spacers | Before the order |
 | [ ] | Screws for the four holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H2 (bottom left) a 7 mm washer reaches over +5V copper; only solder mask is between them | Other screws, or a nylon washer | Before the order |
 | [ ] | Panel 5 V connector outline, with its plug fitted | `edge-off-5v-connector` (photo) | Its gap to `connector-window`; day 8. **With the 1.5 of `edge-off-5v-margin` an error of 1 mm still fits, more does not** | Move or enlarge the window | Before the order |
-| [ ] | J2 plug outline when mated | x 26.4-42.2, y 67.6-80.9 (`j2-plug-room`, drawing) | Clear of the screw heads at H2 and H3 (9.8 and 24.9 from their centres) and of R18 (3.1 away), with room to pull the plug down | Move J2 up or left | With the first board |
+| [ ] | J2 plug outline when mated | x 26.4-42.2, y 67.6-80.9 (`j2-plug-room`, drawing) | Clear of the screw heads at H2 and H3 (9.8 and 24.9 from their centres) and of R18 (3.1 away), with room to pull the plug down. The plug of our cable is 16.44 wide by its drawing: x 26.07 to 42.51, so 0.3 less room on each side | Move J2 up or left | With the first board |
 | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2 without a sharp bend | Stop and review polarity and cable fit | Before the order |
 | [ ] | Pigtail length and J2-end housing | C49384153, 200 mm, VH (drawing) | VH 4-pin housing. The panel plug **fits through the window**, or goes in with the board fitted; day 18. The cable reaches J2 over the side with the parts, with room for spare length | Order or crimp a VH pigtail | Before the order |
 | [ ] | Pigtail pin order, by continuity | **J2 pins 1–4 = GND, GND, +5V, +5V** (`label-j2`) | Unplug both ends. Use the meter on beep, one contact at a time. Latch toward you, openings up, count from the left at both plugs. Confirm J2 to panel continuity 1→4, 2→3, 3→2, 4→1 | Re-pin the housing or correct the schematic | Before the order |
@@ -214,7 +214,7 @@ Load the firmware **before J4 is soldered and before the board goes on a panel**
 Tests, on one prototype:
 
 - [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one toothpick. If it fails: check the BOOT hole and tube.
-- [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
+- [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. Then RESET without BOOT. If it lights, keep to "load first", and do not leave it in this mode.
 
 ## Prototype tests
 
