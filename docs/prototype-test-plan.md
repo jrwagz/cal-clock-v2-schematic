@@ -99,6 +99,8 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
    - **R18:** both ends soldered flat. A lifted end means no panel power or a wrong current reading. Then U7 beside it: bridges.
    - Solder bridges at U3, U4, U5 and U8.
    - **U9:** flat and straight. Its joints are under it, so only M14 shows if they are good.
+   - **Small parts that no later step misses:** both ends of C2 to C10, C12 to C17, D1, D5, D6 and D7, the wide tab of U2, legs 2 and 5 of U1 (the middle ones), and the four feet of J1.
+     Without one of them the board passes everything here, and is weaker against noise, heat, static discharge or a pull at the cable.
 3. Measure these resistances. Subtract what the leads show when they touch. **First a known point:** `TP10` against `TP3`, both ground, under 0.5 ohm. A lead that touches nothing reads "open", and that looks like a good board.
 
 | From | To | Expect | Stop if |
@@ -114,6 +116,20 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
 | `TP4` (HUB_OE_MCU) | `TP2` | 10 kohm at most, not under 5 (R5; the chips can lower it) | Open: R5 is missing, and the panel would flash at start |
 | `R17.1` | `R17.2` | Under 0.5 ohm | Open: no panel clock |
 | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100 ohm: a bridge |
+| `U4.1` and `U5.1` (+5V), `U4.10` and `U5.10` (ground) | `U4.20`, `U5.20`, `U4.19`, `U5.19` | Under 0.5 ohm from leg to leg | Over 10 ohm: one of the two legs is loose |
+| `U3.13` (USB D-) | `TP3` | Over 10 kohm (our choice) | 5.1 kohm is no stop: a bridge to CC1 in J1, only USB data suffers |
+| `R21.1` (BUZZER) | `TP3` | 5 to 11 kohm (R22; the chips can lower it) | More is no stop: R22 is open, and the buzzer can hum at a start |
+
+   **From leg to leg:** touch the legs high up at the black body, not the pads, and do not press them down. A buffer with a loose supply, ground, direction or enable leg
+   lives on stray current: it passes every test with power, and fails later, or drives 5 V into U3.
+
+   **Then the meter on beep, two groups of neighbours that must not beep.** With power, each of these bridges does damage before another step finds it (calculated). First `J4.4` against `TP3`, both ground: it beeps.
+   - **5 V beside a pin of U3:** `TP1` against `U5.2`, `U3.13` and `U3.14`. A bridge would lift +3V3 to 4.3 V, and the module stands 3.6 V.
+   - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`. They would push 85 mA against each other, more than twice what
+     they stand. And `TP8` against `R22.1`: 0.2 A would flow in BZ1 all the time.
+
+   **Capacitance, a trial on board 1:** nobody knows if a meter is steady here, because the chips load the rails. A reading outside is no fault of the board alone: compare the boards, and look at the parts with the magnifier.
+   - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 30 to 50 uF (C4, C8 and C17). One board 5 uF or more under the others: one of the three is loose.
 
 4. The panel alone, unplugged: diode test at its 5 V connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). Near 0 V: a short.
    **Stop if only the other direction gives this:** the polarity is not what the print says. This comes first because it also shows that the leads touch.
@@ -136,11 +152,15 @@ Do M1 first, so that you know the supplies.
 | 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
 | 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
 | 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the two: 1.3 to 2.0 V (says "3 A"). The other near 0 V | Both 0 V: solder of J1 |
+| 4b | Unplug supply A, turn the plug over, plug it in again | D3 and D4 light again | Dark: R1, R2, or pin A5 or B5 of J1. The clock would run with the plug one way round only |
 | 5 | First `C1.1` against `TP3`: as step 3. Then `C1.1` against `TP1` | Under 10 mV | **Over 30 mV:** more than 0.6 A flows without a panel |
 | 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
+| 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
+| 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **It does not judge** USB, GPIO9, R22, or a loose pin of a panel line (step 10b does) |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts. **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First `J4.4` against `TP3`, both ground: under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
+| 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power, or two outputs push against each other |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
 
 Now do the first half of M2, with resistors instead of the panel.
@@ -152,6 +172,7 @@ Now do the first half of M2, with resistors instead of the panel.
 | 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part | **A hot part:** do not use this panel |
 | 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel |
 | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5 V, plus on the marked wire. Do not hold the plug beside the print: that is its mirror image | **Minus sign: stop.** The cable is the wrong kind, and it would destroy the panel. Power off again |
+| 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of the marked half against each other, then the two of the other half | Both beep: each half is one net on the board | No beep: a joint of J2 is loose. The other contact would carry 2.1 A alone, and it is made for 1.5 A |
 | 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** (see below). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **A colour or a stripe missing or at a wrong place:** that line is open, joined or swapped at J4, U4 or U5 |

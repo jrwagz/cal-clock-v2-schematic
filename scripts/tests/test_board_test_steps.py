@@ -131,6 +131,24 @@ class Steps(unittest.TestCase):
             with unittest.mock.patch.dict(steps[step], src=src):
                 self.assertRegex("\n".join(sources({n: doc(n) for n in DOCS})), f"{step}: .*the quote ends before it")
 
+    def test_bridges_that_do_damage_are_found_before_power(self):
+        """5 V on a pin of U3, or two outputs of U4 and U5 joined: the steps that find it are gates, stand before the first power, and name every pair of neighbours."""
+        ids, steps = [s["id"] for s in STEPS if s["boards"] == "all"], {s["id"]: s for s in STEPS}
+        order = [ids.index(n) for n in ("pairs", "near_5V", "ohm_TP4", "amps_reset", "J4_look", "J4_pairs", "OE_pin")]
+        self.assertLess(max(order[:3]), order[3])  # the first current
+        self.assertTrue(order[4] < order[5] < order[6])  # the first one after J4 is soldered
+        self.assertFalse([n for n in ("pairs", "near_5V", "ohm_TP4", "J4_pairs") if not steps[n]["gate"]])
+        nets = {pin: net for net, pins in re.findall(r"^(\S+): (.*)", (ROOT / "netlist-check.txt").read_text(), re.M) for pin in pins.split(", ")}
+        at_j4 = {net: int(pin[3:]) for pin, net in nets.items() if pin.startswith("J4.")} | {"HUB_CLK_BUF": 13, "RGB_DATA": "R12.1"}
+        chips = {frozenset(at_j4[n] for n in pair) for u in ("U4", "U5") for k in range(11, 18) if (pair := {nets[f"{u}.{k}"], nets[f"{u}.{k + 1}"]}) <= set(at_j4)}
+        socket = {frozenset((a, b)) for a in range(1, 17) for b in ((a + 1, a + 2) if a % 2 else (a + 2,)) if b <= 16 and "GND" not in (nets[f"J4.{a}"], nets[f"J4.{b}"])}
+        named = lambda step: {frozenset(map(int, p)) for p in re.findall(r"\b(\d+)-(\d+)\b", steps[step]["ask"])}  # noqa: E731
+        self.assertEqual(named("pairs") | {frozenset((13, "R12.1"))}, chips)
+        self.assertIn("R12.1 to R17.1", steps["pairs"]["ask"])
+        self.assertEqual(named("J4_pairs"), socket)
+        self.assertEqual({nets["U3.12"], nets["U5.1"]}, {nets["U5.2"], "+5V"})  # 5 V beside a line to U3 ...
+        self.assertIn("U5.2, U3.13 and U3.14", steps["near_5V"]["ask"])  # ... and the two data lines at U1
+
     def test_probe_points_are_on_the_board(self):
         board = (ROOT / "calclock.kicad_pcb").read_text()
         self.assertGreater(len(validate.places(STEPS, board)), 70)

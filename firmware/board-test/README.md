@@ -44,6 +44,7 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `tone`, `tone 2700 1`, `tone off` | Buzzer BZ1: 2000 to 4000 Hz, up to 600 s; 2700 Hz for 1 s without numbers. The picture stays. A timer in the chip ends each piece of at most 5 s, without the program |
 | `tap 9` | Threshold of the tap sensor U9, 1 to 31 in steps of 62.5 mg. A smaller number feels more |
 | `info`, `pins` | Version, start reason, memory, U8 (`0xC481`, or `none`), U9 (`0x44`, or `none`), how OE came through the restart; CLK, R1, OE and the buzzer line as the chip measures them on its own pads |
+| `joints` | Pull resistors R4, R6, R7, R8, R13 and bridges between the pins of U3, in about 10 ms. Only in T0, off the panel, J6 empty. No pin is ever driven high; OE, the buzzer, USB and the serial line are not touched. **Refused on a development board:** none of our resistors is there, and nobody knows what hangs on its pins |
 | `test hang`, `test crash` | Try the protection: dark at once or after 0.5 s, then a restart into T0 |
 
 - Every setting except `watch` makes the panel dark first. After it, T3 needs a new T2.
@@ -112,7 +113,7 @@ Never a board with a relay, motor, screen, camera, radio (LoRa) or battery: on W
 
 **Best: Espressif's DevKitC-1** (N8, N8R2, N8R8, N16R8), for (a) and (b). If GPIO21 is a LED or a supply there (Feather, QT Py, XIAO, Waveshare Zero): only (a).
 
-**Pins:** we use 1, 2, 4 to 18, 21 and 41 to 44. None belongs to USB (19, 20), to flash and octal PSRAM (26 to 37) or to the RGB LED of the DevKitC-1
+**Pins:** we use 1, 2, 4 to 18, 21 and 41 to 44 (`joints` uses more, but only on a clock board). None belongs to USB (19, 20), to flash and octal PSRAM (26 to 37) or to the RGB LED of the DevKitC-1
 (48, or 38 on v1.1). `prove.py` checks this.
 
 ### Which connector?

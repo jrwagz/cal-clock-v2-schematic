@@ -2,6 +2,7 @@
 // c++ -std=c++17 -Wall -Wextra -Werror test/test_core.cpp && ./a.out      (or: ./prove.py, which also plants faults)
 #include <algorithm>
 #include "../src/core.hpp"
+#include "sim_pins.hpp"
 
 using namespace core;
 
@@ -704,6 +705,84 @@ static void motion() {
     CHECK(strstr(u9_text(0), "WRONG IDENTITY"));
 }
 
+static void joint_test() {
+    char line[700];
+    auto run = [&](SimPins &p, int psram = 2) { return joints(p, psram, line, sizeof line), !strncmp(line, "Joints good", 11); };
+    {
+        SimPins p;
+        CHECK(run(p) && !p.undefined && strstr(line, "29 pins") && strstr(line, "Not judged: USB, GPIO9, R22"));
+        for (int g : {2, 9, 19, 20, 21, 43, 44}) CHECK(!p.pulled.count(g));  // buzzer, guard, USB, OE, serial line
+        for (int g : {0, 1, 4, 5, 41}) CHECK(!p.driven.count(g));             // what a button or another chip can drive
+        for (int g = 26; g < 35; g++) CHECK(!p.pulled.count(g));              // flash and PSRAM
+        CHECK(p.driven.size() == 24);
+    }
+    for (int mb : {8, 16, -1}) {
+        SimPins p;
+        CHECK(run(p, mb) && strstr(line, "GPIO35 to 37 (PSRAM)"));
+        for (int g : {35, 36, 37}) CHECK(!p.pulled.count(g));
+    }
+    for (const Joint &j : JOINTS) {
+        if (!j.part) continue;
+        SimPins p;  // the resistor, or the pin of U3, is loose
+        p.outside.erase(j.gpio);
+        CHECK(!run(p) && !p.undefined && strstr(line, j.part));
+    }
+    // every pair of neighbours at U3 that this test promises: all but those with USB_DM, GPIO9 beside nothing else, and those that an earlier step finds
+    const int order[] = {4, 5, 6, 7, 15, 16, 17, 18, 8, 19, 20, 3, 46, 9, 10, 11, 12, 13, 14, 21, 47, 48, 45, 0, 35, 36, 37, 38, 39, 40, 41, 42, 44, 43, 2, 1};
+    int seen = 0, named = 0;
+    for (size_t i = 0; i + 1 < sizeof order / sizeof *order; i++) {
+        const int a = order[i], b = order[i + 1];
+        SimPins p;
+        p.bridges.insert({a, b});
+        const bool good = run(p);
+        const bool other_step = a == 19 || b == 19 || (a == 41 && b == 42) || a == 44 || a == 43 || a == 4;
+        CHECK(other_step || (!good && !p.undefined));
+        seen += !good;
+        const Joint *two[2];
+        int free_lines = 0;
+        for (const Joint &j : JOINTS)
+            if (!j.part && (j.gpio == a || j.gpio == b)) two[free_lines++] = &j;
+        if (free_lines < 2) continue;
+        char want[100];  // these two pins, and no other pair
+        snprintf(want, sizeof want, "Joints BAD: GPIO%d and GPIO%d (U3.%d, U3.%d) are joined. Not judged", two[0]->gpio, two[1]->gpio, two[0]->pad, two[1]->pad);
+        CHECK(!strncmp(line, want, strlen(want)));
+        named++;
+    }
+    CHECK(seen >= 29 && named == 18);
+    {
+        SimPins p;  // not only neighbours at U3: CLK and the data of D2 at U5
+        p.bridges.insert({6, 5});
+        CHECK(!run(p) && strstr(line, "GPIO6 (U3.6) stays low"));
+        SimPins many;
+        for (int g : {6, 7, 15, 16, 17, 18}) many.bridges.insert({g, 2});
+        CHECK(!run(many) && strstr(line, "GPIO16 (U3.9) stays") && strstr(line, "And 2 more") && strlen(line) < sizeof line - 100);
+        SimPins letter;
+        letter.typing = true;
+        CHECK(run(letter));  // somebody types while it runs
+        SimPins without;
+        without.u9 = false, without.outside.erase(1);
+        CHECK(run(without) && !strstr(line, "MOTION_INT"));
+        SimPins deaf;
+        deaf.obeys = false;
+        CHECK(run(deaf) && strstr(line, "MOTION_INT (U9 does not obey)"));
+    }
+    CHECK(U9_RELEASED.reg == 0x22 && U9_RELEASED.value == 0x28);  // PP_OD and H_LACTIVE
+    Bench b;
+    b.cmd("joints");
+    CHECK(b.says("REFUSED") && b.says("development board") && b.says("no pin touched") && !b.c.ask);
+    b.c.real_board = true;
+    b.cmd("joints");
+    CHECK(b.c.ask == 'j' && !b.c.want.lit);
+    b.c.ask = 0;
+    for (const char *mode : {"t1", "t7", "t4"}) {
+        b.cmd(mode), b.cmd("joints");
+        CHECK(b.says("REFUSED") && !b.c.ask);
+        b.cmd("t0");
+    }
+    b.cmd("tone 2700 5"), b.cmd("joints");
+    CHECK(b.says("REFUSED") && !b.c.ask);
+}
+
 static void small() {
     for (int mhz : {10, 16, 20})
         for (int l = 0; l <= max_level(mhz); l++) CHECK(max_level(mhz) * brightness(l, max_level(mhz)) / 255 == l);  // as in the library
@@ -725,7 +804,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), buzzer(), motion(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), buzzer(), motion(), joint_test(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
