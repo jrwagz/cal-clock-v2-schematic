@@ -30,12 +30,12 @@ Each rank has these keys:
 - `valid`: true if every check with a limit meets it. A missing value does not count
   as meeting its limit.
 - `goals_met`: how many checks meet their goal.
-- `limits_used_pct`: the average used share of the 14 limits that have a continuous
+- `limits_used_pct`: the average used share of the 15 limits that have a continuous
   measure, as a whole number in %. For an "at most" limit above zero it is
   `100 * value / limit`; for an "at least" limit in % it is
   `100 * (100 - value) / (100 - limit)`. Pass-or-fail limits (exactly one ground
   piece, at most zero USB vias, and the topmost copper distance) are not in the
-  average. A lower `limits_used_pct` is better, and it is `null` if one of the 14
+  average. A lower `limits_used_pct` is better, and it is `null` if one of the 15
   values is missing.
 - `board_cm2`: the board area in cm², rounded to 0.1, or `null` if the board size is
   missing.
@@ -50,6 +50,7 @@ Each rank has these keys:
 | Ground under the radio module | Ground share under the module; the radio needs a solid reference. |
 | Longest board edge without a ground via | Longest stretch of the outline without a ground via or plated ground hole within 5 mm. Counted only where both outer layers have ground within 2 mm. The ends of the two grounds can radiate there. The goal of 20 mm is a proposal. |
 | Farthest ground via from a supply capacitor or its chip | From the edge of a ground pad to the middle of the nearest ground via, in a straight line. Worst of all pads in `CAP_PINS`. A long way adds inductance to the supply loop. The limit of 1.0 mm is a proposal: Espressif says "close" and gives no number. |
+| Longest way from a supply capacitor to its pin | The shortest way along the copper, as a multiple of the straight way, both from pad edge to pad edge. Worst of all pairs in `CAP_PINS`; a pair without any way fails too. A detour makes the capacitor useless at high frequency, and DRC does not see it. The limit of 2.5 is a choice: our worst is 2.1. |
 | USB without facing ground | USB pair length with no facing ground; the pair needs a close return path. |
 | USB vias | Vias on the USB pair; each one is an impedance step and a stub. |
 | Panel clock without facing ground | HUB75 clock length with no facing ground; the clock needs a close return path. |

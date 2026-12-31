@@ -39,6 +39,7 @@ BLOCKING = (
     "ground_pieces",
     "module_pct",
     "cap_gnd_mm",
+    "cap_way",
     "usb_bare_mm",
     "usb_vias",
     "clk_bare_mm",
@@ -60,16 +61,17 @@ def limit_findings(values):
             out.append(f"layout: {label}: no limit in report.CHECKS")
             continue
         value = values.get(key)
+        at = values.get(f"{key}_at")
         if value is None:
-            out.append(f"layout: {label}: not measured")
+            out.append(f"layout: {label}: {at or 'not measured'}")
             continue
         if not report.met(value, limit):
             kind, bound = limit
-            out.append(f"layout: {label}: {value:g}, need {kind} {bound:g}")
+            out.append(f"layout: {label}: {value:g}{f' ({at})' if at else ''}, need {kind} {bound:g}")
     return out
 
 
-def measure(geometry, measure_fn=None, ground_via=None):
+def measure(geometry, measure_fn=None, ground_via=None, capacitor_way=None):
     """The score values gate.py needs, from the board geometry."""
     if measure_fn is None:
         import metrics
@@ -79,8 +81,13 @@ def measure(geometry, measure_fn=None, ground_via=None):
         import parts
 
         ground_via = parts.ground_via
+    if capacitor_way is None:
+        import parts
+
+        capacitor_way = parts.capacitor_way
     values = measure_fn(geometry)
     values["cap_gnd_mm"] = (ground_via(geometry) or (None, None))[0]
+    values["cap_way"], values["cap_way_at"] = capacitor_way(geometry)
     return values
 
 

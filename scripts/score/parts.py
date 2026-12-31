@@ -262,6 +262,33 @@ def capacitor_paths(geometry):
     return result
 
 
+def capacitor_way(geometry, paths=None):
+    """(ratio, where): the longest way along the copper from a supply capacitor to its pin, as a multiple of the straight way.
+
+    Both ways go from pad edge to pad edge. The ratio is None if a pair has no way, or if there is no pair at all. A pair
+    of which both parts are left off the board does not count: a production board has neither U7 nor C14.
+    """
+    from metrics import entry_shape
+
+    paths = capacitor_paths(geometry) if paths is None else paths
+    pads = [e for e in geometry.get("copper") or [] if e.get("kind") == "pad"]
+    worst, cut = (None, None), []
+    for cap, pin, *_ in CAP_PINS:
+        caps = [e for e in pads if e["name"].startswith(f"{cap}.")]
+        pins = [e for e in pads if e["name"] == pin]
+        if not caps and not any(e["name"].startswith(pin.split(".")[0] + ".") for e in pads):
+            continue
+        if paths.get(cap) is None:
+            cut.append(f"{cap} has no way to {pin}")
+            continue
+        straight = min(entry_shape(a).distance(entry_shape(b)) for a in caps for b in pins if a["net"] and a["net"] == b["net"])
+        # The way is measured in steps of CELL, so a gap under one step counts as one.
+        ratio = round(paths[cap] / max(straight, CELL), 2)
+        if worst[0] is None or ratio > worst[0]:
+            worst = ratio, f"{cap} to {pin}"
+    return (None, ", ".join(cut)) if cut else worst
+
+
 def turned_caps(geometry):
     """Supply capacitors whose own other pad lies in the way from supply pad to pin, in CAP_PINS order."""
     from metrics import entry_shape

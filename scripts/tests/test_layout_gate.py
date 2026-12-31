@@ -25,6 +25,7 @@ TODAY = {
     "ground_pieces": 1,
     "module_pct": 94.0,
     "cap_gnd_mm": 0.6,
+    "cap_way": 2.08,
     "usb_bare_mm": 0.0,
     "usb_vias": 0,
     "clk_bare_mm": 0.0,
@@ -39,6 +40,7 @@ BLOCKING = (
     ("ground_pieces", "Separate pieces of ground", ("exactly", 1)),
     ("module_pct", "Ground under the radio module", ("at least", 90)),
     ("cap_gnd_mm", "Farthest ground via from a supply capacitor or its chip", ("at most", 1)),
+    ("cap_way", "Longest way from a supply capacitor to its pin", ("at most", 2.5)),
     ("usb_bare_mm", "USB without facing ground", ("at most", 2)),
     ("usb_vias", "USB vias", ("at most", 0)),
     ("clk_bare_mm", "Panel clock without facing ground", ("at most", 2)),
@@ -58,7 +60,7 @@ def message(label, value, rule):
 
 
 class LimitFindingsTests(unittest.TestCase):
-    def test_blocking_is_exactly_the_ten_keys(self):
+    def test_blocking_is_exactly_these_keys(self):
         self.assertEqual(gate.BLOCKING, tuple(key for key, _, _ in BLOCKING))
 
     def test_every_blocking_key_exists_with_a_limit_in_report_checks(self):
@@ -184,6 +186,7 @@ class MeasureTests(unittest.TestCase):
             {},
             measure_fn=lambda geometry: values(),
             ground_via=lambda geometry: [1.4, "J1.A12"],
+            capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
         )
         self.assertEqual(
             gate.limit_findings(got),
@@ -195,11 +198,22 @@ class MeasureTests(unittest.TestCase):
             {},
             measure_fn=lambda geometry: values(),
             ground_via=lambda geometry: None,
+            capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
         )
         self.assertEqual(
             gate.limit_findings(got),
             ["layout: Farthest ground via from a supply capacitor or its chip: not measured"],
         )
+
+    def test_capacitor_way_says_where(self):
+        for way, want in (
+            ((22.98, "C4 to U2.3"), "22.98 (C4 to U2.3), need at most 2.5"),
+            ((None, "C4 has no way to U2.3"), "C4 has no way to U2.3"),
+            ((None, None), "not measured"),
+        ):
+            with self.subTest(way):
+                got = gate.measure({}, measure_fn=lambda g: values(), ground_via=lambda g: [0.6, "C1"], capacitor_way=lambda g: way)
+                self.assertEqual(gate.limit_findings(got), [f"layout: Longest way from a supply capacitor to its pin: {want}"])
 
     def test_missing_net_is_a_finding(self):
         missing = values(usb_bare_mm=None, usb_vias=None, clk_bare_mm=None, clk_vias=None)
@@ -207,6 +221,7 @@ class MeasureTests(unittest.TestCase):
             {},
             measure_fn=lambda geometry: missing,
             ground_via=lambda geometry: [0.6, "C1"],
+            capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
         )
         self.assertEqual(
             gate.limit_findings(got),
