@@ -4,9 +4,9 @@
 
 **Hold it like this:** back toward you, white arrows up. Of the two black data headers use the **left** one; the arrow beside it points right, away from it. All numbers in mm.
 **H1** = brass thread top left. **H4** = top middle. **H2** = bottom left. **H3** = bottom middle.
-**Between threads:** turn a screw into each, measure over the outside of both, subtract one screw thickness. "From H1" always means from the middle of its screw.
+**Between threads:** measure over both screw shafts, not heads. Subtract one shaft diameter. From H1 use its screw centre. Right and down run parallel to panel edges.
 
-**Work down the sheet.** Row numbers are names, not the order of work. **Short on time?** Do rows 1 to 10 first. They decide where holes and connectors go. Finish the remaining [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
+**Work down the sheet.** Short on time? Do rows 1 to 10 first. Finish all [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
 **Measure 6, 5 and 7 twice.** Within 0.2, record both and use the mean. Otherwise repeat.
 *Fits* as is. *Fine* is normal and does not delay the order. Write down the number and go on. It fits as is or after we enter your number. *Over* does not fit yet.
 **Out of range?** Record, photograph and continue. Tagged rows hold the order until [fixed](#out-of-range-what-happens) or the owner decides. See row 9 for depth.
@@ -20,13 +20,13 @@
 | 6 | Left header, from H1 to the middle of its black plastic box, not of the white line: mean of both sides, mean of both ends. **Again:** from H4 and from H2 | 22.8 to the right, 34.9 down. *Fits:* each +/-0.12. *Fine:* up to 1.0 to the right or left, 0.8 up, 0.3 down. Again: 53.0 left of H4, 31.7 above H2 | |
 | | Bottom end of the same box, its lowest plastic, from H1. **Again:** from H2 | 51.1 down. *Fits:* at most 51.2. *Fine:* at most 51.4. Up to 53.1 we move J2. Again: 15.5 above H2 | |
 | 5 | H1 to H4 / H1 to H2 / H2 to H3. **Again:** between the insides of both screws, add one screw | 75.8 / 66.6 / 50.5. *Fits:* each +/-0.07. *Fine:* +1.4 or -1.3 / +/-0.8 / +0.5 or -0.2 | |
-| | Across: H1 to H3 / H2 to H4 | About 83.6 / 100.9. Write down | |
+| | Across: H1 to H3 / H2 to H4. Round means to 0.01 | 83.58 / 100.90. *Fits:* each +/-0.1 and all centres checked. If outside, remeasure threads. Still outside? Row 5 *over* | |
 | 7 | Small plastic pin on the left bar, just below the big round recess at half height, from H1 to its middle. **Again:** from H2. Its thickness, its height | 9.9 to the left, 48.8 down. *Fits:* each +/-0.07. *Fine:* up to 0.3 to the left or down (the hole stays), 0.7 to the right, 0.8 up. Again: 9.9 left of H2, 17.8 above it. At most 3.4 thick. No other stud under the paper | |
-| 8 | Power connector **with its plug**, from H1: left, right, top, bottom side | 49.8 or more, 73.4 or less, 22.3 or more, 46.3 or less | |
+| 8 | Power connector **with its plug**, from H1: left, right, top, bottom. Measure again if within 0.1 of a limit | 49.8 or more, 73.4 or less, 22.3 or more, 46.3 or less | |
 | 4 | Both plugs free, latches toward you, openings up. Count from the left. Meter on beep. Touch each J2 contact in turn and find its mate on the panel plug | Only 1→4, 2→3, 3→2, 4→1. **Else stop** | |
 | | Plug the cable into the panel. Hold the J2 plug latch toward you, openings up. Test each contact against the second leg from the top on the right in row 3 | Only the left two beep. **Else stop** | |
 | | Diode test on the panel's power connector, red on GND, black on +5V | 0.3 to 0.8 V. Wait until it is steady. **OL, or only the other way round: stop** | |
-| 10 | Width of the frame's bars: top / bottom / left | at most 17.9 / 16.8 / 25 | |
+| 10 | Bars from panel edges: top / bottom / left. **Again:** H1 down to lower lip of opening | At most 17.9 / 16.8 / 25. Again: at least 56.45 | |
 | 9 | **Before ordering**, lay a ruler across the frame. Lower the caliper depth rod from the **top of the ruler** to the **plastic floor between the pins and the wall** of the left header. Subtract the ruler’s thickness | **8.0 to 9.0.** Below 8.2 use thicker spacers. Over 9.0 change J4. Neither delays the board order | |
 | | the same to: panel PCB / shroud rim / pin tips / tallest round can under the paper | about 11.5 / record both / 2.3 or more | |
 | 11 | Thread depth H1–H4. Flush? | Level. Screw length = depth + 1, head 5.7 wide or less, not the magnetic screws of the panel | |
@@ -49,15 +49,15 @@
 |---|---|
 | 5, 6, 7 *fine* | We move it. Row 7 left or down fits as it is, only our check says no: **the owner decides** on a wider limit |
 | 5 or 6 *over*, 8 | We move it, but it can take longer. Row 6: 1.2 to the left did not work in our trial |
-| 7 *over*, too thick, or a second stud under the paper | **The owner decides:** cut the stud flush |
+| 7 *over*, too thick, or a second stud under the paper | We check if the hole can stay or move. **The owner decides** whether to cut the stud flush |
 | 6, bottom end 51.4 to 53.4 | We move J2 down. **The owner decides** on J2 nearer to the board edge; over 53.1 also on a gap of only 0.8 to the header. The case needs a deeper cable pocket, and the bottom bar (row 10) may be only 15.4 |
 | 6, bottom end over 53.4 | **Order one week later** |
 | 3 | Only the left side beeps, legs 1, 5, 7 or legs 2, 4, 8 from the top: we have a board for it, **the owner decides**. Anything else: another panel |
 | 4 | Another cable, or its plug wired again |
-| 10 | Bottom up to 17.9: smaller pads at J2 and less room to the frame, **the owner decides**. Wider, or left over 25: order the board unchanged. **The owner decides** on cutting J2's pins, with spacers of 1.0; row 9 must then read 7.5 to 8.5. Not if the frame is metal. Top: only J6, which stays empty |
+| 10 | Bottom up to 17.9 and lip at least 55.4 below H1: smaller pads at J2 and less room to the frame, **the owner decides**. Wider, lip higher or left over 25: order the board unchanged. **The owner decides** on cutting J2's pins, with spacers of 1.0; row 9 must then read 7.5 to 8.5. Not if the frame is metal. Top: only J6, which stays empty |
 | 11, 13 to 21 | Other screws, spacers or case; 13 and 14 perhaps the board's outline |
 
 **First board:** confirm J4 seating, frame gap, J2 plug and case fit.
 Photos: whole back from straight above with the ruler beside it; left header; power connector; both cable plugs, latch up.
 
-Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: accepted by `scripts/panel_check.py`, also with two numbers off at once. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; the smallest and the largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.
+Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: we check insert centres from row 5 against `scripts/panel_check.py` before ordering. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; the smallest and the largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.
