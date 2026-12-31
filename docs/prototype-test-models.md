@@ -17,6 +17,7 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 - Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
+- For repairs from evening 1 on: fine soldering iron, flux, hot air. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
 - For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
 
 ### Loose parts and spares
@@ -340,6 +341,8 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M8 wrong pixels at 10 / 16 / 20 MHz | | | | | |
 | M11 U8 at 10 / 100 lx | | | | | |
 | M13 more current with the tone | | | | | |
+| M2 black picture, cold: supply / GPIO9 | | | | | |
+| M2 black picture, warm: supply / GPIO9 / seconds to settle | | | | | |
 | M14 answer at 0x19 / taps felt of 20 | | | | | |
 | Fast test: seconds / false alarms | | | | | |
 

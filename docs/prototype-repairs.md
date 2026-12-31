@@ -29,6 +29,20 @@ Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothi
 | Buzzer hums or heats in silence | Low | With power off, measure `TP2` to ground | If low, check `Q1.3` to `Q1.2` for a short. A short puts the 16 ohm coil across the supply. Lifting R21 cannot help. Clear the bridge or replace Q1. Otherwise check R22 and GPIO2 if `Q1.1` stays high | Iron |
 | Light sensor U8 silent | Low | Identity fails at 0x10 | Power off. Unplug J5. Power up and check 3.3 V across `U8.2` (+) and `U8.3` (ground). Check SDA (`U8.4`) and SCL (`U8.1`) shared with U9, then R6 and R7 before blaming U3. Resolder loose U8 leads | Iron |
 
+## One colour or line is missing
+
+Mostly one loose joint (step 10b). Power off, `TP1` under 1 V, board off the panel. Meter on beep, from metal to metal, not pad to pad, without pressing. First `J4.4` against `TP3`: it beeps.
+Then both halves of the line. **No beep: solder that end again.** Both beep: look for a bridge, then replace the buffer.
+
+| Line | U3 to buffer | Buffer to J4 | Line | U3 to buffer | Buffer to J4 |
+|---|---|---|---|---|---|
+| R1 | `U3.12`, `U5.2` | `U5.18`, `J4.1` | A | `U3.8`, `U5.6` | `U5.14`, `J4.9` |
+| G1 | `U3.18`, `U4.9` | `U4.11`, `J4.2` | B | `U3.20`, `U4.7` | `U4.13`, `J4.10` |
+| B1 | `U3.11`, `U5.3` | `U5.17`, `J4.3` | C | `U3.7`, `U5.7` | `U5.13`, `J4.11` |
+| R2 | `U3.10`, `U5.4` | `U5.16`, `J4.5` | D | `U3.21`, `U4.6` | `U4.14`, `J4.12` |
+| G2 | `U3.19`, `U4.8` | `U4.12`, `J4.6` | CLK | `U3.6`, `U5.8` | `U5.12`, `J4.13`, through R17 (0 ohm): its two joints too |
+| B2 | `U3.9`, `U5.5` | `U5.15`, `J4.7` | LAT | `U3.22`, `U4.5` | `U4.15`, `J4.14` |
+
 **One dead output, bench only.** On the fitted N8R2 with J6 empty, GPIO36 (`J6.2`) is free for any **one** of these inputs. Never use it on octal PSRAM modules. Leave `U4.4` (OE) on GPIO21 with R5.
 
 - U4 legs 5–9 in order: LAT, D, B, G2, G1.

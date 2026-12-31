@@ -7,21 +7,21 @@ calculated, unless they say "assumed", "data sheet" or "our choice". Reasons, mo
 
 ## What to do on which evening
 
-The program has the same order. `quit` stops it; the same command goes on there. Times are its own estimates: about 18 h of your time in all.
+The program has the same order, with two exceptions in M8: **it never asks for the whine, do that by hand on evening 3,** and it asks for the smallest brightness in M11. `quit` stops it; the same command goes on there. Times are its own estimates: about 18 h of your time in all.
 
 | When | Do | Board | Your time + waiting | Decides |
 |---|---|---|---|---|
 | With the order | Buy [tools](#tools) and [loose parts](#loose-parts-and-spares). Ask JLCPCB for X-ray pictures of all five U9 ([M14](#m14-the-motion-sensor)). Measure the panel: [panel day](panel-day.md) | - | - | Spacers, J4 |
 | Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters | - | 45 min + 7 h, stay at home | Which supplies may be used; slots |
-| Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each | Which boards may get power |
-| Evening 2 | [First power](#2-first-power), firmware, first half of M2, solder J4, first light | 1 | 1 h 10 min | If the other boards may go onto a panel |
+| Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each, 2 h 30 min in all | Which boards may get power |
+| Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 10 min | If the other boards may go onto a panel |
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
-| Evening 4 | M10, M11, M13, M14 | 1 | 1 h 40 min + 1 h | Soft start, reset chip, buzzer, sensor |
+| Evening 4 | M10, M11, M13, M14 | 1 | 1 h 40 min + 1 h 10 min | Soft start, reset chip, buzzer, sensor |
 | 1 or 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **Current cap, slots in the case** |
 | Evening 5 | M12, then buzzer and taps in the closed case | 1 | 45 min | Metal, paint and cables near the antenna |
-| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 40 min + 45 min | If board 1 was typical |
+| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 55 min | If board 1 was typical |
 | 1 or 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
-| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 25 min each + 45 min | Clock speed, buffers, U9 in production |
+| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 55 min | Clock speed, buffers, U9 in production |
 | After all that | [Trials](#trials-that-change-a-board): a fast test, then changed boards | 1 to 5 | 3 h or more | Parts of the next board |
 
 **The three results that matter most:** which supply and cable we ship (M1 to M3), how much current the firmware may allow (M2 to M4), and whether the case needs slots (M4, M5).
@@ -29,6 +29,7 @@ Board 1 alone answers them, up to M4.
 
 - **Who decides:** you write the numbers down and set `clkphase` and drive strength. Everything else in the column "Decides" is a proposal to the owner.
 - **Stop:** wrong value in sections 1 and 2, smell, a part too hot to touch, light that nobody asked for. Serial adapter off, power off, then [prototype repairs](prototype-repairs.md). Go on only when the reading is right.
+- **Somebody at home:** a board with power, open or in a case, never runs alone. A partial short of a few ohm makes up to about 9 W in one spot, and neither the supply nor F1 ends it (calculated).
 - **A measurement M1 to M14 outside its range is not a failed test:** it shows which model is wrong. Do what stands at "Outside", write it down, tell the owner, and correct the model before the next board.
 - **Results:** the program keeps them in `firmware/board-test/boards/`. By hand: [paper form](prototype-test-models.md#paper-form). Then fill in ["Decided"](#5-results).
 
@@ -62,7 +63,8 @@ Board 1 alone answers them, up to M4.
 ## 1. Before power
 
 Every board, with nothing plugged in. Wear a wrist strap. Number the five boards and photograph both sides.
-**Measure the resistance table on all five boards before one of them gets power.** One board differs: it has a fault. All differ in the same way: stop, the design or this table is wrong.
+**Measure the resistance table on all five boards before one of them gets power.** One board differs: it has a fault. All differ in the same way: stop, the design or this table is wrong. A board that you cannot repair now: leave it out, three boards are enough to compare (our choice).
+**Board 1 stays bad:** the next good board does its work. Delete `firmware/board-test/boards/board-N.json` of that board, start it with `--first`, and do evening 1 again on it.
 
 1. Look at the direction of the 22 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
@@ -100,7 +102,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
    - **5 V beside a pin of U3:** `TP1` against `U5.2`, `U3.13` and `U3.14`.
    - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`. And `TP8` against `R22.1`.
 
-   **Capacitance, a trial on board 1:** a reading outside is no fault of the board alone. Compare the boards.
+   **Capacitance, a trial on board 1:** a reading outside is no fault of the board alone. **Measure all five** and compare.
    - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others: one of the three is loose.
 
 4. The panel alone, unplugged: diode test at its 5 V connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). Near 0 V: a short.
@@ -128,7 +130,7 @@ Do M1 first: no board gets power from an unknown supply.
 | 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
-| 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power) |
+| 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: U9 `none` = its joints. Reflow it now, before J4 is soldered.** The guided test finds it only in M14 |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts. **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First `J4.4` against `TP3`, both ground: under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
@@ -146,7 +148,7 @@ Now do the first half of M2, with resistors instead of the panel.
 | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of the marked half against each other, then the two of the other half | Both beep: each half is one net on the board | No beep: a joint of J2 is loose, and the other contact would be overloaded |
 | 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** ([why](prototype-test-models.md#first-power)). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
-| 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4 or U5 |
+| 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4, U5 or U3. [Find the joint](prototype-repairs.md#one-colour-or-line-is-missing) before you go on |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
 | 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
 
@@ -206,6 +208,10 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - The heat in the J2 cable follows the square root of average x peak: 2.3 to 2.8 A at the cap. Over 3.0 A, the rating of the cable: lower the cap.
 - **Outside:** GPIO9 wrong by more than 0.13 A at 2 A after the correction: check R18, U7 and the ADC calibration, and use the meter on R18 until it is found.
   Peak over 4 A: the panel draws more than we assumed. Do M3 before you go on.
+- **Black picture, cold and warm, on all five boards:** the current of the whole clock at the supply, and the panel current from GPIO9. Radio, tone and D2 off. Only if healthy boards are close together can the firmware of a later board notice a partial short.
+  The guided test asks this in M14: the board goes back onto the panel there, and the meter of M13 is still in the + lead of the supply. Range 10 A.
+  Cold: the panel had no power since M13. Warm: after 10 minutes of white at 1.0 A. Then write down how many seconds the meter needs to stay within 0.01 A after the picture goes dark.
+  Expect under 0.5 A from GPIO9 and under 0.8 A at the supply (our choice). The first black picture, step 10, is in the report too.
 - **Decides:** the current cap.
 
 ### M3. +5V while the panel turns white, with supplies A, B and C
@@ -359,7 +365,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Probe:** tip on `C7.1`, ground spring on `C7.2` (2 mm). DC with offset, or AC and the meter for the DC value; 50 mV and 20 us per division, trigger on the falling edge, 20 MHz limit on.
 - **Firmware:** T4 with T2 at 1.5 A.
 - **Expect:** 3.25 to 3.35 V at rest. A dip of about 30 mV, up to 130 mV in the worst case tried. Then at most a few swings at 20 to 75 kHz.
-- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **Swings that do not die out:** U2 is not stable with C4 and C8.
+- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **Swings that do not die out:** first look at both ends of C4, C8 and C17 with the magnifier, and compare `TP2` against `D4.1` in uF with the other boards: one loose joint does this too. All good: U2 is not stable with C4 and C8.
   Solder a 47 to 100 uF electrolytic (not ceramic) across C4 as a trial, and tell the designer.
 - **Decides:** the capacitors at U2 and U3.
 
@@ -476,7 +482,7 @@ T7 six lines at 1 MHz, panel dark. T8 light sensor, black or white at 1.5 A. T9 
 
 `validate.py --compare` shows all boards side by side. Then fill in, and give it to the owner:
 
-**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, fast test for a batch yes / no, HASL / ENIG
+**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz, refresh 200 / 500. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, fast test for a batch yes / no, HASL / ENIG
 
 ## 6. Shopping list
 
