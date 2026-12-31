@@ -43,6 +43,9 @@ Versions also carry `-alpha.N` until then (`-beta.N` and `-rc.N` are for later
 boards that work but are not signed off). Before the final `0.1.0`, any board
 change raises only N. Docs and scripts alone need no new version.
 
+**Before an order the version is raised, and only the release that the coordinator names is ordered.** The newest
+release can be an older board than the one in this repository.
+
 To release:
 
 1. In the PR that changes the board, edit `VERSION`, run

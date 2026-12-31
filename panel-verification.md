@@ -25,6 +25,9 @@ When a value is measured, update `docs/placement-constraints.yaml` (the limits, 
 `scripts/panel_check.py`, then run `uv run scripts/check.py` and the unit tests, which compare the two. The
 tables below repeat the assumed values only for use at the bench.
 
+**Who ticks a row, and when:** the coordinator, with the owner's numbers, before the pull request that raises `VERSION` is merged.
+The release notes are written once, at that merge: a later tick leaves "DO NOT ORDER YET" in them.
+
 If a part or the outline moves, that area needs new routing. The scripts cannot do it for this board: see
 `scripts/routing/README.md`.
 
@@ -42,7 +45,7 @@ Chip markings on the panel's back (does not gate the order, but some marks mean 
 | [ ] | J6 clearance to the panel PCB, frame and components with J4 seated | Unmeasured | Measure the smallest gap before fitting. Short tails and solder joints must clear the panel with assembly tolerances | Leave J6 empty | With the first board |
 | [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (first photo). In two later photos the black plastic is only about 9 x 28, with the same middle | **Bottom edge at y 57.9 or less** (51.2 below H1), so it stays 1.1 clear of the pads of J2, which start at y 59.05 straight below it | Up to y 58.2 it does not touch, with a gap of 0.8: the owner decides on that limit. Beyond: move J2 down, but only 0.15 is free there | Before the order |
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Check both heights against the socket drawing before ordering. Confirm full seating on the first board | Choose another J4 socket | Before the order |
-| [ ] | Frame depth behind the panel PCB | 11.5 to the panel's board (estimate) | **Measure before ordering.** **8.0 to 9.0 from the frame down to the floor of the header's shroud.** J4 is soldered in place on the panel and takes up 1 (step 7b of the test plan) | Below 8.2: thicker spacers at the screws, because the socket may be 8.7 high. Over 9.0: another J4 socket. **This does not hold up the order of the board:** J4 is soldered by hand later | Before the order |
+| [ ] | Frame depth behind the panel PCB | 11.5 to the panel's board (estimate) | **Measure before ordering.** **8.0 to 9.0 from the frame down to the floor of the header's shroud.** J4 is soldered in place on the panel and takes up 1 (step 7b of the test plan) | Below 8.2: thicker spacers at the screws, because the socket may be 8.7 high. Over 9.0: another J4 socket. **This does not hold up the order of the board:** J4 is soldered by hand later. Tick this row as soon as the depth is measured and the socket or the spacers for it are chosen | Before the order |
 | [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws | With the first board |
 | [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 63.15 or more | Move J2 or J4 so no tail is over the frame | Before the order |
 | [ ] | Four screw insert centres, H1 to H4 | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (92.4, 6.7) (photo) | Less than 0.1 mm off in any direction, measured from H1, for the 3.2 mm holes: +/-0.07 across and +/-0.07 down always passes. H4 is new: 75.8 to the right of H1 | Move or enlarge the holes and check nearby parts | Before the order |
@@ -269,9 +272,11 @@ These need a built board, so they gate the production run, not the first order.
 
 ## Prototype batch record
 
-One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 74HCT245, for an A/B test
-(`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
-second buffer type by hand; neither is checked. **By calculation (Dec 30, 2026) the SN74AHCT245 can make a wrong clock edge on this board even at drive 1**, so it is no repair, only a comparison. The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
+**All five boards get the 74HCT245 (C5979).** The earlier plan, that some boards get SN74AHCT245DWR (C94773), is dropped:
+**by calculation (Dec 30, 2026) that part can make a wrong clock edge on this board even at drive 1** (`hub75-timing.md`). A comparison is only for the
+bench, and only if the owner asks for it.
+
+The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board.
 
 | Board number | Module MAC | Firmware version | Bring-up result | Buffer | Fitted options (R17 value, J5) |
 |---|---|---|---|---|---|
@@ -281,9 +286,7 @@ second buffer type by hand; neither is checked. **By calculation (Dec 30, 2026) 
 | | | | | | |
 | | | | | | |
 
-Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
-breakout boards;
-R17 values: 0805 in 10, 22, 33 and 47 ohm; a STEMMA QT cable.
+Loose parts and spares are ordered together with the boards, not before: [the list](docs/prototype-test-plan.md#loose-parts-and-spares).
 
 ## Before production
 

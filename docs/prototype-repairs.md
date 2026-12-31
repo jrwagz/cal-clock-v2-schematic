@@ -6,7 +6,7 @@
 - Switch off first, and obey the [five rules](prototype-test-plan.md#five-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
 - **Iron** = fine soldering iron. **Air** = hot air too. **Hard** = may cost a board.
-- Order the spares for these repairs together with the boards.
+- Order the spares for these repairs together with the boards: [the list](prototype-test-plan.md#loose-parts-and-spares).
 
 | Fault | Likely | First sign and test | Smallest repair | Needs |
 |---|---|---|---|---|

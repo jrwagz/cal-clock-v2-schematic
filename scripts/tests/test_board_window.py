@@ -2,7 +2,7 @@
 """panel_check.py and the routing scripts on a board with a window. Needs KiCad, and node for the router; without them these tests are skipped.
 
 The board is the one in the repository, in memory only, with a made-up edge: 100 x 75.5 with a window round the panel's
-5 V connector, and the holes H4 and H5.
+5 V connector, and the holes H4 and H5 where panel_check.py wants them. So a measured panel does not need a change here.
 """
 
 import json
@@ -26,8 +26,9 @@ import panel_check, pcbnew
 from pcbnew import VECTOR2I_MM as V
 
 WINDOW = (65.9, 28.5, 90.5, 53.5)
+(IX, IY), (SX, SY) = H4, H5 = panel_check.INSERTS["H4"], panel_check.STUD["H5"]  # insert and stud
 
-def board(window=WINDOW, h4=(92.4, 6.7), h5=(6.7, 55.5), **moved):
+def board(window=WINDOW, h4=H4, h5=H5, **moved):
     b = pcbnew.LoadBoard(sys.argv[1] + "/../calclock.kicad_pcb")
     fps = {f.GetReference(): f for f in b.GetFootprints()}
     for d in list(b.GetDrawings()):
@@ -65,10 +66,10 @@ for name, how in {
     "part in the window": dict(R12=(78, 41)),
     "window at the connector": dict(window=(67.1, 28.5, 90.5, 53.5)),
     "no window": dict(window=None),
-    "H4 off": dict(h4=(92.6, 6.7)),
+    "H4 off": dict(h4=(IX + 0.2, IY)),
     "no H4": dict(h4=None),
-    "H5 off": dict(h5=(6.7, 55.7)),
-    "part at the stud": dict(R12=(6.7, 59.3)),
+    "H5 off": dict(h5=(SX, SY + 0.2)),
+    "part at the stud": dict(R12=(SX, SY + 3.8)),
 }.items():
     out[name] = panel_check.check(board(**how))
 pcbnew.SaveBoard(sys.argv[2] + "/w.kicad_pcb", board())
@@ -78,8 +79,9 @@ b.pads = [p for p in b.pads if p[6].GetParentFootprint().GetReference() == "H5"]
 b.rules = []
 fits = lambda x, y: b.gnd_via_fits(x + 40, y + 40)
 out["rings"] = [[[x - 40, y - 40] for x, y in r] for r in b.rings]
-out["vias"] = [fits(*p) for p in ((93, 40), (91.35, 40), (91.25, 40), (78, 41), (65, 40), (65.2, 40), (10.05, 55.5), (9.95, 55.5))]
-out["tracks"] = [b.gnd_track_fits(x + 40, 50 + 40, x + 40, 60 + 40, 0.3) for x in (9.9, 9.8)]  # the stud's hole ends at x 9.2
+out["vias"] = [fits(*p) for p in ((93, 40), (91.35, 40), (91.25, 40), (78, 41), (65, 40), (65.2, 40), (SX + 3.35, SY), (SX + 3.25, SY))]
+out["tracks"] = [b.gnd_track_fits(x + 40, 50 + 40, x + 40, 60 + 40, 0.3) for x in (SX + 3.2, SX + 3.1)]  # the stud's hole ends at SX + 2.5
+out["H4"], out["H5"] = H4, H5
 # For stitch.py: the edge, and one ground hole to start from. All the copper of the design takes a minute
 b = board()
 for t in list(b.GetTracks()):
@@ -173,7 +175,7 @@ class WindowTests(unittest.TestCase):
     def test_holes_off_their_place(self):
         self.assertEqual(self.new("H4 off"), ["H4 is 0.20 mm from the panel insert"])
         self.assertEqual(self.new("H5 off"), ["H5 is 0.20 mm from the panel stud"])
-        self.assertEqual(self.new("no H4"), ["H4 is missing: the hole for the panel insert at (92.4, 6.7)"])
+        self.assertEqual(self.new("no H4"), ["H4 is missing: the hole for the panel insert at ({}, {})".format(*self.out["H4"])])
 
     def test_a_part_at_the_stud(self):
         self.assertRegex("\n".join(self.new("part at the stud")), r"R12 body is 0\.\d+ mm from the stud hole, need 0\.5")
@@ -190,8 +192,9 @@ class WindowTests(unittest.TestCase):
     def test_the_router_gets_the_window_and_the_stud(self):
         window = [[[105.9, 68.5], [105.9, 93.5], [130.5, 93.5], [130.5, 68.5]]]
         self.assertEqual(self.items["holes"], window)
-        rings = [i["poly"] for i in self.items["items"] if i.get("keep") and i["poly"] and math.dist(i["poly"][0], (46.7, 95.5)) < 3.1]
-        self.assertEqual([round(math.dist(p, (46.7, 95.5)), 3) for p in rings[0]], [3.0] * 48)
+        stud = [v + 40 for v in self.out["H5"]]
+        rings = [i["poly"] for i in self.items["items"] if i.get("keep") and i["poly"] and math.dist(i["poly"][0], stud) < 3.1]
+        self.assertEqual([round(math.dist(p, stud), 3) for p in rings[0]], [3.0] * 48)
 
     def test_the_score_gets_the_window(self):
         self.assertEqual(self.geometry["holes"], [[[65.9, 28.5], [65.9, 53.5], [90.5, 53.5], [90.5, 28.5]]])
