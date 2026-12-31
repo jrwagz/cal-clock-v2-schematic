@@ -42,8 +42,8 @@ The heat of the supply current arises where the current flows. Every number stan
 
 Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U7, U8, U9, R12 and the pull resistors. BZ1 makes nothing while silent, about 0.15 W while it sounds, and 0.64 to 0.84 W if its pin stays high.
 
-**U2 is the one to watch.** With the datasheet's 128 °C/W and no heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C with 5.5 V at J1.
-At the worst load it would be 141 °C, and still 99 °C with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts. The board's copper helps by an unmeasured amount.
+**U2 is the one to watch.** With the datasheet's 128 °C/W and no heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C warmer with 5.5 V at J1.
+At the worst load it would be 141 °C warmer than the air, and still 99 °C warmer with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts. The board's copper helps by an unmeasured amount.
 The [limits of J6](../README.md#what-j6-can-deliver) assume about 1.53 V across U2, and a supply near 5.5 V leaves less room.
 
 ## Errors

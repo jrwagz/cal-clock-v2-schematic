@@ -714,33 +714,33 @@
 - id: PRO-29
   rule: Production firmware has a hardware watchdog on that really resets the chip.
   how: review
-  where: 'panel-verification.md "Protection tests" (issue 02): is the watchdog enabled in the release build, and does a forced hang reset the board? On ESP-IDF the
+  where: 'panel-verification.md "Before production": is the watchdog enabled in the release build, and does a forced hang reset the board? On ESP-IDF the
     task watchdog only warns unless CONFIG_ESP_TASK_WDT_PANIC is set.'
   stage: bring-up
   reason: A hung clock must recover.
 - id: PRO-30
   rule: The watchdog is fed from the main loop, only after the critical tasks have succeeded.
   how: review
-  where: 'panel-verification.md "Protection tests" (issue 02): find each feed call; fail if it runs without checking that display refresh and other critical work
+  where: 'panel-verification.md "Before production": find each feed call; fail if it runs without checking that display refresh and other critical work
     advanced.'
   stage: bring-up
   reason: A blind feed hides a dead task.
 - id: PRO-31
   rule: The watchdog is never fed from a timer or interrupt that runs regardless of program health.
   how: review
-  where: 'panel-verification.md "Protection tests" (issue 02): fail if a feed is in an ISR or periodic timer callback.'
+  where: 'panel-verification.md "Before production": fail if a feed is in an ISR or periodic timer callback.'
   stage: bring-up
   reason: It would feed a hung program.
 - id: PRO-32
   rule: The brownout detector is enabled in production firmware.
   how: review
-  where: 'panel-verification.md "Protection tests" (issue 02): CONFIG_ESP_BROWNOUT_DET=y in the release build.'
+  where: 'panel-verification.md "Before production": CONFIG_ESP_BROWNOUT_DET=y in the release build.'
   stage: bring-up
   reason: Clean reset on a power dip.
 - id: PRO-33
   rule: The brownout threshold is above the lowest voltage at which flash writes are reliable.
   how: review
-  where: 'panel-verification.md "Protection tests" (issue 02): threshold 2.84 V or higher in the release build; the default 2.44 V fails.'
+  where: 'panel-verification.md "Before production": threshold 2.84 V or higher in the release build; the default 2.44 V fails.'
   stage: bring-up
   reason: A dip during a flash write can corrupt firmware.
 - id: ESP-01
@@ -944,13 +944,13 @@
 - id: ESP-43
   rule: Enclosure, screws, shields and battery stay clear of the antenna.
   how: review
-  where: placement-constraints.yaml antenna-clear (15 mm); panel-verification.md:62-63
+  where: placement-constraints.yaml antenna-clear (15 mm); panel-verification.md, Case fit, rows on the antenna
   stage: enclosure
   reason: ''
 - id: ESP-44
   rule: Measure the radio range with the case closed.
   how: review
-  where: panel-verification.md:184 Wi-Fi RSSI in the closed case
+  where: panel-verification.md, Prototype tests, 'Wi-Fi RSSI in the closed case'
   stage: bring-up
   reason: ''
 - id: ESP-45
@@ -974,7 +974,7 @@
 - id: ESP-50
   rule: A bulk capacitor stands near the module.
   how: review
-  where: panel-verification.md:190 burst test; if it dips, add 10 uF at C7.
+  where: panel-verification.md, Prototype tests, '+3V3 at the radio module during a Wi-Fi burst'; if it dips, add 10 uF at C7.
   stage: bring-up
   reason: No numeric distance in the document.
 - id: ESP-51
