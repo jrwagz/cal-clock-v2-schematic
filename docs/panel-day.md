@@ -6,10 +6,12 @@
 **H1** = brass thread top left. **H4** = top middle. **H2** = bottom left. **H3** = bottom middle.
 **Between threads:** measure over both screw shafts, not heads. Subtract one shaft diameter. From H1 use its screw centre. Right and down run parallel to panel edges.
 
-**Work down the sheet.** Short on time? Do rows 1 to 10 first. Finish all [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
+**Every panel at hand gets its own sheet,** rows 1 to 10 at least. Seller: ____________ Ordered on: ____________
+**Work down the sheet.** Finish all [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
 **Measure 6, 5 and 7 twice.** Within 0.2, record both and use the mean. Otherwise repeat.
-*Fits* as is. *Fine* is normal and does not delay the order. Write down the number and go on. It fits as is or after we enter your number. *Over* does not fit yet.
+*Fits* as is. *Fine* is normal and does not delay the order. Write down the number and go on. *Over* does not fit yet.
 **Out of range?** Record, photograph and continue. Tagged rows hold the order until [fixed](#out-of-range-what-happens) or the owner decides. See row 9 for depth.
+**Photos:** whole back from straight above with the ruler beside it; left header; power connector; both cable plugs, latch up.
 **Stop** (3, 4, 12) means do not use this panel or cable as is.
 
 | # | Measure | Good | Yours |
@@ -43,21 +45,20 @@
 
 ## Out of range: what happens
 
-"We move it" = holes or parts follow your numbers. Order files in about an hour (tried for three cases), then the owner's yes, checks and review.
+"We move it" = holes or parts follow your numbers: about an hour, then checks and the owner's yes.
 
 | Row | What happens |
 |---|---|
 | 5, 6, 7 *fine* | We move it. Row 7 left or down fits as it is, only our check says no: **the owner decides** on a wider limit |
-| 5 or 6 *over*, 8 | We move it, but it can take longer. Row 6: 1.2 to the left did not work in our trial |
-| 7 *over*, too thick, or a second stud under the paper | We check if the hole can stay or move. **The owner decides** whether to cut the stud flush |
-| 6, bottom end 51.4 to 53.4 | We move J2 down. **The owner decides** on J2 nearer to the board edge; over 53.1 also on a gap of only 0.8 to the header. The case needs a deeper cable pocket, and the bottom bar (row 10) may be only 15.4 |
-| 6, bottom end over 53.4 | **Order one week later** |
+| 5, 6 *over*, 8 | We move it, but it can take longer. Row 6: 1.2 to the left did not work |
+| 7 *over*, too thick, second stud | We check if the hole can stay or move. **The owner decides** whether to cut the stud flush |
+| 6, bottom 51.4 to 53.4 | We move J2 down. **The owner decides** on J2 nearer to the board edge; over 53.1 also on a gap of only 0.8 to the header. The case needs a deeper cable pocket, and the bottom bar (row 10) may be only 15.4 |
+| 6, bottom over 53.4 | **Order one week later.** Chinese New Year is February 6, 2027: count on 2 to 3 weeks |
 | 3 | Only the left side beeps, legs 1, 5, 7 or legs 2, 4, 8 from the top: we have a board for it, **the owner decides**. Anything else: another panel |
 | 4 | Another cable, or its plug wired again |
 | 10 | Bottom up to 17.9 and lip at least 55.4 below H1: smaller pads at J2 and less room to the frame, **the owner decides**. Wider, lip higher or left over 25: order the board unchanged. **The owner decides** on cutting J2's pins, with spacers of 1.0; row 9 must then read 7.5 to 8.5. Not if the frame is metal. Top: only J6, which stays empty |
 | 11, 13 to 21 | Other screws, spacers or case; 13 and 14 perhaps the board's outline |
 
-**First board:** confirm J4 seating, frame gap, J2 plug and case fit.
-Photos: whole back from straight above with the ruler beside it; left header; power connector; both cable plugs, latch up.
+**Two panels differ?** Rows 5 to 8 decide: the board must fit both within the limits above. A middle place can pass: threads and stud at most 0.14 apart, header 0.24, across and down each. Row 8 and the header's bottom end must fit on each. If no board fits both, it follows the panel of which the clocks will be built; write down the difference for the series.
 
-Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: we check insert centres from row 5 against `scripts/panel_check.py` before ordering. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; the smallest and the largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.
+Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: before ordering we run `scripts/panel_check.py` with the centres from row 5, once for each panel. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; the smallest and the largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.

@@ -431,6 +431,9 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   With its own 60 it would give 76, 61 and 77: flicker would then say nothing about the clock.
 - **Flicker, 200 against 500:** 10 MHz, white at 1.0 A, bright room, 1 m away, look past the clock. Switch between 200 and 500 (287 and 514 real) 10 times in a random order; the person says which one it is.
   9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
+- **Whine, 1 minute:** 10 MHz, quiet room, ear 30 cm from the panel, the supply as far away as its cable allows. Black, evening (white at 0.5 A) and white at 1.0 A, each at 200 and 500 pictures per second.
+  Row and picture rates (4.6 kHz and 287 Hz at 200) can be heard if a part of the panel or the board vibrates with them (calculated; not known if any does).
+  **Decides** the refresh rate: take one that is silent, if it also passes the flicker test. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
   Below level 1 only darker colour values are left, and this firmware cannot show them. Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
 - These rates are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured.
