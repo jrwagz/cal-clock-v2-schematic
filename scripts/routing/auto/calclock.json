@@ -1,12 +1,12 @@
 {
   "pair": { "nets": ["USB_DP", "USB_DN"], "width": 0.3, "gap": 0.2 },
-  "ground": { "skip": ["J1", "J2", "J4", "J6", "U3.41"], "vias": { "U2": 2 }, "edge": 9, "beside": "^(HUB_|[RGB][12]_MCU|RGB_DATA|USB_D)" },
+  "ground": { "skip": ["J2", "J4", "J6", "U3.41"], "vias": { "U2": 2 }, "edge": 9, "beside": "^(HUB_|[RGB][12]_MCU|RGB_DATA|USB_D)" },
   "front": ["USB_D?_CONN", "HUB_CLK*"],
   "supplies": {
-    "+5V_PANEL": { "twin": true, "width": 1.0, "pour": 5.0, "spoke": 1.0 },
+    "+5V_PANEL": { "twin": true, "width": 1.0, "pour": 12.0, "spoke": 1.0 },
     "VBUS_RAW": { "twin": true, "width": 0.8, "pour": 3.0, "by_track": { "J1.A4": 0.4, "J1.B9": 0.4 } },
-    "+5V": { "twin": true, "width": 0.8, "pour": 3.0, "back_width": 0.5, "spoke": 0.6 },
-    "+3V3": { "twin": true, "width": 0.6, "with_signals": true }
+    "+5V": { "twin": true, "width": 0.5, "pour": 5.0, "back_width": 0.5, "spoke": 0.6 },
+    "+3V3": { "twin": true, "width": 0.6, "with_signals": true, "pour": 3.2, "spoke": 0.8 }
   },
   "back_cost": 10,
   "via_cost": 150,
@@ -17,35 +17,25 @@
     "gaps": [{ "nets": "^(HUB_CLK.*|\\+5V|\\+5V_PANEL|VBUS_RAW)$", "gap": 0.4 }],
     "via_factor": [{ "nets": "^HUB_CLK", "factor": 10 }, { "nets": "^\\+3V3$", "factor": 1 }, { "nets": ".*", "factor": 10 }],
     "back_cost": 40,
-    "back_factor": [{ "nets": "^\\+3V3$", "factor": 0.1 }],
+    "first": ["^\\+3V3$"],
+    "back_factor": [{ "nets": "^\\+3V3$", "factor": 0.05 }],
     "rounds": 120,
     "noise": [
       { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.0, "cost": 3 },
       { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 0.6, "cost": 6 },
       { "a": "^HUB_CLK", "b": ".*", "gap": 1.4, "cost": 6 },
       { "a": ".*", "b": ".*", "gap": 0.3, "cost": 2 },
-      { "a": "^(?!GND$)", "b": "^(?!GND$)", "layer": 1, "gap": 1.4, "cost": 40, "pads": true }
+      { "a": "^(?!GND$)", "b": "^(?!GND$)", "layer": 1, "gap": 1.6, "cost": 80, "pads": true },
+      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.4, "cost": 4.5 },
+      { "a": "^HUB_CLK", "b": ".*", "gap": 0.1, "cost": 250, "across": true },
+      { "a": "^HUB_CLK", "b": ".*", "gap": 1.8, "cost": 12 }
     ],
     "over": 4,
     "slide": 10,
     "repair": 2
   },
   "tries": [
-    { "noise": [
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.4, "cost": 4.5 },
-      { "a": "^HUB_CLK", "b": ".*", "gap": 0.1, "cost": 250, "across": true }
-    ] },
-    { "noise": [
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.0, "cost": 3 },
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 0.6, "cost": 6 },
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.4, "cost": 9 },
-      { "a": "^HUB_CLK", "b": ".*", "gap": 0.1, "cost": 60, "across": true }
-    ] },
-    { "back_cost": 20, "noise": [
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.0, "cost": 3 },
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 0.6, "cost": 6 },
-      { "a": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "b": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "gap": 1.4, "cost": 9 },
-      { "a": "^HUB_CLK", "b": ".*", "gap": 0.1, "cost": 60, "across": true }
-    ] }
+    {},
+    { "first": [], "back_factor": [{ "nets": "^\\+3V3$", "factor": 0.1 }] }
   ]
 }

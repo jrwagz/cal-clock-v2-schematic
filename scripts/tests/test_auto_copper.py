@@ -75,6 +75,41 @@ else:
     covers = lambda zs, x, y: any(z.Outline().Contains(AT(x, y)) for z in zs)
     vias = lambda B, net: [xy(t.GetPosition()) for t in B.b.GetTracks() if is_via(t) and t.GetNetname() == net]
 
+    class GuardTests(unittest.TestCase):
+        def test_supply_escape_and_back_neck(self):
+            pads = {"F1": ("V", 5, 5), "U2": ("V", 15, 5), "C1": ("GND", 5, 5.81)}
+            tracks = [("V", 0.2, [(5, 5), (7, 5)]), ("GND", 0.5, [(5, 5.81), (7, 5.81)]),
+                      ("V", 0.45, [(8, 5), (14, 5)], pcbnew.B_Cu)]
+            board = made(pads, tracks)
+            from unittest.mock import patch
+            with patch("copper_paths.PATHS", [("F1.1", "U2.1", 1, 0.4)]):
+                copper.reserve(board, {"V": {"by_track": {"F1.1": 0.4}}})
+            self.assertEqual(sorted(t.GetWidth() for t in board.b.GetTracks()), [400000, 400000, 450000])
+            with patch("copper_paths.PATHS", [("F1.1", "U2.1", 1, 0.5)]):
+                copper.reserve(board, {"V": {}})
+            self.assertEqual(max(t.GetWidth() for t in board.b.GetTracks()), 500000)
+
+        def test_only_opposite_front_pair(self):
+            tracks = [
+                ("P", 0.3, [(5, 5), (15, 5)]),
+                ("N", 0.3, [(5, 5.5), (15, 5.5)]),
+                ("S", 0.3, [(5, 9), (15, 9)]),
+                ("P", 0.3, [(5, 12), (15, 12)], pcbnew.B_Cu),
+            ]
+            pads = {n: (n, 5, y) for n, y in (("P", 5), ("N", 5.5), ("S", 9))}
+            board = made(pads, tracks)
+            copper.guard_pair(board, ["P", "N"])
+            zones = list(board.b.Zones())
+            for y in (4.7, 5, 5.5, 5.8):
+                self.assertTrue(covers(zones, 10, y))
+            for y in (4.5, 9, 12):
+                self.assertFalse(covers(zones, 10, y))
+            for zone in zones:
+                self.assertTrue(zone.GetIsRuleArea() and zone.IsOnLayer(pcbnew.B_Cu))
+                self.assertFalse(zone.IsOnLayer(pcbnew.F_Cu) or zone.GetDoNotAllowZoneFills())
+                self.assertTrue(zone.GetDoNotAllowTracks() and zone.GetDoNotAllowVias())
+
+
     class FenceTests(unittest.TestCase):
         PADS = {"A1": ("S", 5, 5), "A2": ("S", 15, 5), "A3": ("S", 35, 5), "P1": ("P", 10, 6), "P2": ("P", 10, 14)}
 

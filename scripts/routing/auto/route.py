@@ -100,7 +100,8 @@ class Chain:
         fenced, routed, dst = (self.work / f"{name}{s}.kicad_pcb" for s in ("-fenced", "-routed", ""))
         best, t = None, time.time()
         for longest in self.c["fence"]:
-            self.copper("fence", src, fenced, longest, *free)
+            guard = ["--pair", *self.c["pair"]["nets"]] if name == "supplies" else []
+            self.copper("fence", src, fenced, longest, *guard, *free)
             project(self.work, fenced.stem, routed.stem)
             routed.unlink(missing_ok=True)
             tool = [*shlex.split(os.environ.get("KRT_WRAP", "")), os.environ["KRT_PYTHON"], "-X", "utf8"]

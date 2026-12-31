@@ -46,6 +46,17 @@ class LeftOpenTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
+    def test_clock_tries_both_supply_orders(self):
+        import re
+
+        orders = set()
+        for change in CONFIG["tries"]:
+            options = auto.options(CONFIG, change)
+            orders.add(any(re.search(pattern, "+3V3") for pattern in options.get("first", [])))
+            self.assertTrue(next(c for c in options["classes"] if re.search(c["nets"], "+3V3"))["twin"])
+        self.assertEqual(orders, {False, True})
+        self.assertIn("+3V3", auto.supplies(CONFIG, True))
+
     def test_tries_add_noise_rules_and_replace_the_rest(self):
         config = {"signals": {"noise": [1], "over": 0, "rounds": 9, "classes": []}, "supplies": {}}
         self.assertEqual(auto.options(config, {"noise": [2], "over": 4}), {"noise": [1, 2], "over": 4, "rounds": 9, "classes": []})
