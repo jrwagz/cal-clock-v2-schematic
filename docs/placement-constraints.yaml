@@ -659,7 +659,7 @@ constraints:
         z_mm: [3.2, 13.9]        # inside of the shaft, height above the board
         opening_mm: [14, 10.7]   # in the top edge, along x and z
         cover_mm: 1.5            # clear, fixed, flush with the top edge
-        shade_box: [68.0, 3.6, 75.9, 8.9]   # inside of the opaque shade round U8, from the board to the shaft
+        shade_box: [67.7, 3.6, 76.2, 8.9]   # inside of the opaque shade round U8, from the board to the shaft
       level: hard
       basis: decision
       source: owner, Dec 30, 2026; the numbers are calculated, docs/enclosure-requirements.md, ENC-LIGHT-4 and -5
@@ -668,6 +668,10 @@ constraints:
       check: by eye
       measure: Light shaft for U8
       changed:
+        - date: Dec 30, 2026
+          old: "shade_box: [68.0, 3.6, 75.9, 8.9]"
+          reason: Owner, Dec 30, 2026. The old shade left 0.55 mm beside the body of U8 (x 68.55 to 75.35), but the board can
+            move 0.6 mm in the case, and 0.7 with screw holes of 3.4 mm (calculated).
         - date: Dec 30, 2026
           old: "today: [74.4, 5.5], size_mm: [10, 4.5]; U6 and U8 look out of the back of the case through one window"
           reason: The owner decided that the sensor looks out of the top edge, because the clock also hangs flat on a wall, and that
