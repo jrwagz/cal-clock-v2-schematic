@@ -435,11 +435,12 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Row and picture rates (4.6 kHz and 287 Hz at 200) can be heard if a part of the panel or the board vibrates with them (calculated; not known if any does).
   **Decides** the refresh rate: take one that is silent, if it also passes the flicker test. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
-  Below level 1 only darker colour values are left, and this firmware cannot show them. Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
+  Below level 1 there are only darker colours, and at 200 pictures per second their lowest part is black there: values up to 30 of 255 (calculated; [other rates](../hub75-timing.md#expected-firmware-settings)). This firmware cannot show them. Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
 - These rates are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured.
 - A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
 - **Pass:** at least 5 ns on both sides, and no wrong pixel. All five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware to it.
-  Wrong pixels at 10 MHz: first drive 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at `J4.13` is the cause (M7: over 1.4 V). Then a slower clock, if the time is the cause.
+  **A clean measurement at J4 does not prove the picture:** the panel's own buffers come after it ([how much](../hub75-timing.md#board-limit)). The count of wrong pixels decides.
+  Wrong pixels at 10 MHz: first drive 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at `J4.13` is the cause (M7: over 1.4 V). Then a clock below 10 MHz, if the time is the cause: [another build](../hub75-timing.md#expected-firmware-settings), this firmware has no command for it.
   **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026). Against flicker, raise the refresh rate, not the clock.
 - Clock turns back between 1.5 and 3.5 V on its edge: 47 ohm in R17, by hand on one board.
 

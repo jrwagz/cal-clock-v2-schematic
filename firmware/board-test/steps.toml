@@ -2687,7 +2687,7 @@ ask = "Wi-Fi signal in the closed case, panel lit"
 expect = "-75 to -20 dBm"
 signed = true
 own = "-75 dBm: enough for a clock. Compare it with a bare module at the same place"
-bad = "Compare with the panel off and with 8 or 20 MHz. Then the antenna or the WROOM-1U."
+bad = "Compare with the panel off and with 16 or 20 MHz. Then the antenna or the WROOM-1U."
 src = ["panel: Wi-Fi RSSI in the closed case", "panel: | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate)"]
 min = 4
 
