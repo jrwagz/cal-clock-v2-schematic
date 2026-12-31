@@ -714,8 +714,9 @@
 - id: PRO-29
   rule: Production firmware has a hardware watchdog on that really resets the chip.
   how: review
-  where: 'panel-verification.md "Before production": is the watchdog enabled in the release build, and does a forced hang reset the board? On ESP-IDF the
-    task watchdog only warns unless CONFIG_ESP_TASK_WDT_PANIC is set.'
+  where: 'panel-verification.md "Before production": is the watchdog enabled in the release build, and does a forced hang restart the clock with the panel
+    dark and the buzzer silent? On ESP-IDF the task watchdog only warns unless CONFIG_ESP_TASK_WDT_PANIC is set, and then it resets only the CPUs: OE and the buzzer
+    pin can stay driven (hub75-timing.md, "Current cap"). Pass: its handler sets OE high and the buzzer low first, or a watchdog resets the whole digital part.'
   stage: bring-up
   reason: A hung clock must recover.
 - id: PRO-30
