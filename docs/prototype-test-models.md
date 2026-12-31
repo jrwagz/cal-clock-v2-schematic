@@ -12,13 +12,13 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 ### Tools
 
 - **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
-- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. Two or three more thermocouples. Small clips, or thin wire to solder on.
+- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Eight thermocouples of type K, nine for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
 - Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
-- For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
-- For repairs from evening 1 on: fine soldering iron, flux, hot air. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
-- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
+- For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board with a program of your own (one pin low for 5, 10, 20, 50, 200 and 2,000 ms).
+- For repairs from evening 1 on: fine soldering iron, flux, hot air, and **a 65 W iron with a wide tip (2.4 mm) for J4, the tab of U2 and the shell of J1.** Leaded solder. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
+- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
 
 ### Loose parts and spares
 
@@ -27,7 +27,7 @@ How many spares is not decided: one of each is enough for one repair (our propos
 
 | What | LCSC number | How many | For |
 |---|---|---|---|
-| J4, socket 2 x 8 | C30734 | 5, one per board | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
+| J4, socket 2 x 8 | C30734 | 6: one per board, one to practise on | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
 | J2 cable, crossed | C49384153 | 2, less those you have from panel day | One to use, one to cut (M2) |
 | M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
 | STEMMA QT cable | - | 1 | J5 |
@@ -186,6 +186,9 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 - **Step 8b:** the other contact would carry 2.1 A alone, and it is made for 1.5 A.
 - **The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data sheet, p. 20).
   Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there the panel must stay fully dark. If you are not sure, measure `J4.15` in M10.
+- **J4, soldering:** its [drawing](https://datasheet.lcsc.com/datasheet/pdf/1dcec682b6865cf1444e863c6c139e0f.pdf) allows 220 C for 10 s, and says nothing about more. So practise on a spare socket: 65 W iron, 300 C, tinned 2.4 mm tip, flux, a thermocouple at the joint and at the socket.
+  Pins 1 and 16 first, then look if it sits flat. Alternate the ends, with the ground pins 4 and 8 between signals. Heat pin and ring together, feed the solder opposite the tip. Dry after 2 s: stop, let it cool, new flux. Never preheat the panel.
+  A cold joint can hide under a good pad: that is why step 7b measures from the contact of the socket.
 
 ### M1 to M3. Supply and current
 
@@ -206,6 +209,9 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 - **Thermal camera:** only with the case open, and with matte tape on U2, U3 and F1, because bare metal reads far too cold. Take the picture within 10 s of opening.
 - **Chip sensor:** the 1 C in the correction is what the chip warms itself at once (calculated).
 - **A sensor on our board does not help** in place of one at J5, because the panel is the hot part.
+- **The 14 on a wall:** panel's back minus chip at 2.1 A, room 35 C, from the [table of the rule](heat-tool.md#a-rule-for-the-firmware): shelf with slots 18 C, wall with slots 16, closed on a shelf 12, wall with blocked slots 0. The line is at 29.
+  With the rule the wall with slots settles at 0.61 A: chip and panel's back both 61 C. So a 14 that holds with slots on a shelf also holds on a wall. Measured in M4 are only the open board (13 C at 2.1 A) and the closed box: with slots, 25 C, it is 20 C by calculation.
+- **Settled too early:** with 1 C in 10 minutes, a box that needs an hour for two thirds of its warming (assumed) can still be 6 C low. Begun hot, straight after 2.1 A, it reads too warm at 0.5 A, and the line comes out too flat.
 - **Box with open slots:** the panel's back should reach 70 C at about 1.4 A (1.0 to 1.9). Panel's back minus corrected chip reading with T5: -1 C at 0.5 A, +6 (4 to 8) at 1.0 A, +13 (9 to 16) at 1.5 A.
 
 | Middle values | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
@@ -289,6 +295,9 @@ Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges
 ### M13 and M14. Buzzer and motion sensor
 
 - **M13, current with the tone:** calculated, the coil's inductance is derived from its data sheet. The coil lies across D7, so no meter can test D7 on the board. The band of D7 shows its direction.
+- **M13, loudness:** calculated from the data sheet's 85 dB at 10 cm: open 64 dB at 1 m, closed about 62 on a shelf and 61 flat on a wall, with assumed losses and reflections. At 2 m 6 dB less.
+  In [a study with hearing loss](https://pubmed.ncbi.nlm.nih.gov/19125029/), a high alarm of 75 dBA woke only 56 % of the sleepers, and a 520 Hz square wave 92 %. Another signal, other people: a warning, not a prediction.
+- **M14, taps:** a light tap reaches U9 with 0.47 g at the top, 0.36 at a side and 0.24 at the front, a slammed door with 0.1 to 0.4 g (assumed coupling). `tap 4` (0.25 g) is the calculated start if a face is too weak; then the false taps again.
 - **M14, 10 uF:** ST asks for 10 uF beside the 100 nF at VDD (LIS2DW12 data sheet, p. 25), but on our board the nearest one, C8, is about 36 mm away.
 - **M14, X-ray pictures:** five good boards alone prove little: with 45 % bad joints, five good ones in a row still happen in 5 of 100 orders (calculated).
 

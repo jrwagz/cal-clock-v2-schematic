@@ -12,24 +12,24 @@ The program has the same order, with two exceptions in M8: **it never asks for t
 | When | Do | Board | Your time + waiting | Decides |
 |---|---|---|---|---|
 | With the order | Buy [tools](#tools) and [loose parts](#loose-parts-and-spares). Ask JLCPCB for X-ray pictures of all five U9 ([M14](#m14-the-motion-sensor)). Measure the panel: [panel day](panel-day.md) | - | - | Spacers, J4 |
-| Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters | - | 45 min + 7 h, stay at home | Which supplies may be used; slots |
+| Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters | - | 45 min + 7 h, stay at home | Which supplies may be used; if the slots cool enough |
 | Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each, 2 h 30 min in all | Which boards may get power |
 | Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 10 min | If the other boards may go onto a panel |
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
-| Evening 4 | M10, M11, M13, M14 | 1 | 1 h 40 min + 1 h 5 min | Soft start, reset chip, buzzer, sensor |
-| 1 or 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **Current cap, slots in the case** |
-| Evening 5 | M12, then buzzer and taps in the closed case | 1 | 45 min | Metal, paint and cables near the antenna |
+| Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it | 1 | 2 h + 1 h 15 min | Soft start, reset chip, buzzer, sensor |
+| 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **The rule for the firmware, and so the current cap** |
+| Evening 5 | M12, then in the closed case: Wi-Fi, reach of the service holes, FM radio | 1 | 45 min | Metal, paint and cables near the antenna |
 | Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 50 min | If board 1 was typical |
-| 1 or 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
+| 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
 | Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 50 min | Clock speed, buffers, U9 in production |
 | After all that | [Trials](#trials-that-change-a-board): a fast test, then changed boards | 1 to 5 | 3 h or more | Parts of the next board |
 
-**The three results that matter most:** which supply and cable we ship (M1 to M3), how much current the firmware may allow (M2 to M4), and whether the case needs slots (M4, M5).
+**The three results that matter most:** which supply and cable we ship (M1 to M3), how much current the firmware may allow (M2 to M4), and whether the case with its slots cools as calculated (M4, M5).
 Board 1 alone answers them, up to M4.
 
 - **Who decides:** you write the numbers down and set `clkphase` and drive strength. Everything else in the column "Decides" is a proposal to the owner.
 - **Stop:** wrong value in sections 1 and 2, smell, a part too hot to touch, light that nobody asked for. Serial adapter off, power off, then [prototype repairs](prototype-repairs.md). Go on only when the reading is right.
-- **Somebody at home:** a board with power, open or in a case, never runs alone. A partial short of a few ohm makes up to about 9 W in one spot, and neither the supply nor F1 ends it (calculated).
+- **Somebody at home:** a board with power, open or in a case, never runs alone. M4 wants eight readings every 10 minutes. Leave the house only between two loads (`quit`, power off): an interrupted load starts again. A partial short of a few ohm makes up to about 9 W in one spot, and neither the supply nor F1 ends it (calculated).
 - **A measurement M1 to M14 outside its range is not a failed test:** it shows which model is wrong. Do what stands at "Outside", write it down, tell the owner, and correct the model before the next board.
 - **Results:** the program keeps them in `firmware/board-test/boards/`. By hand: [paper form](prototype-test-models.md#paper-form). Then fill in ["Decided"](#5-results).
 
@@ -74,7 +74,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
 1. Look at the direction of the 22 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
    - **C1 first, on each new board:** it is the likeliest part to stand up or sit crooked.
-   - **The pins of J1:** bridges, dry joints, a part that sits askew. Outer pairs first (ground beside VBUS). Look also for solder in the slots of the four shell legs. Only tacked: fill them with an iron.
+   - **The pins of J1:** bridges, dry joints, a part that sits askew. Outer pairs first (ground beside VBUS). Look also for solder in the slots of the four shell legs. Only tacked: fill them from the back with the 65 W iron.
    - **The vias near U3 and C6, on both sides:** part of the copper ring missing.
    - **R18:** both ends soldered flat. Then U7 beside it: bridges.
    - Solder bridges at U3, U4, U5 and U8.
@@ -137,7 +137,7 @@ Do M1 first: no board gets power from an unknown supply.
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
 | 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: U9 `none` = its joints. Reflow it now, before J4 is soldered.** The guided test finds it only in M14 |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
-| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts. **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First `J4.4` against `TP3`, both ground: under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
+| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
 
@@ -255,6 +255,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Probe:** thermocouples with polyimide tape at the wide tab of U2 (`U2.2`), on the metal can of U3, on the shell of J1, and on `F1.2`. **`F1.2` carries +5V: put tape under the thermocouple.**
   Two more hang free in the air: 10 mm behind the board, and beside F1. One on the panel's back.
 - **Firmware:** T5, always from low to high load. Settled means: nothing moves by more than 1 C in 10 minutes.
+  In a slow box a reading may still be up to 6 C low (calculated): a point that close to its limit gets one more round, `--redo` at once, 20 minutes.
 - **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it.
   Switch on, mode T0, and take the mean of `chip=` in the first 10 lines. Correction = room + 1 - mean. Add it to every later reading.
 - **Stop at the first of these,** in every run. **A stop is a result, not a fault.** No limit is raised to finish a table.
@@ -269,11 +270,10 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 | A box of PLA | 50 C |
 
 - **Open on the table:** 0.5, 1.5 and 2.1 A, each until it settles.
-- **Closed box:** the panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6). So:
+- **Closed box, on the next morning, begun cold:** the bad case, as if all slots were blocked. The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6). So:
   1. 0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop: write down current, time and all temperatures, and tell the owner.
   2. 1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**
   3. Calculate the rest for each point: the rise above the room at 0.5 and at 1.0 A, and a straight line through both, gives 1.5 and 2.1 A. Compare them with the table: in the closed box 1.5 A is not reached, and 2.1 A is not run.
-- Box with open slots, if the closed one needs them: the same order, [expected values](prototype-test-models.md#m4-temperatures).
 
 | Closed box, room 25 C, in C | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
 |---|---|---|---|---|
@@ -291,8 +291,16 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler.
   **It must stay under 14 x A:** 7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A. Larger: the [rule for the firmware](heat-tool.md#a-rule-for-the-firmware) would let the panel's back over 70 C.
   Then set its 14 higher, so that the line lies at least 4 C above every point.
-- **Outside:** hotter than the range at 0.5 A: do not go on; repeat M5. Within or above it at 1.5 A, reached or calculated: slots at bottom and top, or a lower cap for long full-white pictures.
-  Cooler than the range: the case may stay closed; repeat on a second board first.
+  **Flat on a wall the 14 holds too, by calculation:** 16 C at 2.1 A, less than the 18 C of the same case on a shelf ([numbers](prototype-test-models.md#m4-temperatures)).
+  Above the range at 1.5 or 2.1 A: measure with open slots too, on a shelf and flat on a wall, before you trust the 14.
+- **Decides the cap:** 2.1 A, or less if the supply that we ship holds less in M3, **but only with that rule in the clock's firmware. Without it: 0.5 A,** also flat on a wall, as long as the slots are open.
+  `heat_cap`, the first limit of the closed box, is no cap: it shows the reserve with blocked slots.
+- **Slots at bottom and top are a must** ([ENC-HEAT-1](enclosure-requirements.md#5-heat-and-material)). Leaving them out is the owner's decision, and needs a cap without slots, from two boards.
+- **Outside, at 0.5 or 1.0 A in the closed box,** look in this order:
+  1. The room: the table is for 25 C. Add (room - 25 C) to every range. All fit now: the owner accepts the step (`--accept`), and the program goes on.
+  2. One point alone: press its thermocouple on again, then `--redo`. The panel's back must be hotter than the air behind the board. Still outside: the solder joint of that part.
+  3. All points hotter: do not go on. Tell the owner, and repeat M5.
+- **Outside, the lines:** hotter at 1.5 A, reached or calculated: less reserve with blocked slots than expected, tell the owner. Cooler: a loose thermocouple first.
 - **Decides J5 in production:** white bright enough with a line that lies above every point: J5 is not fitted. Too dark: J5 stays, for a temperature sensor on the panel's back.
 
 ### M5. The empty box with two heaters
@@ -366,9 +374,10 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Flicker, 200 against 500:** 10 MHz, white at 1.0 A, bright room, 1 m away, look past the clock. Switch between 200 and 500 (287 and 514 real) 10 times in a random order; the person says which one it is.
   9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
 - **Whine, 1 minute:** 10 MHz, quiet room, ear 30 cm from the panel, the supply as far away as its cable allows. Black, evening (white at 0.5 A) and white at 1.0 A, each at 200 and 500 pictures per second.
-  **Decides** the refresh rate: take one that is silent, if it also passes the flicker test. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
+  **Decides** the refresh rate: take one that is silent, if it also passes the flicker test. Both do: 200, it keeps more dark colours. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
-- **Decides:** all five boards pass 20 MHz: keep the buffers. Only 10 MHz passes: limit the firmware to it.
+- **Decides the clock, after all five boards:** 10 MHz, if all five pass it: it is enough by calculation. The buffers stay.
+  16 or 20 MHz only if 10 is not good enough (flicker, dark colours) and all five pass it, cold and warm. One board fails 10 MHz: its solder joints first.
 - **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then a clock below 10 MHz, if the time is the cause: [another build](../hub75-timing.md#expected-firmware-settings).
   **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1. Against flicker, raise the refresh rate, not the clock.
 
@@ -398,7 +407,8 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Outside:** later than 1 ms (our choice), or low again afterwards: check R5, C4 and C8.
 - **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
   Expect a normal start or no interruption every time: 0 bad starts of 60. Write down the gap at `TP2`, not the one of the switch.
-  **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat. If it still hangs, tell the owner: reset chip on the next board.
+  **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat: in `firmware/board-test/sdkconfig.defaults` change `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4` to `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_3`, then `build.sh upload`.
+  Afterwards change it back and load again: **`git diff` must be empty.** If it still hangs, tell the owner: reset chip on the next board.
 
 <a id="m11-the-two-light-sensors-side-by-side"></a>
 
@@ -444,6 +454,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   Boards 2 to 5 have no such step: there only the magnifier finds a loose or turned D7.
 - **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82). `Q1.3` falls under 0.3 V in each pulse (our choice).
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
+  **Then in dBA with a calibrated meter, by hand:** closed, on a shelf and flat on a wall, 1 m in front and at the pillow. Microphone at three places 10 cm apart; the lowest counts. Expect about 62 at 1 m (58 to 64). **That this wakes a sleeper is not proved:** [why](prototype-test-models.md#m13-and-m14-buzzer-and-motion-sensor).
   **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
 - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
@@ -458,7 +469,9 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Answer:** address 0x19, register 0x0F reads 0x44. On all five boards: this is the test of its hidden solder joints, together with the next line.
 - **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g.
 - **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice).
+  **Then 20 on each face alone, by hand:** top, left, right, back and front, on a shelf and flat on a wall. `quit`, `build.sh monitor PORT`, `taps=` before and after. Weakest by calculation: the front.
 - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice).
+  **Then 5 minutes on a shelf and 5 flat on a wall:** firm steps on the floor, and 5 slammed doors. None (our choice). A fast slam can look like a tap (calculated): then write down which one, and tell the owner.
 - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again.
 - **X-ray pictures:** ask JLCPCB for those of all five U9, **with the order**. Look for bridges, and for pads with little solder.
 - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
@@ -496,7 +509,13 @@ T7 six lines at 1 MHz, panel dark. T8 light sensor, black or white at 1.5 A. T9 
 
 `validate.py --compare` shows all boards side by side. Then fill in, and give it to the owner:
 
-**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz, refresh 200 / 500. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, fast test for a batch yes / no, HASL / ENIG
+**Decided after M4 on two boards:** cap ______ A (0.5 A without the rule for the firmware), the 14 of that rule ______, supply and cable ______ (over 4.6 V at this cap; price ______), J5 yes / no. Slots: yes (must)
+
+**Decided after evening 9:** `clkphase` ______ drive ______ clock ______ MHz, refresh 200 / 500, soft start yes / no, reset chip yes / no, buzzer yes / no, pitch ______ Hz, longest tone ______ s, motion sensor yes / no, `tap` ______, HASL / ENIG
+
+**Decided after the trials** (a trial that was not needed: no change): +5V on GPIO9 yes / no, C2 ______ uF, 33 ohm yes / no, fast test for a batch yes / no
+
+**Open until the clock's own firmware has run for two weeks:** D2 yes / no, module N8R2 yes / no
 
 ## 6. Shopping list
 

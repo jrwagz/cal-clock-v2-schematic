@@ -187,7 +187,7 @@ One board is enough. Expected values are calculated.
       Board open on the table, **panel off**. On the cut J2 cable of M2: three 10 ohm and two 15 ohm resistors side by side, together 2.0 to 2.1 A, on a tile away from the board.
       Supply A, radio at full power (T4, after "allow"). Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12. The warm case is then calculated, with the 2.1 A line of M4.
   - **2.1 A is not safe in a closed case without slots:** the air beside F1 gets 71 °C (60 to 85) in a room at 25 °C, over the 64 °C of F1 and the 57 °C with a load on J6.
-    So it needs a lower cap: the current at which the first limit comes in M4. Expected: panel's back at 1.2 A, 57 °C at 1.3 A, 64 °C at 1.7 A, and less in a warmer room.
+    So the slots are a must, and the firmware needs its [rule](docs/heat-tool.md#a-rule-for-the-firmware), or a cap of 0.5 A. First limits without slots in M4. Expected: panel's back at 1.2 A, 57 °C at 1.3 A, 64 °C at 1.7 A, and less in a warmer room.
     With the slots of M5 the air stays at 41 °C (38 to 56), and only the panel's back is over its limit.
 - [ ] Fuse F1. In the three runs, measure the C1.1 to TP1 drop. Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6. It must be stable; repeat attach with the actual add-on capacitance.
       Then compare the air beside F1 from M4 with its limits: below 64 °C without J6 load; with 0.20 A extra below 57 °C, and at 55 °C average ≤2.56 A and peak ≤2.74 A ([F1 table](docs/design-decisions.md#circuit)). If hotter, overloaded or still rising, stop and request a lower panel cap.
