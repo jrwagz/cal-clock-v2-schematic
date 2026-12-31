@@ -86,6 +86,12 @@ SUPPLY_EXEMPT = {
 }
 SUPPLY_EXTRA_NETS = ("VBUS_RAW",)
 
+# Legs that are one contact inside a button. On two nets, they join these nets for ever: EN to GND is a chip that never starts.
+JOINED = (("SW2.1", "SW2.2"), ("SW2.3", "SW2.4"), ("SW3.1", "SW3.2"), ("SW3.3", "SW3.4"))
+
+# Parts with a plus or a band: pin 1 and its net. DRC and the netlist accept a turned part if the schematic is turned too.
+POLARITY = {"C2.1": "+5V", "D1.1": "+5V", "D3.1": "GND", "D4.1": "GND", "D7.1": "+3V3", "BZ1.1": "+3V3"}
+
 # Nets that must have a test pad. No USB_ net may have one.
 TESTPAD_NETS = ("+5V", "+3V3", "GND", "EN", "BOOT_IO0", "UART_TX", "UART_RX", "HUB_OE_MCU", "VBUS_RAW", "+5V_PANEL")
 TESTPAD_USB_PREFIX = "USB_"
@@ -256,6 +262,16 @@ def find(parts, nets):
                 continue
             if pin not in SUPPLY and pin not in SUPPLY_EXEMPT:
                 findings.append(f"supply: {pin} is on a supply net and in neither table")
+
+    # Legs of a button that are one contact.
+    for a, b in JOINED:
+        if pin_nets.get(a) != pin_nets.get(b):
+            findings.append(f"button: {a} and {b} are one contact, but not on one net")
+
+    # Parts with a plus or a band.
+    for pin, net in POLARITY.items():
+        if pin_nets.get(pin, {net}) != {net}:
+            findings.append(f"polarity: {pin} is not on {net}")
 
     # ADC filters: a fitted source needs a fitted 10nF or larger capacitor to GND.
     for net, source in ADC_FILTERS.items():

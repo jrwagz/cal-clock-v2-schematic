@@ -84,6 +84,9 @@ class CircuitCheckTests(unittest.TestCase):
         def drop_pin(pin):
             return lambda parts, nets: remove_pin(nets, pin)
 
+        def move_pin(pin, net):
+            return lambda parts, nets: (remove_pin(nets, pin), nets[net].add(pin))
+
         cases = (
             ("R5 marked not fitted", "pull: HUB_OE_MCU", unfit),
             ("R6 value 47k", "i2c: I2C_SDA", value("R6", "47k")),
@@ -92,6 +95,9 @@ class CircuitCheckTests(unittest.TestCase):
             ("new pin U9.1 on +3V3", "supply: U9.1", add_pin("+3V3", "U9.1")),
             ("TP12 removed from EN", "testpad: EN", drop_pin("TP12.1")),
             ("TP99.1 added to USB_DP", "testpad: USB_DP", add_pin("USB_DP", "TP99.1")),
+            ("SW3.2 on GND, not on EN", "button: SW3.1", move_pin("SW3.2", "GND")),
+            ("D7 turned", "polarity: D7.1", move_pin("D7.1", "BUZZER_COIL")),
+            ("SW2.4 left open", "button: SW2.3", drop_pin("SW2.4")),
         )
         for label, prefix, mutate in cases:
             with self.subTest(label=label):

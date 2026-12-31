@@ -33,10 +33,12 @@ script. Paths and commands are from the repo root.
 - `scripts/circuit_check.py` (CIRCUIT in `check.py`) checks the `PULLS`, `PULL_RANGE`, `EN_CAP_RANGE`,
   `ADC_FILTERS`, `ADC_CAP_MIN`, `POINT_TO_POINT`, `NO_CAPACITOR`,
   `I2C_NETS`, `I2C_RANGE`, `BUFFERS`, `BUFFER_INPUT_PINS`, `BUFFER_POWER_PINS`, `SUPPLY`, `SUPPLY_EXEMPT`,
-  `SUPPLY_EXTRA_NETS`, `TESTPAD_NETS` and `TESTPAD_USB_PREFIX` tables against the netlist.
+  `SUPPLY_EXTRA_NETS`, `JOINED` (button legs that are one contact), `POLARITY` (pin 1 of the parts with a plus or a band), `TESTPAD_NETS` and `TESTPAD_USB_PREFIX` tables against the netlist.
 - `scripts/value_check.py` (VALUES in `check.py`) rejects chip parts smaller than 0805, empty values, and
   capacitor MPNs with a Y5V or unknown dielectric.
-- `scripts/tests/test_board_file.py` holds six decisions about the board and project: the board name text, printed part names, fitted through-hole parts, U3 heat holes, the USB net class and the core layer. A new through-hole part needs an entry in `THROUGH_HOLE`.
+- `scripts/tests/test_board_file.py` holds nine decisions about the board and project: the board name text, printed part names, fitted through-hole parts, the part numbers in `DECIDED`, the smallest drills of J2 and J4 (`DRILL`), the solder paste and the heat holes under U3, the USB net class and the core layer. A new through-hole part needs an entry in `THROUGH_HOLE`.
+  `DECIDED` lists the parts that have a twin with the same pads and another pin order, gain or limit. **Another part there needs the owner's yes and a read data sheet**, not only a new line.
+- `scripts/tests/test_printed_names.py` compares the names printed at the test pads, J2, J6, BOOT and RESET with the nets of their pads, and looks for the two warnings "SOCKET FACES PANEL" and "NOT WITH USB".
 - `scripts/fab_check.py` measures the finished Gerber zip against the fab's limits where DRC is blind: gaps inside one net, copper bridges, slots and
   mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
   It also checks that the order files are present and not empty, each plated hole lies in copper, each solder hole is open in the mask, and no paste lies under the mask.
@@ -54,6 +56,9 @@ for the person who reviews, sorted into the stages parts, schematic, layout, enc
 `scripts/check.py` now compares the value of every resistor and capacitor with its part number, and
 each part number with JLCPCB's name for its LCSC number. It still does not see a wrong part that is
 wrong consistently, for example `Value`, `MPN` and `LCSC` all changed to another resistor, nor the
-values of other parts. Compare every changed value with [design-decisions.md](design-decisions.md)
+values of other parts. For the parts in `DECIDED`, a unit test does. Compare every changed value with [design-decisions.md](design-decisions.md)
 and the datasheet by hand. An entry in `FOOTPRINTS` is an approval: a new entry means the datasheet
 drawing was read, and the check cannot see whether it was.
+
+No check sees a pad of one of our own footprints that gets narrower in the board and in `CalClock.pretty/` alike. The checks were
+tried with one planted mistake at a time, so two at once, where one hides the other, may pass.
