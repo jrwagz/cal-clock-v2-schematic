@@ -2721,7 +2721,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=4. RGB LED data=5. Panel current (ADC1)=9. SDA=42 SCL=41."
+	(text "User button=4. RGB LED data=5. Panel current (ADC1)=9. SDA=42 SCL=41. Motion INT1=1. Buzzer=2."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -2950,14 +2950,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f5c9af59-1d69-4b7e-99ed-d94a02240da3")
-	)
-	(no_connect
-		(at 116.84 71.12)
-		(uuid "5d0b6a0e-6f0c-4b52-9d0e-0c59a1f10001")
-	)
-	(no_connect
-		(at 162.56 78.74)
-		(uuid "5d0b6a0e-6f0c-4b52-9d0e-0c59a1f10002")
 	)
 	(no_connect
 		(at 162.56 96.52)
@@ -3580,6 +3572,70 @@
 			(type default)
 		)
 		(uuid "fbdc66b7-ced2-469b-af38-1c5197dc1902")
+	)
+	(wire
+		(pts
+			(xy 116.84 71.12) (xy 114.3 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1eac3603-799f-5965-aa30-cc79e765eafb")
+	)
+	(global_label "MOTION_INT"
+		(shape bidirectional)
+		(at 114.3 71.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b024b55c-ea9d-512f-aa34-2f550992fd9b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 114.3 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 162.56 78.74) (xy 165.1 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "be0a408d-e935-5563-b3f8-d8286b0cb46d")
+	)
+	(global_label "BUZZER"
+		(shape bidirectional)
+		(at 165.1 78.74 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "64a3107a-e728-5c0b-8c79-a934dcdb023a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 165.1 78.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 	)
 	(global_label "HUB_LAT_MCU"
 		(shape bidirectional)

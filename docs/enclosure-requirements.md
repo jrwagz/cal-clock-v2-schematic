@@ -35,6 +35,7 @@ A test compares x and y with the board file, so this table is always right for t
 | SW2 | 73.3 | 12.2 | 1.5 | BOOT button, pressed from behind |
 | SW3 | 5.6 | 8.9 | 1.5 | RESET button, pressed from behind |
 | U8 | 71.95 | 7.6 | 2.35 | I2C light sensor. It faces the back; its light comes from the top edge, through the shaft (ENC-LIGHT-5). Its light spot is at (71.95, 6.1) |
+| BZ1 | 50.3 | 65.0 | 3 | Buzzer. Its sound port is in its lower side, at (50.3, 69.25), about 1.6 above the board (assumed), and looks down (ENC-OPEN-9) |
 | D2 | 31.95 | 52.2 | 1.6 | RGB LED, shines back |
 | D3 | 5.85 | 73.4 | 1 | Red LED, always on |
 | D4 | 61.2 | 73.3 | 1 | Red LED, always on, dimmer |
@@ -119,6 +120,7 @@ The USB-C opening and the USER button are in the left side wall seen from behind
 | ENC-OPEN-5 | Behind each of these holes a guide tube, 2.0 mm inside, about 4 outside, that ends 1.5 mm above the button. The button's top is 10.9 mm from the inner face of the back | **must** | calculated | as ENC-OPEN-3 | Tube touches no part and no cable |
 | ENC-OPEN-6 | The light sensor U8 looks out of the **top edge** of the case, through a shaft (ENC-LIGHT-5): opening 14 x 10.7 mm, x 65.0 to 79.0, z 3.2 to 13.9. No window in the back. Only 1.3 mm are left between the shaft and the tube of BOOT: make this wall one piece with the tube | **must** | owner, Dec 30, 2026; numbers calculated | `sensor-window` | Look down the opening: white inside, and nothing in the way |
 | ENC-OPEN-7 | Slots for air: section 5. No slot in front of the panel's light space | **must** | calculated, Dec 30 | ENC-HEAT-1 | |
+| ENC-OPEN-9 | The sound of the buzzer BZ1 leaves through the **bottom edge**: at least 60 mm² open in the bottom wall between x 50 and 62. The first two slots of ENC-HEAT-3 beside the cable give 70, so no hole of its own is needed. No rib, foam or cable between the port at (50.3, 69.25) and them, and the cap of D4 (ENC-LIGHT-6) does not close the way | **must** | assumed | [Placement](../layout-notes.md#placement) | [M13](prototype-test-plan.md#m13-the-buzzer): compare the loudness with the open board |
 | ENC-OPEN-8 | J5, J6 and the test pads need **no** opening. They are reached with the back off. With the case closed only USB, USER, BOOT and RESET can be reached | **must** | owner for ESD; rest assumed | [Bring-up](../panel-verification.md#bring-up) | |
 
 ## 4. Cables
@@ -305,6 +307,7 @@ Flat, good paint: 18 to 24 % on a white wall, 12 to 17 % on a grey one, 7 to 11 
 
 | Date | Board | What changed |
 |---|---|---|
+| Dec 30, 2026 | v0.1.0-alpha.13 | The buzzer BZ1 (3 mm high) and the motion sensor U9 (0.7 mm) are on the board. New: ENC-OPEN-9, the way out for the sound. No other number changes |
 | Dec 30, 2026 | v0.1.0-alpha.13 | **Owner:** the clock also hangs flat on a wall (ENC-Q-4 closed), and the light sensor looks out of the top edge through a white shaft, not out of the back. The analog sensor U6 goes and U8 stays: the better sensor, and no risk at the start of the chip (ENC-Q-6 closed; its tables are gone). New: ENC-MOUNT-11, ENC-CABLE-7, ENC-RADIO-6, ENC-USE-7 and -8. Now a must: ENC-LIGHT-5 and -6, ENC-HEAT-6, ENC-USE-1 and -4. Slots at the top 9 cm² (was 10) |
 | Dec 30, 2026 | v0.1.0-alpha.13 | ENC-Q-6: the owner decided the resistors of U6 (47 kohm, R20 empty; one board tries 470 and 10 kohm). The funnel stays open |
 | Dec 30, 2026 | v0.1.0-alpha.13 | ENC-CABLE-1: the power cable runs over the side with the parts. "Behind the board" could be read as between board and panel, where it does not fit. The pocket of ENC-Q-1 was calculated that way already: no number changes |

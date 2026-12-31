@@ -80,6 +80,11 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   Firmware must switch D2 off while it reads U8. D4 is 68 mm away and D3 94 mm.
 - The analog light sensor U6 was right of U8 until Dec 30, 2026. Its place, x 74.5 to 79.5, y 3.9 to 10, and those of C11 and R20 between U3 and U8 are free.
 - C15 is below left of U8, about 4 mm along the copper from its supply pin. SCL, left of U8, passes other tracks on B.Cu for 4.6 mm.
+- **U9 (motion sensor)** is at (62.0, 6.07), right of U3, with C16 right of it. The area `U9_NO_COPPER` keeps copper away on the front under it.
+- **BZ1 (buzzer)** is at (50.3, 65.0), its sound port towards the bottom edge, 8.75 mm from it. Right of it stand Q1, D7, R22 and R21, and C17 beyond the +3V3 track.
+  Four areas on the front keep copper away from its bare metal: the side tabs (`BZ1_TAB_TOP`, `BZ1_TAB_BOTTOM`) and two round spots (`BZ1_SPOT_LEFT`,
+  `BZ1_SPOT_RIGHT`). The drawings do not say what these are connected to. The track of the coil passes between them.
+- BUZZER is the longest signal track, 81 mm: from GPIO2 at the top of U3 down to R21, with 3 short pieces on B.Cu. R22 is at its far end, beside Q1, so that a break of the track leaves the buzzer off.
 - BOOT (SW2) is above the window, between U3 and J5. RESET (SW3) is in the top left corner, above SW1.
 - Test pads are where they route shortest: TP1 and TP3 (bench 5 V, [never together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) above D1, TP2 (3.3 V sense) at the bottom edge, left of D4, TP4 (OE)
   between U3 and U4, TP8 to TP10 (UART) right of U3, TP12 (EN) below RESET, TP13 (IO0) right of BOOT, TP15 (IO9) below the left end of U5, TP16 (VBUS) beside C1, TP17 (+5V PANEL) right of J2.
@@ -210,7 +215,7 @@ Calculated, not measured. Listed: every part that can make more than about 20 mW
 | Copper of the supply paths | I x drop | **7 mW** | **60 mW**, spread over the board | "Routing and PI/SI" above |
 | **Sum** | | **1.1 W** | **3.4 W** | |
 
-Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U7, U8, R12 and the pull resistors.
+Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U7, U8, U9, R12 and the pull resistors. BZ1 makes nothing while silent, about 0.15 W while it sounds, and 0.64 to 0.84 W if its pin stays high.
 
 **U2 is the one to watch.** With the datasheet's 128 °C/W without a heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C
 with 5.5 V at J1. At the worst load it would be 141 °C warmer, and still 99 °C with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts.

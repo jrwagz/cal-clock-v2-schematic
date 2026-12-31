@@ -30,15 +30,19 @@ SCH = ROOT / "calclock.kicad_sch"
 FAB = ROOT / "build" / "fab" / "production"
 # What the preview shows at pad 1 of these parts. The place of pad 1 comes from the board.
 PAD_1 = {
-    "C2": "+", "D1": "band", "D2": "pin 1", "D3": "band", "D4": "band", "J5": "pin 1", "U1": "pin 1", "U2": "pin 1",
-    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U7": "pin 1", "U8": "pin 1",
+    "BZ1": "+", "C2": "+", "D1": "band", "D2": "pin 1", "D3": "band", "D4": "band", "D7": "band", "J5": "pin 1", "U1": "pin 1", "U2": "pin 1",
+    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U7": "pin 1", "U8": "pin 1", "U9": "pin 1",
 }  # fmt: skip
 # Not at pad 1. SW2 and SW3 work the same turned by 180.
-FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left"
+FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left, Q1 single leg left"
 
 REMARK = (
     "The module U3 extends 5.95 mm past the top board edge. Please make a cut-out in the top edge rail around the antenna of U3. "
     "No clamp and no V-cut through this cut-out. Do not put any snapping force on the module when you remove the rails."
+)
+BUZZER = (
+    "BZ1 (C49246948) has no 3D model in your preview. Please place it with its plus lead at the top right, beside the + on the board, "
+    "and with its sound port to the bottom edge of the board."
 )
 
 
@@ -140,6 +144,7 @@ def manifest(tag, commit, date, cost=""):
         f"- [ ] All {bom_rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
         f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations. Look hardest at C2, D1, D3 and D4: two pads, so a wrong turn still looks well soldered. If J5 is C51940129, compare its pin 1 too: JLCPCB has no drawing of it.",
+        f'- [ ] The preview shows no model of BZ1, only a placeholder. This text is in the assembly remark of the order: "{BUZZER}"',
         *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),
         "- [ ] The production file shows the QR code on the white square at the left edge, between SW1 and J1, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",

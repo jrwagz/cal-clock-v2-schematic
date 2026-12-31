@@ -20,7 +20,7 @@ from constraints import U3_GPIO  # noqa: E402
 from sexpr import kids, props, sexpr  # noqa: E402
 
 ANALOG = {"U7": "1"}
-NOT_ANALOG = {"U1", "U2", "U3", "U4", "U5", "U8"}
+NOT_ANALOG = {"U1", "U2", "U3", "U4", "U5", "U8", "U9"}
 MODULE = re.compile(r"ESP32-S3-WROOM-1U?-(?:N|H)(\d+)(R2|R8|R16V|R16VA)?")
 RESERVED = {"R8": {35, 36, 37}, "R16V": {35, 36, 37, 47, 48}, "R16VA": {35, 36, 37, 47, 48}}
 LABELS = {"UART_TX": "TX", "UART_RX": "RX", "EN": "EN", "BOOT_IO0": "IO0"}
@@ -480,9 +480,9 @@ class AnalogTests(unittest.TestCase):
             ),
             (
                 "unknown analog part",
-                add(n, "U9.1", "PANEL_I"),
+                add(n, "U10.1", "PANEL_I"),
                 adc1,
-                ["U9: say in ANALOG or NOT_ANALOG if it has an analog output"],
+                ["U10: say in ANALOG or NOT_ANALOG if it has an analog output"],
             ),
             (
                 "U7.1 missing",

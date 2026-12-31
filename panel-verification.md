@@ -99,7 +99,7 @@ This needs a built board, so it does not gate the first order. Do it on every ne
 All pads are on the side with the parts, so they can be reached on the panel with the case open. With the case closed, only USB, USER, BOOT and RESET can.
 Pads are written part.pin. **If a reading is wrong, switch off and find the cause before the next step.**
 
-What to measure after that on the first boards, with the expected numbers: [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). M1 to M12 below are its measurements.
+What to measure after that on the first boards, with the expected numbers: [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). M1 to M14 below are its measurements.
 
 ### Never two 5 V supplies, never a live plug
 
@@ -113,7 +113,7 @@ What to measure after that on the first boards, with the expected numbers: [`doc
 
 Do this on every new board, before step 1 of the power-up order. Hold the board with the parts toward you and the antenna up. "Points to"
 is what you see then. Directions are from the board file, and marks from the makers' drawings (sources below). **If one part is turned,
-do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts as polarised.
+do not switch on.** These are the 22 parts that `scripts/fab_outputs.py` counts as polarised.
 
 | Part | Mark on the part | Points to | Place (x, y) |
 |---|---|---|---|
@@ -128,6 +128,10 @@ do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts 
 | U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
 | U5, buffer | As U4 | As U4 | (29.7, 26.6) |
 | U8, light sensor | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.6) is the pad row |
+| U9, motion sensor | Dot on top = pin 1 (SCL). The pads are under the part | Dot **lower left**, at the printed dot | (62.0, 6.1) |
+| BZ1, buzzer | Sound port in one side. The two leads are on the side opposite to it | Port **down**, to the bottom edge. The plus lead is upper right, at the printed "+" | (50.3, 65.0) |
+| Q1, switch of the buzzer | One leg on one side, two on the other | Single leg **left** | (58.95, 61.2) |
+| D7, diode of the buzzer | Band = cathode (+3V3) | **Left** | (58.15, 64.7) |
 | U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
 | J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
 | J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |
@@ -139,7 +143,7 @@ do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts 
 The other parts work either way round. D5 and D6 do too: they clamp both polarities, whatever band they show.
 
 Sources, the makers' drawings at LCSC: C2 C5246507 p. 7, D1 C193402 p. 1, D2 C22461793 p. 11, D3 and D4 C84256 p. 2, U1 C7519 p. 12,
-U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U8 C1850416 (Vishay 84286 rev 1.8 pp. 1 and 10), U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
+U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U8 C1850416 (Vishay 84286 rev 1.8 pp. 1 and 10), U7 C2059691 p. 38, U9 C189624 (ST LIS2DW12 p. 4), BZ1 C49246948 p. 2, Q1 C2150 p. 1, D7 C81598 p. 1, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
 SW1 C110293 p. 2, SW2 and SW3 C318884.
 
 ### Power-up order
@@ -168,6 +172,8 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 | [ ] | HUB_CLK | J4.13 | J4.16 | With firmware running, a clean 0 to 5 V square wave; no fixed level before | `hub75-timing.md` |
 | [ ] | RGB_DIN | R12.2 | J4.16 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
 | [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle. **With firmware, U8 answers at address 0x10**, and its register 7 reads 0xC481. Nothing else at 0x10 may be on J5 | R6, R7; U8 turned, or a solder joint |
+| [ ] | MOTION_INT | U3.39 | U3.40 | Under 0.4 V at rest once the firmware has set up U9, 3.3 V at a tap. U9 answers at address 0x19: M14 | U9's joints, which are under it |
+| [ ] | BUZZER | R22.1 | R22.2 | 0 V, also in download mode. Pulses of 3.3 V only during a tone: M13. **Never steady 3.3 V**: the coil gets hot | R22; the firmware |
 | [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.07, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
@@ -257,6 +263,8 @@ These need a built board, so they gate the production run, not the first order.
       - If there are any: try 10 MHz, then a clip-on ferrite on the USB cable. If the ferrite takes off 6 dB or more, ship one with each clock. Repeat on the J2 and J5 cables.
       - -76 dBm is about 3.6 uA. By calculation, a 1 m cable with that current reaches 150 uV/m at 3 m near 100 MHz, the limit in
         [47 CFR 15.109](https://www.ecfr.gov/current/title-47/section-15.109). The probe is not calibrated: this is a warning, not a pass. The 6 dB margin is our choice.
+- [ ] The buzzer: current, loudness and heat, open and in the closed case: M13.
+- [ ] The motion sensor: answer, position, taps and false taps, on all boards, because its joints cannot be seen: M14.
 - [ ] SW1 solder joints: four pads are shorter than Alps' pattern.
 
 ## Prototype batch record
@@ -285,6 +293,7 @@ Check these in the firmware and its written procedures before a production run.
 |---|---|---|
 | [ ] | Watchdog: is it on in the release build, and does a forced hang of the main loop with the panel lit reset the board (`CONFIG_ESP_TASK_WDT_PANIC`)? | Only a warning appears, or the panel stays lit |
 | [ ] | Watchdog feed: is it fed only from the main loop, after the display refresh and the other critical work have advanced? | An interrupt or a timer callback feeds it whatever the program does |
+| [ ] | Buzzer: does each tone end by itself, also if the main loop hangs, so that GPIO2 is never high for more than 1 s? | GPIO2 can stay high |
 | [ ] | Brownout detector: is it on in the release build (`CONFIG_ESP_BROWNOUT_DET`), with level 2.84 V or higher (our choice)? | It is off, or the level is lower |
 | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree with a meter at two voltages? | It reads raw counts |
 | [ ] | ADC range: does the firmware treat clipped readings (PANEL_I near 0 V) as "below" the range? | A clipped reading is used as a measurement |

@@ -138,6 +138,10 @@ each = [["C2", "bulk capacitor: the coloured segment points RIGHT, the cut corne
   ["U4", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U4, buffer |"],
   ["U5", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U5, buffer |"],
   ["U8", "light sensor: the four leads point DOWN, light spot on top", "| U8, light sensor |"],
+  ["U9", "motion sensor: the dot is LOWER LEFT, at the printed dot", "| U9, motion sensor |"],
+  ["BZ1", "buzzer: the sound port points DOWN, the plus sign is upper right", "| BZ1, buzzer |"],
+  ["Q1", "switch of the buzzer: the single leg is LEFT", "| Q1, switch of the buzzer |"],
+  ["D7", "diode of the buzzer: the band is LEFT", "| D7, diode of the buzzer |"],
   ["U7", "current amplifier: three legs LEFT, two right", "| U7, current amplifier"],
   ["J1", "USB-C: the opening points LEFT, at the board edge", "| J1, USB-C |"],
   ["J2", "panel power: the opening points DOWN, the square pad is left", "| J2, panel power |"],
@@ -150,7 +154,7 @@ at = "{0}"
 ask = "{0}, {1}?"
 gate = true
 bad = "One turned part: do not switch on. Turn it first."
-src = ["panel: {2}", "plan: Look at the direction of the 18 parts"]
+src = ["panel: {2}", "plan: Look at the direction of the 22 parts"]
 min = 0.2
 
 [[phase.step]]
@@ -198,6 +202,15 @@ ask = "U3, U4, U5 and U8: no solder bridges?"
 gate = true
 bad = "Remove the bridges before any power."
 src = ["plan: Solder bridges at U3, U4, U5 and U8"]
+
+[[phase.step]]
+id = "mag_U9"
+how = "look"
+at = "U9"
+ask = "U9: flat and straight on its pads?"
+gate = true
+bad = "Do not switch on. Reflow U9 with flux and hot air."
+src = ["plan: **U9:** flat and straight."]
 
 [[phase.step]]
 id = "mag_SW1"
@@ -2192,6 +2205,17 @@ left = [
   ["plan", "**Box with open slots:** the same order", "The same"],
   ["plan", "**The same clock flat on a wall**", "Needs the printed case with its keyholes, which does not exist yet. A test of the case, not of a board: by hand with T9, as M12 describes"],
   ["plan", "**Light on the wall, first case with its shaft**", "Needs the printed case with its shaft, which does not exist yet. A test of the case, not of a board: by hand with T8, as M12 describes"],
+  ["plan", "### M13. The buzzer", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "### M14. The motion sensor", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "| M13 |", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "| M14 |", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "| M13 more current with the tone |", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "| M13 loudness at 10 cm", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["plan", "| M14 answer at 0x19", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["panel", "| [ ] | MOTION_INT |", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["panel", "| [ ] | BUZZER |", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["panel", "The buzzer: current, loudness and heat", "Needs a tone or a tap in the test firmware, which is not written yet"],
+  ["panel", "The motion sensor: answer, position", "Needs a tone or a tap in the test firmware, which is not written yet"],
   ["plan", "**A stop is a result, not a fault.**", "A rule: the result LIMIT, which is not BAD"],
   ["plan", "**Only one 5 V source at a time.**", "A rule: it is in the setup texts of the parts 'bench', 'usb' and 'firmware'"],
   ["plan", "**Power off before you plug or unplug J2 or J4.**", "A rule: it is in the texts of the parts 'current' and 'dark', and the word OFF has the 1 V at TP1"],

@@ -78,14 +78,14 @@ To release:
    DIR=+5V (A→B), /OE=GND, 10k pull-up R5 on OE_MCU holds panel
    blanked at boot, 0 Ω R17 in the clock, 2×8 IDC J4.
 4. **Peripherals** (`peripherals.kicad_sch`) — VEML7700 light sensor U8
-   (I2C, address 0x10), user button SW1 (GPIO4), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
+   (I2C, address 0x10), LIS2DW12 motion sensor U9 (I2C, address 0x19, interrupt on GPIO1), buzzer BZ1 (GPIO2, through Q1), user button SW1 (GPIO4), vertical STEMMA QT connector J5 (I2C), addressable RGB LED D2 (XL-5050RGBC-2812B-S, +5V) fed from
    GPIO5 through U5. Static clamps D5 (user button) and D6 (BOOT, on the MCU sheet).
 
 ## Locked decisions embodied
 
 - Pins: R1=GPIO8 G1=10 B1=18 R2=17 G2=11 B2=16 A=15 B=12 C=7 D=13
   LAT=14 OE=21 CLK=6; button=4; RGB LED data=5; SDA=42 SCL=41;
-  light sensor U8 on the I2C lines, run at 100 kHz; GPIO1 and 2 free (ADC1); panel current PANEL_I=9 (ADC1).
+  light sensor U8 on the I2C lines, run at 100 kHz; motion sensor U9 on the same lines, MOTION_INT=1; BUZZER=2; panel current PANEL_I=9 (ADC1).
 - [J6](#expansion-header-j6) reserves GPIO35–40, 47 and 48. GPIO3, 45 and 46 stay
   unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.
 - Dual-antenna intent: lay out WROOM-1 edge/keepout so WROOM-1U

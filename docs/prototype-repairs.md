@@ -24,6 +24,9 @@
 | **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 1 (0 is no better) and `clkphase` false. 47 ohm in R17, if `J4.13` shows over 1.4 V after its falling edge (M7). 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
 | Dead GPIO, or no Wi-Fi | Low | Wrong at the chip's own pin | Lift the buffer's input leg and wire it to a J6 hole. Or a new U3 | Iron. U3: hard, only without J4 |
 | Current sensor wrong | Spread: sure. Fault: low | Meter on R18 against `TP15` (M2) | Calibrate. R18 open: a new R18. A 0 ohm part (C2988666) gives panel power but no reading, and the test firmware then goes dark | Iron |
+| Motion sensor U9 silent | Middle | No answer at address 0x19, but U8 answers at 0x10 | Reflow U9 with flux and hot air: its pads are under the part. Without it: no tap, all else works | Hot air |
+| Buzzer silent | Low | M13: no tone, current does not rise | Tone on: `BZ1.1` 3.3 V, `R21.1` half of 3.3 V on average, `Q1.1` pulses of 0.7 V. Then Q1, D7 turned, the joints of BZ1 | Iron |
+| Buzzer hums, or gets hot in silence | Low | `Q1.1` over 0.5 V with the firmware silent | Reset first. Then lift R21: the buzzer is off for good | Iron |
 | Light sensor U8 silent | Low | T0 does not find address 0x10. Nothing on J5 | Low level at `U8.4` and `U8.1` (M11). Reflow its four leads, or turn it. R6 and R7. A new U8. Without it: a fixed brightness | Iron |
 
 **Cannot be saved:** a board more than about 2 mm off the panel, a panel fed backwards, a wrong place of the antenna, torn shell pads of J1.

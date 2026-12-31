@@ -101,6 +101,24 @@ lines:
       U8: "No. It is the only chip that senses light."
     only_source: "No other part with these pads is known. If it is out of stock, U8 and C15 stay empty, and the clock runs at a fixed brightness until they are fitted by hand. The side-view VEML7700-TR (C504893) needs other pads."
 
+  - id: motion-sensor
+    refs: [U9]
+    part: C189624
+    does: Tells the firmware when somebody taps the clock, and which way up it is.
+    needs:
+      - {what: Type, value: "digital 3-axis acceleration sensor on I2C, finds a tap by itself", level: hard, basis: decision, source: "owner, Dec 30, 2026; docs/design-decisions.md, Circuit", why: "The firmware must not read the bus all the time."}
+      - {what: Pins, value: "LGA-12, 2 x 2 mm: 1 SCL, 2 CS, 3 SA0, 4 SDA, 6 to 8 GND, 9 and 10 supply, 12 INT1", level: hard, basis: decision, source: "netlist-check.txt", why: "The board is routed for it."}
+      - {what: Supply, value: works at 3.3 V, level: hard, basis: calculated, source: "netlist-check.txt, +3V3 on U9.9 and U9.10", why: "Supply and bus are on the 3.3 V rail."}
+      - {what: Address, value: not 0x10, level: hard, basis: calculated, source: "docs/design-decisions.md, Module and pins", why: "U8 has it on the same bus."}
+      - {what: Interrupt, value: push-pull output, level: hard, basis: calculated, source: "LIS2DW12 data sheet; MOTION_INT has no pull-up on the board", why: "GPIO1 would float."}
+      - {what: Operating temperature, value: up to 85 C, level: wish, basis: calculated, source: "scripts/score/heat.toml", why: "Like the module."}
+    pads: "LGA-12, 2 x 2 mm, 0.5 mm pitch, pads 0.28 mm wide"
+    substitutes:
+      - {part: C110926, mpn: LIS2DH12TR, change: firmware, checked: datasheet, misses: [], note: "ST. Same main pins, other registers. Only 179 in stock on Dec 30, 2026."}
+    combine:
+      U9: "No. No other chip senses motion."
+    only_source: null
+
   - id: ldo
     refs: [U2]
     part: C460314
@@ -193,6 +211,46 @@ lines:
     substitutes:
       - {part: C5158048, mpn: PESD5V0S1BA (UMW), change: none, checked: listing, misses: [], note: "UMW. Catalogue: 5 V stand-off, 5 nA, 35 pF, 14 V at 12 A. Read its datasheet first."}
       - {part: C2827694, mpn: PESD5V0S1BA (TECH PUBLIC), change: none, checked: listing, misses: [], note: "TECH PUBLIC. Catalogue: 5 V stand-off, 100 nA, 9 V clamping, 20 A. Read its datasheet first."}
+    only_source: null
+
+  - id: buzzer
+    refs: [BZ1]
+    part: C49246948
+    does: Makes the alarm tone. The firmware gives the pitch.
+    needs:
+      - {what: Type, value: "magnetic buzzer without its own oscillator", level: hard, basis: decision, source: "owner, Dec 30, 2026; docs/design-decisions.md, Circuit", why: "The firmware chooses the pitch, and 3.3 V is enough."}
+      - {what: Pads, value: "8.5 x 8.5 mm body, + and - on one side, dummies on the side of the sound port", level: hard, basis: decision, source: "CalClock.pretty/Buzzer_SMD8530-16.kicad_mod", why: "The board is routed for it."}
+      - {what: Coil, value: at least 13 ohm, level: hard, basis: calculated, source: "3.3 V over 13 ohm is 254 mA; Q1 takes 1.5 A, D7 0.15 A steady and 1 A for 1 ms", why: "A pin that is stuck high must not break Q1."}
+      - {what: Sound, value: at least 80 dB at 10 cm and 2.7 kHz, level: wish, basis: assumed, source: "both data sheets give more", why: "It must wake somebody through the case."}
+      - {what: Operating temperature, value: up to 85 C, level: wish, basis: calculated, source: "heat model, Dec 30, 2026: about 75 C while it sounds, at 2.1 A in a room of 35 C", why: "Margin while it sounds."}
+    pads: "Four pads 2.3 x 2.3 mm at +/-3.55 mm"
+    substitutes:
+      - {part: C94599, mpn: MLT-8530, change: none, checked: datasheet, misses: [Operating temperature], note: "Jiangsu Huaneng. Same size, coil, pitch and polarity, and our pads fit its pattern (data sheet of May 22, 2017, p. 2 and 4). -20 to 70 C only. JLCPCB draws pin 1 in the same corner, so the same rotation."}
+    only_source: null
+
+  - id: buzzer-switch
+    refs: [Q1]
+    part: C2150
+    does: Switches the coil of BZ1 to ground.
+    needs:
+      - {what: Type, value: "NPN, SOT-23, 1 base, 2 emitter, 3 collector", level: hard, basis: decision, source: "netlist-check.txt", why: "The board is routed for it."}
+      - {what: Collector current, value: at least 0.3 A, level: hard, basis: calculated, source: "254 mA through 13 ohm at 3.3 V", why: "A pin that is stuck high."}
+      - {what: Current gain, value: at least 60 at 0.25 A, level: hard, basis: calculated, source: "4.3 mA at the base at worst (calculated, Dec 30, 2026)", why: "Q1 must be fully on."}
+    pads: "SOT-23 hand-solder"
+    substitutes:
+      - {part: C2146, mpn: S8050, change: none, checked: listing, misses: [], note: "0.5 A. Stock 984,037 on Dec 30, 2026."}
+    only_source: null
+
+  - id: buzzer-diode
+    refs: [D7]
+    part: C81598
+    does: Takes the coil current of BZ1 when Q1 switches off.
+    needs:
+      - {what: Peak current, value: at least 0.3 A for 1 ms, level: hard, basis: calculated, source: "254 mA for about 0.15 ms (calculated, Dec 30, 2026)", why: "The coil current goes on through it."}
+      - {what: Reverse voltage, value: at least 10 V, level: hard, basis: calculated, source: "3.3 V supply", why: "It blocks the supply."}
+    pads: "SOD-123"
+    substitutes:
+      - {part: C83528, mpn: 1N4148W-7-F, change: none, checked: listing, misses: [], note: "Diodes. Stock 83,659 on Dec 30, 2026."}
     only_source: null
 
   - id: bulk-cap
@@ -305,9 +363,9 @@ lines:
     only_source: null
 
   - id: r-10k
-    refs: [R3, R4, R5, R8, R13, R19]
+    refs: [R3, R4, R5, R8, R13, R19, R22]
     part: C17414
-    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data pull-down (R13), current sensor filter (R19).
+    does: Pull-ups (EN, BOOT, HUB_OE, USER), LED data and buzzer pull-downs (R13, R22), current sensor filter (R19).
     needs:
       - {what: Resistance, value: "10 kohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Pull-ups and pull-down."}
       - {what: Size, value: "0805", level: hard, basis: decision, source: "docs/design-decisions.md, Board, fab, and parts standards", why: "Hand soldering."}
@@ -317,9 +375,9 @@ lines:
     only_source: null
 
   - id: r-330
-    refs: [R12]
+    refs: [R12, R21]
     part: C17630
-    does: Series resistor in the RGB LED data line.
+    does: Series resistor in the RGB LED data line (R12) and at the base of Q1 (R21).
     needs:
       - {what: Resistance, value: "330 ohm, 5 percent or better", level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Not written down."}
       - {what: Power, value: at least 0.092 W, level: hard, basis: calculated, source: "5.5 V squared over 330 ohm, if the far end is shorted", why: "Survives a fault."}
@@ -395,7 +453,7 @@ lines:
     only_source: null
 
   - id: c-100n
-    refs: [C1, C5, C7, C9, C10, C12, C13, C14, C15]
+    refs: [C1, C5, C7, C9, C10, C12, C13, C14, C15, C16]
     part: C49678
     does: Decoupling at each chip; C13 filters the current sensor.
     needs:
@@ -422,7 +480,7 @@ lines:
     only_source: null
 
   - id: c-10u
-    refs: [C3, C8]
+    refs: [C3, C8, C17]
     part: C13585
     does: LDO input capacitor (C3) and module bulk decoupling (C8).
     needs:

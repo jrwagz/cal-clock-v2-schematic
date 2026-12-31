@@ -393,6 +393,10 @@ def estimate(d, qty, pricing, parts, force_tier=None, build=None, option="pcba")
         needs = in_order(r for r, c in d.assembled().items() if c in baking["parts"])
         if needs:
             add("pcba", "baking", "Baking", baking["price"], ", ".join(needs), baking["source"])
+    if (xray := fees.get("xray")) and (needs := in_order(r for r, c in d.assembled().items() if c in xray["parts"])):
+        n = len(needs) * build
+        each = xray["prices"][max(q for q in xray["prices"] if q <= n)]
+        add("pcba", "xray", "X-ray inspection", n * each, f"{', '.join(needs)}, {n} x ${each:.2f}", xray["source"])
     add("pcba", "confirm-placement", "Confirm parts placement", fees["confirm_placement"], "", fees["source"])
     if "packing" in rate:
         cost = rate["packing"] + rate["packing_per_cm2"] * width * height / 100 * build

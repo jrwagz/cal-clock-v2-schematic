@@ -129,6 +129,21 @@ class CostReportTests(unittest.TestCase):
 
         self.assertFalse(any(i.key == "baking" for i in cost_report.estimate(design, 20, pricing, parts, option="self")))
 
+    def test_xray(self):
+        pricing, parts = self.pricing, make_parts()
+        parts["parts"]["C189624"] = {**parts["parts"]["C2"], "class": "Extended"}
+        design = cost_report.Design(
+            layers=2, width=75.5, height=75.5, thickness=1.6, finish="HASL", mask="Black", silk="White",
+            bom={"R1": "C1", "U9": "C189624"}, smt={"R1": 2, "U9": 12}, tht={"R1": 0, "U9": 0},
+        )  # fmt: skip
+        cost = lambda d, qty, **more: [round(i.cost, 2) for i in cost_report.estimate(d, qty, pricing, parts, **more) if i.key == "xray"]
+        for qty, want in ((5, 8.20), (10, 16.40), (15, 12.30), (50, 41.00)):  # JLCPCB's fee table: 11 pieces cost less than 10
+            with self.subTest(qty=qty):
+                self.assertEqual(cost(design, qty), [want])
+        self.assertEqual(cost(replace(design, bom={"R1": "C1"}, smt={"R1": 2}, tht={"R1": 0}), 20), [])
+        self.assertEqual(cost(design, 15, build=11), [9.02])
+        self.assertEqual(cost(design, 20, option="self"), [])
+
     def test_shipping_step_at_nineteen_assembled_boards(self):
         pricing, parts = self.pricing, make_parts()
         pricing["landed"]["shipping"]["up_to_g"] = {2050: 10.0, 5000: 20.0}

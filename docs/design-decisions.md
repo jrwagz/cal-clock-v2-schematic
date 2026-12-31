@@ -39,7 +39,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   excluded.
 - **Pin map** (owner, Dec 28, 2026, for the prototype and for production; **the firmware must use this one**). It came with the layout
   that has the logo below the window, and it lets every panel line run on the front without a via. "Before" is the map of
-  v0.1.0-alpha.10. E is unused. GPIO1 and 2 are free and unconnected since the analog light sensor went (owner, Dec 30, 2026).
+  v0.1.0-alpha.10. E is unused. GPIO1 and 2 became free when the analog light sensor went (owner, Dec 30, 2026); the motion sensor and the buzzer use them (owner, Dec 30, 2026).
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
@@ -47,7 +47,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | HUB75 G1 | **10** | 18 | HUB75 OE | **21** | 40 |
   | HUB75 B1 | **18** | 17 | HUB75 CLK | **6** | 10 |
   | HUB75 R2 | **17** | 15 | User button BTN_USER | **4** | 5 |
-  | HUB75 G2 | **11** | 8 | Free, on ADC1 | 1, 2 | |
+  | HUB75 G2 | **11** | 8 | Motion sensor MOTION_INT / BUZZER | 1 / 2 | |
   | HUB75 B2 | **16** | 7 | Light sensor U8 | on I2C | |
   | HUB75 A | **15** | 14 | Panel current PANEL_I (ADC1) | 9 | 9 |
   | HUB75 B | **12** | 21 | I2C SDA | **42** | 1 |
@@ -73,6 +73,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | BTN_USER | Pulls 0.33 mA through R8 |
   | RGB LED data | Low is the idle level of the LED |
   | PANEL_I | R19 limits the current to 0.33 mA |
+  | MOTION_INT | U9 drives its interrupt low too: no current |
+  | BUZZER | Low is off, and R22 holds it there |
 
   SDA (GPIO42) and SCL (GPIO41) have no such glitch.
 
@@ -87,7 +89,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. If C160390 is sold out when the first five boards are ordered, the XYECONN
   XY-BM04B-SRSS-TB (C51940129) goes on instead of leaving J5 empty (owner, Dec 30, 2026). It fits by its drawing; no cable was tried.
-  The light sensor U8 is on the same bus at 0x10, so do not plug in another board that uses 0x10. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
+  The light sensor U8 is on the same bus at 0x10 and the motion sensor U9 at 0x19, so do not plug in another board that uses one of them. **Firmware: run the bus at 100 kHz.** R6 and R7 are 5.1 kΩ, and Vishay suggests 2.2 to 4.7 kΩ for U8.
   With 5.1 kΩ, the rise time at 400 kHz (300 ns) allows only about 69 pF on each line; at 100 kHz (1,000 ns) it allows about 231 pF.
   For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
@@ -242,6 +244,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   flat on a wall: ENC-LIGHT-5 in the [case requirements](enclosure-requirements.md#6-light). On the board it is at the top edge, right of U3 seen from
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
+- **Motion sensor U9 and buzzer BZ1** (owner, Dec 30, 2026), on the prototype. Open: whether production keeps them. Nothing is measured.
+  - **U9 = ST LIS2DW12** (C189624, Extended) at the top edge, right of U3, on I2C at address **0x19** (SA0 is open and pulled up inside), with
+    C16 = 100 nF. It feels a tap and which way up the clock is. Its INT1 drives MOTION_INT, **GPIO1**, push-pull and active high.
+    No copper on the front under it (ST TN0018 rev. 8, p. 9 and 14): the area `U9_NO_COPPER`.
+  - **BZ1 = XHXDZ SMD8530-16** (C49246948, Extended), a magnetic buzzer without its own oscillator: 2.7 kHz, 16 ohm, 2.5 to 4.5 V, -40 to 85 °C, at
+    least 85 dB at 10 cm at 3.6 V. On +3V3 with C17 = 10 µF. Q1 (SS8050) switches it, D7 (1N4148W) takes the coil current, R21 = 330 Ω feeds the base
+    from BUZZER, **GPIO2**, and R22 = 10 kΩ keeps it silent until the firmware drives the pin, also if the long track breaks.
+    The Jiangsu Huaneng MLT-8530 (C94599) is the substitute: same pads, coil and pitch, but only up to 70 °C.
+  - No copper on the front under the bare metal below BZ1: the four areas `BZ1_TAB_` and `BZ1_SPOT_`.
+  - **Firmware:** PWM of 50 % at about 2.7 kHz draws about 62 mA on average (calculated). A pin that stays high draws 0.2 A and heats the coil with 0.64 W, at worst
+    0.84 W: end each tone low, with a time limit in hardware or a watchdog. Allow 1 s of steady current at most (assumed). A reset ends it.
+    Do not use MOTION_INT while the buzzer sounds.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm. The tallest part is J2 with its plug, 10.5 mm; check case
   stack height.
@@ -267,6 +281,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   castellations. The board must stay assemblable by hand. Hot air and a hot
   plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
   needs one of those two, not a soldering iron, because Alps specifies reflow.
+  **Second exception: U9** (owner, Dec 30, 2026), an LGA-12 of 2 x 2 mm with 0.5 mm pitch and pads under the part. By hand only with paste and hot air or a hot
+  plate, and nobody can see its joints. JLCPCB takes this pitch, asks for an X-ray of each U9, and HASL is a risk here because it is not flat.
 - **100 x 75.5 mm, with a window, a fourth screw and a stud hole** (owner, Dec 27, 2026). Until v0.1.0-alpha.9 the board was
   75.5 mm wide with a notch. The numbers are in [placement-constraints.yaml](placement-constraints.yaml).
   - The panel's own 5 V connector stands in a closed window, with 1.5 mm of room on each side (`connector-window`).
@@ -286,8 +302,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **14 budgeted Extended lines** (USER button, button clamps, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 30, 2026 report gives $21.81 per prototype board at 20
-  and $16.23 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $1.20 and $0.90 less, or about $0.60 and $0.50 less with J5. `docs/cost-review.md` ranks what could
+  connector). The prototype has 5 more: shunt, amplifier, J5, motion sensor and buzzer. The Dec 30, 2026 report gives $24.81 per prototype board at 20
+  and $18.81 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $1.20 and $0.90 less, or about $0.60 and $0.50 less with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).

@@ -73,9 +73,12 @@ SUPPLY = {
     "D2.1": (("C12", "100nF"),),
     "U7.5": (("C14", "100nF"),),
     "U8.2": (("C15", "100nF"),),
+    "U9.9": (("C16", "100nF"),),
+    "U9.10": (("C16", "100nF"),),
 }
 # Pins on a supply net that the SUPPLY table does not cover, and why.
 SUPPLY_EXEMPT = {
+    "U9.2": "CS strap: I2C",
     "U4.1": "DIR strap",
     "U5.1": "DIR strap",
     "U7.3": "sense input",

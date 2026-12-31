@@ -65,13 +65,14 @@ All points are on the side with the parts, and the board can stay on the panel. 
 Do this on every board, with nothing plugged in. Wear a wrist strap. Number the five boards and photograph both sides.
 **Measure the resistance table on all five boards before one of them gets power.** One board differs: that board has a fault. All differ in the same way: the design or this table is wrong, so stop.
 
-1. Look at the direction of the 18 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
+1. Look at the direction of the 22 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
    - **C1 first, on each new board:** its two pads have very unequal copper (5.8 and 1.5 mm), so it is the likeliest part to stand up or sit crooked.
    - **The pins of J1:** bridges, dry joints, a part that sits askew. The paste is as wide as the pads, so a slightly shifted print can bridge them.
    - **The vias near U3 and C6, on both sides:** part of the copper ring missing, because the hole is off its centre. Solder mask covers the vias, so you see only the worst cases.
    - **R18:** both ends soldered flat. A lifted end means no panel power or a wrong current reading. Then U7 beside it: bridges.
    - Solder bridges at U3, U4, U5 and U8.
+   - **U9:** flat and straight. Its joints are under it, so only M14 shows if they are good.
 3. Measure these resistances. Subtract what the leads show when they touch. **First a known point:** `TP10` against `TP3`, both ground, under 0.5 ohm. A lead that touches nothing reads "open", and that looks like a good board.
 
 | From | To | Expect | Stop if |
@@ -165,6 +166,8 @@ Do M7 before M8, because its result sets the drive strength.
 | M10 | Does plugging in overload anything, and does the chip always start? | Soft start and a reset chip on the next board; which supply | one |
 | M11 | Does the light sensor read right, and does our own light disturb it? | Firmware: brightness, D2 off while reading | all |
 | M12 | What do panel and case cost the Wi-Fi? | Metal, paint and cables near the antenna | one |
+| M13 | Is the buzzer loud enough, and does it stay cool? | Opening in the case, tone, longest steady current; buzzer in production | all |
+| M14 | Does the motion sensor feel a tap on the case, and only that? | Threshold for a tap, solder on HASL; sensor in production | all |
 
 ### M1. The supply alone under load
 
@@ -436,6 +439,28 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Hold a lux meter flat against the front, facing the room, and read U8 at the same time. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
   **Outside:** matte white paint missing or thin in the shaft, the opening covered, or the shade not over U8.
 
+### M13. The buzzer
+
+- **Firmware:** a tone on GPIO2, 50 % of the time high, which ends by itself. **Not written yet**, and not in the table of section 4. Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A.
+- **Probe:** `R22.1` (BUZZER), `Q1.3` (coil), ground on `R22.2`. A meter in the + lead of the supply for the current.
+- **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
+- **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82; calculated, the coil's inductance is derived from its data sheet). `Q1.3` falls under 0.3 V in each pulse (our choice) and jumps to about 4.1 V after it (D7).
+- **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
+  Try 2 to 4 kHz: the case can move the loudest pitch.
+- **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
+- **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
+- **Outside:** no tone at all: Q1 or D7 turned, or a joint of BZ1. More than 100 mA: D7 turned, or the tone is too low.
+
+### M14. The motion sensor
+
+- **Firmware:** read U9 on I2C, count the pulses on GPIO1 (MOTION_INT). **Not written yet**, and not in the table of section 4.
+- **Answer:** address 0x19, register 0x0F reads 0x44. On all five boards: this is the test of its hidden solder joints, together with the next line.
+- **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g.
+- **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice).
+- **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice).
+- **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
+- **Decides:** threshold of the tap, and whether production gets the sensor. No answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board.
+
 ### What a home workshop cannot measure
 
 | Wish | Needs | Next best |
@@ -514,6 +539,9 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M10 bad starts after gaps, of 60 | 0 | | - | - | - | - |
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
 | M12 clock minus bare board: all / front / back | -0.5 / -3 / +2 dB | | - | - | - | - |
+| M13 more current with the tone | 62 mA (50 to 82) | | | | | |
+| M13 loudness at 10 cm / closed case at 1 m | about 85 dB / not known | | - | - | - | - |
+| M14 answer at 0x19 / taps felt of 20 | yes / 18 or more | | | | | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |
 |---|---|---|---|---|---|---|---|

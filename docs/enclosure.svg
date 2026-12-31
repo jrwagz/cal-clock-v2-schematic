@@ -59,6 +59,7 @@
 <circle id="SW2" cx="73.3" cy="12.2" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
 <circle id="SW3" cx="5.6" cy="8.9" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
 <circle id="U8" cx="71.95" cy="7.6" r="0.6" fill="#c08a00" stroke="#333" stroke-width=".2"/>
+<circle id="BZ1" cx="50.3" cy="65" r="1.5" fill="#777" stroke="#333" stroke-width=".2"/>
 <circle id="D2" cx="31.95" cy="52.2" r="1" fill="#d0421b" stroke="#333" stroke-width=".2"/>
 <circle id="D3" cx="5.85" cy="73.4" r="0.8" fill="#d0421b" stroke="#333" stroke-width=".2"/>
 <circle id="D4" cx="61.2" cy="73.3" r="0.8" fill="#d0421b" stroke="#333" stroke-width=".2"/>
@@ -102,6 +103,8 @@
 <path d="M377 786L385 857.6" stroke="#555" fill="none"/>
 <text x="385" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
 <text x="385" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">J2 with plug</text>
+<path d="M461.6 708L445 874" stroke="#555" fill="none"/>
+<text x="445" y="887" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Buzzer BZ1, sound port down</text>
 <path d="M518 751L500 857.6" stroke="#555" fill="none"/>
 <text x="500" y="852.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222"></text>
 <text x="500" y="871.6" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">LED D4</text>
