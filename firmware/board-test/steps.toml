@@ -1258,7 +1258,7 @@ min = 0.5
 [[phase.step]]
 id = "fit"
 how = "do"
-ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. If clk_level was over 1 V, solder the 47 ohm into R17 first. Then the board onto the panel, one hand right behind J4: J4 fully seated, the stud free in H5, nothing touches the frame, no metal washers, the cable over the side with the parts. Then the crossed cable: J2 (hold its housing against the push) and panel. The USB cable is fixed to the bench. LOOK at the panel while you do this with supply A: <ON>"
+ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. If clk_level was over 1 V, solder the 47 ohm into R17 first. Board onto the panel, one hand right behind J4: J4 fully seated, the stud free in H5, nothing touches the frame, no metal washers, the cable over the side with the parts. Then the crossed cable: J2 (hold its housing against the push) and panel. The USB cable is fixed to the bench. LOOK at the panel while you do this with supply A: <ON>"
 ask = "Board and cable are fitted, power is on"
 gate = true
 src = ["plan: | 9 | Power off. Board onto the panel, then the cable, over the side with the parts", "plan: or more than 0.5 A:**", "plan: GPIO9 reads under 0.3 A (our choice)", "panel: **First do steps 7c to 8 of the test plan**, then fit the board on the panel and plug in J2", "plan: **Never bend the board:**"]
