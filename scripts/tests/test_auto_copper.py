@@ -5,6 +5,7 @@ They need KiCad's Python. Under another Python, one test runs this file in KiCad
 """
 
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -306,6 +307,23 @@ else:
                 self.assertEqual(sum(10 < x < 18 and 10 < y < 18 and (x < 11.8 or y > 16.2) for x, y in vias), inside)
                 ground = [z for z in b.Zones() if z.GetZoneName() == "GND_F"][0].GetFilledPolysList(pcbnew.F_Cu)
                 self.assertEqual(ground.Collide(AT(10.9, 11), 0), bool(inside))
+                # A piece where no via fits must still be left out at the next fill: nothing joins it
+                self.assertEqual({z.GetIslandRemovalMode() for z in b.Zones() if z.GetNetname() == "GND"}, {pcbnew.ISLAND_REMOVAL_MODE_ALWAYS})
+
+    class ViaPlaceTests(unittest.TestCase):
+        def test_no_hole_at_a_ground_pad(self):
+            """0.15 mm from the edge of the hole to the pad, or solder runs into it. DRC does not look at pads of the same net."""
+            pads = {f"G{i}": ("GND", 5.2 + 1.7 * i, 15.8) for i in range(12)}
+            B = made(pads | {"A1": ("S", 5, 15), "A2": ("S", 25, 15)}, [("S", 0.2, [(5, 15), (25, 15)])])
+            B.via("GND", 35, 24)
+            src, dst = (str(Path(TMP.name) / f"beside{n}.kicad_pcb") for n in "ab")
+            B.save(src)
+            p = subprocess.run([sys.executable, str(SCRIPTS / "routing/stitch.py"), src, dst, "--beside", "^S$"], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            gap = lambda v, x, y: math.hypot(max(0, abs(v[0] - x) - 0.3), max(0, abs(v[1] - y) - 0.3)) - 0.15
+            gaps = [gap(v, x, y) for v in vias(Board(dst), "GND") for _, x, y in pads.values()]
+            self.assertGreater(min(gaps), 0.149)
+            self.assertLess(min(gaps), 0.5)  # and there are vias beside the pads
 
     class PourTests(unittest.TestCase):
         def test_no_pour_at_a_pad_that_carries_heat(self):
@@ -332,26 +350,37 @@ else:
                 all_.Inflate(F(grow), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, F(0.002))
             self.assertLess((all_.Area() - before) / 1e12, 0.05)  # 0.04 at the corners, 0.16 with the slit
 
-        def test_supply_pins_link_only_when_clear(self):
-            for blocked in (False, True):
-                B = made({"J1": ("V", 5, 15), "X": ("GND", 6.27, 15 if blocked else 20)})
-                f = B.fp["J1"]
-                for n, x in enumerate((5, 7.54), 1):
-                    pad = f.FindPadByNumber("1") if n == 1 else pcbnew.PAD(f)
-                    if n == 2:
-                        f.Add(pad)
+        def linked(self, *pins, other=(6.27, 20)):
+            """The widths of the tracks that join these pins (part, x, y) of one supply. `other` is a ground pad."""
+            B = made({ref: ("V", 5, 15) for ref, *_ in pins} | {"X": ("GND", *other)})
+            for n, (ref, x, y) in enumerate(pins, 1):
+                f = B.fp[ref]
+                pad = f.FindPadByNumber("1")
+                if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:  # the first pin of this part is done
+                    pad = pcbnew.PAD(f)
+                    f.Add(pad)
                     pad.SetNumber(str(n))
-                    pad.SetPosition(AT(x, 15))
-                    pad.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
-                    pad.SetLayerSet(pcbnew.PAD.PTHMask())
-                    pad.SetSize(AT(1, 1))
-                    pad.SetDrillSize(AT(0.5, 0.5))
-                    pad.SetNet(B.net("V"))
-                path = str(Path(TMP.name) / "pins.kicad_pcb")
-                B.save(path)
-                B = Board(path)
-                copper.pours(B, {"V": {"width": 0.6}})
-                self.assertEqual([t.GetWidth() for t in B.b.GetTracks()], [] if blocked else [F(0.6)])
+                pad.SetPosition(AT(x, y))
+                pad.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
+                pad.SetLayerSet(pcbnew.PAD.PTHMask())
+                pad.SetSize(AT(1, 1))
+                pad.SetDrillSize(AT(0.5, 0.5))
+                pad.SetNet(B.net("V"))
+            path = str(Path(TMP.name) / "pins.kicad_pcb")
+            B.save(path)
+            B = Board(path)
+            copper.pours(B, {"V": {"width": 0.6}})
+            return [t.GetWidth() for t in B.b.GetTracks()]
+
+        def test_supply_pins_link_only_when_clear(self):
+            pins = ("J1", 5, 15), ("J1", 7.54, 15)
+            self.assertEqual(self.linked(*pins), [F(0.6)])
+            self.assertEqual(self.linked(*pins, other=(6.27, 15)), [])
+
+        def test_only_neighbours_in_one_row_of_one_part_link(self):
+            self.assertEqual(self.linked(("J1", 5, 15), ("J1", 5, 17.54)), [F(0.6)])
+            for what, *pins in (("diagonal", ("J1", 5, 15), ("J1", 6.8, 16.8)), ("far", ("J1", 5, 15), ("J1", 10.08, 15)), ("two parts", ("J1", 5, 15), ("J2", 7.54, 15))):
+                self.assertEqual(self.linked(*pins), [], what)
 
         def test_by_track_never_narrows(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
