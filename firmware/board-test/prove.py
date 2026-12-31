@@ -116,6 +116,20 @@ FAULTS = [  # what is broken, the text, its replacement
     ("U9 at the address for SA0 low", "U9_ADDRESS = 0x19", "U9_ADDRESS = 0x18"),
     ("U8 at a wrong address", "U8_ADDRESS = 0x10", "U8_ADDRESS = 0x11"),
     ("U9 read at a wrong place", "U9_OUT_X_L = 0x28", "U9_OUT_X_L = 0x26"),
+    ("joints on a development board", 'if (!real_board) return no("U8', 'if (false) return no("U8'),
+    ("joints while the panel is lit", "if (mode || want.lit || want.tone_hz) return no", "if (want.tone_hz) return no"),
+    ("joints during a tone", "if (mode || want.lit || want.tone_hz) return no", "if (mode || want.lit) return no"),
+    ("a loose pull resistor is not seen", "ok[i] = h.read(j.gpio) == j.up;", "h.read(j.gpio);"),
+    ("the chip pulls with the resistor, not against it", "h.pull(j.gpio, !j.up);", "h.pull(j.gpio, j.up);"),
+    ("a line held high is not seen", "for (bool up : {false, true}) {", "for (bool up : {true}) {"),
+    ("a line held low is not seen", "for (bool up : {false, true}) {", "for (bool up : {false}) {"),
+    ("two joined lines are not seen", "if (ok[k] && !JOINTS[k].part && !h.read(JOINTS[k].gpio))", "if (false)"),
+    ("SDA and RX joined: not seen", "if (with_rx == 3)", "if (false)"),
+    ("a letter on RX is a bridge", "if (with_rx == 3)", "if (with_rx)"),
+    ("the pins of octal PSRAM are pulled", "psram_mb == 0 || psram_mb == 2 ? ALL_JOINTS : ALL_JOINTS - 3", "psram_mb ? ALL_JOINTS : ALL_JOINTS"),
+    ("BOOT is driven", "if (!ok[i] || (a.part && a.gpio != SDA)) continue;", "if (!ok[i]) continue;"),
+    ("MOTION_INT is not judged", "if (!h.read(MOTION))", "if (false)"),
+    ("U9 does not let go of its line", "U9_RELEASED = {0x22, 0x28}", "U9_RELEASED = {0x22, 0x08}"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
@@ -145,7 +159,7 @@ def run(core):
         (d / "src").mkdir(), (d / "test").mkdir()
         (d / "src/core.hpp").write_text(core)
         (d / "test/t.cpp").write_text(TEST)
-        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", *(f"-DWIRED_{part}={n}" for part, n in WIRED.items()), "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
+        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-I", FW / "test", *(f"-DWIRED_{part}={n}" for part, n in WIRED.items()), "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
         if cc.returncode:
             return False, False, cc.stderr[-600:]
         try:
@@ -181,7 +195,7 @@ def devboard(core, must_fail=None):
         (d / "src").mkdir(), (d / "test").mkdir()
         (d / "src/core.hpp").write_text(core)
         (d / "test/f.cpp").write_text((FW / "test/fake_board.cpp").read_text())
-        subprocess.run(["c++", "-std=c++17", "-w", "-o", d / "fake", d / "test/f.cpp"], check=True)
+        subprocess.run(["c++", "-std=c++17", "-w", "-I", FW / "test", "-o", d / "fake", d / "test/f.cpp"], check=True)
         r = subprocess.run([FW / "devboard.py", "--fake", d / "fake"], capture_output=True, text=True, timeout=120)
     if must_fail:
         return r.returncode != 0 and f"FAIL  {must_fail}:" in r.stdout, r.stdout

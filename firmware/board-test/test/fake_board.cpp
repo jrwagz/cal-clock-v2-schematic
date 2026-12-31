@@ -12,6 +12,7 @@
 #include <string>
 #include <unistd.h>
 #include "../src/core.hpp"
+#include "sim_pins.hpp"
 
 using namespace core;
 
@@ -156,6 +157,13 @@ static Reset boot(Reset why) {
             p.drive = c.drive;
             if (now < sound_end) p.tone_khz = khz, p.tone_high = 50;
             pins_line(line, sizeof line, p), print(line);
+        }
+        if (c.ask == 'j') {
+            SimPins p;
+            if (of("loose_R")) p.outside.erase((int)of("loose_R"));  // the GPIO of the line
+            if (of("bridge")) p.bridges.insert({(int)of("bridge") / 100, (int)of("bridge") % 100});  // 605 = GPIO6 and GPIO5
+            p.u9 = c.u9_id >= 0;
+            joints(p, 2, line, sizeof line), print(line);
         }
         c.ask = 0;
         if (c.test == 'h') hung = true;

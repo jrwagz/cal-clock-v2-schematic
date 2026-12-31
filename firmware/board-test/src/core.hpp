@@ -134,6 +134,7 @@ constexpr Reg U9_GO[2] = {
 inline void u9_g(const uint8_t *six, float *g) {
     for (int i = 0; i < 3; i++) g[i] = (int16_t)(six[2 * i] | six[2 * i + 1] << 8) * U9_G;
 }
+constexpr Reg U9_RELEASED = {0x22, 0x28};  // CTRL3, p. 38: INT1 open-drain and active low, so at rest U9 lets go of the line. For "joints"
 // The axis of U9 that points up: at rest it shows +1 g or -1 g. "?" while it is tilted or shaken.
 inline const char *up_of(const float *g) {
     static const char *names[] = {"+X", "-X", "+Y", "-Y", "+Z", "-Z"};
@@ -267,7 +268,7 @@ class Control {
     int tap = TAP_START;      // threshold of a tap
     uint32_t tap_id = 0;      // changes when U9 must be set up again and the count starts at 0
     int watch_s = 0;          // "watch": dark after this silence; 0 = off
-    char ask = 0;             // 'i' info, 'p' pins: the main loop measures and answers
+    char ask = 0;             // 'i' info, 'p' pins, 'j' joints: the main loop measures and answers
     float target = 0;
     char say[900] = "";
 
@@ -376,6 +377,12 @@ class Control {
         if (is(0, "help") && n == 1) return help();
         if ((is(0, "info") || is(0, "pins")) && n == 1) {
             ask = w[0][0];
+            return;
+        }
+        if (is(0, "joints") && n == 1) {
+            if (!real_board) return no("U8 does not answer, so this may be a development board: it has none of our resistors, and nobody knows what hangs on its pins. Nothing judged, no pin touched");
+            if (mode || want.lit || want.tone_hz) return no("joints only in T0 and without a tone: type t0 first");
+            ask = 'j';
             return;
         }
         if (is(0, "allow") && n == 1) {
@@ -645,10 +652,81 @@ class Control {
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
                  "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
                  "tone [HZ] [SECONDS], tone off: buzzer, 2700 Hz for 1 s | tap 1-31: threshold of a tap, count 0\r\n"
+                 "joints: pull resistors and bridges at U3, in T0\r\n"
                  "info | pins | test hang | test crash: the panel must go dark\r\n"
                  "test panel, test stuck: only for a development board without a panel");
     }
 };
+
+// ---- "joints": pull resistors and bridges at U3, felt with the chip's own pull resistors (about 45 kohm).
+// No pin is ever driven high: a tested pin is only pulled, or drives low at the lowest strength for about 0.1 ms. So nothing can happen at a hang or a restart in the middle.
+// Never touched: OE (21, stays high), buzzer (2, stays low), USB (19, 20), serial line (43; 44 is only read), GPIO9 (the guard reads it), flash and PSRAM.
+struct Joint {
+    uint8_t pad, gpio;  // pad of U3
+    const char *part;   // the resistor that holds the line, or nullptr
+    bool up;            // it holds the line high
+};
+constexpr uint8_t RX = 44, MOTION = 1, SDA = 42;
+constexpr Joint JOINTS[] = {
+    {4, 4, "R8", true}, {5, 5, "R13", false}, {27, 0, "R4", true}, {34, 41, "R7", true}, {35, SDA, "R6", true},
+    {6, 6, nullptr, 0}, {7, 7, nullptr, 0}, {8, 15, nullptr, 0}, {9, 16, nullptr, 0}, {10, 17, nullptr, 0}, {11, 18, nullptr, 0}, {12, 8, nullptr, 0}, {15, 3, nullptr, 0}, {16, 46, nullptr, 0},
+    {18, 10, nullptr, 0}, {19, 11, nullptr, 0}, {20, 12, nullptr, 0}, {21, 13, nullptr, 0}, {22, 14, nullptr, 0}, {24, 47, nullptr, 0}, {25, 48, nullptr, 0}, {26, 45, nullptr, 0},
+    {31, 38, nullptr, 0}, {32, 39, nullptr, 0}, {33, 40, nullptr, 0}, {28, 35, nullptr, 0}, {29, 36, nullptr, 0}, {30, 37, nullptr, 0},  // the last three: octal PSRAM uses them
+};
+constexpr int ALL_JOINTS = sizeof JOINTS / sizeof *JOINTS;
+// H: pull(gpio, up), low(gpio), read(gpio) after the line has settled, u9_release() = false if U9 is there and does not obey.
+// H saves each pin before it touches it, and puts it back when it goes out of scope.
+template <class H> void joints(H &h, int psram_mb, char *to, size_t size) {
+    const int count = psram_mb == 0 || psram_mb == 2 ? ALL_JOINTS : ALL_JOINTS - 3;
+    int n = snprintf(to, size, "Joints BAD:"), found = 0;
+    bool ok[ALL_JOINTS];
+    auto bad = [&](const char *format, auto... v) {
+        if (found++ < 4 && n < (int)size) n += snprintf(to + n, size - n, format, v...);
+    };
+    for (int i = 0; i < count; i++) {
+        const Joint &j = JOINTS[i];
+        ok[i] = true;
+        if (!j.part) continue;
+        h.pull(j.gpio, !j.up);  // against its resistor
+        ok[i] = h.read(j.gpio) == j.up;
+        h.pull(j.gpio, j.up);
+        if (!ok[i]) bad(" GPIO%d (U3.%d) does not feel %s: loose, or a bridge.", j.gpio, j.pad, j.part);
+    }
+    for (bool up : {false, true}) {  // the free lines all down, then all up
+        for (int i = 0; i < count; i++)
+            if (!JOINTS[i].part) h.pull(JOINTS[i].gpio, up);
+        for (int i = 0; i < count; i++) {
+            const Joint &j = JOINTS[i];
+            if (j.part || !ok[i] || h.read(j.gpio) == up) continue;
+            ok[i] = false;
+            bad(up ? " GPIO%d (U3.%d) stays low: a bridge to ground or to a line that is low." : " GPIO%d (U3.%d) stays high: a bridge to 3.3 V, to OE or to a line that is high.", j.gpio, j.pad);
+        }
+    }
+    const bool rx = h.read(RX);
+    for (int i = 0; i < count; i++) {  // one line low: all others must stay high
+        const Joint &a = JOINTS[i];
+        if (!ok[i] || (a.part && a.gpio != SDA)) continue;
+        int with_rx = 0;
+        for (int turn = 0; turn < (a.gpio == SDA && rx ? 3 : 1); turn++) {  // three times: a letter on its way also makes RX low
+            h.low(a.gpio);
+            with_rx += !h.read(RX);
+            for (int k = i + 1; k < count && !turn; k++)
+                if (ok[k] && !JOINTS[k].part && !h.read(JOINTS[k].gpio)) bad(" GPIO%d and GPIO%d (U3.%d, U3.%d) are joined.", a.gpio, JOINTS[k].gpio, a.pad, JOINTS[k].pad);
+            h.pull(a.gpio, true);
+            h.read(a.gpio);  // high again before the next one
+        }
+        if (with_rx == 3) bad("%s", " SDA and RX (U3.35, U3.36) are joined.");
+    }
+    const bool u9 = h.u9_release();  // over I2C, which has its lines back
+    if (u9) {
+        h.pull(MOTION, true);
+        if (!h.read(MOTION)) bad("%s", " GPIO1 (U3.39, MOTION_INT) stays low: a bridge to the buzzer line or to ground.");
+    }
+    if (found > 4 && n < (int)size) n += snprintf(to + n, size - n, " And %d more.", found - 4);
+    if (!found) n = snprintf(to, size, "Joints good: R4, R6, R7, R8, R13, no bridge at %d pins of U3.", count + u9);
+    if (n < (int)size)
+        snprintf(to + n, size - n, " Not judged: USB, GPIO9, R22, loose pins of free lines%s%s.\r\n", count < ALL_JOINTS ? ", GPIO35 to 37 (PSRAM)" : "", u9 ? "" : ", MOTION_INT (U9 does not obey)");
+}
 
 // ---- USER button: a press counts after 30 ms, and only after the button was seen open. A button stuck at the start does nothing.
 struct Button {

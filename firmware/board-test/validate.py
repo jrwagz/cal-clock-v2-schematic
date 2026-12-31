@@ -391,7 +391,7 @@ class Run:
                 continue
             if "REFUSED" in line:
                 raise self.dev.Failed(line)
-            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.|Tone (of|off)", line):
+            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Joints |Dark\.|is allowed|refused\.|Tone (of|off)", line):
                 return line
             heard |= not self.dev.STATUS.search(line) and not line.lower().startswith((text.split()[0], "watch"))  # neither the echo nor the sign of life
         raise (self.dev.Failed if heard else Silent)(f"no answer to '{text.split()[0]}'")  # the rest can be a password
@@ -509,6 +509,13 @@ class Run:
             raise self.dev.Failed("the board number was not stored")
         self.file.data["mac"] = got["mac"]
         return None, f"MAC {got['mac']}, firmware {got['version']}, {got['flash']} flash, {got['psram']} PSRAM, U8 {got['u8']}", {}
+
+    def do_joints(self, step):
+        self.command("t0")
+        line = self.command("joints")
+        if "Joints good" not in line:
+            raise self.dev_failed(line)
+        return None, line, {}
 
     def do_quiet(self, step):
         self.command("t0")

@@ -436,6 +436,70 @@ static Pins measure() {
     return p;
 }
 
+// ---- "joints": the pins as core.hpp wants them, by their registers, so that each one gets back exactly what it had
+class RealPins {
+    static constexpr int MOST = ALL_JOINTS + 1;
+    struct Old {
+        int gpio;
+        uint32_t mux, route, pad;
+        bool on, high;
+    } old[MOST];
+    int n = 0;
+    Control &c;
+    static uint32_t mux_of(int g) { return IO_MUX_GPIO0_REG + 4 * g; }
+    static uint32_t bit(int g) { return 1u << (g & 31); }
+    static bool get(int g, uint32_t reg, uint32_t reg1) { return REG_READ(g < 32 ? reg : reg1) & bit(g); }
+    static void put(int g, uint32_t reg, uint32_t reg1) { REG_WRITE(g < 32 ? reg : reg1, bit(g)); }
+    static void on(int g, bool yes) { yes ? put(g, GPIO_ENABLE_W1TS_REG, GPIO_ENABLE1_W1TS_REG) : put(g, GPIO_ENABLE_W1TC_REG, GPIO_ENABLE1_W1TC_REG); }
+    static void high(int g, bool yes) { yes ? put(g, GPIO_OUT_W1TS_REG, GPIO_OUT1_W1TS_REG) : put(g, GPIO_OUT_W1TC_REG, GPIO_OUT1_W1TC_REG); }
+
+  public:
+    explicit RealPins(Control &control) : c(control) {}
+    ~RealPins() {
+        while (n--) {
+            const Old &o = old[n];
+            on(o.gpio, false);
+            high(o.gpio, o.high);
+            REG_WRITE(GPIO_PIN0_REG + 4 * o.gpio, o.pad);
+            REG_WRITE(mux_of(o.gpio), o.mux);
+            REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * o.gpio, o.route);
+            on(o.gpio, o.on);
+        }
+    }
+    void pull(int g, bool up) {
+        assert(g != PIN_OE && g != PIN_BUZZER && g != PIN_UART_TX && g != PIN_UART_RX && g != PIN_PANEL_I && g != 19 && g != 20);
+        bool known = false;
+        for (int i = 0; i < n; i++) known |= old[i].gpio == g;
+        if (!known) {
+            assert(n < MOST);
+            old[n++] = {g, REG_READ(mux_of(g)), REG_READ(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * g), REG_READ(GPIO_PIN0_REG + 4 * g), get(g, GPIO_ENABLE_REG, GPIO_ENABLE1_REG), get(g, GPIO_OUT_REG, GPIO_OUT1_REG)};
+        }
+        on(g, false);
+        REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * g, SIG_GPIO_OUT_IDX | GPIO_FUNC0_OEN_SEL);  // its driver belongs to the enable bit alone
+        uint32_t m = REG_READ(mux_of(g)) & ~(FUN_PU | FUN_PD | (MCU_SEL_V << MCU_SEL_S) | (FUN_DRV_V << FUN_DRV_S));  // lowest strength
+        REG_WRITE(mux_of(g), m | FUN_IE | (up ? FUN_PU : FUN_PD) | (PIN_FUNC_GPIO << MCU_SEL_S));
+        high(g, false);
+    }
+    void low(int g) { on(g, true); }  // after pull(): the level is low, only the driver is off
+    bool read(int g) {
+        esp_rom_delay_us(20);  // 45 kohm and 100 pF: 4.5 us
+        return get(g, GPIO_IN_REG, GPIO_IN1_REG);
+    }
+    bool u9_release() {
+        for (int i = 0; i < n; i++)
+            if (old[i].gpio == PIN_SDA || old[i].gpio == PIN_SCL) {
+                REG_WRITE(mux_of(old[i].gpio), old[i].mux);
+                REG_WRITE(GPIO_PIN0_REG + 4 * old[i].gpio, old[i].pad);
+                high(old[i].gpio, old[i].high);
+                REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * old[i].gpio, old[i].route);
+                on(old[i].gpio, old[i].on);
+            }
+        if (c.u9_id < 0) return true;  // nobody holds the line
+        c.tap_id++;  // the next line of the status sets U9 up again, with count 0. A restart does it too
+        return u9_write(U9_RELEASED);
+    }
+};
+
 // ---- Wi-Fi, in its own task, because its start blocks for longer than the guard allows
 struct Radio {
     Tx tx = Tx::OFF;
@@ -569,15 +633,15 @@ static Control c;
 static uint32_t oe_route;  // from the bootloader
 static_assert((SIG_GPIO_OUT_IDX | GPIO_FUNC0_OEN_SEL) == OE_HELD && LCD_DATA_OUT0_IDX + 7 == OE_LCD);
 
+static const int8_t PSRAM_MB[8] = {0, 8, 2, 16, 4, -1, -1, -1};  // only read from the fuses, not tested
 static void info() {
     uint8_t mac[6], cap = 0;
     uint32_t flash = 0;
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
     esp_flash_get_physical_size(nullptr, &flash);
     esp_efuse_read_field_blob(ESP_EFUSE_PSRAM_CAP, &cap, 3);
-    static const int8_t mb[8] = {0, 8, 2, 16, 4, -1, -1, -1};  // only read from the fuses, not tested
     char line[300];
-    info_line(line, sizeof line, c, reset_reason(), oe_route, mac, (unsigned)(flash >> 20), mb[cap & 7]);
+    info_line(line, sizeof line, c, reset_reason(), oe_route, mac, (unsigned)(flash >> 20), PSRAM_MB[cap & 7]);
     print("%s", line);
     stack_line(line, sizeof line, uxTaskGetStackHighWaterMark(nullptr));
     print("%s", line);
@@ -808,6 +872,17 @@ extern "C" void app_main(void) {
         if (c.ask == 'p') {
             char line[120];
             pins_line(line, sizeof line, measure());
+            print("%s", line);
+        }
+        if (c.ask == 'j') {
+            char line[700];
+            uint8_t cap = 0;
+            esp_efuse_read_field_blob(ESP_EFUSE_PSRAM_CAP, &cap, 3);
+            {
+                RealPins pins(c);
+                joints(pins, PSRAM_MB[cap & 7], line, sizeof line);
+            }
+            led(0);  // D2 may have taken our steps for a colour
             print("%s", line);
         }
         c.ask = 0;

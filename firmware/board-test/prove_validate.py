@@ -196,7 +196,7 @@ def compile_fake(work, name, core=CORE):
     (d / "src").mkdir(parents=True), (d / "test").mkdir()
     (d / "src/core.hpp").write_text(core)
     shutil.copy(HERE / "test/fake_board.cpp", d / "test")
-    subprocess.run(["c++", "-std=c++17", "-w", "-O1", "-o", d / "fake", d / "test/fake_board.cpp"], check=True)
+    subprocess.run(["c++", "-std=c++17", "-w", "-O1", "-I", HERE / "test", "-o", d / "fake", d / "test/fake_board.cpp"], check=True)
     return d / "fake"
 
 
@@ -376,6 +376,11 @@ def loose_joints(work, fake, good, M=V):
         f.data["results"] = {**good.data["results"], name: f.data["results"].get(name, {"result": None})}
         got = f.result(name), M.verdict(steps, f)[0]
         bad += [f"{name}, {said}: {got}"] if got != (want, "GOOD" if want == "NOT NEEDED" else "WORKS, WITH QUESTIONS") else []
+    for world, words in (({}, None), ({"loose_R": 42}, "does not feel R6"), ({"bridge": 605}, "GPIO6 (U3.6) stays low"), ({"bridge": 201}, "MOTION_INT) stays low")):
+        after = ids[ids.index("joints") + 1]
+        f, _, _, _ = session(work, fake, "other", before=(good, "joints"), world=world, quit_at=[(after, k) for k in ("setup", "ready", "look", "value")], M=M)
+        note = f.data["results"].get("joints", {}).get("note", "")
+        bad += [f"joints {world}: {f.result('joints')}, {note}"] if f.result("joints") != ("OUTSIDE" if words else "PASS") or (words or "Joints good") not in note else []
     return bad
 
 

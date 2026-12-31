@@ -31,6 +31,18 @@ class Pins(unittest.TestCase):
             self.assertNotEqual(text, gen_pins.OUT.read_text())
             self.assertEqual(len(set(text.splitlines()) - set(gen_pins.OUT.read_text().splitlines())), 2)
 
+    def test_joints_fit_the_board(self):
+        """The table of the command `joints`: pad and GPIO of U3, and the resistor that holds each line, against the board. No line is missing without a reason."""
+        core = (gen_pins.OUT.parent / "core.hpp").read_text()
+        rows = re.findall(r"\{(\d+), (\w+), (nullptr|\"R\d+\"), (true|false|0)\}", core.split("JOINTS[] = {")[1].split("};")[0])
+        gpio, nets = gen_pins.gpio_of_pad(), gen_pins.nets(BOARD)
+        self.assertEqual({pad: 42 if n == "SDA" else int(n) for pad, n, _, _ in rows}, {pad: gpio[f"U3.{pad}"] for pad, *_ in rows})
+        for pad, _, part, up in rows:
+            to = {ref: {nets[f"{ref}.1"], nets[f"{ref}.2"]} - {nets[f"U3.{pad}"]} for ref in ("R3", "R4", "R5", "R6", "R7", "R8", "R13", "R19", "R22") if nets[f"U3.{pad}"] in (nets[f"{ref}.1"], nets[f"{ref}.2"])}
+            self.assertEqual(to, {} if part == "nullptr" else {part.strip('"'): {"+3V3" if up == "true" else "GND"}}, pad)
+        left = set(gpio.values()) - {gpio[f"U3.{pad}"] for pad, *_ in rows}
+        self.assertEqual(left, {1, 2, 9, 19, 20, 21, 43, 44})  # MOTION_INT, buzzer, guard, USB, OE, serial line
+
     def test_i2c_addresses_fit_the_board(self):
         core = (gen_pins.OUT.parent / "core.hpp").read_text()
         used = {part: int(n, 16) for part, n in re.findall(r"(U\d)_ADDRESS = (0x\w+);", core)}

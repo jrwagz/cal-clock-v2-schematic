@@ -779,6 +779,15 @@ own = "8 MB flash, 2 MB PSRAM: the N8R2 of BOM.md"
 src = ["panel: Read the module's MAC with", "panel: Write the board number, the MAC", "panel: | [ ] | I2C_SDA, I2C_SCL |", "panel: its register 7 reads 0xC481", "bom: | 1 | U3 | ESP32-S3 module 8 MB flash", "plan: | Board number and MAC |"]
 
 [[phase.step]]
+id = "joints"
+how = "auto"
+quiet = true
+do = "joints"
+ask = "Nothing in J6, nobody at the buttons. The chip feels its pull resistors and looks for bridges at U3"
+bad = "Solder the named place again, then --redo joints. A loose resistor here is hidden by the chip's own weak ones."
+src = ["plan: | 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | \"Joints good\" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3"]
+
+[[phase.step]]
 id = "gpio9_zero"
 how = "auto"
 read = "gpio9_mV"
