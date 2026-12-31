@@ -18,7 +18,7 @@ The program has the same order, with two exceptions in M8: **it never asks for t
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
 | Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it | 1 | 2 h + 1 h 15 min | Soft start, reset chip, buzzer, sensor |
 | 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **The rule for the firmware, and so the current cap** |
-| Evening 5 | M12, then in the closed case: Wi-Fi, reach of the service holes, FM radio | 1 | 45 min | Metal, paint and cables near the antenna |
+| Evening 5 | M12, then in the closed case: Wi-Fi, reach of the service holes, FM radio | 1 | 1 h | Metal, paint and cables near the antenna |
 | Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 50 min | If board 1 was typical |
 | 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
 | Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 50 min | Clock speed, buffers, U9 in production |
@@ -135,7 +135,7 @@ Do M1 first: no board gets power from an unknown supply.
 | 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
-| 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: U9 `none` = its joints. Reflow it now, before J4 is soldered.** The guided test finds it only in M14 |
+| 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: `u9=none` = the joints of U9. Reflow it now, before J4 is soldered.** The same if `joints` names GPIO1 alone: a U9 that does not answer can hold that line low. The guided test finds it only in M14 |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
@@ -147,8 +147,8 @@ Now do the first half of M2, with resistors instead of the panel.
 
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
-| 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part | **A hot part:** do not use this panel |
-| 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel |
+| 7d | The panel alone, its data header free. Supply A through **one 10 ohm resistor** to its 5 V connector, + to the +5V print, for 1 minute | Light is allowed. No hot part | **A hot part:** do not use this panel. **Before this step:** `32S` on its board, or a driver with its own picture memory (S-PWM, [table](../hub75-timing.md#panel-limit)): stop, never power it with our board |
+| 7e | **Only if the panel's input buffer is an `MW245BC`, `MW245B` or `SM245TS`, has no readable mark, or is a `245` that the table does not name** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below. **HCT, AHCT, ACT or LS in the name: no measurement, 47 ohm in R17** | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel. **1 to 4 V:** not decided. Do not fit the board, tell the owner |
 | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, beep the free plug as in 8b, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5 V, plus on the marked wire. Do not hold the plug beside the print: mirror image | **Minus sign: stop.** This cable would destroy the panel. Power off again |
 | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of each half against each other | Both beep: each half is one net on the board | No beep: a joint of J2 (step 8, each cable and panel: [the panel's plug](prototype-test-models.md#first-power)) is loose, and the other contact would be overloaded |
 | 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** ([why](prototype-test-models.md#first-power)). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
@@ -172,7 +172,7 @@ Now do the first half of M2, with resistors instead of the panel.
   First check these grounds with the beeper on **both** headers. Found elsewhere: that header is turned, count from its other end.
 - **Known point first:** left header, OE through 1 kohm to +5V (keeps the panel dark), CLK through 1 kohm to +5V and through 1.5 kohm to ground: 3.0 V. Power on. CLK of the **right** header against ground: about 5 V with both kinds of input.
   About 3 V: the panel does not buffer CLK. Go by its LED driver and leave out the rest. About 0 V: a wire is off.
-- **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL. Between: not decided, tell the owner.
+- **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL. Between: not decided, do not fit the board, tell the owner.
 
 ## 3. The measurements that decide something
 
@@ -254,6 +254,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - **Probe:** thermocouples with polyimide tape at the wide tab of U2 (`U2.2`), on the metal can of U3, on the shell of J1, and on `F1.2`. **`F1.2` carries +5V: put tape under the thermocouple.**
   Two more hang free in the air: 10 mm behind the board, and beside F1. One on the panel's back.
+  In the closed box two more, only to read, without a limit: flush in the seat of the panel where it carries most, near U3, and at the left keyhole. Write them down at the end of the runs at 0.5 and 1.0 A. The program keeps them in the file `boards/board-N.json`, not on the page.
 - **Firmware:** T5, always from low to high load. Settled means: nothing moves by more than 1 C in 10 minutes.
   In a slow box a reading may still be up to 6 C low (calculated): a point that close to its limit gets one more round, `--redo` at once, 20 minutes.
 - **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it.
@@ -346,7 +347,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - `U5.8`: the height, up or down, whichever is larger. **Only the first spike shrinks with the drive strength.**
 - **The worst case is not in T7:** also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope.
-  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e found a TTL input.
+  **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e or the name of the buffer says TTL.
 - **Decides:** drive strength 1 if it passes M8. 0 is no better, because the second spike stays. Higher only if 1 fails M8 for slow edges.
 - **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
   The **first** spike at `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
@@ -356,7 +357,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **10, 16 or 20 MHz?**
 
 - **Probe:** as M6, then tip 2 on `J4.6` (HUB_G2), ground `J4.4`: the line through the other buffer.
-- **Firmware:** T6 at 10, 16 and a **true** 20 MHz, with the settings from M6 and M7: measure the clock at `J4.13` first. Then look at the picture for 10 minutes: count wrong pixels. Cold, and again warm after M4.
+- **Firmware:** T6 at 10, 16 and a **true** 20 MHz, with the settings from M6 and M7: measure the clock at `J4.13` first. Then look at the picture for 10 minutes: count wrong pixels. Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz. A fail: 16 MHz, then 10, still warm.
   **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.
 
 | Steady data before and after the rising edge | 10 MHz | 16 MHz | 20 MHz |
@@ -374,12 +375,12 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Flicker, 200 against 500:** 10 MHz, white at 1.0 A, bright room, 1 m away, look past the clock. Switch between 200 and 500 (287 and 514 real) 10 times in a random order; the person says which one it is.
   9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
 - **Whine, 1 minute:** 10 MHz, quiet room, ear 30 cm from the panel, the supply as far away as its cable allows. Black, evening (white at 0.5 A) and white at 1.0 A, each at 200 and 500 pictures per second.
-  **Decides** the refresh rate: take one that is silent, if it also passes the flicker test. Both do: 200, it keeps more dark colours. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
+  **Decides** the refresh rate: 200, if it is silent and passes the flicker test. Only 500 does: ask the owner, because [C2 then gets over its limit](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings) with bright bars. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
 - **Decides the clock, after all five boards:** 10 MHz, if all five pass it: it is enough by calculation. The buffers stay.
   16 or 20 MHz only if 10 is not good enough (flicker, dark colours) and all five pass it, cold and warm. One board fails 10 MHz: its solder joints first.
 - **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then 8 MHz, if the time is the cause: `clock 8`, [a build flag](../hub75-timing.md#expected-firmware-settings) in the clock's own firmware.
-  **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1. Against flicker, raise the refresh rate, not the clock.
+  **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1. Against flicker, raise the refresh rate, not the clock; 500 only with the owner's yes.
 
 ### M9. +3V3 while the radio sends
 
@@ -409,6 +410,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
   Expect a normal start or no interruption every time: 0 bad starts of 60. Write down the gap at `TP2`, not the one of the switch.
   **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat: in `firmware/board-test/sdkconfig.defaults` change `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4` to `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_3`, then `build.sh upload`.
+  **Before each upload: supply off, socket board off `TP1` and `TP3`, only then the USB cable. USB out before the socket board goes back on.** Two 5 V sources would feed each other.
   Afterwards change it back and load again: **`git diff` must be empty.** If it still hangs, tell the owner: reset chip on the next board.
 
 <a id="m11-the-two-light-sensors-side-by-side"></a>
@@ -418,7 +420,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **Does the light sensor read right, and does our own light disturb it?**
 
 - **Probe:** none for the light: read lux from the firmware, with a lux meter beside U8.
-- **Firmware:** T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
+- **Firmware:** first RESET without BOOT, because the chip can still be in download mode. T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
 - **No lux meter: skip these steps** (all but the covered sensor). Light that was set by U8 itself proves nothing.
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V.
@@ -440,6 +442,8 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 | Mean of the 3 front directions | -3 dB (+/-3) | More than 8 dB lower |
 | Mean of the 3 back directions | +2 dB (+/-3) | - |
 
+- **Do, by hand: does the lit panel disturb the receiver?** The signal strength does not show it. Closed clock, `t9 6 white` (the channel of the access point), access point moved away until `wifi=` is about -70 dBm. From a computer in the same network `ping -c 300 ADDRESS`, the address from the router's list. Expect 1 % lost or less (our choice).
+  More: `clock 8`, then `t9 6 white` again, and 300 pings. Then `clock 10`, `drive 0`, `t9 6 white`, and again: each setting makes the panel dark, so it comes before `t9`. One helps: the panel's lines disturb the radio (calculated: probably under 1 dB, far more at worst). Tell the owner. Afterwards RESET.
 - **Outside:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
 - Later, with the first case: [the clock on a wall, and light on the wall](prototype-test-models.md#m12-wi-fi-signal).
 - **FM radio on a weak station, 3 m away,** clock on and off at 10 and 20 MHz. If you hear it: a clip-on ferrite on the USB cable. This is a hint, not a pass.

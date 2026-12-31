@@ -811,8 +811,8 @@ how = "auto"
 quiet = true
 do = "joints"
 ask = "Nothing in J6, nobody at the buttons. The chip feels its pull resistors and looks for bridges at U3"
-bad = "Solder the named place again, then --redo joints. A loose resistor here is hidden by the chip's own weak ones. If it names R4, R8 and R13 TOGETHER, it is the chip: its own resistors are under 30 kohm, and nothing is loose. The maker gives no limits for them."
-src = ["plan: | 6c | J6 and J4 empty, mode T0: command `joints` | \"Joints good\" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3", "plan: **R4, R8 and R13 together:** the chip, not three loose resistors"]
+bad = "Solder the named place again, then --redo joints. A loose resistor here is hidden by the chip's own weak ones. If it names R4, R8 and R13 TOGETHER, it is the chip: its own resistors are under 30 kohm, and nothing is loose. The maker gives no limits for them. If it names GPIO1 ALONE: type quit, './build.sh monitor PORT', then info. u9=none means the joints of U9 itself, not GPIO1: a U9 that does not answer can hold that line low."
+src = ["plan: | 6c | J6 and J4 empty, mode T0: command `joints` | \"Joints good\" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3", "plan: **R4, R8 and R13 together:** the chip, not three loose resistors", "plan: The same if `joints` names GPIO1 alone"]
 
 [[phase.step]]
 id = "gpio9_zero"
@@ -1202,7 +1202,7 @@ setup = "<OFF> Take the resistor cable off J2. Board OFF the panel. Leave the ad
 id = "panel_chips"
 boards = "first"
 how = "note"
-ask = "The panel's back, magnifier: type the marks on its input buffer, LED drivers and row chips, and the text on its board"
+ask = "The panel's back, magnifier. 32S on its board, or an LED driver with its own picture memory (S-PWM, list in hub75-timing.md, 'Panel limit'): STOP HERE, type quit, never power this panel with our board. Otherwise type the marks on its input buffer, LED drivers and row chips, and the text on its board"
 bad = "hub75-timing.md, 'Panel limit', says what each mark means. 32S on the board, or a picture-memory driver (S-PWM): do not use this panel."
 src = ["plan: **The panel's inputs:** read the marks"]
 min = 3
@@ -1223,14 +1223,14 @@ id = "clk_known"
 boards = "first"
 quiet = true
 how = "meter"
-ready = "ONLY if the panel's input buffer is an MW245BC, unknown, or has no readable mark. Any other mark in the table of hub75-timing.md, 'Panel limit': type skip. Adapter still off, switch the power off. The panel ALONE on supply A, now without the 10 ohm resistor. Its back toward you, white arrows up, LEFT header, counted from the top: left row 7th = CLK, 8th = OE; right row 2nd, 4th, 8th = ground. Check these grounds with the beeper on BOTH headers: found elsewhere, that header is turned. OE through 1 kohm to +5V. CLK through 1 kohm to +5V and through 1.5 kohm to ground. Then switch the power on, adapter still off."
+ready = "ONLY if the panel's input buffer is an MW245BC, MW245B or SM245TS, has no readable mark, or is a 245 that the table of hub75-timing.md, 'Panel limit', does not name. HCT, AHCT, ACT or LS in its name: type skip, it needs 47 ohm in R17 (step fit). Any other mark in the table: type skip. Adapter still off, switch the power off. The panel ALONE on supply A, now without the 10 ohm resistor. Its back toward you, white arrows up, LEFT header, counted from the top: left row 7th = CLK, 8th = OE; right row 2nd, 4th, 8th = ground. Check these grounds with the beeper on BOTH headers: found elsewhere, that header is turned. OE through 1 kohm to +5V. CLK through 1 kohm to +5V and through 1.5 kohm to ground. Then switch the power on, adapter still off."
 ask = "Red on CLK of the RIGHT header, black on its ground"
 expect = "4 to 5.5 V"
 known = true
 optional = true
 own = "4 V: far from 3.0 V (not buffered) and from 0 V (no contact)"
 bad = "About 3 V: the panel does not buffer CLK, go by its LED driver (hub75-timing.md) and type skip. About 0 V: a wire is off."
-src = ["plan: | 7e | **Only if the panel's input buffer is an `MW245BC`, unknown, or has no readable mark**", "plan: The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor", "plan: in its left row the 7th pin is CLK and the 8th is OE; in its right row the 2nd, 4th and 8th are ground", "plan: First check these grounds with the beeper on **both** headers", "plan: **Known point first:** left header, OE through 1 kohm to +5V"]
+src = ["plan: | 7e | **Only if the panel's input buffer is an `MW245BC`, `MW245B` or `SM245TS`, has no readable mark, or is a `245` that the table does not name**", "plan: The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor", "plan: in its left row the 7th pin is CLK and the 8th is OE; in its right row the 2nd, 4th and 8th are ground", "plan: First check these grounds with the beeper on **both** headers", "plan: **Known point first:** left header, OE through 1 kohm to +5V"]
 min = 6
 
 [[phase.step]]
@@ -1242,7 +1242,7 @@ ready = "Switch the power off, adapter still off. Swap the two resistors at CLK:
 ask = "The same place: red on CLK of the RIGHT header, black on its ground"
 expect = "0 to 1 V"
 own = "a low output is near 0 V"
-bad = "Over 4 V: the panel's input is TTL. 47 ohm in R17, by hand, before the board goes on the panel. Between 1 and 4 V: not decided, tell the owner."
+bad = "Over 4 V: the panel's input is TTL. 47 ohm in R17, by hand, before the board goes on the panel. Between 1 and 4 V: not decided. Type quit, do not fit the board, tell the owner."
 src = ["plan: **Then swap the two resistors at CLK:** 2.0 V. The same place: under 1 V is CMOS, over 4 V is TTL"]
 min = 2
 
@@ -1283,7 +1283,7 @@ min = 0.5
 [[phase.step]]
 id = "fit"
 how = "do"
-ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. If clk_level was over 1 V, solder the 47 ohm into R17 first. Board onto the panel, one hand right behind J4: J4 fully seated, the stud free in H5, nothing touches the frame, no metal washers, the cable over the side with the parts. Then the crossed cable: J2 (hold its housing against the push) and panel. The USB cable is fixed to the bench. LOOK at the panel while you do this with supply A: <ON>"
+ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. First 47 ohm into R17, if clk_level was over 4 V or the panel's input buffer has HCT, AHCT, ACT or LS in its name. clk_level between 1 and 4 V: type quit, ask the owner. Board onto the panel, one hand right behind J4: J4 fully seated, the stud free in H5, nothing touches the frame, no metal washers, the cable over the side with the parts. Then the crossed cable: J2 (hold its housing against the push) and panel. The USB cable is fixed to the bench. LOOK at the panel while you do this with supply A: <ON>"
 ask = "Board and cable are fitted, power is on"
 gate = true
 src = ["plan: | 9 | Power off. Board onto the panel, then the cable, over the side with the parts", "plan: or more than 0.5 A:**", "plan: GPIO9 reads under 0.3 A (our choice)", "panel: **First do steps 7c to 8 of the test plan**, then fit the board on the panel and plug in J2", "plan: **Never bend the board:**"]
@@ -1896,7 +1896,7 @@ min = 0.5
 [[phase.step]]
 id = "m9_weak"
 how = "scope"
-ready = "The same with 4.75 V at J1 (adjustable supply through the socket board; type skip if you have none). <OFF> Change the supply. <ON>"
+ready = "The same with 4.75 V at J1: adjustable supply on a USB-C plug or a cut USB cable, set before you connect it (type skip if you have none: then this stays open). <OFF> Change the supply. <ON>"
 send = "allow; t2 2.1; t4"
 at = "C7.1 to C7.2"
 ask = "4.75 V at J1, 2.1 A: LOWEST +3V3"
@@ -2013,7 +2013,7 @@ how = "meter"
 ready = "J1 EMPTY. Supply A through the socket board and the switch (relay or MOSFET) to TP1 (+) and TP3 (-). Tips on TP2 and TP12. Mode T0. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each."
 ask = "How many of the 60 starts were bad (the chip hangs)? Only the number"
 expect = "0 to 0"
-bad = "Brown-out reset at 2.98 V instead of 2.84 V (M10 in the test plan says how), and again. If it still hangs, tell the owner: reset chip on the next board."
+bad = "Brown-out reset at 2.98 V instead of 2.84 V (M10 in the test plan says how), and again. BEFORE each upload: supply off, socket board off TP1 and TP3, only then the USB cable. USB out before the socket board goes back on. If it still hangs, tell the owner: reset chip on the next board."
 src = ["plan: **Short power gaps:**", "plan: Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each"]
 min = 12
 
@@ -2064,7 +2064,7 @@ id = "light"
 title = "M11. The light sensor"
 power = true
 panel = true
-setup = "Supply A at J1, then the serial adapter again. Case closed with its light shaft, or the sensor free. Nothing in J5. One lamp for all five boards, always at the same place."
+setup = "Supply A at J1, then the serial adapter again. Press RESET, WITHOUT BOOT: the chip can still be in download mode. Case closed with its light shaft, or the sensor free. Nothing in J5. One lamp for all five boards, always at the same place."
 
 [[phase.step]]
 id = "lx_{0}"
@@ -2499,7 +2499,7 @@ title = "M4. Temperatures"
 power = true
 panel = true
 boards = "two"
-setup = "Thermocouples with polyimide tape: tab of U2 (U2.2), can of U3, shell of J1, F1.2 (tape UNDER it: it carries +5V), panel's back, air 10 mm behind the board, air beside F1, and BZ1 on the first board; one more thermometer for the room. Leave this window open: it reads the board, and switches to dark if nobody answers for 20 minutes."
+setup = "Thermocouples with polyimide tape: tab of U2 (U2.2), can of U3, shell of J1, F1.2 (tape UNDER it: it carries +5V), panel's back, air 10 mm behind the board, air beside F1, and BZ1 on the first board; in the closed box two more: flush in the seat of the panel where it carries most, near U3, and at the left keyhole; one more thermometer for the room. Leave this window open: it reads the board, and switches to dark if nobody answers for 20 minutes."
 
 [[phase.step]]
 id = "chip_room"
@@ -2565,6 +2565,17 @@ own = "7 C, give or take 5: calculated only. It ends at the stop of 80 C"
 bad = "Set a shorter longest tone in the product firmware: the limit of BZ1 is 85 C."
 src = ["plan: - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C", "panel: The buzzer: current, loudness and heat, open and in the closed case: M13"]
 min = 12
+
+[[phase.step]]
+id = "heat_seat_{0}"
+each = [["0.5"], ["1.0"]]
+quiet = true
+after_id = "heat_closed_{0}"
+needs = ["heat_closed_{0}"]
+optional = true
+how = "note"
+ask = "Closed box, {0} A, the two extra thermocouples now, in C: seat of the panel near U3 / left keyhole. No limit. None fitted: type skip"
+src = ["plan: In the closed box two more, only to read, without a limit", "plan: Write them down at the end of the runs at 0.5 and 1.0 A"]
 
 [[phase.step]]
 id = "heat_line_{0}"
@@ -2659,14 +2670,28 @@ src = ["plan: Repeat one point with T2, without Wi-Fi: about 3 C more, because t
 min = 0
 
 [[phase.step]]
+id = "m9_warm"
+boards = "first"
+quiet = true
+how = "scope"
+ready = "At once after the last run in the case. Open it, probe as in m9_dark, be quick. After a break, or if the can of U3 is under 50 C: do first what warm_pixels says, 1 hour of 't5 1.0'."
+send = "t0"
+at = "C7.1 to C7.2"
+ask = "Warm: as m9_dark, both looks"
+expect = "0 to 10 mV"
+own = "as m9_dark"
+bad = "As m9_swings."
+src = ["plan: T0 again right after the closed box of M4", "plan: no regular wave over 10 mV peak to peak"]
+
+[[phase.step]]
 id = "warm_pixels"
 how = "look"
 send = "clock 20; t6"
 wait = 10
 ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, 1 hour of 't5 1.0' from a terminal, then this command again."
 ask = "Can of U3 over 50 C, 20 MHz for 10 minutes: not one wrong pixel?"
-bad = "20 MHz does not pass warm."
-src = ["plan: Cold, and again warm after M4", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
+bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'clock 16', 't6'."
+src = ["plan: Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
 
 [[phase.step]]
 id = "warm_light"
@@ -2693,19 +2718,6 @@ expect = "2 to 28 ns"
 own = "as delay_U5"
 src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)"]
 min = 1.5
-
-[[phase.step]]
-id = "m9_warm"
-boards = "first"
-quiet = true
-how = "scope"
-send = "t0"
-at = "C7.1 to C7.2"
-ask = "Still warm: as m9_dark, both looks"
-expect = "0 to 10 mV"
-own = "as m9_dark"
-bad = "As m9_swings."
-src = ["plan: T0 again right after the closed box of M4", "plan: no regular wave over 10 mV peak to peak"]
 
 [[phase.step]]
 id = "hot_amps"
@@ -2754,7 +2766,7 @@ src = ["panel: three 10 ohm and two 15 ohm resistors side by side, together 2.0 
 id = "table_F1_{0}"
 each = [["none", "Nothing on J6.", "0.08 to 0.14 V", "Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks"], ["5V", "0.20 A on J6, pins 15/16. J6 not fitted: skip.", "0.10 to 0.19 V", "or about 0.15 V with 0.20 A on J6"], ["3V3", "0.15 A on J6, pins 11/12, the load on 15/16 off. J6 not fitted: skip.", "0.08 to 0.19 V", "0.15 A on pins 11/12"]]
 how = "meter"
-ready = "{1}"
+ready = "{1} During the 30 minutes look every 10 minutes at the tab of U2, and with a load at J6, pin 15 and pin 11 against pin 13. Stop at 110 C, under 4.55 V (pin 15) or under 3.21 V (pin 11): Ctrl+C, then <OFF>"
 send = "allow; t4"
 wait = 30
 at = "C1.1 to TP1"
@@ -2762,7 +2774,7 @@ ask = "Voltage across F1 after 30 minutes. Look at it every 10 minutes: if it st
 expect = "{2}"
 own = "low end: M4 has 82 mV at 2.1 A; high end with a load: a quarter over the expected value"
 bad = "Rising or higher: F1 is overloaded. Stop, and ask for a lower panel cap."
-src = ["panel: {3}", "panel: Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12", "plan: 82 to 117 mV at 2.1 A", "panel: Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6"]
+src = ["panel: Monitor the SOT-223 case at the grounded tab during all three runs", "panel: below 110 °C", "panel: require **≥4.55 V and ≥3.21 V on the table**", "panel: {3}", "panel: Three runs of 30 minutes: no load on J6, 0.20 A on pins 15/16, 0.15 A on pins 11/12", "plan: 82 to 117 mV at 2.1 A", "panel: Expect roughly 0.10 V without an add-on, up to 0.14 V at Wi-Fi peaks, or about 0.15 V with 0.20 A on J6"]
 min = 4
 hours = 0.5
 
@@ -2885,6 +2897,8 @@ do = "wifi"
 arg = ["clear"]
 ask = "The Wi-Fi name and password are erased from the board"
 src = ["firmware: clear it before you give a board away"]
+ready = "Before this: the 300 pings of M12, by hand (type quit; the test plan says how). They need the Wi-Fi name in the board. Done already: ok."
+min = 12
 
 [[phase.step]]
 id = "toothpick"

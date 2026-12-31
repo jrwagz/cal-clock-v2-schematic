@@ -12,10 +12,11 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 ### Tools
 
 - **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
-- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Eight thermocouples of type K, nine for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
+- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Ten thermocouples of type K, eleven for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
 - Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
+- **Optional, for M9:** an adjustable supply, 5 V and 3 A, with a USB-C plug or a cut USB cable for J1. Without it stays open if +3V3 holds with only 4.75 V at J1 and full current.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board with a program of your own (one pin low for 5, 10, 20, 50, 200 and 2,000 ms).
 - For repairs from evening 1 on: fine soldering iron, flux, hot air, and **a 65 W iron with a wide tip (2.4 mm) for J4, the tab of U2 and the shell of J1.** Leaded solder. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
 - For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
@@ -194,7 +195,7 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 
 - **M1:** the table counts the cable.
 - **M2, `TP15` and GPIO9** (calculated, Dec 31, 2026): the ranges hold the errors of U7 and R18 (root of the sum of squares). The test firmware uses the wide range of the ADC, which is good to 50 mV only (ESP32-S3 v2.2, p. 66). The correction takes most of it away.
-- **M2, hot, with radio** (calculated, Dec 30, 2026): the data sheet promises the ADC's 10 mV only at 25 C with Wi-Fi off (same page).
+- **M2, hot, with radio** (calculated, Dec 30, 2026): the data sheet promises also these 50 mV only at 25 C with Wi-Fi off (same page).
 - **M2, lit share:** the panel is dimmed by its OE line. In each short slot (6.4 us at 10 MHz) the LEDs are lit for a part of the time. So the **peak stays the same at every brightness**, and only the average changes.
   The peak is one of the least known numbers of all.
 - **M2, `R19.1`** is U7's output before its filter, and replaces a current probe. U7 needs about 3 us to follow (its bandwidth is 105 to 350 kHz, depending on the version, data sheet), so it works only when the lit share is over half.
@@ -282,7 +283,7 @@ Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges
 ### M11. The light sensor
 
 - U8 has no test point. A phone is not a lux meter; borrow one, or compare the boards with each other.
-- **I2C level:** U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2); U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026).
+- **I2C level:** U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2); U3 promises 0.34 V, but only without load. So the 0.06 V between them are no guarantee: M11 measures it.
 - D2 is 61 mm from the light spot, not the 65 mm that we wished for.
 
 ### M12. Wi-Fi signal
