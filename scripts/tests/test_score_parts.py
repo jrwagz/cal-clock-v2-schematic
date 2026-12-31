@@ -449,6 +449,32 @@ class CapacitorWayTests(unittest.TestCase):
         good = [entry("pad", "+3V3", "F", (0, 6, 1, 7), name="C14.1"), entry("pad", "+3V3", "F", (3, 6, 4, 7), name="U7.5"), entry("track", "+3V3", "F", (1, 6.3, 3, 6.7))]
         self.assertEqual(self.way(*base_copper(), self.pin, *good), (None, "C9 has no way to U4.20"))
 
+    def test_a_pair_1_mm_apart(self):
+        # Up 4 mm, over and down again, for 1 mm. Most real pairs stand this close: the straight way must not be rounded up.
+        near = {**self.pin, "polys": [[rect(2, 0, 3, 1)]]}
+        detour = [thick_line("+5V", "F", a, b) for a, b in (((0.8, 1), (0.8, 5)), ((0.8, 5), (2.2, 5)), ((2.2, 5), (2.2, 1)))]
+        copper = [*base_copper(), near, *detour]
+        way = parts.capacitor_paths(geometry(copper))["C9"]
+        self.assertTrue(7.5 < way < 9.5, way)
+        self.assertEqual(self.way(*copper), (way, "C9 to U4.20"))
+
+    def test_pads_that_touch_or_overlap(self):
+        for x in (1, 0.5):
+            with self.subTest(x=x):
+                copper = [*base_copper(), {**self.pin, "polys": [[rect(x, 0, x + 1, 1)]]}]
+                ratio, where = self.way(*copper)
+                self.assertTrue(0 <= ratio <= 1, ratio)
+                self.assertEqual(where, "C9 to U4.20")
+                with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
+                    self.assertEqual(parts.capacitor_way(geometry(copper), {"C9": 0.4})[0], 4.0)  # 0.4 mm over a CELL of 0.1
+
+    def test_the_straight_way_starts_at_the_supply_pad(self):
+        # The ground pad stands 2 mm from the pin, the supply pad 5 mm.
+        supply = entry("pad", "+5V", "F", (0, 0, 1, 1), name="C9.1")
+        ground = entry("pad", "GND", "F", (3, 0, 4, 1), name="C9.2")
+        ratio, _ = self.way(supply, ground, self.pin, entry("track", "+5V", "F", (1, 0.3, 6, 0.7)))
+        self.assertAlmostEqual(ratio, 1.0, delta=0.05)
+
     def test_the_worst_pair_counts(self):
         straight = [entry("pad", "+3V3", "F", (0, 12, 1, 13), name="C14.1"), entry("pad", "+3V3", "F", (3, 12, 4, 13), name="U7.5"), entry("track", "+3V3", "F", (1, 12.3, 3, 12.7))]
         detour = [thick_line("+5V", "F", a, b) for a, b in (((0.8, 1), (0.8, 10)), ((0.8, 10), (6.2, 10)), ((6.2, 10), (6.2, 1)))]
