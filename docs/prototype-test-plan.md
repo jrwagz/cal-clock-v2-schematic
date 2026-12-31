@@ -467,11 +467,12 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 
 ### M13. The buzzer
 
-- **Firmware:** a tone on GPIO2, 50 % of the time high, which ends by itself. **Not written yet**, and not in the table of section 4. Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A.
+- **Firmware:** a tone on GPIO2, 50 % of the time high, which ends by itself: command `tone`. It works in every mode, so it is not in the table of section 4. Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A.
 - **Probe:** `R22.1` (BUZZER), `Q1.3` (coil), ground on `R22.2`. A meter in the + lead of the supply for the current.
 - **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
 - **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82; calculated, the coil's inductance is derived from its data sheet). `Q1.3` falls under 0.3 V in each pulse (our choice) and jumps to about 4.1 V after it (D7).
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
+  **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
 - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
@@ -479,11 +480,12 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 
 ### M14. The motion sensor
 
-- **Firmware:** read U9 on I2C, count the pulses on GPIO1 (MOTION_INT). **Not written yet**, and not in the table of section 4.
+- **Firmware:** read U9 on I2C, count the pulses on GPIO1 (MOTION_INT): `g=`, `up=` and `taps=` in the line of each second, threshold with `tap`. It works in every mode, so it is not in the table of section 4.
 - **Answer:** address 0x19, register 0x0F reads 0x44. On all five boards: this is the test of its hidden solder joints, together with the next line.
 - **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g.
 - **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice).
 - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice).
+- **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again. ST asks for 10 uF beside the 100 nF at VDD (LIS2DW12 data sheet, p. 25), but on our board the nearest one, C8, is about 36 mm away.
 - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
 - **Decides:** threshold of the tap, and whether production gets the sensor. No answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board.
 
@@ -566,7 +568,7 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
 | M12 clock minus bare board: all / front / back | -0.5 / -3 / +2 dB | | - | - | - | - |
 | M13 more current with the tone | 62 mA (50 to 82) | | | | | |
-| M13 loudness at 10 cm / closed case at 1 m | about 85 dB / not known | | - | - | - | - |
+| M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board | | - | - | - | - |
 | M14 answer at 0x19 / taps felt of 20 | yes / 18 or more | | | | | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |

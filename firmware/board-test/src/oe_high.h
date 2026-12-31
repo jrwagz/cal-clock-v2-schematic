@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CERN-OHL-P-2.0
-// Panel off, with register writes only: safe in the bootloader, in an interrupt and in a crash.
+// Panel off and buzzer silent, with register writes only: safe in the bootloader, in an interrupt and in a crash.
 #pragma once
 #include "pins.h"
 #include "soc/gpio_reg.h"
@@ -20,4 +20,16 @@ static inline __attribute__((always_inline)) void oe_high(void)
     REG_WRITE(GPIO_ENABLE_W1TS_REG, 1u << PIN_OE);  // then the driver,
     REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * PIN_OE, SIG_GPIO_OUT_IDX | GPIO_FUNC0_OEN_SEL);  // then away from the LCD unit
     PIN_FUNC_SELECT(IO_MUX_GPIO0_REG + 4 * PIN_OE, PIN_FUNC_GPIO);
+}
+
+// The same for the buzzer, low: high, its coil takes 0.2 A. R22 holds the line low while nobody drives it.
+static inline __attribute__((always_inline)) void buzzer_low(void)
+{
+#if PIN_BUZZER > 31
+#error "buzzer_low() writes the registers of GPIO0 to 31"
+#endif
+    REG_WRITE(GPIO_OUT_W1TC_REG, 1u << PIN_BUZZER);
+    REG_WRITE(GPIO_ENABLE_W1TS_REG, 1u << PIN_BUZZER);
+    REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * PIN_BUZZER, SIG_GPIO_OUT_IDX | GPIO_FUNC0_OEN_SEL);  // away from the RMT unit
+    PIN_FUNC_SELECT(IO_MUX_GPIO0_REG + 4 * PIN_BUZZER, PIN_FUNC_GPIO);
 }

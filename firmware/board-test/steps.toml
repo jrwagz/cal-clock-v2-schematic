@@ -6,9 +6,10 @@
 # how: look (yes or no), meter, scope (a number with its unit), auto (the firmware answers), do (an action), heat (readings until steady)
 # gate: true = protects what follows: every later step stays blocked until this one has passed. `stop` = switch off at once.
 # boards: all (if not given), two = first and second board, first = one board only, bench = supplies and box, no board
-# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge', or repeats another reading
+# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge' or 'done', or repeats another reading
 # known: true = a point whose reading is certain, at the start of a group. A lead that touches nothing cannot pass it. Every protecting step that would pass
 #      with a lead in the air names one in `needs`; prove_validate.py checks that.
+# unsure: true = 'not sure' is an answer too: the board is then not GOOD, and the page says what to look at again
 # optional: true = 'skip' means 'not needed here': the board can still be GOOD, and what needs this step is not needed either
 # flows = the step that measured the current: if GPIO9 shows another current now, the meter was taken out of the + lead, and the reading does not count
 # show = points whose places are printed before `ready`. [pads] = what the board prints beside a test pad, because it prints no TP number
@@ -138,10 +139,10 @@ each = [["C2", "bulk capacitor: the coloured segment points RIGHT, the cut corne
   ["U4", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U4, buffer |"],
   ["U5", "buffer: notch RIGHT, pin 1 upper right, at the printed triangle", "| U5, buffer |"],
   ["U8", "light sensor: the four leads point DOWN, light spot on top", "| U8, light sensor |"],
-  ["U9", "motion sensor: the dot is LOWER LEFT, at the printed dot", "| U9, motion sensor |"],
-  ["BZ1", "buzzer: the sound port points DOWN, the plus sign is upper right", "| BZ1, buzzer |"],
-  ["Q1", "switch of the buzzer: the single leg is LEFT", "| Q1, switch of the buzzer |"],
-  ["D7", "diode of the buzzer: the band is LEFT", "| D7, diode of the buzzer |"],
+  ["U9", "motion sensor: the dot is LOWER LEFT, at the printed dot (or left out of this build on purpose)", "| U9, motion sensor |"],
+  ["BZ1", "buzzer: the sound port points DOWN, the plus sign is upper right (or left out of this build on purpose)", "| BZ1, buzzer |"],
+  ["Q1", "switch of the buzzer: the single leg is LEFT (or left out of this build on purpose)", "| Q1, switch of the buzzer |"],
+  ["D7", "diode of the buzzer: the band is LEFT (or left out of this build on purpose)", "| D7, diode of the buzzer |"],
   ["U7", "current amplifier: three legs LEFT, two right", "| U7, current amplifier"],
   ["J1", "USB-C: the opening points LEFT, at the board edge", "| J1, USB-C |"],
   ["J2", "panel power: the opening points DOWN, the square pad is left", "| J2, panel power |"],
@@ -207,7 +208,7 @@ src = ["plan: Solder bridges at U3, U4, U5 and U8"]
 id = "mag_U9"
 how = "look"
 at = "U9"
-ask = "U9: flat and straight on its pads?"
+ask = "U9: flat and straight on its pads (or left out of this build on purpose)?"
 gate = true
 bad = "Do not switch on. Reflow U9 with flux and hot air."
 src = ["plan: **U9:** flat and straight."]
@@ -224,9 +225,9 @@ min = 0.3
 id = "buffer"
 how = "look"
 at = "U4"
-ask = "U4 and U5 both marked 74HCT245? (no = SN74AHCT245 is fitted: write it down, M7 and M8 change)"
-bad = "Not a fault: this is a board of the A/B test. Compare M7 and M8 with that in mind."
-src = ["panel: some boards get SN74AHCT245DWR"]
+ask = "U4 and U5 both marked 74HCT245?"
+bad = "The wrong part: all five boards get the 74HCT245. An SN74AHCT245 can make a wrong clock edge. Tell the owner before you go on."
+src = ["plan: **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1"]
 min = 0.2
 
 [[phase]]
@@ -632,6 +633,7 @@ setup = "Unplug supply A. Board off the panel, J2 empty. The J4 socket is NOT so
 
 [[phase.step]]
 id = "load"
+quiet = true
 how = "auto"
 do = "load"
 ready = "Hold BOOT, plug the computer into J1, release BOOT."
@@ -643,6 +645,7 @@ min = 3
 
 [[phase.step]]
 id = "serial"
+quiet = true
 how = "auto"
 do = "serial"
 at = "TP8 to TP10"
@@ -679,6 +682,7 @@ src = ["panel: | [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.0
 
 [[phase.step]]
 id = "quiet"
+quiet = true
 how = "auto"
 do = "quiet"
 ask = "Mode T0: OE never low, clock still"
@@ -727,6 +731,7 @@ src = ["plan: Start dark. OE (`TP4`) is high before anything else starts"]
 
 [[phase.step]]
 id = "clock_pad"
+quiet = true
 how = "auto"
 read = "clk_MHz"
 send = "t1"
@@ -1072,6 +1077,7 @@ min = 2
 
 [[phase.step]]
 id = "polarity"
+quiet = true
 how = "meter"
 ready = "Nothing on the panel. Supply A into J1, power still off, adapter still off, nothing in J2. Push one plug of the crossed cable into the panel, mark the OUTER wire on the side of the +5V print, pull the plug out. Then the other plug into J2; the marked end stays free. Switch the power on, adapter still off."
 ask = "At the free end: red lead in the contact of the MARKED wire, black in the outer contact at the other end of the plug. Do not hold the plug beside the panel's print: that is its mirror image. Type a minus sign if the meter shows one"
@@ -1349,6 +1355,7 @@ setup = "Panel dark. Tip 2 on J4.1, ground on J4.4: the trigger. Tip 1 with a gr
 
 [[phase.step]]
 id = "m7_zero"
+quiet = true
 how = "scope"
 send = "drive 3; t7"
 at = "U5.10 to U5.10"
@@ -1863,6 +1870,283 @@ bad = "Tell the owner. Below level 1 only darker colour values are left, and thi
 src = ["plan: T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes", "plan: | M8 smallest brightness: level / good in the dark? | 1 or 2 / yes"]
 min = 13
 
+# ============================================================ Buzzer and motion sensor
+
+[[phase]]
+id = "buzzer"
+title = "M13. The buzzer"
+power = true
+setup = "<OFF> Cable off J2, board OFF the panel. A meter in the + lead of the supply, range 200 mA or more. <ON>"
+
+[[phase.step]]
+id = "buzzer_fitted"
+how = "look"
+optional = true
+at = "BZ1"
+ask = "Does this board have the buzzer BZ1, with Q1 and D7? ('skip' if this build leaves them out on purpose)"
+bad = "It should have one: look at the order, then solder BZ1, Q1 and D7."
+src = ["plan: | M13 | Is the buzzer loud enough, and does it stay cool?"]
+min = 0.2
+
+[[phase.step]]
+id = "m13_silence"
+needs = ["buzzer_fitted"]
+how = "look"
+unsure = true
+ask = "Press RESET and listen for 5 s. Then hold BOOT, press RESET, listen again, and leave the board like that. Silent both times?"
+bad = "R22, or the firmware: GPIO2 must stay low."
+src = ["plan: - **Silence:** after RESET and in download mode nothing is heard"]
+min = 1
+
+[[phase.step]]
+id = "m13_low"
+quiet = true
+needs = ["buzzer_fitted"]
+how = "meter"
+at = "R22.1 to R22.2"
+ask = "Still in download mode (BOOT and RESET as before): volts at the buzzer line"
+expect = "0 to 0.1 V"
+stop = "over 1 V"
+own = "over 1 V: Q1 opens, and the coil takes 0.2 A all the time (our choice)"
+bad = "Steady voltage here heats the coil. R22 or its joints."
+src = ["plan: `R22.1` stays under 0.1 V (our choice)", "panel: | [ ] | BUZZER | R22.1 | R22.2 | 0 V, also in download mode."]
+
+[[phase.step]]
+id = "m13_ends"
+quiet = true
+needs = ["buzzer_fitted"]
+how = "auto"
+do = "tone_ends"
+arg = ["2700", "1"]
+ready = "Press RESET, so that the firmware runs again."
+ask = "A tone of 1 s, as the chip counts it on its own pad. It must end by itself"
+expect = "2.6 to 2.8 kHz"
+own = "2.7 kHz, give or take what 20 ms of counting can tell"
+bad = "The firmware, or GPIO2 is joined to another line."
+src = ["plan: - **Tone of 2.7 kHz, 50 %:**", "plan: Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A", "panel: Pulses of 3.3 V only during a tone: M13. **Never steady 3.3 V**"]
+min = 0.3
+
+[[phase.step]]
+id = "m13_sound"
+needs = ["m13_ends"]
+how = "look"
+unsure = true
+send = "tone 2700 30"
+ask = "A clear tone from BZ1, without a rattle? (It lasts 30 s)"
+bad = "No tone at all: Q1 or D7 turned, or a joint of BZ1."
+src = ["plan: no tone at all: Q1 or D7 turned, or a joint of BZ1"]
+min = 0.5
+
+[[phase.step]]
+id = "m13_current"
+needs = ["m13_ends"]
+how = "auto"
+do = "tone_current"
+arg = ["2700", "60"]
+ask = "More supply current with the tone"
+expect = "50 to 82 mA"
+bad = "More than 100 mA: D7 turned, or the tone is too low. Much less: Q1 or a joint of BZ1."
+src = ["plan: the supply current rises by about 62 mA (50 to 82; calculated", "plan: | M13 more current with the tone | 62 mA (50 to 82) |", "plan: More than 100 mA: D7 turned, or the tone is too low"]
+min = 2
+
+[[phase.step]]
+id = "m13_Q1_low"
+quiet = true
+boards = "first"
+needs = ["m13_ends"]
+how = "scope"
+send = "tone 2700 120"
+at = "Q1.3 to R22.2"
+ask = "Q1.3 during each pulse of the tone"
+expect = "0 to 0.3 V"
+own = "0: only the lower end of the range"
+bad = "Q1 does not open fully: wrong part, or R21."
+src = ["plan: `Q1.3` falls under 0.3 V in each pulse (our choice)"]
+min = 2
+
+[[phase.step]]
+id = "m13_Q1_top"
+quiet = true
+boards = "first"
+needs = ["m13_ends"]
+how = "scope"
+send = "tone 2700 120"
+at = "Q1.3 to R22.2"
+ask = "Q1.3 just after each pulse: the top"
+expect = "3.6 to 4.6 V"
+own = "4.1 V, give or take 0.5 V for D7"
+bad = "Much higher: D7 turned or open. Do not go on with tones, Q1 suffers."
+src = ["plan: and jumps to about 4.1 V after it (D7)"]
+min = 1
+
+[[phase.step]]
+id = "m13_10cm"
+boards = "first"
+needs = ["m13_ends"]
+how = "meter"
+send = "tone 2700 60"
+ask = "Loudness 10 cm in front of the sound port, in dB. A phone is good enough"
+expect = "80 to 100 dB"
+own = "a little less than the 85 dB of the data sheet; a phone is easily 5 dB wrong"
+bad = "Compare with a second board. The same: try the other pitches in the next step."
+src = ["plan: 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here", "plan: | M13 loudness at 10 cm / closed case at 1 m | about 85 dB"]
+min = 1
+
+[[phase.step]]
+id = "m13_1m"
+quiet = true
+boards = "first"
+needs = ["m13_ends"]
+how = "meter"
+send = "tone 2700 60"
+ask = "Loudness 1 m in front of the open board, in dB. Same phone, and remember the room and the place"
+expect = "50 to 90 dB"
+own = "20 dB less than at 10 cm, and the room and the phone add their part"
+bad = "Compare with a second board."
+src = ["plan: **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance"]
+min = 2
+
+# ============================================================
+
+[[phase]]
+id = "motion"
+title = "M14. The motion sensor"
+power = true
+panel = true
+setup = "The bare board, off the panel, cable off J2, in your hand: only the supply and the serial adapter."
+
+[[phase.step]]
+id = "motion_fitted"
+how = "look"
+optional = true
+at = "U9"
+ask = "Does this board have the motion sensor U9? ('skip' if this build leaves it out on purpose)"
+bad = "It should have one: look at the order."
+src = ["plan: | M14 | Does the motion sensor feel a tap on the case, and only that?"]
+min = 0.2
+
+[[phase.step]]
+id = "m14_id"
+quiet = true
+needs = ["motion_fitted"]
+how = "auto"
+do = "u9"
+arg = ["0x44"]
+ask = "U9 answers with its identity"
+bad = "No answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board."
+src = ["plan: - **Answer:** address 0x19, register 0x0F reads 0x44", "plan: | M14 answer at 0x19 / taps felt of 20 |", "panel: The motion sensor: answer, position, taps and false taps, on all boards"]
+
+[[phase.step]]
+id = "m14_rest"
+quiet = true
+needs = ["m14_id"]
+how = "meter"
+at = "U3.39 to U3.40"
+send = "t0"
+ask = "MOTION_INT, board lying still"
+expect = "0 to 0.4 V"
+bad = "U9's joints, which are under it, or a bridge at U3."
+src = ["panel: | [ ] | MOTION_INT | U3.39 | U3.40 | Under 0.4 V at rest once the firmware has set up U9"]
+
+[[phase.step]]
+id = "m14_{0}"
+each = [["flat", "Lay the board flat on the table, parts up."], ["standing", "Stand the board on its bottom edge, straight."], ["side", "Stand the board on its left or right edge, straight."]]
+needs = ["m14_id"]
+how = "auto"
+do = "position"
+arg = ["m14_flat", "m14_standing", "m14_side"]
+others = "under 0.1 g"
+ready = "{1} Hold it still."
+ask = "The axis that points up"
+expect = "0.9 to 1.1 g"
+bad = "U9's joints or a damaged part. Compare with a second board. If the readings are noisy at rest: solder 10 uF across C16 by hand and measure again."
+src = ["plan: - **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again"]
+min = 0.5
+
+[[phase.step]]
+id = "m14_with_buzzer"
+quiet = true
+needs = ["m14_id", "buzzer_fitted"]
+how = "auto"
+do = "tap_tone"
+arg = ["10", "2700", "0.5"]
+ready = "Lay the board down and do not touch it."
+ask = "10 tones: how many of them does the firmware take for a tap"
+expect = "0 to 0"
+own = "the firmware ignores MOTION_INT while the buzzer sounds, so 0"
+bad = "The firmware listens too early after a tone: DEAF_MS in core.hpp."
+src = ["plan: - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds"]
+min = 0.5
+
+[[phase.step]]
+id = "m14_taps"
+needs = ["m14_id"]
+how = "auto"
+do = "taps"
+arg = ["20"]
+ready = "<OFF> Board onto the panel, cable into J2, case closed, serial wires led out. <ON> The clock stands on the table."
+ask = "20 taps with a finger: how many are felt"
+expect = "18 to 20"
+own = "more than 20: one tap counts twice"
+bad = "Too few: 'tap 6' in a terminal makes it more sensitive, then --redo. Too many: 'tap 14'. Write the number down for the product firmware."
+src = ["plan: - **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice)", "plan: | M14 answer at 0x19 / taps felt of 20 | yes / 18 or more |"]
+min = 3
+
+[[phase.step]]
+id = "m14_false"
+quiet = true
+boards = "first"
+needs = ["m14_taps"]
+how = "auto"
+do = "false_taps"
+arg = ["60"]
+send = "t2 0.5; t3"
+ready = "For the next hour: music beside the clock, now and then a door that closes and a hand laid on the table. Do not touch the clock."
+ask = "False taps in 1 hour"
+expect = "0 to 0"
+own = "0: none, as the plan says in words"
+bad = "A higher threshold ('tap 14'), then m14_taps and this step again. If taps are counted while Wi-Fi is sending: solder 10 uF across C16 by hand and measure again."
+src = ["plan: - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice)", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again"]
+min = 5
+hours = 1
+
+[[phase.step]]
+id = "m13_wakes"
+boards = "first"
+needs = ["m13_ends"]
+how = "look"
+unsure = true
+send = "tone 2700 60"
+ready = "Case still closed. Go 1 m away. The tone comes after your answer and lasts 60 s."
+ask = "Loud enough to wake somebody?"
+bad = "A larger opening in the case, or another pitch: next step."
+src = ["plan: Then the closed case, from 1 m: it must wake somebody (our choice)", "plan: | M13 loudness at 10 cm / closed case at 1 m |"]
+min = 1
+
+[[phase.step]]
+id = "m13_closed"
+boards = "first"
+needs = ["m13_1m"]
+how = "auto"
+do = "quieter"
+arg = ["m13_1m", "a shelf", "a wall"]
+ask = "Closed clock at 1 m: how many dB quieter than the open board, on a shelf and on a wall"
+expect = "under 6 dB"
+bad = "The way out of the sound at the bottom edge is too small or closed: ENC-OPEN-9 in docs/enclosure-requirements.md. Or another pitch: next step."
+src = ["plan: **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance", "plan: | M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board |"]
+min = 6
+
+[[phase.step]]
+id = "m13_pitch"
+boards = "first"
+needs = ["m13_ends"]
+how = "auto"
+do = "pitch"
+arg = ["2000", "2400", "2700", "3000", "3500", "4000"]
+ask = "The loudest pitch in the closed case, from 2 to 4 kHz"
+src = ["plan: Try 2 to 4 kHz: the case can move the loudest pitch"]
+min = 2
+
 # ============================================================ Heat
 
 [[phase]]
@@ -1871,11 +2155,28 @@ title = "M4. Temperatures"
 power = true
 panel = true
 boards = "two"
-setup = "Thermocouples with polyimide tape: tab of U2 (U2.2), can of U3, shell of J1, F1.2 (tape UNDER it: it carries +5V), panel's back, air 10 mm behind the board, air beside F1; one more thermometer for the room. Leave this window open: it reads the board, and switches to dark if nobody answers for 20 minutes."
+setup = "Thermocouples with polyimide tape: tab of U2 (U2.2), can of U3, shell of J1, F1.2 (tape UNDER it: it carries +5V), panel's back, air 10 mm behind the board, air beside F1, and BZ1 on the first board; one more thermometer for the room. Leave this window open: it reads the board, and switches to dark if nobody answers for 20 minutes."
+
+[[phase.step]]
+id = "chip_room"
+how = "auto"
+do = "chip_room"
+arg = ["1"]
+room = "20 to 28 C"
+signed = true
+ready = "<OFF> Cable off J2, board OFF the panel, a thermometer beside it. Leave it so for at least 1 hour, in a room of 20 to 28 C. Do not switch on yet."
+ask = "Correction of the chip's own sensor: room + 1 - mean of the first 10 lines"
+expect = "-10 to 10 C"
+own = "no value is known; more than 10 C means a wrong reading (our choice)"
+bad = "Off for 1 hour, then once more. The same again: tell the owner, the rule for the firmware needs this sensor."
+src = ["plan: **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it. Switch on, mode T0, and take the mean of `chip=` in the first 10 lines. Correction = room + 1 - mean.", "plan: | M4 correction of the chip sensor |"]
+min = 5
+hours = 1
 
 [[phase.step]]
 id = "box_not_pla"
 how = "look"
+ready = "<OFF> Board back onto the panel, cable into J2, thermocouples as at the start of this part. <ON>"
 ask = "The box is NOT made of PLA?"
 bad = "PLA goes soft near 60 C: the closed box is only allowed to 50 C, which every closed test passes. Use another box."
 src = ["plan: | A box of PLA | 50 C |"]
@@ -1902,6 +2203,23 @@ own = "the values are for a room of 25 C; open: only middle values are calculate
 src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: **Closed box:** the panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C | Module: 85 C of air. The light sensor and D2", "plan: | Air beside F1 | 64 C | F1 carries less current when it is hot: [F1", "plan: | U2, tab | 110 C | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150", "plan: {6}", "plan: {7}", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
 min = 12
 hours = "{10}"
+
+[[phase.step]]
+id = "m13_long"
+boards = "first"
+after_id = "heat_closed_0.5"
+needs = ["heat_closed_0.5", "m13_ends"]
+how = "auto"
+do = "long_tone"
+send = "t5 0.5"
+arg = ["2700", "600"]
+limits = ["BZ1 80"]
+ask = "Closed box, 0.5 A, 10 minutes of tone: how much hotter does BZ1 get"
+expect = "0 to 12 C"
+own = "7 C, give or take 5: calculated only. It ends at the stop of 80 C"
+bad = "Set a shorter longest tone in the product firmware: the limit of BZ1 is 85 C."
+src = ["plan: - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C", "panel: The buzzer: current, loudness and heat, open and in the closed case: M13"]
+min = 12
 
 [[phase.step]]
 id = "heat_line_{0}"
@@ -1931,6 +2249,23 @@ src = ["plan: **Closed box:** the panel's back should reach its stop at 70 C at 
 min = 0
 
 [[phase.step]]
+id = "heat_T2"
+quiet = true
+after_id = "heat_open_0.5"
+needs = ["heat_open_0.5"]
+how = "heat"
+send = "t2 0.5"
+ask = "Still open, 0.5 A, now without Wi-Fi"
+points = ["U2 34", "U3 34", "F1 28", "J1 28"]
+at_limit = "OUTSIDE"
+limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
+bad = "It is far too hot for an open board."
+own = "the point with the least heat; the values are those with Wi-Fi, so U3 may be cooler"
+src = ["plan: Repeat one point with T2, without Wi-Fi", "plan: | Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 |", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |"]
+min = 12
+hours = 1
+
+[[phase.step]]
 id = "heat_F1_{0}"
 each = [["0.5", "t5 0.5", "22 to 37 mV"], ["2.1", "allow; t5 2.1", "82 to 117 mV"]]
 after_id = "heat_open_{0}"
@@ -1943,6 +2278,40 @@ expect = "{2}"
 bad = "Rising: F1 is overloaded. Lower the cap."
 src = ["plan: Check F1 by its voltage too", "plan: 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A"]
 min = 0.5
+
+[[phase.step]]
+id = "heat_chip_{0}"
+each = [["open_0.5", "-10 to 7 C", "7 C", "Open on the table -3 at 0.5 A", "7 C at 0.5 A", "yes"],
+  ["open_1.5", "5 to 11 C", "21 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A", "yes"],
+  ["open_2.1", "9 to 18 C", "29 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A", ""],
+  ["closed_0.5", "-10 to 7 C", "7 C", "Closed box -3 at 0.5 A", "7 C at 0.5 A", "yes"],
+  ["closed_1.0", "1 to 5 C", "14 C", "Closed box -3 at 0.5 A, +3 (1 to 5) at 1.0 A", "7 C at 0.5 A, 14 C at 1.0 A", ""]]
+needs = ["chip_room", "heat_{0}"]
+how = "auto"
+quiet = "{5}"
+do = "heat_chip"
+arg = ["heat_{0}"]
+signed = true
+ask = "Panel's back minus corrected chip reading, {0} A"
+expect = "{1}"
+own = "at 0.5 A only the middle, -3, and the limit are known; -10 is our choice"
+bad = "Under {2} the proposed rule for the firmware still holds. Over it the rule would let the panel's back over 70 C: set its 14 higher, or a sensor on the panel's back at J5."
+src = ["plan: {3}", "plan: **It must stay under 14 x A:** {4}", "plan: | M4 panel's back minus corrected chip:"]
+min = 0
+
+[[phase.step]]
+id = "heat_chip_T2"
+needs = ["chip_room", "heat_T2"]
+how = "auto"
+do = "heat_chip"
+arg = ["heat_T2", "heat_open_0.5"]
+signed = true
+ask = "The same at 0.5 A without Wi-Fi: how much more"
+expect = "0.5 to 5.5 C"
+own = "3 C, give or take 2.5: the chip shows whole degrees, and settled means within 1 C"
+bad = "The chip does not cool without Wi-Fi as calculated: the 14 in the rule for the firmware needs both cases."
+src = ["plan: Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler. **It must stay under 14 x A:** 7 C at 0.5 A"]
+min = 0
 
 [[phase.step]]
 id = "warm_pixels"
@@ -2151,6 +2520,7 @@ min = 4
 
 [[phase.step]]
 id = "wifi_clear"
+quiet = true
 how = "auto"
 do = "wifi"
 arg = ["clear"]
@@ -2195,27 +2565,12 @@ left = [
   ["plan", "**Only board 1 goes onto a panel with power until it has passed step 11.**", "An order between boards: it is in the setup text of the part 'bench'"],
   ["plan", "| Static discharge | Discharge gun", "Not possible at home"],
   ["plan", "| True height of the 1 ns spikes", "Needs a 500 MHz scope; M7 has the table for 100 MHz"],
-  ["plan", "**Chip sensor, corrected once per board,**", "By hand in M4, with a serial terminal in place of validate.py: the firmware prints chip= in every line, but validate.py does not read it"],
-  ["plan", "**Panel's back minus corrected chip reading,**", "The same"],
-  ["plan", "| M4 correction of the chip sensor |", "The same"],
-  ["plan", "| M4 panel's back minus corrected chip:", "The same"],
   ["plan", "| Edge time of U3", "Needs a 500 MHz scope"],
   ["plan", "| Current inside a row", "Needs a current probe; peak_scope and m10_F1 stand in"],
   ["plan", "| Slots of 10 cm2 at bottom and top", "Only if M4 says that the case needs slots: then heat_closed_ again with --redo"],
   ["plan", "**Box with open slots:** the same order", "The same"],
   ["plan", "**The same clock flat on a wall**", "Needs the printed case with its keyholes, which does not exist yet. A test of the case, not of a board: by hand with T9, as M12 describes"],
   ["plan", "**Light on the wall, first case with its shaft**", "Needs the printed case with its shaft, which does not exist yet. A test of the case, not of a board: by hand with T8, as M12 describes"],
-  ["plan", "### M13. The buzzer", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "### M14. The motion sensor", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "| M13 |", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "| M14 |", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "| M13 more current with the tone |", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "| M13 loudness at 10 cm", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["plan", "| M14 answer at 0x19", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["panel", "| [ ] | MOTION_INT |", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["panel", "| [ ] | BUZZER |", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["panel", "The buzzer: current, loudness and heat", "Needs a tone or a tap in the test firmware, which is not written yet"],
-  ["panel", "The motion sensor: answer, position", "Needs a tone or a tap in the test firmware, which is not written yet"],
   ["plan", "**A stop is a result, not a fault.**", "A rule: the result LIMIT, which is not BAD"],
   ["plan", "**Only one 5 V source at a time.**", "A rule: it is in the setup texts of the parts 'bench', 'usb' and 'firmware'"],
   ["plan", "**Power off before you plug or unplug J2 or J4.**", "A rule: it is in the texts of the parts 'current' and 'dark', and the word OFF has the 1 V at TP1"],

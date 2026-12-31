@@ -31,6 +31,16 @@ class Pins(unittest.TestCase):
             self.assertNotEqual(text, gen_pins.OUT.read_text())
             self.assertEqual(len(set(text.splitlines()) - set(gen_pins.OUT.read_text().splitlines())), 2)
 
+    def test_i2c_addresses_fit_the_board(self):
+        core = (gen_pins.OUT.parent / "core.hpp").read_text()
+        used = {part: int(n, 16) for part, n in re.findall(r"(U\d)_ADDRESS = (0x\w+);", core)}
+        self.assertEqual(used, gen_pins.addresses(BOARD))
+        for net in ("GND", "I2C_SDA"):  # SA0 to ground is another address, and to a signal line no address at all
+            moved = BOARD.replace('"unconnected-(U9-SA0-Pad3)"', f'"{net}"')
+            self.assertNotEqual(moved, BOARD)
+            with self.assertRaises(AssertionError):
+                gen_pins.addresses(moved)
+
 
 if __name__ == "__main__":
     unittest.main()

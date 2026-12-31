@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.4";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.5";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -83,6 +83,87 @@ struct Average {
     float mean() const { return n ? sum / n : 0; }
 };
 
+// ---- Buzzer BZ1 on GPIO2, through Q1. Its coil takes 0.2 A while the pin is high, so the pin never belongs to the program:
+// the chip's RMT unit plays 40 waves from its own memory, counts the repeats, and stops low when the count is reached.
+// Nobody has to stop it. A longer tone is a chain of such pieces; if the main loop hangs, the next one does not come.
+constexpr int TONE_HZ = 2700, TONE_MIN_HZ = 2000, TONE_MAX_HZ = 4000;
+constexpr float TONE_MAX_S = 600;      // M13: 10 minutes
+constexpr uint32_t TONE_PIECE_MS = 5000;
+constexpr uint32_t TONE_WAVES = 40;    // the memory holds 48 with the end mark
+struct Tone {
+    uint32_t half_us, repeats;
+    uint32_t us() const { return repeats * TONE_WAVES * 2 * half_us; }
+};
+inline Tone tone_of(int hz, uint32_t ms) {
+    hz = hz < TONE_MIN_HZ ? TONE_MIN_HZ : hz > TONE_MAX_HZ ? TONE_MAX_HZ : hz;
+    const uint32_t half = (500000 + hz / 2) / hz, block = TONE_WAVES * 2 * half;
+    const uint32_t n = (std::min(ms, TONE_PIECE_MS) * 1000 + block / 2) / block;
+    return {half, n < 1 ? 1 : n};
+}
+
+// ---- Motion sensor U9, ST LIS2DW12. Pages: data sheet DS11811 rev 9.
+constexpr uint8_t U8_ADDRESS = 0x10;
+constexpr uint8_t U9_ADDRESS = 0x19;  // p. 28: SA0 high. It is open, and pulled up inside (p. 4)
+constexpr uint8_t U9_WHO_AM_I = 0x0F, U9_ID = 0x44;  // p. 35
+constexpr uint8_t U9_OUT_X_L = 0x28;  // p. 43: X, Y, Z, low byte first
+constexpr float U9_G = 0.000244f / 4;  // p. 6: 0.244 mg per step at +/-2 g; p. 43: 14 bits, at the left of 16
+struct Reg {
+    uint8_t reg, value;
+};
+constexpr int U9_REGS = 9, TAP_START = 9;
+// tap: 1 to 31, in steps of 2 g / 32 = 62.5 mg (5 bits at a full scale of 2 g, p. 45; the step itself is not in the data sheet)
+inline void u9_setup(int tap, Reg *to) {
+    const uint8_t t = (uint8_t)(tap & 31);
+    const Reg all[U9_REGS] = {
+        {0x20, 0},             // CTRL1, p. 36: stopped while we change it
+        {0x21, 0x0C},          // CTRL2, p. 37: both bytes of a reading belong together (BDU); the address counts up
+        {0x22, 0},             // CTRL3, p. 38: INT1 push-pull, a pulse, active high
+        {0x23, 0x40},          // CTRL4, p. 39: a single tap goes to INT1, nothing else
+        {0x25, 0x04},          // CTRL6, p. 41: +/-2 g, low noise
+        {0x30, t},             // TAP_THS_X, p. 45
+        {0x31, t},             // TAP_THS_Y, p. 46
+        {0x32, (uint8_t)(0xE0 | t)},  // TAP_THS_Z, p. 46: taps on X, Y and Z
+        {0x33, 0x0E},          // INT_DUR, p. 47, at 400 Hz: a shock of at most 40 ms, then 30 ms of quiet
+    };
+    for (int i = 0; i < U9_REGS; i++) to[i] = all[i];
+}
+constexpr Reg U9_GO[2] = {
+    {0x3F, 0x20},  // CTRL7, p. 55: interrupts on
+    {0x20, 0x74},  // CTRL1, p. 36: 400 Hz, high performance
+};
+inline void u9_g(const uint8_t *six, float *g) {
+    for (int i = 0; i < 3; i++) g[i] = (int16_t)(six[2 * i] | six[2 * i + 1] << 8) * U9_G;
+}
+// The axis of U9 that points up: at rest it shows +1 g or -1 g. "?" while it is tilted or shaken.
+inline const char *up_of(const float *g) {
+    static const char *names[] = {"+X", "-X", "+Y", "-Y", "+Z", "-Z"};
+    for (int i = 0; i < 3; i++)
+        if (std::fabs(g[i]) >= 0.8f && std::fabs(g[i]) <= 1.2f) return names[2 * i + (g[i] < 0)];
+    return "?";
+}
+inline const char *u9_text(int id) {  // id: register 0x0F, -1 = no answer
+    if (id == U9_ID) return "";
+    return id < 0 ? "U9 (motion sensor) does not answer: no position and no taps, all else works. Normal on a board without it."
+                  : "U9 has the WRONG IDENTITY (not 0x44): not used, so no position and no taps, all else works. Wrong part, or a bad joint.";
+}
+// Pulses on MOTION_INT. The buzzer shakes the board: while it sounds, and shortly after, a pulse is no tap.
+constexpr uint32_t DEAF_MS = 300;  // our choice
+struct Ear {
+    volatile uint32_t taps = 0, during = 0, ended = 0;
+    volatile bool sounds = false, sounded = false;
+    void tone(bool on, uint32_t now) {
+        if (sounds && !on) {
+            ended = now;
+            sounded = true;
+        }
+        sounds = on;
+    }
+    void pulse(uint32_t now) {
+        if (sounds || (sounded && since(now, ended) < (int)DEAF_MS)) during = during + 1;
+        else taps = taps + 1;
+    }
+};
+
 // ---- What the main loop wants from the hardware
 enum class Tx : uint8_t { OFF, BURST, FULL };
 enum class Sim : uint8_t { OFF, PANEL, STUCK };  // "test panel", "test stuck"
@@ -105,6 +186,8 @@ struct Want {
     bool allowed = false;
     float base_mv = 0;    // GPIO9 with a black picture
     uint32_t changed = 0;  // time of the last change of lit or level
+    int tone_hz = 0;       // buzzer; 0 = silent
+    uint32_t tone_ms = 0, tone_id = 0;  // this piece, and its number: a new number is a new order to the hardware
 };
 
 // ---- A development board has no panel: "test panel" lets GPIO9 follow the brightness, like a panel of 2.7 A.
@@ -180,6 +263,9 @@ class Control {
     bool phase = false, holding = false;
     bool real_board = false;  // U8 answers: this is our clock board
     uint16_t u8_id = 0;       // its register 7: 0xC481 for the VEML7700 at address 0x10
+    int u9_id = -1;           // register 0x0F of U9, -1 = no answer
+    int tap = TAP_START;      // threshold of a tap
+    uint32_t tap_id = 0;      // changes when U9 must be set up again and the count starts at 0
     int watch_s = 0;          // "watch": dark after this silence; 0 = off
     char ask = 0;             // 'i' info, 'p' pins: the main loop measures and answers
     float target = 0;
@@ -208,6 +294,14 @@ class Control {
     // Called every 10 ms. `mv` is the average of the guard, `fresh` is false while there is none.
     void tick(float mv, bool fresh, uint32_t now) {
         if (watch_s && mode && since(now, heard) >= watch_s * 1000) return tripped(Trip::SILENT, raw_a(mv), now);
+        if (want.tone_hz && since(now, tone_since) >= (int)want.tone_ms) {
+            if (tone_left) {
+                piece(now);
+            } else {
+                want.tone_hz = 0;
+                snprintf(say, sizeof say, "Tone ended.");
+            }
+        }
         if (want.tx == Tx::FULL && since(now, tx_since) >= FULL_MS) {
             want.tx = Tx::OFF;
             snprintf(say, sizeof say, "Radio off: \"full\" ends after 30 s.");
@@ -296,6 +390,28 @@ class Control {
             watch_s = (int)v;
             return ok(watch_s ? "Watch on: dark if the computer sends no line for this long" : "Watch off");
         }
+        if (is(0, "tone")) {  // the picture stays; the next mode ends the tone
+            float hz = TONE_HZ, s = 1;
+            if (n == 2 && is(1, "off")) {
+                want.tone_hz = 0;
+                return ok("Tone off");
+            }
+            if (n > 3 || (n > 1 && !number(w[1], hz)) || (n > 2 && !number(w[2], s)) || hz != std::floor(hz) || hz < TONE_MIN_HZ || hz > TONE_MAX_HZ || s < 0.1f || s > TONE_MAX_S)
+                return no("tone 2000 to 4000 (Hz) 0.1 to 600 (seconds), or tone off");
+            want.tone_hz = (int)hz;
+            tone_left = (uint32_t)(s * 1000 + 0.5f);
+            piece(now);
+            snprintf(say, sizeof say, "Tone of %d Hz for %.1f s. If you hear nothing: no buzzer on this board, or a fault at BZ1, Q1 or D7.", want.tone_hz, s);
+            return;
+        }
+        if (is(0, "tap")) {
+            if (!whole || v < 1 || v > 31) return no("tap 1 (light) to 31 (hard)");
+            if (u9_id != U9_ID) return no("U9 (motion sensor) does not answer");
+            tap = (int)v;
+            tap_id++;
+            snprintf(say, sizeof say, "Tap threshold %.2f g, count 0.", tap / 16.f);
+            return;
+        }
         // All that follows makes the panel dark first
         if (is(0, "forbid") && n == 1) {
             settings(now);
@@ -379,14 +495,22 @@ class Control {
     int top = 0;
     int reached = 0;  // level that T2 held for white with these settings; 0 = none
     float before = 0, biggest = 0, reached_base = 0;
+    uint32_t tone_left = 0, tone_since = 0;  // ms after this piece
     uint32_t tx_since = 0, heard = 0, shown = 0;
 
-    void enter(int m, uint32_t now) {
+    void piece(uint32_t now) {
+        want.tone_ms = std::min(tone_left, TONE_PIECE_MS);
+        tone_left -= want.tone_ms;
+        want.tone_id++;
+        tone_since = now;
+    }
+    void enter(int m, uint32_t now) {  // also silent: w has no tone
         const bool radio_stays = m >= 1 && m <= 5 && mode >= 1 && mode <= 5;
         Want w;
         w.epoch = want.epoch + 1;
         w.allowed = want.allowed;
         w.sim = want.sim;
+        w.tone_id = want.tone_id;
         w.changed = now;
         if (radio_stays) w.tx = want.tx;
         if (mode == 2 && reached) reached_base = want.base_mv;
@@ -520,6 +644,7 @@ class Control {
                  "clock 10|16|20 | refresh 60|200|500 | phase false|true | drive 0-3 | chip NAME\r\n"
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
                  "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
+                 "tone [HZ] [SECONDS], tone off: buzzer, 2700 Hz for 1 s | tap 1-31: threshold of a tap, count 0\r\n"
                  "info | pins | test hang | test crash: the panel must go dark\r\n"
                  "test panel, test stuck: only for a development board without a panel");
     }
@@ -597,24 +722,29 @@ struct Shown {  // measured by the hardware side
     float mv = 0, lux = -1, chip = 0;
     bool online = false;
     int rssi = 0, channel = 0;
+    bool motion = false;  // U9 answered
+    float g[3] = {};
+    uint32_t taps = 0, during = 0;  // "during": pulses that came with a tone, not counted
     uint8_t ap[2] = {};  // the end of the access point's address: is it still the same one?
 };
 inline void status_line(char *to, size_t size, const Control &c, const Shown &s, Reset why) {
-    char light[16] = "none", signal[16] = "-", ap[24] = "";
+    char light[16] = "none", signal[16] = "-", ap[24] = "", motion[64] = "none";
+    if (s.motion) snprintf(motion, sizeof motion, "%.2f/%.2f/%.2f up=%s taps=%lu+%lu", s.g[0], s.g[1], s.g[2], up_of(s.g), (unsigned long)s.taps, (unsigned long)s.during);
     if (s.lux >= 0) snprintf(light, sizeof light, "%.2f", s.lux);
     if (s.online) snprintf(signal, sizeof signal, "%d", s.rssi), snprintf(ap, sizeof ap, " ap=%d/%02x%02x", s.channel, s.ap[0], s.ap[1]);
     static const char *tx[] = {"", "+burst", "+full"};
-    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s lux=%s chip=%.0fC wifi=%sdBm%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
+    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s lux=%s chip=%.0fC wifi=%sdBm%s g=%s%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
              c.mode, tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode >= 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), s.mv, raw_a(s.mv),
-             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", light, s.chip, signal, ap, reset_text(why));
+             cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", light, s.chip, signal, ap, motion, c.want.tone_hz ? " TONE" : "", reset_text(why));
 }
 struct Pins {
     float clk_mhz = 0, r1_mhz = 0, oe_low = 0;  // oe_low: % of the time
     bool inverted = false;
     int drive = 0;
+    float tone_khz = 0, tone_high = 0;  // GPIO2 itself; tone_high: % of the time
 };
 inline void pins_line(char *to, size_t size, const Pins &p) {
-    snprintf(to, size, "pins: clk=%.2fMHz r1=%.2fMHz oe_low=%.1f%% phase=%s drive=%d\r\n", p.clk_mhz, p.r1_mhz, p.oe_low, p.inverted ? "true" : "false", p.drive);
+    snprintf(to, size, "pins: clk=%.2fMHz r1=%.2fMHz oe_low=%.1f%% phase=%s drive=%d buzzer=%.2fkHz/%.0f%%\r\n", p.clk_mhz, p.r1_mhz, p.oe_low, p.inverted ? "true" : "false", p.drive, p.tone_khz, p.tone_high);
 }
 // What the bootloader found in the OE pin's routing register before it wrote it: did OE stay high through the restart?
 constexpr uint32_t OE_HELD = 0x500, OE_RESET = 0x100, OE_LCD = 140;
@@ -625,10 +755,13 @@ inline const char *oe_text(uint32_t route) {
     return "unknown";
 }
 inline void info_line(char *to, size_t size, const Control &c, Reset why, uint32_t route, const uint8_t *mac, unsigned flash_mb, int psram_mb) {
-    char u8[8] = "none";
+    char u8[8] = "none", u9[8] = "none";
+    if (c.u9_id >= 0) snprintf(u9, sizeof u9, "0x%02X", c.u9_id);
     if (c.real_board) snprintf(u8, sizeof u8, "0x%04X", c.u8_id);
-    snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
-             mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.refresh, c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route));
+    snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s u9=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
+             mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.refresh, c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route), u9);
 }
+// The main task's stack since the start. devboard.py fails under 500
+inline void stack_line(char *to, size_t size, unsigned free) { snprintf(to, size, "stack: %u bytes never used\r\n", free); }
 
 }  // namespace core
