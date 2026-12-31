@@ -28,7 +28,11 @@ ROUTING = HERE.parent
 ROOT = ROUTING.parent.parent
 sys.path.insert(0, str(ROUTING.parent))
 import check as gate  # noqa: E402
+import fab_outputs  # noqa: E402
 from check import KPY, run  # noqa: E402
+
+sys.path.insert(0, str(ROUTING.parent / "score"))
+from parts import CAP_PINS  # noqa: E402
 
 AT_ONCE = 3  # boards: each is one busy core while it is routed, and three while it is judged
 NOT_A_PAIR = ("failed_diff_pairs", "partial_diff_pairs", "single_ended_diff_pairs", "uncoupled_diff_pairs", "member_incomplete_pairs")
@@ -62,6 +66,8 @@ def options(config, change):
     """The options of route.js for one try: its noise rules are added, its other keys replace those of `signals`."""
     s = config["signals"] | change
     wide = [{"nets": f"^{re.escape(n)}$", "w": v["width"], "c": s["track"]["c"], "twin": v.get("twin", False)} for n, v in supplies(config, True).items()]
+    if "near" in s:  # each supply capacitor and the pin it serves, as the score lists them
+        s["near"] = {"pairs": [[cap, pin] for cap, pin, *_ in CAP_PINS]} | s["near"]
     return s | {"noise": config["signals"]["noise"] + change.get("noise", []), "classes": wide + s["classes"]}
 
 
@@ -143,10 +149,24 @@ class Chain:
         run(KPY, ROUTING / "grid_export.py", folder / "supplied.kicad_pcb", items)
         text = run("node", ROUTING / "route.js", items, tracks, opts, check=False)[1]  # an incomplete board is judged too
         run(KPY, ROUTING / "grid_import.py", folder / "supplied.kicad_pcb", tracks, signals)
-        run(KPY, HERE / "copper.py", "pours", self.file, signals, poured)
+        run(KPY, HERE / "copper.py", "pours", self.file, signals, poured, self.work / "placed.kicad_pcb")
         text += "\n" + run(KPY, ROUTING / "stitch.py", poured, board, "--avoid-names", "--cut-necks", "--islands", "--beside", self.c["ground"]["beside"])[1]
         (folder / "route.txt").write_text(text)
         return board
+
+
+PLOT = "import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; from fab_outputs import plot; plot(Path(sys.argv[2]))"
+
+
+def fab(board):
+    """The findings of fab_check.py on the order files of a board. They go to `production` beside it."""
+    files = board.parent / "production"
+    shutil.rmtree(files, ignore_errors=True)
+    code, text = run(sys.executable, "-c", PLOT, ROUTING.parent, board, check=False)  # its own process: plot() changes the folder
+    if not code:
+        code, text = run("uv", "run", "-q", ROUTING.parent / "fab_check.py", files / "calclock.zip", check=False)
+    rows = re.findall(r"^FAIL +(.+?)  +at least.*\n((?: {7}.*\n?)*)", text, re.M)
+    return [f"{rule}: {line.strip()}" for rule, lines in rows for line in lines.splitlines()] or ([text] if code else [])
 
 
 def judge(board):
@@ -162,6 +182,7 @@ def judge(board):
         "COPPER": lambda: gate.copper(board),
         "PATHS": lambda: gate.paths(board),
         "LAYOUT": lambda: gate.layout(board),
+        "FAB": lambda: fab(board),
     }
     with ThreadPoolExecutor(3) as pool:
         score = pool.submit(run, "uv", "run", "-q", ROUTING.parent / "score/report.py", "--board", board, "--out", folder, check=False)
@@ -201,6 +222,8 @@ def main():
     def one(i):
         return judge(chain.finish(supplied, i, out / str(i)))
 
+    fab_outputs.TOOLS.mkdir(parents=True, exist_ok=True)
+    fab_outputs.tool("Fabrication-Toolkit")  # here, so that the boards do not download it at the same time
     with ThreadPoolExecutor(AT_ONCE) as pool:
         results = list(pool.map(one, range(len(config["tries"]))))
     for i, (found, goals, used) in enumerate(results):

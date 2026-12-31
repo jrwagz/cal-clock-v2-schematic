@@ -6,7 +6,7 @@
   copper.py take IN ROUTED OUT             IN with the tracks and vias of ROUTED, and nothing else of it
   copper.py ground CONFIG IN OUT           a ground via with a short track at each ground pad, and vias along the board edge
   copper.py twins CONFIG IN OUT            a second via beside each via of a supply
-  copper.py pours CONFIG IN OUT            supply pours along their tracks, and ground on both sides
+  copper.py pours CONFIG IN OUT [BOARD]    supply pours along their tracks, with the names they have in BOARD, and ground on both sides
 """
 
 import json
@@ -22,6 +22,7 @@ from common import B_Cu, F_Cu, T, Board, edge_dist, is_via, own_clearance, xy  #
 from pcbnew import FromMM as F  # noqa: E402
 
 HEAT = 1.0  # mm of ground round a pad that carries heat away
+PASTE = 0.15  # mm from the edge of a new via's hole to a pad with solder paste. The router keeps more than the limit of pad_copper.py
 
 
 def shortest_tree(points):
@@ -171,6 +172,9 @@ def free(B, shape, layer, net, to_pads=0.25):
 
 def twins(B, config):
     """A second via beside each via of a supply: no current above 0.3 A through one via alone (copper_paths.py)."""
+    from pad_copper import beside_paste, paste_pads
+
+    pads = paste_pads(B.b)
     ring = sorted((math.hypot(i, j) * 0.1, i * 0.1, j * 0.1) for i in range(-16, 17) for j in range(-16, 17))
     for x, y, net in sorted(v for v in B.vias if config["supplies"].get(v[2], {}).get("twin")):
         for r, dx, dy in ring:
@@ -178,6 +182,8 @@ def twins(B, config):
             if not 0.7 <= r <= 1.6 or edge_dist(B.rings, u, v) < 0.85 or min(math.dist((u, v), w[:2]) for w in B.vias) < 0.7:
                 continue
             if any(q[7] and math.dist((u, v), q[8:10]) < q[7] + 0.45 for q in B.pads):
+                continue
+            if beside_paste(pads, pcbnew.VECTOR2I_MM(u, v), F(0.15), PASTE):
                 continue
             link = pcbnew.SHAPE_SEGMENT(pcbnew.VECTOR2I_MM(x, y), pcbnew.VECTOR2I_MM(u, v), F(0.6))
             if all(free(B, link, l, net) for l in (F_Cu, B_Cu)):
@@ -264,8 +270,18 @@ def heat_paths(B):
     return area
 
 
-def pours(B, supplies):
-    """Widen each supply to a pour: its front tracks, grown to `pour` mm in total. KiCad cuts it back around other copper."""
+def pour_names(board):
+    """{net: names of its pours, the largest first}. The rules and checks of a board can ask for a pour by its name."""
+    zones = [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetZoneName()]
+    names = {}
+    for z in sorted(zones, key=lambda z: -z.Outline().Area()):
+        names.setdefault(z.GetNetname(), []).append(z.GetZoneName())
+    return names
+
+
+def pours(B, supplies, names={}):
+    """Widen each supply to a pour: its front tracks, grown to `pour` mm in total. KiCad cuts it back around other copper.
+    `names` are the names to use for each net, for the largest piece first."""
     heat = heat_paths(B)
     for rank, (net, spec) in enumerate(supplies.items()):
         area = pcbnew.SHAPE_POLY_SET()
@@ -297,8 +313,10 @@ def pours(B, supplies):
                     if t.GetWidth() < F(width) and free(B, wide, F_Cu, net, to_pads=0.2):
                         t.SetWidth(F(width))
             area.Fracture()  # a zone outline has no holes
-        for i in range(area.OutlineCount()):
-            B.zone(f"{net.strip('+')}_{i}", net, F_Cu, [xy(p) for p in area.Outline(i).CPoints()], 10 + rank, spoke=spec.get("spoke", 0.5))
+        known = names.get(net) or [net.strip("+")]
+        for i, piece in enumerate(sorted((area.Outline(i) for i in range(area.OutlineCount())), key=lambda o: -abs(o.Area()))):
+            name = known[i] if i < len(known) else f"{known[0]}_{i + 1}"
+            B.zone(name, net, F_Cu, [xy(p) for p in piece.CPoints()], 10 + rank, spoke=spec.get("spoke", 0.5))
     # Adjacent thermal reliefs can leave a hairline gap between supply pins.
     pins = [p for p in B.pads if p[7] and p[4] in supplies]
     for a, b in combinations(pins, 2):
@@ -344,7 +362,7 @@ def main(what, *args):
         escape(B, config["supplies"])
         dst = rest[0]
     elif what == "pours":
-        pours(B, config["supplies"])
+        pours(B, config["supplies"], pour_names(Board(rest[1]).b) if rest[1:] else {})
         dst = rest[0]
     else:
         raise SystemExit(__doc__)

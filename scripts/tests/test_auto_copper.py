@@ -256,6 +256,14 @@ else:
                 self.assertTrue(9.15 + 0.39 <= x - 0.3 and x + 0.3 <= 11.1 - 0.39 and y - 0.3 >= 14.3 + 0.39, (x, y))
             self.assertEqual(len(vias(B, "V")), 2)
 
+        def test_no_hole_at_a_pad_that_gets_paste(self):
+            """Also not at a pad of its own net: solder would run into the hole, and DRC does not look."""
+            B = made({"A1": ("V", 5, 5), "U1": ("V", 8.75, 15)}, [("V", 0.8, [(10, 15), (20, 15)], pcbnew.B_Cu)])
+            B.via("V", 10, 15)
+            copper.twins(B, self.CONFIG)
+            (x, y), _ = sorted(vias(B, "V"))
+            self.assertGreater(math.hypot(max(0, abs(x - 8.75) - 0.3), max(0, abs(y - 15) - 0.3)) - 0.15, 0.149, (x, y))  # the first choice leaves 0.1
+
         def test_no_room(self):
             ring = [(8.8, 13.8), (11.2, 13.8), (11.2, 16.2), (8.8, 16.2), (8.8, 13.8)]
             for near in (("S", 0.2, ring), ("S", 0.2, ring, pcbnew.B_Cu), ("P", 0.3, [(9.5, 5), (9.5, 25)])):
@@ -290,6 +298,23 @@ else:
                 ground = [z for z in pcbnew.LoadBoard(dst).Zones() if z.GetZoneName() == "GND_F"][0].GetFilledPolysList(pcbnew.F_Cu)
                 if overlap < 0:  # without the option the tongues stay
                     self.assertEqual(ground.Collide(gap, 0), not options)
+
+        def test_a_pour_that_ends_beside_a_track_of_its_own_net(self):
+            """DRC sees one net, but no fab can etch 0.08 mm. 0.15 mm is wide enough. The slit is long: a cut at one point would leave the rest."""
+            for gap, cuts in (0.08, 1), (0.15, 0):
+                B = made({"A1": ("V", 10, 12), "A2": ("V", 20, 15), "C1": ("GND", 35, 25)}, [("V", 0.6, [(10, 12), (5, 12), (5, 15), (20, 15)])])
+                B.zone("V", "V", pcbnew.F_Cu, [(8, 9), (18, 9), (18, 14.7 - gap), (8, 14.7 - gap)], 10)
+                B.via("GND", 35, 24)
+                src, dst = (str(Path(TMP.name).resolve() / f"slit{n}.kicad_pcb") for n in "ab")
+                B.save(src)
+                p = subprocess.run([sys.executable, str(SCRIPTS / "routing/stitch.py"), src, dst, "--cut-necks"], capture_output=True, text=True)
+                said = [l for l in p.stdout.splitlines() if l.startswith("Necks")]
+                self.assertTrue(said, p.stderr)
+                self.assertEqual(said[0].count("("), cuts, (gap, said))
+                pour = [z for z in pcbnew.LoadBoard(dst).Zones() if z.GetZoneName() == "V"][0].GetFilledPolysList(pcbnew.F_Cu)
+                self.assertTrue(pour.Collide(AT(13, 14), 0))
+                for x in 9, 13, 17:
+                    self.assertEqual(pour.Collide(AT(x, 14.7 - gap - 0.05), 0), not cuts)
 
     class IslandTests(unittest.TestCase):
         def test_a_piece_of_ground_inside_a_loop_gets_a_via(self):
@@ -402,6 +427,21 @@ else:
                 pour = [z for z in B.b.Zones() if z.GetNetname() == "V"]
                 self.assertTrue(covers(pour, 15, 15) and covers(pour, 10, 16.5))
                 self.assertEqual(covers(pour, 15, 16.8) or covers(pour, 14.2, 16.2), near)
+
+        def test_pours_keep_the_names_of_the_board(self):
+            """The rules and checks of a board can ask for a pour by its name. The largest piece gets the name of the largest old pour."""
+            tracks = [("V", 0.6, [(5, 5), (8, 5)]), ("V", 0.6, [(5, 20), (25, 20)]), ("V", 0.6, [(30, 5), (35, 5)])]
+            made_ = lambda: made({"A1": ("V", 5, 5), "A2": ("V", 5, 20), "A3": ("V", 30, 5), "C1": ("GND", 35, 25)}, tracks)
+            old = made_()
+            for name, size in ("V_SMALL", 1), ("V_BIG", 5):
+                old.zone(name, "V", pcbnew.F_Cu, [(5, 5), (5 + size, 5), (5 + size, 9), (5, 9)], 4)
+            src, cfg, dst, before = (str(Path(TMP.name) / n) for n in ("names.kicad_pcb", "names.json", "named.kicad_pcb", "before.kicad_pcb"))
+            made_().save(src), old.save(before)
+            Path(cfg).write_text(json.dumps({"supplies": {"V": {"width": 0.6, "pour": 2}}}))
+            for more, names in ([], ["V", "V_2", "V_3"]), ([before], ["V_BIG", "V_SMALL", "V_BIG_3"]):
+                copper.main("pours", cfg, src, dst, *more)
+                zones = {z.GetZoneName(): z for z in pcbnew.LoadBoard(dst).Zones() if z.GetNetname() == "V"}
+                self.assertEqual(sorted(zones, key=lambda n: -zones[n].Outline().Area()), names)
 
         def test_no_slit_where_the_pour_stops_beside_a_track(self):
             B = made({"U2": ("GND", 15, 16.2), "A1": ("V", 5, 15.3), "A2": ("V", 25, 15.3)}, [("V", 0.6, [(5, 15.3), (25, 15.3)])])

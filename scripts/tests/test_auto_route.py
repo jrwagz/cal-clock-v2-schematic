@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -46,21 +47,34 @@ class LeftOpenTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
-    def test_clock_tries_both_supply_orders(self):
-        import re
-
-        orders = set()
+    def test_the_clock_tries_three_prices_of_the_supply_with_the_signals(self):
+        prices = set()
         for change in CONFIG["tries"]:
             options = auto.options(CONFIG, change)
-            orders.add(any(re.search(pattern, "+3V3") for pattern in options.get("first", [])))
-            self.assertTrue(next(c for c in options["classes"] if re.search(c["nets"], "+3V3"))["twin"])
-        self.assertEqual(orders, {False, True})
+            hit = lambda key: next(r for r in options[key] if re.search(r["nets"], "+3V3"))
+            self.assertFalse(any(re.search(pattern, "+3V3") for pattern in options["first"]))
+            self.assertTrue(hit("classes")["twin"])
+            prices.add(hit("back_factor")["factor"])
+        self.assertEqual(len(prices), 3)
         self.assertIn("+3V3", auto.supplies(CONFIG, True))
+
+    def test_the_clock_forbids_a_slot_across_the_usb_pair(self):
+        """A track on the back below either line, or below the space between them, pays as much as below the panel clock."""
+        pair, half = CONFIG["pair"], CONFIG["signals"]["track"]["w"] / 2
+        price = lambda net: max((r["cost"] for r in CONFIG["signals"]["noise"] if r.get("across") and re.search(r["a"], net) and re.search(r["b"], "PANEL_I") and 2 * (r["gap"] + half) >= pair["gap"]), default=0)
+        for net in pair["nets"]:
+            self.assertGreaterEqual(price(net), max(250, price("HUB_CLK")))
 
     def test_tries_add_noise_rules_and_replace_the_rest(self):
         config = {"signals": {"noise": [1], "over": 0, "rounds": 9, "classes": []}, "supplies": {}}
         self.assertEqual(auto.options(config, {"noise": [2], "over": 4}), {"noise": [1, 2], "over": 4, "rounds": 9, "classes": []})
         self.assertEqual(auto.options(config, {}), config["signals"])
+
+    def test_near_takes_the_capacitors_of_the_score(self):
+        config = {"signals": {"noise": [], "classes": []}, "supplies": {}}
+        near = auto.options(config, {"near": {"times": 2.5}})["near"]
+        self.assertEqual((near["times"], len(near["pairs"])), (2.5, len(auto.CAP_PINS)))
+        self.assertIn(["C4", "U2.3"], near["pairs"])
 
     def test_supply_with_the_signals(self):
         """route.js gets its width, as the first class, and the outside tool leaves it alone, so signals get fences and room before it."""
@@ -88,6 +102,16 @@ class ConfigTests(unittest.TestCase):
         for change in CONFIG["tries"]:
             for key in auto.options(CONFIG, change):
                 self.assertIn(f"\n  {key}: ", known)
+
+
+class FinishTests(unittest.TestCase):
+    def test_pours_get_the_names_of_the_placed_board(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp, calls = Path(tmp), []
+            (tmp / "twins.kicad_pcb").write_text("")
+            with mock.patch.object(auto, "run", lambda *a, **_: calls.append(a) or (0, "")):
+                auto.Chain(CONFIG, Path("c.json"), tmp / "work").finish(tmp / "twins.kicad_pcb", 0, tmp / "0")
+            self.assertEqual([c[6:] for c in calls if "pours" in c], [(tmp / "work/placed.kicad_pcb",)])
 
 
 class FenceTests(unittest.TestCase):
@@ -133,6 +157,57 @@ class FenceTests(unittest.TestCase):
         self.assertEqual(self.outside({25: None, 0: ["A"]}), ([25, 0], 0))
         with self.assertRaises(SystemExit):
             self.outside({25: None})
+
+
+class FabTests(unittest.TestCase):
+    """fab_check.py counts like the other checks, so a board that fails it does not win."""
+
+    TEXT = """ok   F.Mask web between openings      at least 0.13  (JLC)
+FAIL F.Cu copper, % of the board      at least 78  (measured 77.9)
+       77.9 %: less copper than expected, a pour may be missing
+
+FAIL B.Cu space inside one net        at least 0.1  (JLC)
+       gap 0.079 wide at (61.44, 52.51)
+       gap 0.081 wide at (62.00, 52.51)
+
+FAB CHECK FAILED"""
+
+    def fab(self, plot=(0, ""), check=(0, "ok   x   at least 1  (y)")):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = Path(tmp) / "production"
+            files.mkdir()
+            (files / "calclock.zip").write_text("of the board before")
+
+            def run(*cmd, **_):
+                self.assertFalse(files.exists())
+                return check if any(str(c).endswith("fab_check.py") for c in cmd) else plot
+
+            with mock.patch.object(auto, "run", run):
+                return auto.fab(Path(tmp) / "calclock.kicad_pcb")
+
+    def test_each_finding_counts(self):
+        self.assertEqual(self.fab(check=(1, self.TEXT)), [
+            "F.Cu copper, % of the board: 77.9 %: less copper than expected, a pour may be missing",
+            "B.Cu space inside one net: gap 0.079 wide at (61.44, 52.51)",
+            "B.Cu space inside one net: gap 0.081 wide at (62.00, 52.51)",
+        ])  # fmt: skip
+        self.assertEqual(self.fab(), [])
+
+    def test_no_order_files_or_a_crash_is_a_finding(self):
+        self.assertEqual(self.fab(plot=(1, "no files")), ["no files"])
+        self.assertEqual(self.fab(check=(1, "Traceback")), ["Traceback"])
+
+    def test_the_judge_counts_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            board = Path(tmp) / "calclock.kicad_pcb"
+            (Path(tmp) / "score.json").write_text(json.dumps({"checks": [], "rank": {"now": {"goals_met": 5, "limits_used_pct": 20}}}))
+            quiet = {n: mock.DEFAULT for n in ("drc", "panel", "pads", "copper", "paths", "layout")}
+            with mock.patch.multiple(auto.gate, **quiet) as checks, mock.patch.object(auto, "run", return_value=(0, "")), mock.patch.object(auto, "fab", return_value=["a slit"]):
+                for m in checks.values():
+                    m.return_value = []
+                bad = auto.judge(board)
+            self.assertEqual(bad[0]["FAB"], 1)
+            self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 90)))
 
 
 class RankTests(unittest.TestCase):

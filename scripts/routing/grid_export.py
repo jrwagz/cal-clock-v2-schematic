@@ -16,6 +16,8 @@ from collections import defaultdict
 import pcbnew
 from common import B_Cu, F_Cu, SCREW_KEEPOUT, SCREWS, T, edge_rings, inside, own_clearance, xy
 
+SCREW_MARGIN = 0.1  # mm more than the board asks for round a screw. The DRC rule "screw head" measures from the edge of the hole: 3.4 from its centre
+
 b = pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f"KiCad cannot load {sys.argv[1]}")
 LY = [F_Cu, B_Cu]
 items = []
@@ -94,10 +96,8 @@ for ref in SCREWS:
     if not b.FindFootprintByReference(ref):  # H4 is new: the board before the change has three
         continue
     x, y = xy(b.FindFootprintByReference(ref).GetPosition())
-    ring = [(math.cos(i * math.pi / 24), math.sin(i * math.pi / 24)) for i in range(48)]
-    items.append(
-        dict(net="", layers=[0, 1], keep=True, poly=[[x + SCREW_KEEPOUT * c, y + SCREW_KEEPOUT * s] for c, s in ring])
-    )
+    ring, r = [(math.cos(i * math.pi / 24), math.sin(i * math.pi / 24)) for i in range(48)], SCREW_KEEPOUT + SCREW_MARGIN
+    items.append(dict(net="", layers=[0, 1], keep=True, poly=[[x + r * c, y + r * s] for c, s in ring]))
 
 for f in b.GetFootprints():  # a hole that asks for more room than the net classes: the one for the panel's stud
     for q in f.Pads():

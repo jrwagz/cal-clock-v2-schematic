@@ -57,9 +57,9 @@ def outline(pad, layer):
     return shape
 
 
-def holes_beside_paste(b):
-    """The vias too near a pad with paste, whatever the net. A hole that lies wholly in a ground pad of SOLID for heat is there on purpose."""
-    paste, heat, out = [], [], []
+def paste_pads(b):
+    """[(pad, side, shape)] of the pads with paste, and the shapes of the ground pads of SOLID that carry heat."""
+    paste, heat = [], []
     for f in b.GetFootprints():
         for pad in f.Pads():
             who = f"{f.GetReference()}.{pad.GetNumber() or 'paste'}"  # the paste under U3 is in pads without a number
@@ -68,17 +68,29 @@ def holes_beside_paste(b):
             for layer, copper in ((pcbnew.F_Paste, pcbnew.F_Cu), (pcbnew.B_Paste, pcbnew.B_Cu)):
                 if pad.IsOnLayer(layer):
                     paste.append((who, b.GetLayerName(copper), outline(pad, copper)))
+    return paste, heat
+
+
+def beside_paste(pads, at, radius, least=HOLE_TO_PASTE):
+    """[(gap, pad, side)] for each pad of paste_pads() nearer than `least` to a hole, whatever the net.
+    Empty for a hole that lies wholly in a pad for heat: it is there on purpose."""
+    paste, heat = pads
+    if any(h.Contains(at) and h.Outline(0).SquaredDistance(at, True) >= radius**2 for h in heat):
+        return []
+    gaps = [(T(int(shape.SquaredDistance(at, False) ** 0.5 - radius)), who, side) for who, side, shape in paste]
+    return [g for g in gaps if g[0] < least - 0.001]  # the shapes are this exact
+
+
+def holes_beside_paste(b):
+    """The vias too near a pad with paste."""
+    pads, out = paste_pads(b), []
     for v in b.GetTracks():
         if v.GetClass() != "PCB_VIA":
             continue
-        at, radius = v.GetPosition(), v.GetDrillValue() / 2
-        if any(h.Contains(at) and h.Outline(0).SquaredDistance(at, True) >= radius**2 for h in heat):
-            continue
-        for who, side, shape in paste:
-            gap = T(int(shape.SquaredDistance(at, False) ** 0.5 - radius))
-            if gap < HOLE_TO_PASTE - 0.001:  # the shapes are this exact
-                where = "in" if gap <= 0 else f"{gap:.3f} mm from"
-                out.append(f"the hole of the {v.GetNetname()} via at ({T(at.x):.2f}, {T(at.y):.2f}) is {where} {who} on {side}, needs {HOLE_TO_PASTE:.2f} mm")
+        at = v.GetPosition()
+        for gap, who, side in beside_paste(pads, at, v.GetDrillValue() / 2):
+            where = "in" if gap <= 0 else f"{gap:.3f} mm from"
+            out.append(f"the hole of the {v.GetNetname()} via at ({T(at.x):.2f}, {T(at.y):.2f}) is {where} {who} on {side}, needs {HOLE_TO_PASTE:.2f} mm")
     return out
 
 

@@ -7,6 +7,7 @@ The board is the one in the repository, in memory only, with a made-up edge: 100
 
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -168,6 +169,14 @@ class WindowTests(unittest.TestCase):
         """At y 45 and 46.27, as far apart as the pins of the chips: 0.23 mm to each track."""
         xs = sorted(x for x, y in self.beside["^HUB_"] if 26 < x < 44 and 45.6 < y < 45.67)
         self.assertLess(max(b - a for a, b in zip([26, *xs], [*xs, 44])), 3.1)
+
+    def test_the_router_stays_as_far_from_a_screw_as_drc_asks(self):
+        """DRC measures from the edge of the hole, so its limit grows with the hole. H4 is at the insert, with a hole of 3.4 mm."""
+        rule = (SCRIPTS.parent / "calclock.kicad_dru").read_text().split('(rule "screw head"', 1)[1]
+        need = 1.7 + float(re.search(r"hole_clearance \(min ([\d.]+)mm", rule)[1])
+        x, y = (c + 40 for c in self.out["H4"])
+        rings = [[math.hypot(a - x, b - y) for a, b in i["poly"]] for i in self.items["items"] if i.get("keep") and i["layers"] == [0, 1]]
+        self.assertGreaterEqual(max(min(r) for r in rings if max(r) < 5), need - 1e-6)
 
     def test_the_good_board_has_no_finding_about_its_holes(self):
         said = "\n".join(self.out["good"])
