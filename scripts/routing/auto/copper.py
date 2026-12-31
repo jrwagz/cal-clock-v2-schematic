@@ -13,12 +13,15 @@ import json
 import math
 import sys
 from fnmatch import fnmatchcase
+from itertools import combinations
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (1, 2)]
 import pcbnew  # noqa: E402
 from common import B_Cu, F_Cu, T, Board, edge_dist, is_via, own_clearance, xy  # noqa: E402
 from pcbnew import FromMM as F  # noqa: E402
+
+HEAT = 1.0  # mm of ground round a pad that carries heat away
 
 
 def shortest_tree(points):
@@ -249,8 +252,21 @@ def reserve(B, supplies):
                     g.SetWidth(original)
 
 
+def heat_paths(B):
+    """The room round each ground pad that carries heat away (pad_copper.py says which). A supply pour here would cut it off."""
+    from pad_copper import SOLID
+
+    area = pcbnew.SHAPE_POLY_SET()
+    for *_, net, _layers, q, _h, _x, _y in B.pads:
+        if net == "GND" and "heat" in SOLID.get(f"{q.GetParentFootprint().GetReference()}.{q.GetNumber()}", ""):
+            q.TransformShapeToPolygon(area, F_Cu, F(HEAT), F(0.005), pcbnew.ERROR_OUTSIDE)
+    area.Simplify()
+    return area
+
+
 def pours(B, supplies):
     """Widen each supply to a pour: its front tracks, grown to `pour` mm in total. KiCad cuts it back around other copper."""
+    heat = heat_paths(B)
     for rank, (net, spec) in enumerate(supplies.items()):
         area = pcbnew.SHAPE_POLY_SET()
         for t in B.b.GetTracks():
@@ -261,6 +277,14 @@ def pours(B, supplies):
             elif spec.get("pour"):
                 t.TransformShapeToPolygon(area, F_Cu, F(max(0, spec["pour"] - T(t.GetWidth())) / 2), F(0.02), pcbnew.ERROR_INSIDE)
         area.Simplify()
+        if area.Collide(heat):
+            area.BooleanSubtract(heat)
+            for c in [*B.b.GetTracks(), *B.b.GetPads()]:  # no slit between the new edge and other copper of this supply: no fab could etch it
+                if c.GetNetname() == net and c.IsOnLayer(F_Cu):
+                    c.TransformShapeToPolygon(area, F_Cu, 0, F(0.02), pcbnew.ERROR_INSIDE)
+            for grow in (0.2, -0.2):
+                area.Inflate(F(grow), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, F(0.002))
+            area.Fracture()  # a zone outline has no holes
         for name, width in spec.get("by_track", {}).items():  # a pad that no pour may touch
             ref, number = name.split(".")
             pad = B.fp[ref].FindPadByNumber(number)
@@ -275,6 +299,19 @@ def pours(B, supplies):
             area.Fracture()  # a zone outline has no holes
         for i in range(area.OutlineCount()):
             B.zone(f"{net.strip('+')}_{i}", net, F_Cu, [xy(p) for p in area.Outline(i).CPoints()], 10 + rank, spoke=spec.get("spoke", 0.5))
+    # Adjacent thermal reliefs can leave a hairline gap between supply pins.
+    pins = [p for p in B.pads if p[7] and p[4] in supplies]
+    for a, b in combinations(pins, 2):
+        net = a[4]
+        if net != b[4] or a[6].GetParentFootprint().GetReference() != b[6].GetParentFootprint().GetReference():
+            continue
+        dx, dy = abs(a[8] - b[8]), abs(a[9] - b[9])
+        if min(dx, dy) or not 0 < max(dx, dy) <= 2.540001:
+            continue
+        width = supplies[net]["width"]
+        shape = pcbnew.SHAPE_SEGMENT(a[6].GetPosition(), b[6].GetPosition(), F(width))
+        if free(B, shape, F_Cu, net):
+            B.track(net, width, [a[8:], b[8:]], F_Cu)
     for layer, name in ((F_Cu, "GND_F"), (B_Cu, "GND_B")):
         B.zone(name, "GND", layer, B.ol, 0, min_width=0.2, clearance=0.2)
 

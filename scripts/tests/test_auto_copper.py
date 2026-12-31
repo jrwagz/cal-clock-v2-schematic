@@ -289,7 +289,70 @@ else:
                 if overlap < 0:  # without the option the tongues stay
                     self.assertEqual(ground.Collide(gap, 0), not options)
 
+    class IslandTests(unittest.TestCase):
+        def test_a_piece_of_ground_inside_a_loop_gets_a_via(self):
+            ring = [(10, 10), (11.8, 10), (11.8, 16.2), (18, 16.2), (18, 18), (10, 18), (10, 10)]  # an L: its middle lies outside it
+            B = made({"A1": ("V", 10, 10), "C1": ("GND", 30, 20)}, [("V", 0.3, ring)])
+            B.via("GND", 30, 21)
+            copper.pours(B, {})
+            src = str(Path(TMP.name) / "loop.kicad_pcb")
+            B.save(src)
+            for options, inside in ((), 0), (("--islands",), 1):
+                dst = src.replace("loop", f"loop{inside}")
+                p = subprocess.run([sys.executable, str(SCRIPTS / "routing/stitch.py"), src, dst, *options], capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                b = pcbnew.LoadBoard(dst)
+                vias = [xy(t.GetPosition()) for t in b.GetTracks() if is_via(t)]
+                self.assertEqual(sum(10 < x < 18 and 10 < y < 18 and (x < 11.8 or y > 16.2) for x, y in vias), inside)
+                ground = [z for z in b.Zones() if z.GetZoneName() == "GND_F"][0].GetFilledPolysList(pcbnew.F_Cu)
+                self.assertEqual(ground.Collide(AT(10.9, 11), 0), bool(inside))
+
     class PourTests(unittest.TestCase):
+        def test_no_pour_at_a_pad_that_carries_heat(self):
+            # pad_copper.py lists U2.2 for its heat, knows no U2.9, and lists U3.41 for another reason
+            for ref, number, near in ("U2", "2", False), ("U2", "9", True), ("U3", "41", True):
+                B = made({ref: ("GND", 15, 16.2), "A1": ("V", 5, 15), "A2": ("V", 25, 15)}, [("V", 0.6, [(5, 15), (25, 15)])])
+                B.fp[ref].FindPadByNumber("1").SetNumber(number)
+                copper.pours(B, {"V": {"width": 0.6, "pour": 4}})
+                pour = [z for z in B.b.Zones() if z.GetNetname() == "V"]
+                self.assertTrue(covers(pour, 15, 15) and covers(pour, 10, 16.5))
+                self.assertEqual(covers(pour, 15, 16.8) or covers(pour, 14.2, 16.2), near)
+
+        def test_no_slit_where_the_pour_stops_beside_a_track(self):
+            B = made({"U2": ("GND", 15, 16.2), "A1": ("V", 5, 15.3), "A2": ("V", 25, 15.3)}, [("V", 0.6, [(5, 15.3), (25, 15.3)])])
+            B.fp["U2"].FindPadByNumber("1").SetNumber("2")
+            copper.pours(B, {"V": {"width": 0.6, "pour": 4}})
+            pcbnew.ZONE_FILLER(B.b).Fill(B.b.Zones())
+            all_ = pcbnew.SHAPE_POLY_SET([z for z in B.b.Zones() if z.GetNetname() == "V"][0].GetFilledPolysList(pcbnew.F_Cu))
+            for t in B.b.GetTracks():
+                t.TransformShapeToPolygon(all_, pcbnew.F_Cu, 0, F(0.02), pcbnew.ERROR_INSIDE)
+            all_.Simplify()
+            before = all_.Area()
+            for grow in (0.05, -0.05):  # fills what is narrower than a fab can etch
+                all_.Inflate(F(grow), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, F(0.002))
+            self.assertLess((all_.Area() - before) / 1e12, 0.05)  # 0.04 at the corners, 0.16 with the slit
+
+        def test_supply_pins_link_only_when_clear(self):
+            for blocked in (False, True):
+                B = made({"J1": ("V", 5, 15), "X": ("GND", 6.27, 15 if blocked else 20)})
+                f = B.fp["J1"]
+                for n, x in enumerate((5, 7.54), 1):
+                    pad = f.FindPadByNumber("1") if n == 1 else pcbnew.PAD(f)
+                    if n == 2:
+                        f.Add(pad)
+                    pad.SetNumber(str(n))
+                    pad.SetPosition(AT(x, 15))
+                    pad.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
+                    pad.SetLayerSet(pcbnew.PAD.PTHMask())
+                    pad.SetSize(AT(1, 1))
+                    pad.SetDrillSize(AT(0.5, 0.5))
+                    pad.SetNet(B.net("V"))
+                path = str(Path(TMP.name) / "pins.kicad_pcb")
+                B.save(path)
+                B = Board(path)
+                copper.pours(B, {"V": {"width": 0.6}})
+                self.assertEqual([t.GetWidth() for t in B.b.GetTracks()], [] if blocked else [F(0.6)])
+
         def test_by_track_never_narrows(self):
             B = made({"A1": ("V", 5, 15), "A2": ("V", 25, 15), "C1": ("GND", 35, 25)}, [("V", 0.8, [(5, 15), (25, 15)])])
             copper.pours(B, {"V": {"width": 0.8, "pour": 4, "by_track": {"A1.1": 0.4}}})
