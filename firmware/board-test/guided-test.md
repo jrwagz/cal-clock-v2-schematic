@@ -18,7 +18,7 @@
 
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
-| Boards 3 to 5 | 194 | 47 | About 2 h, and 55 min of waiting |
+| Boards 3 to 5 | 194 | 47 | About 2 h, and 50 min of waiting |
 | Second board | 230 | 59 | About 3 h 45 min, and 11 hours of waiting, mostly heat tests |
 | First board | 315 | 76 | About 7 h 30 min, and 13.5 hours of waiting, mostly heat tests |
 

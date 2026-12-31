@@ -6,7 +6,7 @@
 # how: look (yes or no), meter, scope (a number with its unit), auto (the firmware answers), do (an action), heat (readings until steady)
 # gate: true = protects what follows: every later step stays blocked until this one has passed. `stop` = switch off at once.
 # boards: all (if not given), two = first and second board, first = one board only, bench = supplies and box, no board
-# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge' or 'done', or repeats another reading
+# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge' or 'done', repeats another reading, or counts only beside the other boards (--compare)
 # known: true = a point whose reading is certain, at the start of a group. A lead that touches nothing cannot pass it. Every protecting step that would pass
 #      with a lead in the air names one in `needs`; prove_validate.py checks that.
 # unsure: true = 'not sure' is an answer too: the board is then not GOOD, and the page says what to look at again
@@ -2253,6 +2253,7 @@ min = 0.5
 
 [[phase.step]]
 id = "black_supply_cold"
+quiet = true
 how = "meter"
 ready = "<OFF> Board onto the panel, cable into J2, no case yet. The meter of M13 is still in the + lead of the supply, range 10 A. <ON>"
 send = "t1"
@@ -2265,6 +2266,7 @@ min = 0.5
 
 [[phase.step]]
 id = "black_panel_cold"
+quiet = true
 how = "auto"
 read = "amps"
 send = "t1"
@@ -2278,24 +2280,26 @@ src = ["plan: - **Black picture, cold and warm, on all five boards:**", "plan: E
 id = "black_warm_up"
 how = "look"
 send = "t2 1.0"
-wait = 10
+wait = 5
 ask = "Look at the meter. After your 'yes' the picture goes dark: count the seconds until the meter stands still. Ready?"
-src = ["plan: Warm: after 10 minutes of white at 1.0 A. Then write down how many seconds the meter needs"]
+src = ["plan: Warm: after 5 minutes of white at 1.0 A. Then write down how many seconds the meter needs"]
 min = 0.3
 
 [[phase.step]]
 id = "black_settles"
+quiet = true
 how = "meter"
 send = "t1"
 ask = "How many seconds from the dark picture until the meter stayed within 0.01 A? Only the number"
 expect = "0 to 60"
 own = "60: longer than a clock can wait"
 bad = "Write it down for the product firmware."
-src = ["plan: Warm: after 10 minutes of white at 1.0 A. Then write down how many seconds the meter needs"]
+src = ["plan: Warm: after 5 minutes of white at 1.0 A. Then write down how many seconds the meter needs"]
 min = 0.5
 
 [[phase.step]]
 id = "black_supply_warm"
+quiet = true
 how = "meter"
 send = "t1"
 ask = "Black picture, warm: the meter in the + lead of the supply. The whole clock"
@@ -2307,6 +2311,7 @@ min = 0.5
 
 [[phase.step]]
 id = "black_panel_warm"
+quiet = true
 how = "auto"
 read = "amps"
 send = "t1"

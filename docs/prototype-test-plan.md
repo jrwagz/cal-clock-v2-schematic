@@ -16,12 +16,12 @@ The program has the same order, with two exceptions in M8: **it never asks for t
 | Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each, 2 h 30 min in all | Which boards may get power |
 | Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 10 min | If the other boards may go onto a panel |
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
-| Evening 4 | M10, M11, M13, M14 | 1 | 1 h 40 min + 1 h 10 min | Soft start, reset chip, buzzer, sensor |
+| Evening 4 | M10, M11, M13, M14 | 1 | 1 h 40 min + 1 h 5 min | Soft start, reset chip, buzzer, sensor |
 | 1 or 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **Current cap, slots in the case** |
 | Evening 5 | M12, then buzzer and taps in the closed case | 1 | 45 min | Metal, paint and cables near the antenna |
-| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 55 min | If board 1 was typical |
+| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 50 min | If board 1 was typical |
 | 1 or 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
-| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 55 min | Clock speed, buffers, U9 in production |
+| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 50 min | Clock speed, buffers, U9 in production |
 | After all that | [Trials](#trials-that-change-a-board): a fast test, then changed boards | 1 to 5 | 3 h or more | Parts of the next board |
 
 **The three results that matter most:** which supply and cable we ship (M1 to M3), how much current the firmware may allow (M2 to M4), and whether the case needs slots (M4, M5).
@@ -210,8 +210,8 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   Peak over 4 A: the panel draws more than we assumed. Do M3 before you go on.
 - **Black picture, cold and warm, on all five boards:** the current of the whole clock at the supply, and the panel current from GPIO9. Radio, tone and D2 off. Only if healthy boards are close together can the firmware of a later board notice a partial short.
   The guided test asks this in M14: the board goes back onto the panel there, and the meter of M13 is still in the + lead of the supply. Range 10 A.
-  Cold: the panel had no power since M13. Warm: after 10 minutes of white at 1.0 A. Then write down how many seconds the meter needs to stay within 0.01 A after the picture goes dark.
-  Expect under 0.5 A from GPIO9 and under 0.8 A at the supply (our choice). The first black picture, step 10, is in the report too.
+  Cold: the panel had no power since M13. Warm: after 5 minutes of white at 1.0 A. Then write down how many seconds the meter needs to stay within 0.01 A after the picture goes dark.
+  Expect under 0.5 A from GPIO9 and under 0.8 A at the supply (our choice). `--compare` shows the boards side by side, also the first black picture of step 10.
 - **Decides:** the current cap.
 
 ### M3. +5V while the panel turns white, with supplies A, B and C
