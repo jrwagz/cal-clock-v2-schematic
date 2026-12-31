@@ -126,6 +126,8 @@ FAULTS = [  # what is broken, the text, its replacement
     ("two joined lines are not seen", "if (ok[k] && !JOINTS[k].part && !h.read(JOINTS[k].gpio))", "if (false)"),
     ("SDA and RX joined: not seen", "if (with_rx == 3)", "if (false)"),
     ("a letter on RX is a bridge", "if (with_rx == 3)", "if (with_rx)"),
+    ("a line stays low after its turn", "            h.pull(a.gpio, true);\n", ""),
+    ("only one of many faults is named", "if (found++ < 4 &&", "if (found++ < 1 &&"),
     ("the pins of octal PSRAM are pulled", "psram_mb == 0 || psram_mb == 2 ? ALL_JOINTS : ALL_JOINTS - 3", "psram_mb ? ALL_JOINTS : ALL_JOINTS"),
     ("BOOT is driven", "if (!ok[i] || (a.part && a.gpio != SDA)) continue;", "if (!ok[i]) continue;"),
     ("MOTION_INT is not judged", "if (!h.read(MOTION))", "if (false)"),

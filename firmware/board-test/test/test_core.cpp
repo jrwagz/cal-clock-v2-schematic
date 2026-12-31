@@ -729,7 +729,7 @@ static void joint_test() {
     }
     // every pair of neighbours at U3 that this test promises: all but those with USB_DM, GPIO9 beside nothing else, and those that an earlier step finds
     const int order[] = {4, 5, 6, 7, 15, 16, 17, 18, 8, 19, 20, 3, 46, 9, 10, 11, 12, 13, 14, 21, 47, 48, 45, 0, 35, 36, 37, 38, 39, 40, 41, 42, 44, 43, 2, 1};
-    int seen = 0;
+    int seen = 0, named = 0;
     for (size_t i = 0; i + 1 < sizeof order / sizeof *order; i++) {
         const int a = order[i], b = order[i + 1];
         SimPins p;
@@ -738,15 +738,24 @@ static void joint_test() {
         const bool other_step = a == 19 || b == 19 || (a == 41 && b == 42) || a == 44 || a == 43 || a == 4;
         CHECK(other_step || (!good && !p.undefined));
         seen += !good;
+        const Joint *two[2];
+        int free_lines = 0;
+        for (const Joint &j : JOINTS)
+            if (!j.part && (j.gpio == a || j.gpio == b)) two[free_lines++] = &j;
+        if (free_lines < 2) continue;
+        char want[100];  // these two pins, and no other pair
+        snprintf(want, sizeof want, "Joints BAD: GPIO%d and GPIO%d (U3.%d, U3.%d) are joined. Not judged", two[0]->gpio, two[1]->gpio, two[0]->pad, two[1]->pad);
+        CHECK(!strncmp(line, want, strlen(want)));
+        named++;
     }
-    CHECK(seen >= 29);
+    CHECK(seen >= 29 && named == 18);
     {
         SimPins p;  // not only neighbours at U3: CLK and the data of D2 at U5
         p.bridges.insert({6, 5});
         CHECK(!run(p) && strstr(line, "GPIO6 (U3.6) stays low"));
         SimPins many;
         for (int g : {6, 7, 15, 16, 17, 18}) many.bridges.insert({g, 2});
-        CHECK(!run(many) && strstr(line, "And 2 more") && strlen(line) < sizeof line - 100);
+        CHECK(!run(many) && strstr(line, "GPIO16 (U3.9) stays") && strstr(line, "And 2 more") && strlen(line) < sizeof line - 100);
         SimPins letter;
         letter.typing = true;
         CHECK(run(letter));  // somebody types while it runs
