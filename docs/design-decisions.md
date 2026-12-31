@@ -353,7 +353,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   spacing; Adafruit PID 4594 12×12 sheet restock (no ETA).
 - **No routing sign-off or fab order until every row marked "Before the order"
   in `panel-verification.md` passes** on a real panel (owner, Dec 30, 2026). The other rows wait for the first board.
-- Validation gates before PCB spin/layout freeze: driver config,
+- Powered tests before production only: driver config,
   current vs brightness (including through the diffuser), panel clock
   10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), J5 in production,
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
