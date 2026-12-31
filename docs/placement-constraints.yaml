@@ -603,12 +603,12 @@ constraints:
           reason: The board has two layers now. Owner.
 
     - id: label-3v3-sense
-      rule: The silkscreen says "3V3 SENSE ONLY" next to every 3.3 V pad.
+      rule: The silkscreen says "3V3 SENSE ONLY" next to every 3.3 V test pad. The 3.3 V pins of J5 and J6 are outputs.
       values: {text: 3V3 SENSE ONLY}
       level: hard
       basis: decision
       source: docs/design-decisions.md, "Board, fab, and parts standards"
-      why: Power fed in there goes backwards into the regulator.
+      why: Power fed in there goes backwards into the regulator. scripts/tests/test_printed_names.py tests the printed names too.
       check: by eye
       changed: []
 
@@ -628,7 +628,7 @@ constraints:
       level: hard
       basis: decision
       source: owner, Dec 27, 2026, issue 119
-      why: Reversed polarity can destroy the panel. Panel polarity and cable continuity remain unverified.
+      why: Reversed polarity can destroy the panel. Panel polarity and cable continuity remain unverified. scripts/tests/test_printed_names.py tests the printed names too.
       check: by eye
       measure: Pigtail pin order, by continuity
       changed:
@@ -697,7 +697,7 @@ constraints:
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3;
         heights from layout-notes.md, "Placement"
-      why: A shaded sensor reads too low. No source gives a distance. U8's light spot is 13.9 mm from the body of U3 today.
+      why: Written for a sensor that looks out of the back. Now an opaque shade stands round U8 and the light comes from above (`sensor-window`), so this counts only without the case. A shaded sensor reads too low. No source gives a distance. U8's light spot is 13.9 mm from the body of U3 today.
         The plug of J5, 6.3 mm high, is nearer, 10.7 mm to the right of the light spot, if the plug is as wide as J5's
         body (assumed).
       check: by eye
@@ -712,7 +712,7 @@ constraints:
       level: wish
       basis: decision
       source: owner, Dec 25, 2026; first set by the coordinator, study round 3
-      why: Their light must not reach the sensor. The distance was chosen for U6. Today D2 is 59.9 mm from U8, so the board
+      why: Their light must not reach the sensor. In the case the opaque shade round U8 keeps it out, not the distance. The distance was chosen for U6. Today D2 is 59.9 mm from U8, so the board
         breaks this wish by 5 mm. The self-light part of M11 in docs/prototype-test-plan.md measures if that matters.
       check: constraints.py
       changed:
@@ -802,7 +802,7 @@ constraints:
       level: hard
       basis: decision
       source: owner, Dec 26, 2026; BOM.md, "Prototype only"
-      why: One firmware build runs on prototype and production boards.
+      why: One firmware build runs on prototype and production boards. The map was chosen on Dec 28, 2026, before the motion sensor and the buzzer, which took the two free pins.
       check: constraints.py for the signals; a layout study of the board without these parts for the rest
       changed:
         - date: Dec 30, 2026
