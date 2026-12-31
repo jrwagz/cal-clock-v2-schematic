@@ -33,6 +33,7 @@
 | | the same to: panel PCB / shroud rim / pin tips / tallest round can under the paper | about 11.5 / record both / 2.3 or more | |
 | 11 | Thread depth H1–H4. Flush? | Level. Screw length = depth + 1, head 5.7 wide or less, not the magnetic screws of the panel | |
 | 12 | Chip, board and label markings | Write down, photo. **`32S` on the board, or the mark of a picture-memory driver (S-PWM) from [this table](../hub75-timing.md#panel-limit): stop, do not use this panel** | |
+| | Big capacitors on the panel's back: value and voltage printed on each | Write down, photo. No limit | |
 | 13 | Panel width / height / thickness, front to frame | 160 / 80, +/-0.5 / 15.4 or less | |
 | 14 | H1 to the left and to the top edge | 16.6 / 6.7, +/-0.5 | |
 | 15 | The brass threads top right and bottom right, from the right edge and from the top | Write down | |
