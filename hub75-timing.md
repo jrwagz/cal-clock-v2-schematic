@@ -114,13 +114,15 @@ Names are from
 
 ### Current cap: 2.1 A
 
+**This is the limit of the board. In the clock's PETG case the firmware allows less: the lower of 0.5 A and the [heat rule](docs/heat-tool.md#a-rule-for-the-firmware)** ([what fits into 0.5 A](docs/enclosure-models.md#petg)).
+
 Firmware estimates the panel current. Only the prototype can measure it: GPIO9 reads 0.5 V per A
 ([`docs/design-decisions.md`](docs/design-decisions.md#circuit)). On the prototype:
 
 1. Calibrate GPIO9 with resistors on J2 (M2 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md)). Then measure with the
    panel black (below about 60 mA, trust only the meter), and with full white at a few low brightness steps. Stay below 2.1 A.
 2. Fit a line: current = idle + k x brightness x average pixel level.
-3. In firmware, estimate each frame and lower brightness when it would pass 2.1 A.
+3. In firmware, estimate each frame and lower brightness when it would pass the cap.
 4. Check red, green and blue alone too. They may differ.
 
 Until then, use a fixed low brightness.
@@ -137,7 +139,7 @@ Until then, use a fixed low brightness.
 The board cannot read what the supply can give; a computer port may give only 0.5 A. Without a rule the clock restarts for ever on most supplies under about 2.4 A.
 With it, all 12 supplies tried and 400 random ones end in a running clock (calculated; [table](docs/prototype-test-models.md#weak-supplies)).
 
-1. **Four levels** of average panel current: the cap (2.1 A today), 1.0, 0.4 and 0.1 A. Keep the level and a counter **in flash**: most supplies cut the power, and RTC memory is lost.
+1. **Four levels** of average panel current: the cap (2.1 A was calculated), 1.0, 0.4 and 0.1 A. With the cap of 0.5 A for PETG the level of 1.0 A falls away. Keep the level and a counter **in flash**: most supplies cut the power, and RTC memory is lost.
 2. **Down**, at the start, before the panel lights. After a brown-out reset: one level. After a power-on: counter + 1; at 3, one level and counter 0. After 24 h of running: counter 0.
 3. **Up only by hand:** USER held for 5 s sets the highest level, also needed after a change to a better supply. Show a small "weak supply" sign.
 4. **Brown-out reset on, at 2.84 V** (default 2.44 V). Without it, the panel can stay lit with a dead chip.

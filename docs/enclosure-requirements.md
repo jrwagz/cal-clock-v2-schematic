@@ -9,7 +9,7 @@ A calendar clock that stands on a shelf and also hangs flat on a wall. Inside, f
 - **What holds what:** the case holds the panel. The board hangs on the panel, and the case never pushes on it ([section 2](#2-mounting-assembly-and-service)).
 - **Assembly:** board onto panel, then both into the case from behind. The back closes with polyamide screws and comes off for service. The front frame comes off too, to change the diffuser or a nut.
 - **Air:** slots in the bottom **and** the top edge, behind the panel ([section 5](#5-heat-and-material)).
-- **Plastic:** ASA, matte black inside, no light through the walls. Only the light shaft is white inside ([section 6](#6-light)).
+- **Plastic:** PETG for the whole case, so the panel never gets more than 0.5 A: no bright white pictures ([ENC-HEAT-7](#5-heat-and-material)). Matte black inside, no light through the walls. Only the light shaft is white inside ([section 6](#6-light)).
 - **Shelf and wall:** feet with rubber ([ENC-HEAT-5](#5-heat-and-material)), two keyholes in a flat back ([section 9](#9-use)).
 - **Still [open](#open):** the height (as it is, the power cable fits only with a pocket below: ENC-Q-1), the lip in front of the diffuser (ENC-Q-10), and the play of the panel (ENC-Q-14).
 
@@ -63,7 +63,8 @@ x and y are the place of the part on the board, z its height.
 | Put slots at one end only, or only in the back | The clock gets too hot | ENC-HEAT-1, -2 |
 | Put a slot in the top edge near the antenna | A spark can reach it | ENC-RADIO-4 |
 | Put an insect net on the slots (a should) | It stops the air | ENC-USE-6 |
-| Use PLA, or PETG where it touches the panel | They get soft | ENC-HEAT-7 |
+| Use PLA | It gets soft | ENC-HEAT-7 |
+| Give the panel more than 0.5 A in the closed case for over a minute, also in a test; or put the clock in the sun | PETG gets soft | ENC-HEAT-7, ENC-USE-9 |
 | Let anything stand out of the back | The clock hangs flat | ENC-MOUNT-11 |
 | Give the light sensor a window in the back | On a wall it would see nothing | ENC-OPEN-6 |
 | Glue the front frame, or the visible area of the diffuser | The frame comes off; the sheet is held at its rim | ENC-MOUNT-5 |
@@ -161,7 +162,7 @@ All sizes are inside, seen from behind.
 | ENC-MOUNT-9 | Before printing, put the board's STEP model and the panel into the CAD model: nothing overlaps. In a flat case of 96 mm the cable of J2 does: ENC-Q-1 | **must** | assumed; ESS-75, ESS-76 | In CAD |
 | ENC-MOUNT-10 | Four spacers, not metal, between panel frame and board, one at each screw H1 to H4; nothing else holds this gap. 0.5 mm thick until the panel is measured (ENC-Q-7). In no parts list yet | **must** | calculated; [Panel fit](../panel-verification.md#panel-fit) | Feeler gauge at all four screws; J4 fully seated |
 | ENC-MOUNT-11 | Nothing stands out of the back. The case screws are countersunk (in the CAD trial their heads stood out 1.7 mm) | **must** | calculated; ENC-USE-1 | A straight ruler across the back |
-| ENC-MOUNT-12 | A tap on the case reaches the motion sensor U9: hard posts of the back press on the panel, foam is only in front of it, and nothing rattles | should | assumed; [Placement](../layout-notes.md#placement) | [M14](prototype-test-plan.md#m14-the-motion-sensor): at least 18 of 20 taps on the top, the sides and the back, standing and hanging |
+| ENC-MOUNT-12 | A tap on the case reaches the motion sensor U9: hard posts of the back press on the panel, and nothing rattles. **Foam in front of the panel keeps the pressure:** PETG gives way over the years (judgement) | should | assumed; [Placement](../layout-notes.md#placement) | [M14](prototype-test-plan.md#m14-the-motion-sensor): at least 18 of 20 taps on the top, the sides and the back, standing and hanging |
 
 ## 3. Openings
 
@@ -193,7 +194,7 @@ Places and sizes are in the table [Openings](#openings).
 
 ## 5. Heat and material
 
-The panel makes most of the heat, about 9 of 11 W at the highest current. All temperatures are [calculated](enclosure-models.md#temperatures).
+The panel makes most of the heat, about 2.5 of 3.6 W at 0.5 A. All temperatures are [calculated](enclosure-models.md#temperatures).
 
 | ID | Requirement | Firm | Sure; source | Check on the printed case |
 |---|---|---|---|---|
@@ -202,8 +203,8 @@ The panel makes most of the heat, about 9 of 11 W at the highest current. All te
 | ENC-HEAT-3 | Slots 2.5 mm wide, 14 mm long at the bottom and 15.5 at the top (z -4.1 to 11.4), ribs 2 mm, wall about 2.5 mm there. Row about **159 mm** long, feet at most 7 mm wide: 24 slots at the top give 9.2 cm², the bottom at least 10.1. Each part of the row starts beside its obstacle, cable or shaft; only the part left of the antenna starts at the end, x 0.5: 7 slots, the last one ends at x 30 | should | calculated; [other slots](enclosure-models.md#air-slots) | Count and measure; free area |
 | ENC-HEAT-4 | Between the two rows of slots the way of the air, behind and beside the board, is nowhere narrower than 10 cm² | **must** | calculated | In CAD: the free area at every height (17 cm² in the CAD trial) |
 | ENC-HEAT-5 | Feet at least 4 mm high, better 6 | **must** | calculated; [model](enclosure-models.md#temperatures) | Calipers on the shelf |
-| ENC-HEAT-6 | Flat on a wall is allowed, with the slots of ENC-HEAT-1: **in a room of 35 °C the firmware's limit of 2.1 A is too much there** ([how much is allowed](enclosure-models.md#temperatures)). The [proposed firmware rule](heat-tool.md#a-rule-for-the-firmware) covers this | **must** | calculated; [model](enclosure-models.md#temperatures) | M4 once more with the clock flat on a board: back wall, J1, panel |
-| ENC-HEAT-7 | **Plastic: ASA** or one that is as firm when warm. PETG only where nothing touches the panel. No PLA. They soften under load at 93, 68 and 55 °C; creep starts lower | **must** | datasheet for [ASA](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf) and [PETG](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf); ESS-71 | Name on the spool; no change of shape after M4 |
+| ENC-HEAT-6 | Flat on a wall is allowed, with the slots of ENC-HEAT-1: this is the hottest allowed place, 58 °C at the panel's back at 0.5 A in a room of 35 °C ([model](enclosure-models.md#temperatures)) | **must** | calculated | M4, with the back flat against a board |
+| ENC-HEAT-7 | **Plastic: PETG** for the whole case, no PLA. PETG gives way under load at 68 °C (PLA 55, ASA 93). So the firmware needs **both** a cap of 0.5 A and the [heat rule](heat-tool.md#a-rule-for-the-firmware): the rule alone lets the seat of the panel reach 62 °C, the cap alone 66 with blocked slots on a wall. The panel's back stays at **58 °C at most, counted for a room of 35 °C**. [Why, and what is left if it gets hotter](enclosure-models.md#petg) | **must** | owner, Dec 31, 2026; temperatures calculated, creep over years a judgement; datasheet for [PETG](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf) and [ASA](https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf); ESS-71 | [M4](prototype-test-plan.md#m4-temperatures-at-three-loads) on the shelf and on the wall; name on the spool; no change of shape after M4 |
 | ENC-HEAT-8 | No foil and no metal paint inside. Foil on the back wall would make the air behind the board 8 °C hotter | **must** | calculated | Look |
 
 ## 6. Light
@@ -261,6 +262,7 @@ The closed clock should send about as well as the bare board: 0.6 dB less in tot
 | ENC-USE-6 | Dust is accepted. An insect net on the slots is not: it takes most of their effect (J1 67 to 80 °C) | should | calculated; ENC-HEAT-1 | |
 | ENC-USE-7 | 100 mm free above the clock, for the light sensor and the air | should | assumed; ENC-LIGHT-5, ENC-HEAT-1 | It stands in the instructions |
 | ENC-USE-8 | Hangs on screws, not on adhesive strips: [3M](https://www.3m.com/3M/en_US/p/d/b5005640015/) names 41 °C as the limit, and the back gets hotter | **must** | datasheet, back calculated; ENC-HEAT-6 | It stands in the instructions |
+| ENC-USE-9 | Never in direct sun: it heats the black front, and nobody has calculated how much | **must** | assumed; ENC-HEAT-7 | It stands in the instructions |
 
 ## 10. Production
 
@@ -268,8 +270,8 @@ The closed clock should send about as well as the bare board: 0.6 dB less in tot
 |---|---|---|---|---|
 | ENC-MAKE-1 | 3D printed in a small series, without support in the slots and holes: gaps of 2.5 mm are bridged, slopes at most 45 degrees, also at the front wall of a cable pocket. Longer bridges, to test first: USB opening (15), floors of the light shaft (14) and of the keyhole pockets (12 and 15), a tongue for USER (6) | should | assumed | Print one end with slots first |
 | ENC-MAKE-2 | The main forces run along the layers: screws, snaps, hanger, cable pull. The slots want the body printed front down, and then short case screws pull its layers apart. Way out: screws of about 35 mm into nuts at the front end | **must** | assumed; ESS-80 | Break test on a spare part |
-| ENC-MAKE-3 | **Case screws and their nuts are polyamide**, M3, not metal and not into bare plastic. Tighten by hand. [Why, and how strong](enclosure-models.md#sparks-screws-and-plug). A worn nut can be replaced: the front frame over it comes off (ENC-MOUNT-5) | **must** | calculated, frame owner, Dec 31, 2026; ENC-RADIO-1 | Open and close ten times; hang test of ENC-USE-4 |
-| ENC-MAKE-4 | Printed parts that slide or plug: at least 0.3 mm clearance each side. **Seat of the panel:** loose for the first print, 0.5 mm each side; tight once the panel is measured, at most 0.3 (ENC-Q-14). The board can move 0.2 mm more than the panel, so 0.7 or 0.5. Measure a print of 160 mm in the plastic of the case first: it can [shrink](enclosure-models.md#sparks-screws-and-plug) by more than this play. **Open until somebody prints the case in ASA:** our gauges for the seat are PLA or PETG, so they show the shape, not how much ASA shrinks | should | assumed; [Panel fit](../panel-verification.md#panel-fit) | Test print of the seat |
+| ENC-MAKE-3 | **Case screws and their nuts are polyamide**, M3, not metal and not into bare plastic. Wide polyamide washers under the heads. Tighten by hand, and again after a month: PETG creeps under them (judgement). [Why, and how strong](enclosure-models.md#sparks-screws-and-plug). A worn nut can be replaced: the front frame over it comes off (ENC-MOUNT-5) | **must** | calculated, frame owner, Dec 31, 2026; ENC-RADIO-1 | Open and close ten times; hang test of ENC-USE-4 |
+| ENC-MAKE-4 | Printed parts that slide or plug: at least 0.3 mm clearance each side. **Seat of the panel:** loose for the first print, 0.5 mm each side; tight once the panel is measured, at most 0.3 (ENC-Q-14). The board can move 0.2 mm more than the panel, so 0.7 or 0.5. The gauges for the seat are printed in PETG like the case, with the same spool and settings: then they also show how much it [shrinks](enclosure-models.md#sparks-screws-and-plug). A gauge in PLA shows only the shape | should | assumed; [Panel fit](../panel-verification.md#panel-fit) | Test print of the seat |
 | ENC-MAKE-5 | **Own design.** [MakerWorld 1593477](https://makerworld.com/models/1593477) is only something to look at: by our notes its licence does not allow changed versions or printed copies to be passed on. The same question comes before any other model is used | **must** | owner, licence not read again; [Open items](design-decisions.md#open-items-layoutmechanical--none-block-the-electrical-schematic) | The CAD file is our own and starts from an empty model |
 | ENC-MAKE-6 | Diffuser: bought sheet, black acrylic, 305 x 305 x 2.6 mm, cut by us. A printed one is only an experiment | **must** | owner; [Product](design-decisions.md#product), [sheet](https://www.adafruit.com/product/4594) | Receipt of the sheet; calipers: size of [Main dimensions](#main-dimensions), thickness of the sheet |
 
@@ -290,14 +292,14 @@ Contradictions and gaps. The requirement stands as written until the line is clo
 | ID | What is not known or does not fit together | Who or what settles it | Changes |
 |---|---|---|---|
 | ENC-Q-1 | **Height.** 96 mm is a hard limit, and about 5 mm more below J2 was accepted (both Dec 25, 2026). With 5 mm above the panel for the antenna, both together need about 101 mm. [Three options](enclosure-models.md#options-for-the-height). **Stays open until the panel and the cable are measured** (owner, Dec 30, 2026). To decide then as well: do the feet, and a pocket between them, count in the 96 mm? Recommendation: no, only the box counts, and the pocket never reaches lower than the feet | Panel and cable, then the owner | ENC-SIZE-1, -2, -5, ENC-MOUNT-6, -9, ENC-CABLE-1, -2, the diffuser |
-| ENC-Q-2 | **Current.** The firmware may let the panel take 2.1 A. By the [model](enclosure-models.md#temperatures) its back gets too hot long before that. The owner knows it; **2.1 A stays until it is measured**. The panel maker's own limit is not known | M4, M5; panel maker | Section 5 |
+| ENC-Q-2 | **Current.** The lower of 0.5 A and the heat rule (owner, Dec 31, 2026, with the choice of PETG). The board stays built for 2.1 A. **Left:** M4 has to confirm it. On a wall we expect exactly the 58 °C that are allowed, so it can fail; then the parts at the panel in ASA, or less current. The panel maker's own limit is not known | M4, M5; panel maker | ENC-HEAT-6, -7 |
 | ENC-Q-3 | **Panel.** Not measured: outline, depth, frame, inserts left for the case, second stud, weight, distance of the first LEDs from the edge. The [product page](https://www.adafruit.com/product/5036) now says 14.7 mm deep; then 42.3 of the 43 mm are used. Also unknown: where the frame ends (on the left only strips of 2.5 mm at the top and 2 at the bottom are free to clamp it); the height of its own 5 V plug (16.2 mm above its board assumed); thickness and stiffness of the cable | Measuring a real panel, planned before Jan 8, 2027 | ENC-SIZE-4, sections 2 and 4, ENC-LIGHT-2 |
 | ENC-Q-4 | **Wall.** Shelf and wall, sensor at the top edge (owner, Dec 30, 2026) | Closed | ENC-USE-1, ENC-HEAT-6, ENC-OPEN-6, ENC-LIGHT-5 |
 | ENC-Q-5 | **D2.** The RGB LED faces the back wall, and its place is open. Does it need a window or a light guide? | Owner, after the prototype | ENC-LIGHT-7 |
 | ENC-Q-6 | **Light sensor.** U8 stays, with a white shaft (owner, Dec 30, 2026). Left: the test of ENC-LIGHT-5 | Closed | ENC-OPEN-6, ENC-LIGHT-4, -5 |
 | ENC-Q-7 | **Room behind the panel.** The frame looks 11.5 mm deep, J4 gives about 11. A taller J4 moves the board back; only 0.9 mm are left. The spacers get the thickness that J4 and the frame really leave | Panel measurement, choice of J4 | ENC-SIZE-3, -4, ENC-MOUNT-10, every z |
 | ENC-Q-8 | **Air between panel and board.** By the photo the panel's frame closes this gap at the top and bottom; the [temperatures](enclosure-models.md#temperatures) count on that | Look at the panel; M5 | Section 5 |
-| ENC-Q-9 | **55 °C air** is assumed for F1, J6 and the material in other documents. The [model](enclosure-models.md#temperatures) gives other values | M4 | ENC-HEAT-7, limits of J6 |
+| ENC-Q-9 | **55 °C air** is assumed for F1 and J6 in other documents. At 0.5 A the [model](enclosure-models.md#temperatures) gives 33 to 51 °C, so 55 is on the safe side. The plastic at the panel gets hotter than this air: ENC-HEAT-7 counts there | M4 | Limits of J6 |
 | ENC-Q-10 | **Front.** The front layer has 3 mm, but the sheet is 2.6 and a lip in front of it needs about 1.2: together 3.8. Ways out: a case 0.8 deeper (over the limit), or 7.2 mm for the light (recommended). To decide after a look at a lit panel with 5, 7 and 10 mm. The diffuser is as large as the inside of the walls: with 0.3 mm of clearance the wall round it is 2.7 mm | A look at a lit panel, then the owner | ENC-SIZE-4, ENC-MOUNT-5, ENC-LIGHT-1 |
 | ENC-Q-11 | **Antenna.** Espressif asks for 15 mm of free space; the top wall is 1.5 mm away, the panel 13. **Answered by calculation:** this is enough, more height gains 0.7 dB at most. To be confirmed | [M12](prototype-test-plan.md#m12-wi-fi-signal-bare-board-against-closed-clock) | ENC-RADIO-2 |
 | ENC-Q-12 | **USB plug.** Supply and cable are not chosen, so the size of the plug is not known. With the tight seat the opening takes 13.4 x 7.8 (calculated). A larger plug needs a larger opening | M1, then calipers | ENC-OPEN-1 |
@@ -312,6 +314,7 @@ Older steps with their old values: [log up to Dec 31, 2026](https://github.com/j
 
 | Date | What changed |
 |---|---|
+| Dec 31, 2026 | **Owner: the whole case is PETG** (was ASA), and the panel gets at most 0.5 A. ENC-HEAT-6, -7, ENC-MOUNT-12, ENC-MAKE-3, -4, ENC-Q-2, -9. New: ENC-USE-9, no direct sun |
 | Dec 31, 2026 | **Owner:** the front frame comes off again (ENC-Q-15 closed: ENC-MOUNT-5, ENC-MAKE-3). ENC-Q-16 closed: ENC-LIGHT-1 tries 7 mm (was 8), ENC-SIZE-6 names the thinner walls, ENC-CABLE-4 is a must (was should). ENC-MAKE-4: how much ASA shrinks stays open |
 | Dec 31, 2026 | **Rewritten to be read faster; no value changed.** One page first, each number in one place, [models](enclosure-models.md) on their own page. New: ENC-Q-16 |
 | Dec 31, 2026 | All numbers calculated a second time, and static discharge at every opening. Now a must: ENC-RADIO-4, ENC-MAKE-3. New: ENC-Q-15 |
