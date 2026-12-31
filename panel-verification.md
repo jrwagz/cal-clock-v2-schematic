@@ -257,7 +257,7 @@ These need a built board, so they gate the production run, not the first order.
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V; about 0.03 V is expected (calculated). Swings that do not die out mean that U2 is not stable: M9. The 10 uF capacitor C8 is
       12 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
 - [ ] Static discharge on the clock in its case, contact and air, at the levels that IEC 61000-4-2 asks for in the target market. In this order: joint of the
-      light shaft on the side of the antenna, the top slots next to it (x 27 to 31 and x 82), case screws; then USB shell, USER, both service holes, cover of the
+      light shaft on the side of the antenna, the top slots next to it (x 27 to 30 and x 82), case screws; then USB shell, USER, both service holes, cover of the
       light shaft, the slot at the buzzer, the other slots. Wi-Fi signal (RSSI) at the same place before the test and after each of the first three. Fail: damage, a signal more than
       3 dB weaker afterwards (our choice), or a fault that does not clear by itself or by a restart.
 - [ ] Fast +5V ripple at the buffers while the panel shows a changing picture. The slow drop is the 5 V droop test above. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
