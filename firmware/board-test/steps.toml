@@ -2736,6 +2736,8 @@ left = [
   ["plan", "### Weak supplies", "Needs the rule for weak supplies, which only the clock's own firmware will have. The test firmware stays dark after a restart; m10_computer tests the plug-in at a computer"],
   ["plan", "**Measure the resistance table on all five boards before one of them gets power.**", "An order between boards: it is in the setup text of the part 'bench', and ohm_TP2 compares the boards"],
   ["plan", "**Only board 1 goes onto a panel with power until it has passed step 11.**", "An order between boards: it is in the setup text of the part 'bench'"],
+  ["plan", "### Trial of a fast test for a later batch", "By hand after the guided test, on boards that have passed it. It tries another, shorter way of testing, with faults planted on purpose"],
+  ["plan", "| Fast test: seconds", "Result of a trial by hand"],
   ["plan", "### Trials that change a board", "They come after the guided test, on boards that are changed for them. This program must not run on such a board"],
   ["plan", "### Trial: +5V on GPIO9", "By hand after the guided test. GPIO9 no longer reads the current, so no step here would be right"],
   ["plan", "### Trial: smaller C2", "Only if M10 found a restart or an overload. By hand after the guided test"],
