@@ -16,7 +16,7 @@ from pcbnew import ToMM as T
 COPPER = {"F": F_Cu, "1": In1_Cu, "2": In2_Cu, "B": B_Cu}
 VIA_D, VIA_H = 0.6, 0.3  # standard via: pad and drill diameter
 SCREWS = ("H1", "H2", "H3", "H4")
-SCREW_KEEPOUT = 3.3  # mm radius; the same as the DRC rule "screw head"
+SCREW_KEEPOUT = 3.3  # mm radius. The DRC rule "screw head" keeps 3.4, since the holes are 3.4 wide
 
 
 def V(x, y):

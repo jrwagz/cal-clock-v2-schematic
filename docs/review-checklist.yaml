@@ -215,7 +215,7 @@
 - id: ESS-42
   rule: Mounting holes have the right size.
   how: automated
-  where: scripts/constraints.py screw_holes (3.2 mm, positions)
+  where: scripts/constraints.py screw_holes (3.4 mm, positions)
   stage: layout
   reason: ''
 - id: ESS-43
@@ -1740,7 +1740,7 @@
 - id: END-08
   rule: Count, exact position and diameter of all mounting holes are fixed.
   how: automated
-  where: scripts/constraints.py screw_holes (set of holes, 0.1 mm position, 3.2 mm drill) and stud_hole (H5, 5.0 mm).
+  where: scripts/constraints.py screw_holes (set of holes, 0.1 mm position, 3.4 mm drill) and stud_hole (H5, 5.2 mm).
   stage: layout
   reason: A hole added after routing tears up copper.
 - id: END-09
@@ -3043,7 +3043,7 @@
 - id: ORD-30
   rule: In the case model, the board's mounting holes sit on the case's bosses.
   how: review
-  where: 'Enclosure review once a case model exists: overlay the board STEP on the case. Fail: a hole centre off its boss by more than the 3.2 mm hole allows for
+  where: 'Enclosure review once a case model exists: overlay the board STEP on the case. Fail: a hole centre off its boss by more than the 3.4 mm hole allows for
     an M3 screw, or a boss missing under H1 to H4.'
   stage: enclosure
   reason: A board that cannot be screwed in makes the case or the board scrap.

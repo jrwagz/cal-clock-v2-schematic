@@ -18,7 +18,7 @@ from pcbnew import ToMM as T
 J4_PIN1, J4_TOL = (38.1, 32.7), 0.2
 INSERTS, INSERT_TOL = {"H1": (16.6, 6.7), "H2": (16.6, 73.3), "H3": (67.1, 73.3), "H4": (92.4, 6.7)}, 0.1
 # A plastic stud of the panel frame goes through this hole of the board. No part body within STUD_GAP of the hole.
-STUD, STUD_TOL, STUD_MM, STUD_GAP = {"H5": (6.7, 55.5)}, 0.1, 5.0, 0.5
+STUD, STUD_TOL, STUD_MM, STUD_GAP = {"H5": (6.7, 55.5)}, 0.1, 5.2, 0.5
 OPENING = (9.4, 14, 150.6, 66)  # frame opening: left, top, right, bottom
 OPENING_GAP = 1.4  # pin tails to frame
 SHROUD = (32.9, 25.4, 45.9, 57.8)  # panel HUB75 header

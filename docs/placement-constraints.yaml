@@ -60,14 +60,17 @@ constraints:
 
     - id: screw-holes
       rule: The holes H1, H2, H3 and H4 sit on four of the panel's M3 inserts.
-      values: {H1: [16.6, 6.7], H2: [16.6, 73.3], H3: [67.1, 73.3], H4: [92.4, 6.7], tolerance_mm: 0.1, hole_mm: 3.2}
+      values: {H1: [16.6, 6.7], H2: [16.6, 73.3], H3: [67.1, 73.3], H4: [92.4, 6.7], tolerance_mm: 0.1, hole_mm: 3.4}
       level: hard
       basis: photo
-      source: panel-verification.md, "Panel fit"; owner, Dec 27, 2026 (H4)
+      source: panel-verification.md, "Panel fit"; owner, Dec 27, 2026 (H4) and Dec 30, 2026 (3.4)
       why: The screws hold the board on the panel. With J4 they fix most of the board's size.
       check: panel_check.py (positions), constraints.py (hole size)
       measure: Four screw insert centres
       changed:
+        - date: Dec 30, 2026
+          old: "hole_mm: 3.2"
+          reason: Owner, Dec 30, 2026. In the worst case a 3.2 hole leaves nothing of the tolerance of 0.1, a 3.4 hole leaves 0.1.
         - date: Dec 27, 2026
           old: H1, H2 and H3 only
           reason: The wider board reaches a fourth insert. The owner wants a screw there.
@@ -75,15 +78,19 @@ constraints:
     - id: stud-hole
       rule: The hole H5 goes around the plastic stud of the panel frame. It is not plated, no copper is within copper_gap_mm
         of the hole and no part body within body_gap_mm.
-      values: {H5: [6.7, 55.5], tolerance_mm: 0.1, hole_mm: 5.0, plated: false, copper_gap_mm: 0.5, body_gap_mm: 0.5}
+      values: {H5: [6.7, 55.5], tolerance_mm: 0.1, hole_mm: 5.2, plated: false, copper_gap_mm: 0.5, body_gap_mm: 0.5}
       level: hard
       basis: photo
-      source: owner, Dec 27, 2026; position from three photos
+      source: owner, Dec 27, 2026 and Dec 30, 2026 (5.2); position from three photos
       why: The stud is about 3 mm high and 2.5 to 3.4 thick, and the board lies about 0.5 above the frame. The hole leaves
-        0.8 around the thickest stud. The position is only known to +/-1 mm, so the hole can still miss. Measure it before the order.
+        0.9 around the thickest stud. The position is only known to +/-1 mm, so the hole can still miss. Measure it before the order.
       check: panel_check.py (position, bodies), constraints.py (hole, copper)
       measure: Studs or pins that stand above the frame
-      changed: []
+      changed:
+        - date: Dec 30, 2026
+          old: "hole_mm: 5.0"
+          reason: Owner, Dec 30, 2026. The screw holes let the board move 0.1 more, so this hole grows as much. Larger does not
+            fit, because the shell leg of J1 is too near.
 
     - id: tails-in-opening
       rule: Every plated through-hole pad is at least this far inside the opening of the panel frame. U3 and J1 are
@@ -409,7 +416,7 @@ constraints:
       basis: decision
       source: owner, Dec 25, 2026 (3.0) and Dec 26, 2026 (3.3); SCREW_KEEPOUT in scripts/routing/common.py;
         rule "screw head" in calclock.kicad_dru
-      why: The screw head lies on the board there. An M3 head without a washer reaches 3.15 in the worst case.
+      why: The screw head lies on the board there. An M3 head without a washer reaches 3.25 in the worst case.
       check: constraints.py, and the DRC rule "screw head"
       changed:
         - date: Dec 27, 2026

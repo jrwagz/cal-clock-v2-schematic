@@ -29,7 +29,7 @@ still one-sided factory assembly.
   and the wish of 1.5 (`edge-off-5v-connector`, `edge-off-5v-margin`). The connector's position is only known to +/-1 mm, so
   **measure the panel before ordering boards**. The fab's router leaves the window's inner corners slightly round.
 - Four M3 holes, H1 to H4, match panel frame inserts (`screw-holes`). H4 (top right) is new and has only ground copper near it.
-- H5, 5.0 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 2.0 mm
+- H5, 5.2 mm and not plated, goes around a plastic stud of the panel frame at (6.7, 55.5) (`stud-hole`). J1 is the nearest part, 1.9 mm
   from the hole. The position comes from photos too.
 
 Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack uses 42.1 mm of the
@@ -238,7 +238,7 @@ tube for BOOT, one wall for both. Shape, paint and calculated light: [ENC-LIGHT-
 the wall of the light shaft stands between them. The USER button is pressed from the left side at y **19.0**.
 
 - Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
-  about 1.5 mm above the button. Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
+  1.0 mm above the button (`ENC-OPEN-5`). Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
   button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
 - Near BOOT, the tall part is J5, centred 10.5 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. A header in J6 starts 6.6 mm below the centre. **Keep the
