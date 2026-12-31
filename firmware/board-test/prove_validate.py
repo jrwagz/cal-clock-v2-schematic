@@ -131,7 +131,7 @@ class Script:
             if kind == "point:room" and name == "heat_T2":
                 self.set(chip=32)  # no "ready" before it. 30 - 32 + 2 = 0: 3 more than with Wi-Fi
             return "25 C" if kind == "point:room" else f"{self.point(step, kind[6:]):g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
 
     @staticmethod
     def point(step, name):
@@ -466,6 +466,35 @@ def long_tone(M=V):
         times, orders = [d for d in did if isinstance(d, int)], [d for d in did if isinstance(d, str)]
         bad += [f"{hot}: {got}, {did}"] if got != want or orders != sent or times != [5] * len(hot) or answers else []
     return bad
+
+
+def asked_again(M=V):
+    """No answer at all: the command goes out once more. A wrong answer, or a refusal, counts at once. Without a board."""
+    bad, status, good = [], "t=5 board=1 T0 dark level=0/56 gpio9=0mV raw=0A lux=1 reset=crash", "Dark. Refresh rate set"
+    for name, answers, sent, ok in (
+        ("at once", [[good]], 1, True), ("lost", [["refresh 200", status, "Watch on: 60 s"], [good]], 2, True), ("late", [[], [good, good]], 2, True),
+        ("silent", [[], []], 2, False), ("wrong", [["Hello"], [good]], 1, False), ("refused", [["REFUSED: no"], [good]], 1, False),
+    ):  # fmt: skip
+        out, queue, log = [], [], []
+
+        def lines(seconds, queue=queue, log=log):
+            while queue:
+                log.append(queue.pop(0))
+                yield log[-1]
+
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, None)
+        run.dev, run.b = devboard, types.SimpleNamespace(log=log, speed=1, lines=lines, send=lambda text, out=out, queue=queue, answers=answers: (out.append(text), queue.extend(answers.pop(0))))
+        try:
+            got = run.command("refresh 200") == good
+        except devboard.Failed:
+            got = False
+        except Exception as e:  # Silent must not come out
+            got = repr(e)
+        bad += [f"{name}: {got}, sent {len(out)} times, left {queue}"] if got is not ok or len(out) != sent or ok and queue else []
+    said, loaded, words = [], [], ["no", "yes"]
+    run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, "/dev/adapter", types.SimpleNamespace(say=said.append, load=loaded.append, ask=lambda step, kind, *a: words.pop(0) if kind == "only" else "/dev/null"))
+    run.do_load({"id": "load", "lit": False})
+    return bad + ([] if not words and said == ["  Unplug the others."] and loaded == ["/dev/null"] else [f"loading: {said} {loaded}"])
 
 
 def chip_sensor(M=V):
@@ -842,6 +871,10 @@ TOOL_FAULTS = [
     ("lines from before count", "self.b.log[since:]", "self.b.log"),
     ("less than nothing is a STOP", 'low = min(low, -high) if step.get("signed") else low', "pass"),
     ("the long tone goes on over the limit of BZ1", "if hot >= limit:", "if False:"),
+    ("an answer that is only lost counts as a fault", "        except Silent:\n            pass", "        except Silent as e:\n            raise self.dev.Failed(str(e)) from None"),
+    ("a wrong answer gets a second try", "(self.dev.Failed if heard else Silent)", "Silent"),
+    ("the late answer stays in the line", "for _ in self.b.lines(1):  # the first", "for _ in ():  # the first"),
+    ("loads onto any board", 'yes", "no")) == "no":\n            self.person.say("  Unplug', 'yes", "no")) == "":\n            self.person.say("  Unplug'),
     ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
     ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
     ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
@@ -902,7 +935,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -952,7 +985,7 @@ def main():
             tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
             slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, parts + mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:

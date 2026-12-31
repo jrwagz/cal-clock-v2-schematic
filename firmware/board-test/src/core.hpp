@@ -761,5 +761,7 @@ inline void info_line(char *to, size_t size, const Control &c, Reset why, uint32
     snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s u9=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
              mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.refresh, c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route), u9);
 }
+// The main task's stack since the start. devboard.py fails under 500
+inline void stack_line(char *to, size_t size, unsigned free) { snprintf(to, size, "stack: %u bytes never used\r\n", free); }
 
 }  // namespace core

@@ -6,7 +6,7 @@
 # ///
 """Try the test firmware on a bare ESP32-S3 development board: only the USB cable, nothing wired. About 4 minutes.
 
-    ./devboard.py --port /dev/cu.usbserial-XXXX --load     read the variant, load, then all checks
+    ./devboard.py --port /dev/cu.usbserial-XXXX --load     ask, read the variant, load, then all checks
     ./devboard.py --port /dev/cu.usbserial-XXXX            all checks
 
 It never searches for a board. It sends each command, reads the answer and prints PASS or FAIL. Ends with 0 if all passed.
@@ -35,6 +35,9 @@ PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P
 INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+) u9=(?P<u9>none|0x[0-9A-F]{2})")
 
 
+STACK_MIN = 500
+
+
 class Failed(Exception):
     pass
 
@@ -48,6 +51,7 @@ class Board:
     def __init__(self, port, fake=None, speed=1.0):
         self.port, self.fake, self.speed = port, fake, speed
         self.s, self.rest, self.log, self.queue = None, b"", [], []
+        self.t, self.restarts = 0, []  # the clock of the board; the reason of each new start
         self.open()
 
     def now(self):
@@ -76,6 +80,10 @@ class Board:
         while self.now() < end:
             while self.queue:  # the caller may stop at any line: the others stay here
                 self.log.append(self.queue.pop(0))
+                if m := STATUS.search(self.log[-1]):
+                    if int(m["t"]) < self.t:
+                        self.restarts.append(m["reset"])
+                    self.t = int(m["t"])
                 yield self.log[-1]
             try:
                 self.rest += self.s.read(self.s.in_waiting or 1)
@@ -127,6 +135,7 @@ class Board:
         for line in self.lines(seconds):
             if (m := STATUS.search(line)) and int(m["t"]) <= 4:
                 need(m["mode"] == "0" and m["state"] == "dark", f"not dark after the start: {line}")
+                self.restarts.clear()  # this one was asked for
                 return
         raise Failed("no new start seen")
 
@@ -296,6 +305,14 @@ def check_tone(b):
     return f"{p['beep']} kHz, {p['high']:.0f} % high, ends by itself, with a new mode and in a crash"
 
 
+def check_stack(b):
+    """After Wi-Fi and all pictures, before the first restart."""
+    m = re.search(r"stack: (\d+) bytes never used", b.info()[1])
+    need(m, "info does not say how much stack is left")
+    need(int(m[1]) >= STACK_MIN, f"only {m[1]} bytes of the main task's stack were never used: under {STACK_MIN}")
+    return f"{m[1]} bytes of the main task's stack never used"
+
+
 def check_t7(b):
     b.ask("t7", r"T7\.")
     b.sleep(0.3)
@@ -351,13 +368,25 @@ def check_crash(b):
 
 CHECKS = [
     ("start is dark", check_start), ("refusals", check_refusals), ("simulated panel", check_panel), ("T2", check_t2), ("T3", check_t3), ("T4 during T2", check_t4),
-    ("T4 full", check_full), ("T5", check_t5), ("watch", check_watch), ("T6", check_t6), ("T7", check_t7), ("tone", check_tone), ("sensor stuck at 0", check_stuck), ("stored through RESET", check_stored),
+    ("T4 full", check_full), ("T5", check_t5), ("watch", check_watch), ("T6", check_t6), ("T7", check_t7), ("stack", check_stack), ("tone", check_tone), ("sensor stuck at 0", check_stuck), ("stored through RESET", check_stored),
     ("test hang", check_hang), ("test crash", check_crash),
 ]  # fmt: skip
 
 
-def load(port):
-    """Read the variant first, and load only if this program can run on it."""
+QUESTION = """Our program drives GPIO 1, 2, 4 to 18, 21, 41 and 42. On some boards they switch relays or work against another part.
+Relay, motor, screen, camera, radio or battery on this board: no. Its pin picture shows these pins free, or only a LED or a button: yes.
+Are they free? (yes) """
+
+
+def load(port, pins_free=False):
+    """Ask, read the variant, and load only if this program can run on it."""
+    if not pins_free:  # all S3 chips look alike over USB: only a person knows the board
+        try:
+            answer = input(QUESTION)
+        except EOFError:
+            answer = ""
+        if answer.strip().lower() != "yes":
+            sys.exit("NOT LOADED: look at the pin picture of the board first. A program that has done so gives --pins-free.")
     if not (PENV / "esptool").exists():
         sys.exit("Run ./build.sh once: it fetches esptool.")
     r = subprocess.run([PENV / "esptool", "--port", port, "flash-id"], capture_output=True, text=True)
@@ -384,6 +413,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--port", help="the port of the board: compare `ls /dev/cu.*` before and after you plug it in")
     a.add_argument("--load", action="store_true", help="read the variant and load the firmware first")
+    a.add_argument("--pins-free", action="store_true", help="with --load: somebody has looked at the pin picture of this board; no question")
     a.add_argument("--fake", metavar="PROGRAM", help="for prove.py: talk to this program (test/fake_board.cpp), not to a board")
     a = a.parse_args()
     if bool(a.port) == bool(a.fake):
@@ -399,7 +429,7 @@ def main():
         port = os.ttyname(theirs)
         fake = subprocess.Popen([a.fake, str(speed)], stdin=ours, stdout=ours)
     elif a.load:
-        load(port)
+        load(port, a.pins_free)
     failed = 0
     try:
         b = Board(port, fake, speed)
@@ -407,10 +437,18 @@ def main():
             b.wait("info:", 50, never=None)  # it is running
         for name, check in CHECKS:
             try:
-                print(f"PASS  {name}: {check(b)}", flush=True)
+                result = f"PASS  {name}: {check(b)}"
             except Failed as e:
+                result = f"FAIL  {name}: {e}"
+                for _ in b.lines(0 if b.restarts else 6):  # did it restart? The watchdog needs 3 s, the next line 2 more
+                    if b.restarts:
+                        break
+            if b.restarts:  # it ends the simulated panel, so every later check would fail too
+                print(f"FAIL  {name}: the board restarted by itself: {b.restarts[0]}. This is the one fault; the later checks are not run.")
+                return 1
+            print(result, flush=True)
+            if result.startswith("FAIL"):
                 failed += 1
-                print(f"FAIL  {name}: {e}", flush=True)
                 if name == CHECKS[0][0]:  # no answer, or a clock board: go no further
                     print("Stopped. See README.md, 'No text from the board'.")
                     return 1

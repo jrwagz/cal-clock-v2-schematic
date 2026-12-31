@@ -54,6 +54,10 @@ class Quit(Exception):
     pass
 
 
+class Silent(Exception):
+    """Nothing at all came back to a command: this computer may only be busy."""
+
+
 class Halt(Exception):
     """The step failed in a way that ends the run."""
 
@@ -228,7 +232,7 @@ class Terminal:
     def load(self, port):
         import devboard
 
-        devboard.load(port)
+        devboard.load(port, pins_free=True)  # do_load has asked
 
 
 # ---------------------------------------------------------------- the run
@@ -355,19 +359,33 @@ class Run:
                 pass
 
     def command(self, text):
-        """Send one command and wait for its result. Returns the firmware's answer."""
+        """Send one command and wait for its result. Returns the firmware's answer. Asks again once if nothing at all came back."""
+        try:
+            return self.command_once(text)
+        except Silent:
+            pass
+        try:
+            answer = self.command_once(text)
+        except Silent as e:
+            raise self.dev.Failed(str(e)) from None
+        for _ in self.b.lines(1):  # the first answer may only be late: it must not look like the answer to the next command
+            self.check()
+        return answer
+
+    def command_once(self, text):
         if re.match(r"t[1-9]", text):
             self.watch()
         self.seen, self.last_beat = len(self.b.log), time.time() * self.b.speed
         self.b.send(text)
-        climbs = re.match(r"t[1256]|t[89].*white", text)
+        climbs, heard = re.match(r"t[1256]|t[89].*white", text), False
         for line in self.b.lines(40 if climbs else 4):
             self.check()
             if "REFUSED" in line:
                 raise self.dev.Failed(line)
             if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.|Tone (of|off)", line):
                 return line
-        raise self.dev.Failed(f"no answer to '{text.split()[0]}'")  # the rest can be a password
+            heard |= not self.dev.STATUS.search(line) and not line.lower().startswith((text.split()[0], "watch"))  # neither the echo nor the sign of life
+        raise (self.dev.Failed if heard else Silent)(f"no answer to '{text.split()[0]}'")  # the rest can be a password
 
     def bring(self, step):
         """Bring the firmware to the commands of this step. Nothing is sent if it still runs."""
@@ -453,6 +471,8 @@ class Run:
             if port != self.port and (Path(port).exists() or self.open_board):
                 break
             self.person.say("  No such port, or it is the serial adapter.")
+        while self.word(step, "only", "  Is this clock board the only board on this computer's USB? (On another one our program could switch a relay)", ("yes", "no")) == "no":
+            self.person.say("  Unplug the others.")
         try:
             self.person.load(port)
         except (SystemExit, OSError) as e:

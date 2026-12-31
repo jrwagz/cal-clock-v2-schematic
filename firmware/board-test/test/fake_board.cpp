@@ -82,7 +82,7 @@ static Reset boot(Reset why) {
     uint32_t tone_id = 0, sound_end = 0, tap_id = 0;
     Ear ear;
     c.u9_id = !clock_board || of("no_u9") ? -1 : of("other_u9") ? 0x33 : U9_ID;
-    auto info = [&] { info_line(line, sizeof line, c, why, route, mac, clock_board ? 8 : 16, clock_board ? 2 : 8), print(line), print(u9_text(c.u9_id)), print("\r\n"); };
+    auto info = [&] { info_line(line, sizeof line, c, why, route, mac, clock_board ? 8 : 16, clock_board ? 2 : 8), print(line), stack_line(line, sizeof line, 5000), print(line), print(u9_text(c.u9_id)), print("\r\n"); };
     print("CalClock board test firmware, simulated\r\n");
     info();
     for (bool hung = false;;) {

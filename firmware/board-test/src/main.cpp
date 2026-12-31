@@ -579,6 +579,8 @@ static void info() {
     char line[300];
     info_line(line, sizeof line, c, reset_reason(), oe_route, mac, (unsigned)(flash >> 20), mb[cap & 7]);
     print("%s", line);
+    stack_line(line, sizeof line, uxTaskGetStackHighWaterMark(nullptr));
+    print("%s", line);
     if (*u9_text(c.u9_id)) print("%s\r\n", u9_text(c.u9_id));
 }
 
@@ -678,7 +680,15 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     portEXIT_CRITICAL(&mux);
 }
 
+// ESP-IDF's own warnings go to the UART only, as before. The console would also write them into the middle of our lines on USB.
+static FILE *log_to;
+static int log_uart(const char *format, va_list a) { return vfprintf(log_to, format, a); }
+
 extern "C" void app_main(void) {
+    log_to = fopen("/dev/uart/0", "w");
+    assert(log_to);
+    setvbuf(log_to, nullptr, _IOLBF, 128);
+    esp_log_set_vprintf(log_uart);
     lines_low(c.drive);
     ESP_ERROR_CHECK(esp_brownout_register_callback(on_brownout));
 
