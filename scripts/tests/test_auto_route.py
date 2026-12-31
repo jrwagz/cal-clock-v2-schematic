@@ -46,6 +46,17 @@ class LeftOpenTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
+    def test_clock_tries_both_supply_orders(self):
+        import re
+
+        orders = set()
+        for change in CONFIG["tries"]:
+            options = auto.options(CONFIG, change)
+            orders.add(any(re.search(pattern, "+3V3") for pattern in options.get("first", [])))
+            self.assertTrue(next(c for c in options["classes"] if re.search(c["nets"], "+3V3"))["twin"])
+        self.assertEqual(orders, {False, True})
+        self.assertIn("+3V3", auto.supplies(CONFIG, True))
+
     def test_tries_add_noise_rules_and_replace_the_rest(self):
         config = {"signals": {"noise": [1], "over": 0, "rounds": 9, "classes": []}, "supplies": {}}
         self.assertEqual(auto.options(config, {"noise": [2], "over": 4}), {"noise": [1, 2], "over": 4, "rounds": 9, "classes": []})
@@ -82,25 +93,32 @@ class ConfigTests(unittest.TestCase):
 class FenceTests(unittest.TestCase):
     """The chain takes the longest fences that leave every net a way, and otherwise the run with the fewest open nets."""
 
-    def outside(self, open_by_fence):
+    def outside(self, open_by_fence, step="front"):
         with tempfile.TemporaryDirectory() as tmp:
             chain = auto.Chain(CONFIG | {"fence": list(open_by_fence)}, Path("c.json"), Path(tmp))
             used, taken = [], []
 
             def copper(what, *args):
+                if what == "fence":
+                    guard = ["--pair", *CONFIG["pair"]["nets"]]
+                    self.assertEqual(list(args[3:6]) == guard, step == "supplies")
                 (used if what == "fence" else taken).append(args[2] if what == "fence" else used[-1])
 
             def tool(cmd, **_):
                 nets = open_by_fence[used[-1]]
                 if nets is not None:
-                    Path(cmd[cmd.index(str(Path(tmp) / "front-fenced.kicad_pcb")) + 1]).write_text("")
+                    Path(cmd[cmd.index(str(Path(tmp) / f"{step}-fenced.kicad_pcb")) + 1]).write_text("")
                 return mock.Mock(stdout=said(failed_single=nets or []), stderr="")
 
             env = {"KRT": "krt", "KRT_PYTHON": "python"}
             with mock.patch.object(chain, "copper", copper), mock.patch.object(auto.subprocess, "run", tool), mock.patch.dict(auto.os.environ, env):
                 with mock.patch("builtins.print"):
-                    chain.outside("front", Path(tmp) / "x.kicad_pcb")
+                    chain.outside(step, Path(tmp) / "x.kicad_pcb")
             return used, taken[-1]
+
+    def test_guard_only_for_supplies(self):
+        for step in ("pair", "front", "supplies"):
+            self.outside({25: []}, step)
 
     def test_stops_at_the_first_success(self):
         self.assertEqual(self.outside({25: ["A"], 12: [], 0: []}), ([25, 12], 12))

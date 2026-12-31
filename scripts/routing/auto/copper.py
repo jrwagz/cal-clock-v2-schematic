@@ -2,7 +2,7 @@
 """The copper of auto/route.py that no router draws. Runs in KiCad's Python; route.py calls it.
 
   copper.py clear IN OUT                   no tracks, vias or pours
-  copper.py fence IN OUT LONGEST NET...    keep the outside tool off the short ways that other nets need later. NET: nets without a fence
+  copper.py fence IN OUT LONGEST [--pair P N] NET...    keep the outside tool off the short ways that other nets need later. NET: nets without a fence
   copper.py take IN ROUTED OUT             IN with the tracks and vias of ROUTED, and nothing else of it
   copper.py ground CONFIG IN OUT           a ground via with a short track at each ground pad, and vias along the board edge
   copper.py twins CONFIG IN OUT            a second via beside each via of a supply
@@ -15,7 +15,7 @@ import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (1, 2)]
 import pcbnew  # noqa: E402
 from common import B_Cu, F_Cu, T, Board, edge_dist, is_via, own_clearance, xy  # noqa: E402
 from pcbnew import FromMM as F  # noqa: E402
@@ -31,6 +31,28 @@ def shortest_tree(points):
         joined.append(edge[2])
         rest.remove(edge[2])
     return out
+
+
+def guard_pair(B, pair):
+    """Temporarily reserve the return plane under the front pair, including clearance to a crossing via."""
+    area = pcbnew.SHAPE_POLY_SET()
+    for t in B.b.GetTracks():
+        if not is_via(t) and t.GetNetname() in pair and t.GetLayer() == F_Cu:
+            t.TransformShapeToPolygon(area, F_Cu, F(0.2), F(0.02), pcbnew.ERROR_OUTSIDE)
+    area.Simplify()
+    area.Fracture()
+    for i in range(area.OutlineCount()):
+        z = pcbnew.ZONE(B.b)
+        z.SetLayer(B_Cu)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowZoneFills(False)
+        z.SetDoNotAllowFootprints(False)
+        z.SetDoNotAllowPads(False)
+        z.SetZoneName("PAIR_RETURN")
+        z.Outline().AddOutline(area.COutline(i))
+        B.b.Add(z)
 
 
 def fence(B, longest, free):
@@ -74,7 +96,8 @@ def take(B, routed):
     """Only the tracks and vias: the outside tool also changes drawings, for example the copper of the logo."""
     for t in list(B.b.GetTracks()):
         B.b.Delete(t)
-    for t in (pcbnew.LoadBoard(routed) or sys.exit(f"KiCad cannot load {routed}")).GetTracks():
+    source = pcbnew.LoadBoard(routed) or sys.exit(f"KiCad cannot load {routed}")
+    for t in source.GetTracks():
         if is_via(t):
             new = pcbnew.PCB_VIA(B.b)
             new.SetPosition(t.GetPosition())
@@ -133,9 +156,9 @@ def ground(B, spec):
 
 
 def free(B, shape, layer, net, to_pads=0.25):
-    """True if a track of `net` with this shape fits, 0.4 mm from the tracks of others."""
+    """The 0.4 mm track-to-track rule does not apply to vias. Keep 0.25 mm to those."""
     for t in B.b.GetTracks():
-        if t.GetNetname() != net and t.IsOnLayer(layer) and t.GetEffectiveShape(layer).Collide(shape, F(0.4)):
+        if t.GetNetname() != net and t.IsOnLayer(layer) and t.GetEffectiveShape(layer).Collide(shape, F(0.25 if is_via(t) else 0.4)):
             return False
     for *_, n, ls, q, _h, _x, _y in B.pads:
         if n != net and layer in ls and q.GetEffectiveShape(layer).Collide(shape, F(max(to_pads, own_clearance(q)))):
@@ -161,6 +184,69 @@ def twins(B, config):
                 break
         else:
             print(f"{net}: no room for a second via at ({x:.1f}, {y:.1f})")
+
+
+def escape(B, supplies):
+    """Lead fine-pitch supply pads out to where a full-width track can reach."""
+    for net, spec in supplies.items():
+        for ref, escape_spec in spec.get("escape", {}).items():
+            if ref not in B.fp:
+                continue
+            fp = B.fp[ref]
+            center = xy(fp.GetPosition())
+            width = escape_spec["width"]
+            for pins in escape_spec["groups"]:
+                pads = [fp.FindPadByNumber(pin) for pin in pins]
+                if not all(p and p.GetNetname() == net for p in pads):
+                    raise ValueError(f"{ref} pins {pins} must be on {net}")
+                points = [xy(p.GetPosition()) for p in pads]
+                start = points[0]
+                axis = max(range(2), key=lambda i: abs(start[i] - center[i]))
+                end = list(start)
+                end[axis] += math.copysign(spec["width"] + 0.3, start[axis] - center[axis])
+                B.track(net, width, [end, *points])
+
+
+def reserve(B, supplies):
+    """Protect pad escapes and back tracks that cannot rely on front pours."""
+    from copper_paths import PATHS
+
+    widths = {}
+    for a, b, _, width in PATHS:
+        for name in (a, b):
+            ref, pin = name.split(".")
+            pad = B.fp[ref].FindPadByNumber(pin) if ref in B.fp else None
+            if pad and pad.GetNetname() in supplies:
+                net = pad.GetNetname()
+                widths[net] = min(widths.get(net, width), width)
+    tracks = [t for t in B.b.GetTracks() if not is_via(t)]
+    for t in tracks:
+        net = t.GetNetname()
+        if net not in widths:
+            continue
+        width = widths[net]
+        if t.GetLayer() == B_Cu:
+            if t.GetWidth() < F(width):
+                t.SetWidth(F(width))
+            continue
+        for name, target in supplies[net].get("by_track", {}).items():
+            ref, pin = name.split(".")
+            pad = B.fp[ref].FindPadByNumber(pin)
+            if not pad.GetEffectiveShape(F_Cu).Collide(t.GetEffectiveShape(), F(0.2)):
+                continue
+            wide = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), F(max(width, target)))
+            if t.GetWidth() >= F(max(width, target)):
+                continue
+            changed = []
+            for g in tracks:
+                if g.GetNetname() == "GND" and g.GetLayer() == F_Cu and g.GetEffectiveShape().Collide(wide, F(0.4)):
+                    changed.append((g, g.GetWidth()))
+                    g.SetWidth(min(g.GetWidth(), F(0.4)))
+            if free(B, wide, F_Cu, net, to_pads=0.2):
+                t.SetWidth(F(max(width, target)))
+            else:
+                for g, original in changed:
+                    g.SetWidth(original)
 
 
 def pours(B, supplies):
@@ -202,7 +288,12 @@ def main(what, *args):
         B.clear_copper()
         dst = rest[0]
     elif what == "fence":
-        fence(B, float(rest[1]), rest[2:])
+        longest, free_nets = float(rest[1]), rest[2:]
+        if free_nets[:1] == ["--pair"]:
+            if longest:  # the last resort, no fences, must still be available
+                guard_pair(B, free_nets[1:3])
+            free_nets = free_nets[3:]
+        fence(B, longest, free_nets)
         dst = rest[0]
     elif what == "take":
         take(B, rest[0])
@@ -212,6 +303,8 @@ def main(what, *args):
         dst = rest[0]
     elif what == "twins":
         twins(B, config)
+        reserve(B, config["supplies"])
+        escape(B, config["supplies"])
         dst = rest[0]
     elif what == "pours":
         pours(B, config["supplies"])

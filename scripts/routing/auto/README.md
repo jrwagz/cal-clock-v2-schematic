@@ -21,13 +21,22 @@ on the best board. All old tracks, vias and pours are left out; rule areas and d
 | 1 | KiCadRoutingTools | The USB pair, first, because it has the least freedom |
 | 2 | `copper.py` | Ground vias at the pads and along the board edge |
 | 3 | KiCadRoutingTools | Nets that must stay on the front, then the wide supplies |
-| 4 | `copper.py` | A second via beside each supply via |
-| 5 | `../route.js` | All signals, with the supplies marked `with_signals`, once for each set of prices in `tries`. Then the repair pass |
+| 4 | `copper.py` | Pair supply vias, widen narrow exits and lead short tracks out of fine-pitch supply pads |
+| 5 | `../route.js` | Try +3V3 first and then try +3V3 together with the signals. Repair each result |
 | 6 | `copper.py`, `../stitch.py` | Supply pours, ground on both sides, stitching vias, also beside the bus |
 | 7 | The checks of this repository | Judge each board and keep the best |
 
 In steps 1 and 3, thin areas without tracks ("fences") lie on the short ways that later nets need. If a net
-finds no way, the step runs again with fences on shorter ways only. The result has no fences.
+finds no way, the step runs again with fences on shorter ways only. During supply routing a temporary rule area also protects the return under the USB pair.
+The zero-length fallback removes both protections. The result has no fences.
+
+Before signal routing, back tracks on each supply get at least the smallest width for that net in
+`copper_paths.PATHS`. At `by_track` pads the router can narrow a ground stub to 0.4 mm to make room.
+The front pours carry the higher currents. Check the finished paths because individual branches can need more width.
+
+The first try fixes +3V3 before the signals and prices a back step at twice a front step.
+The second clears `first`, so +3V3 and the signals can move around each other, and prices a back step at four times a front step.
+Both prices apply to +3V3 only.
 
 The best board has the fewest failed checks, then the fewest findings, then the most goals of the
 [layout score](../../score/), then the smallest share of the limits.
@@ -42,7 +51,8 @@ rules, net classes and limits of this repository.
 | `pair` | The two nets, their width and gap in mm |
 | `ground` | `skip`: parts or pads without automatic ground vias. `vias`: number at a part, if not 1. `edge`: spacing along the edge in mm. `beside`: nets with ground vias along both sides of their tracks |
 | `front` | Nets for the front only |
-| `supplies` | In routing order. `with_signals`: `route.js` routes it together with the signals, so that it goes round them instead of cutting them off. Use it for a supply with many pads and little current. `width` of the track; `pour`: total width of the pour; `spoke`: width of its spokes at pads with a thermal relief, 0.5 if not given; `back_width`: widest track on the back; `twin`: second vias; `by_track`: pads that no pour may touch, and the width of their track |
+| `supplies` | In routing order. `with_signals`: `route.js` routes it. Add it to `first` to fix it before negotiation. `width` of the track; `pour`: total width of the pour; `spoke`: width of its spokes at pads with a thermal relief, 0.5 if not given; `back_width`: widest track on the back; `twin`: second vias; `by_track`: pads that no pour may touch, and the width of their track |
+| `escape` inside a supply | Per footprint reference, `width` and `groups` of pin numbers. Each group joins adjacent supply pads in order and extends from the first pad away from the footprint centre. An absent part is skipped. Check these short tracks after changing footprints. |
 | `back_cost`, `via_cost` | Prices for the supplies in KiCadRoutingTools |
 | `fence` | Longest fenced way in mm, tried in this order. 0 means no fences |
 | `signals` | Options of `route.js` for all tries |
@@ -94,26 +104,27 @@ We take only tracks and vias from its files, because it also changes drawings: i
 
 ## What it reached
 
-Measured on Dec 28, 2026 with this version and the checks of this repository. "Older" placements were made before today's
-no-fill areas at the current sensor, test pads and fiducials, so some findings are not about the copper.
+The table shows goals met out of five and the calculated share of the limits where available. Lower is better for the same number
+of goals. The same configuration ran on every placement. The hand-written copper scripts reached **22%** on alpha.13.
 
-| Placement | Failed checks | Goals met | Share of the limits | Time |
+| Placement | Before | +3V3 first | Together | Selected |
 |---|---|---|---|---|
-| Today's board (v0.1.0-alpha.11) | **none**, with all three sets of prices | **5 of 5** | 33 % | 214 s |
-| Older, almost the same places | COPPER 2, CONSTRAINTS 2: all from the older placement | **5 of 5** | 33 % | 241 s |
-| Older, other places and pin map | PATHS 1: +5V from F1 to U2 is only 0.2 mm wide at one place, and needs 0.5. COPPER 2, CONSTRAINTS 6: from the older placement | 3 of 5 | 46 % | 503 s |
+| alpha.13 | 5/5, 33% | 5/5, 24% | 5/5, 24% | First on a tie |
+| alpha.11 | 5/5, 33% | 4/5 | 5/5, 24% | Together |
+| Run 24 | 5/5, 33% | 4/5 | 5/5, 24% | Together |
+| Buzzer and motion sensor (PR 206, `9219a8a`) | 4/5, 36%, open +3V3 | 3/5, 28% | 4/5, 25% | Together |
 
-Times are for three boards at once on a laptop. The first two placements are nearly the same, so they are not independent proof.
+“Before” uses the previous router. For alpha.11 and Run 24 the percentages use the alpha.11 score.
+The current score expects U8 and C15 and gives those boards no percentage. Both had an 8.72 mm ground cut
+when +3V3 went first. Run 24 also lacks the sensor pour keepouts, extra test pads and fiducials.
 
-**Not tried again with this version:** a tight older placement. Before, VBUS_RAW and PANEL_I_AMP stayed open there, with 2 of 5 goals.
+On PR 206 the old router missed the U9 supply pads and the clearance at FID2. Both new routes pass DRC and
+the supply path check. The selected route misses the 7 mm goal with an 8 mm ground cut at +3V3 and MOTION_INT.
+The judge still counts the existing LED distance wish at D2 (59.9 mm against 65 mm). The board before PR 206
+(`b23ebf1`) reaches 5/5 at 24% with the same wish. These trials cover only a few placements. The router
+does not match lengths.
 
-## What it cannot do
+## Before adopting the copper
 
-- **It does not replace a review.** Look at the copper in KiCad before you use it.
-- **It does not always finish.** If nets stay open, move parts.
-- On the placement with another pin map it still misses the longest cut in the ground and signals without facing ground: the bus lanes must cross there.
-- The prices were tuned on a few placements of this clock. On another placement another set of prices can be best.
-- It judges a board without its schematic. Before a result becomes the board of the repository, run all of `scripts/check.py`
-  on it. Two of its checks know the names of today's pours: DESIGN RULES lists the new ones, which needs the owner's yes, and
-  RULES (`break_board.py`) stops until its breaks fit the new copper.
-- Two layers only. It does not match lengths.
+Review the layout and run `uv run scripts/check.py` with the routed board in place, then check the fabrication archive.
+Get owner approval for changed rules in `design-rules.txt` and update the pour names and test locations in `break_board.py`.

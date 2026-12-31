@@ -40,7 +40,7 @@ def board(window=WINDOW, h4=H4, h5=H5, **moved):
         s.SetStart(V(x0 + 40, y0 + 40))
         s.SetEnd(V(x1 + 40, y1 + 40))
         b.Add(s)
-    for ref, at, mm in (("H4", h4, 3.2), ("H5", h5, 5.0)):
+    for ref, at, mm in (("H4", h4, 3.4), ("H5", h5, 5.2)):
         if ref in fps:
             b.Delete(fps[ref])
         if at:
@@ -79,8 +79,8 @@ b.pads = [p for p in b.pads if p[6].GetParentFootprint().GetReference() == "H5"]
 b.rules = []
 fits = lambda x, y: b.gnd_via_fits(x + 40, y + 40)
 out["rings"] = [[[x - 40, y - 40] for x, y in r] for r in b.rings]
-out["vias"] = [fits(*p) for p in ((93, 40), (91.35, 40), (91.25, 40), (78, 41), (65, 40), (65.2, 40), (SX + 3.35, SY), (SX + 3.25, SY))]
-out["tracks"] = [b.gnd_track_fits(x + 40, 50 + 40, x + 40, 60 + 40, 0.3) for x in (SX + 3.2, SX + 3.1)]  # the stud's hole ends at SX + 2.5
+out["vias"] = [fits(*p) for p in ((93, 40), (91.35, 40), (91.25, 40), (78, 41), (65, 40), (65.2, 40), (SX + 3.45, SY), (SX + 3.35, SY))]
+out["tracks"] = [b.gnd_track_fits(x + 40, 50 + 40, x + 40, 60 + 40, 0.3) for x in (SX + 3.3, SX + 3.2)]  # the stud's hole ends at SX + 2.6
 out["H4"], out["H5"] = H4, H5
 # For stitch.py: the edge, and one ground hole to start from. All the copper of the design takes a minute
 b = board()
@@ -193,8 +193,8 @@ class WindowTests(unittest.TestCase):
         window = [[[105.9, 68.5], [105.9, 93.5], [130.5, 93.5], [130.5, 68.5]]]
         self.assertEqual(self.items["holes"], window)
         stud = [v + 40 for v in self.out["H5"]]
-        rings = [i["poly"] for i in self.items["items"] if i.get("keep") and i["poly"] and math.dist(i["poly"][0], stud) < 3.1]
-        self.assertEqual([round(math.dist(p, stud), 3) for p in rings[0]], [3.0] * 48)
+        rings = [i["poly"] for i in self.items["items"] if i.get("keep") and i["poly"] and math.dist(i["poly"][0], stud) < 3.2]
+        self.assertEqual([round(math.dist(p, stud), 3) for p in rings[0]], [3.1] * 48)
 
     def test_the_score_gets_the_window(self):
         self.assertEqual(self.geometry["holes"], [[[65.9, 28.5], [65.9, 53.5], [90.5, 53.5], [90.5, 28.5]]])

@@ -48,6 +48,7 @@ for f in b.GetFootprints():
                     npth=q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH,
                     name=f.GetReference() + "." + q.GetNumber(),
                     pad=True,
+                    clearance=own_clearance(q),
                 ),
             )
         )
