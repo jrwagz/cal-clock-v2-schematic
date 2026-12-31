@@ -125,7 +125,7 @@ Do M1 first: no board gets power from an unknown supply.
 
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
-| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET. A [thermal camera](thermal-camera.md), if you have one, shows a warm part better than a finger: after 1 minute a good board is nowhere more than about 1 C over the room (calculated). Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait, except 1 minute for the camera. **About 5 V and no warm part:** dead short on +5V, no camera shows it. **D4 dark:** step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
+| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait. **D4 dark:** step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
 | 2 | RESET still held: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned. Under 3.2 V: short on +3V3 |
 | 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
 | 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
@@ -140,6 +140,10 @@ Do M1 first: no board gets power from an unknown supply.
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
+
+**Step 1 with a [thermal camera](thermal-camera.md), optional.** Set it up before you switch on. Only with a good reading, 40 to 100 mV: watch for 1 minute. A good board is nowhere more than about 1 C over the room (calculated).
+**Over 200 mV: off at once, also with a camera.** The search is a second step. Power off: the resistance table again, and the direction of C2, D1, U4 and U5. One of them turned, or C2 damaged: do not switch on again.
+Nothing found: once more through the 10 ohm resistor, for 1 minute at most. Glasses on, hands and leads clear of C2. **C2 gets warm: off at once.**
 
 Now do the first half of M2, with resistors instead of the panel.
 
@@ -207,7 +211,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   - `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V.
   - GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V.
 
-  With a [thermal camera](thermal-camera.md), after 10 minutes with four resistors: F1 40 C (32 to 48) and R18 36 C (30 to 42) in a room of 25 C, nothing else over 40 C (calculated). Hotter: a bad joint there.
+  With a [thermal camera](thermal-camera.md), after 10 minutes with four resistors: F1 40 C (32 to 48) and R18 36 C (30 to 42), nothing else over 40 C. Calculated for the board off the panel and a room of 25 C. Hotter: a bad joint there.
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Expect less than 0.04 A of change.
   **Outside:** average more readings; if it stays, set the cap lower by that amount.
