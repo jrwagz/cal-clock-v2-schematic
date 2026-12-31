@@ -71,6 +71,9 @@ save("Vishay_VEML7700-TT",
      (box(-3.4, 3.4, -2.5, .5, 0, 2.35).cut(cyl(0, -1.45, .8, 2.25, 2.35)), WHITE),
      (cyl(0, -1.45, .8, 2.25, 2.3), BLACK))
 
+# BZ1. 8.5 square x 3.0. The groove shows the sound port, at +x; its size is assumed.
+save("Buzzer_SMD8530-16", (box(-4.25, 4.25, -4.25, 4.25, 0, 3).cut(box(3.6, 4.25, -1, 1, 1, 2.2)), BLACK))
+
 # Review aid only, not on the board: 160 x 80 x 14.5 HUB75 panel. Origin is the
 # panel's top-left corner seen from behind, at its rear face.
 save("panel-160x80", (box(0, 160, 0, 80, -14.5, 0), PANEL))

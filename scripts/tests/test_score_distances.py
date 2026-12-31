@@ -730,6 +730,8 @@ class DistanceTests(unittest.TestCase):
             "C12": 12,
             "C14": 55,
             "C15": 65,
+            "C16": 66,
+            "C17": 67,
         }
 
         def cap_board(positions=None, drop=()):
@@ -763,17 +765,17 @@ class DistanceTests(unittest.TestCase):
                 module=None,
             )
 
-        shared_without_c4 = "C1, C2, C3, C5, C7, C8, C9, C10, C12, C14, C15"
+        shared_without_c4 = "C1, C2, C3, C5, C7, C8, C9, C10, C12, C14, C15, C16, C17"
         data = cap_board()
         value, where = distances.shared_ground_via(data)
-        self.assertEqual(value, 11)
+        self.assertEqual(value, 13)
         self.assertEqual(where, shared_without_c4)
 
         moved = cap_board({"C4": 56})
         value, where = distances.shared_ground_via(moved)
-        self.assertEqual(value, 12)
+        self.assertEqual(value, 14)
         self.assertEqual(
-            where, "C1, C2, C3, C4, C5, C7, C8, C9, C10, C12, C14, C15"
+            where, "C1, C2, C3, C4, C5, C7, C8, C9, C10, C12, C14, C15, C16, C17"
         )
 
         self.assertEqual(
@@ -795,13 +797,15 @@ class DistanceTests(unittest.TestCase):
             "C12": 100,
             "C14": 110,
             "C15": 120,
+            "C16": 130,
+            "C17": 140,
         }
         items = [
             pad("GND", f"{cap}.2", (xs[cap] - 0.5, 9.5, xs[cap] + 0.5, 10.5))
             for cap, *_ in parts.CAP_PINS
         ]
         items.extend(via("GND", 15, 10))
-        for cap in ("C3", "C5", "C7", "C8", "C9", "C10", "C12", "C14", "C15"):
+        for cap in ("C3", "C5", "C7", "C8", "C9", "C10", "C12", "C14", "C15", "C16", "C17"):
             items.extend(via("GND", xs[cap], 10))
         items.append(
             entry(
@@ -827,7 +831,7 @@ class DistanceTests(unittest.TestCase):
         items.extend(via("+5V", 20, 10))
         data = board(
             items=items,
-            outline=rect(0, 0, 120, 20),
+            outline=rect(0, 0, 140, 20),
             gnd=None,
             module=None,
         )

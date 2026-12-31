@@ -15,6 +15,7 @@ MPN or footprint does not match cost/parts.yaml. Exits 1 if there is a finding.
 Needs no KiCad or extra packages.
 """
 
+import json
 import re
 import sys
 from decimal import Decimal
@@ -57,6 +58,10 @@ FOOTPRINTS = {
     "C318884": "CalClock:SW_XKB_TS-1187A_4Pad",
     "C22461793": "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm",
     "C19224": "Diode_SMD:D_SOD-323_HandSoldering",
+    "C49246948": "CalClock:Buzzer_SMD8530-16",
+    "C189624": "CalClock:LGA-12_2x2mm_P0.5mm_Narrow",
+    "C2150": "Package_TO_SOT_SMD:SOT-23_Handsoldering",
+    "C81598": "Diode_SMD:D_SOD-123",
     "C2059691": "Package_TO_SOT_SMD:SOT-23-5",
 }
 
@@ -110,7 +115,7 @@ def format_value(kind, number):
 def find(root):
     """(parts checked, sorted findings) for the sheets and cost/parts.yaml under root."""
     parts_yaml = (Path(root) / "cost" / "parts.yaml").read_text()
-    lcsc_names = dict(re.findall(r"^  (C\d+):\n    mpn: (.+)$", parts_yaml, re.M))
+    lcsc_names = {c: json.loads(n) if n.startswith('"') else n for c, n in re.findall(r"^  (C\d+):\n    mpn: (.+)$", parts_yaml, re.M)}  # YAML escapes a name outside ASCII as JSON does
     checked, findings = 0, []
     for sheet in sorted(Path(root).glob("*.kicad_sch")):
         for symbol in kids(sexpr(sheet.read_text()), "symbol"):

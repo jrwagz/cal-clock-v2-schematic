@@ -17,6 +17,10 @@ sources:
     url: https://jlcpcb.com/help/article/pcb-assembly-price
     read: 2026-12-23
     what: JLCPCB assembly fee table (page dated Oct 22, 2026)
+  xray:
+    url: https://jlcpcb.com/help/article/pcb-assembly-price
+    read: 2026-12-30
+    what: Line "X-ray Inspection" of the fee table. JLCPCB's page of a part says if it needs one ("X-ray Inspection")
   own_quote:
     url: https://github.com/jrwagz/cal-clock-v2-schematic/pull/25#issuecomment-8012773409
     read: 2026-12-23
@@ -142,6 +146,8 @@ pcba:
   # Per order, for parts of moisture level 5 or higher. JLCPCB adds it when the order is saved
   # to the cart; the same at 5, 20, 50 and 100 boards on Dec 28, 2026.
   baking: {source: own_quote_100, price: 7.94, parts: [C22461793]}
+  # Per piece, by the number of pieces in the order. For parts with "X-ray Inspection: Required" on their JLCPCB page (U9, read Dec 30, 2026).
+  xray: {source: xray, prices: {1: 1.64, 11: 0.82, 51: 0.49, 201: 0.33}, parts: [C189624]}
   # feeder: per SMT part number. Economic charges Extended parts only, and not "Preferred"
   # ones; Standard charges every one. The quote charged 22 feeders for our 22 SMT part
   # numbers, so the through-hole J2 paid none.

@@ -746,10 +746,10 @@ constraints:
       values:
         fixed: {USB_DN: 19, USB_DP: 20, BOOT_IO0: 0, UART_TX: 43, UART_RX: 44, PANEL_I: 9, BTN_USER: 4,
           R1_MCU: 8, G1_MCU: 10, B1_MCU: 18, R2_MCU: 17, G2_MCU: 11, B2_MCU: 16, HUB_A_MCU: 15, HUB_B_MCU: 12, HUB_C_MCU: 7,
-          HUB_D_MCU: 13, HUB_CLK_MCU: 6, HUB_LAT_MCU: 14, HUB_OE_MCU: 21, RGB_DATA_MCU: 5, I2C_SDA: 42, I2C_SCL: 41}
+          HUB_D_MCU: 13, HUB_CLK_MCU: 6, HUB_LAT_MCU: 14, HUB_OE_MCU: 21, RGB_DATA_MCU: 5, I2C_SDA: 42, I2C_SCL: 41, MOTION_INT: 1, BUZZER: 2}
         adc1: [PANEL_I]
         adc1_gpios: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        unused: [1, 2, 3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+        unused: [3, 45, 46, 26, 27, 28, 29, 30, 31, 32, 33, 34]
         header: {35: 1, 36: 2, 37: 4, 38: 6, 39: 8, 40: 10, 47: 7, 48: 5}
         never: {HUB_OE_MCU: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 38, 39]}
       level: hard

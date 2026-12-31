@@ -16,6 +16,7 @@ rest of the project.
 | `SW_Alps_SKRTLAE010.step` | SW1 | 4.5 x 3.4 x 3.3 | Alps SKRT drawing (C110293) |
 | `SW_XKB_TS-1187A-B-A-B.step` | SW2, SW3 | 5.1 x 5.1 x 1.5 | XKB drawing (C318884) |
 | `Vishay_VEML7700-TT.step` | U8 | 6.8 x 3.0 x 2.35 | Vishay 84286 rev 1.8 p. 10 (C1850416); position on the pads is estimated, as in the footprint |
+| `Buzzer_SMD8530-16.step` | BZ1 | 8.5 x 8.5 x 3.0 | XHXDZ drawing (C49246948); the size of the sound port is assumed |
 | `panel-160x80.step` | none | 160 x 80 x 14.5 | Panel size from `layout-notes.md`; used only in `renders/iso-panel.png` |
 
 Limits:

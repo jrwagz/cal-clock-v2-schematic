@@ -17,6 +17,10 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | U3 | ESP32-S3 module 8 MB flash / 2 MB quad PSRAM, rated to 85 C | ESP32-S3-WROOM-1-N8R2 | C2913204 | CalClock:ESP32-S3-WROOM-1_Via0.3mm | Extended (budgeted) |
 | 2 | U4, U5 | Nexperia 74HCT245 level shifter, wide SOIC-20 | 74HCT245D,653 | C5979 | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm | Extended (budgeted) |
 | 1 | U8 | Ambient light sensor, I2C, address 0x10, top view | VEML7700-TT | C1850416 | CalClock:Vishay_VEML7700-TT_TopView | Extended |
+| 1 | U9 | Motion sensor, I2C, address 0x19, LGA-12 with 0.5 mm pitch | LIS2DW12TR | C189624 | CalClock:LGA-12_2x2mm_P0.5mm_Narrow | Extended |
+| 1 | BZ1 | Magnetic buzzer 2.7 kHz, 16 ohm, sound port at the side (substitute: MLT-8530, C94599) | SMD8530-16 | C49246948 | CalClock:Buzzer_SMD8530-16 | Extended |
+| 1 | Q1 | NPN switch of the buzzer, SOT-23 | SS8050(RANGE:200-350) | C2150 | Package_TO_SOT_SMD:SOT-23_Handsoldering | Basic |
+| 1 | D7 | Diode across the buzzer coil, SOD-123 | 1N4148W | C81598 | Diode_SMD:D_SOD-123 | Basic |
 | 1 | U2 | LDO 3.3 V / 1 A, SOT-223 (1 IN / 2 GND tab / 3 OUT) | AP2114HA-3.3TRG1 | C460314 | Package_TO_SOT_SMD:SOT-223-3_TabPin2 | Extended |
 | 1 | J1 | USB-C receptacle 16P USB2 top-mount | TYPE-C-31-M-12 | C165948 | CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk | Extended |
 | 1 | U1 | USB ESD array D+/D- | USBLC6-2SC6 | C7519 | Package_TO_SOT_SMD:SOT-23-6 | Extended |
@@ -31,17 +35,17 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 1 | D2 | Addressable RGB LED (NeoPixel), +5V, data via spare U5 channel | XL-5050RGBC-2812B-S | C22461793 | LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm | Extended (budgeted) |
 | 2 | D3, D4 | Diagnostic rail LEDs, red 0805 (D3 +5V after F1, D4 +3V3) | NCD0805R1 | C84256 | LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder | Basic |
 | 4 | R1, R2, R6, R7 | 5.1 kohm USB-C CC Rd (R1, R2), I2C pull-ups (R6, R7), 0805 | 0805W8F5101T5E | C27834 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 6 | R3, R4, R5, R8, R13, R19 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data hold-low, current sensor filter (R19), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 1 | R12 | 330 ohm NeoPixel DIN series, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 7 | R3, R4, R5, R8, R13, R19, R22 | 10 kohm pull-ups (EN, BOOT, HUB_OE, USER), LED data and buzzer hold-low, current sensor filter (R19), 0805 | 0805W8F1002T5E | C17414 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
+| 2 | R12, R21 | 330 ohm NeoPixel DIN series, base of Q1, 0805 | 0805W8F3300T5E | C17630 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R17 | 0 ohm in the panel clock line, 0805 (10 to 47 ohm if the clock rings) | 0805W8F0000T5E | C17477 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
 | 1 | R18 | 10 mohm 1 % 1 W shunt in the panel branch, 1206 | RLM12FTCMR010 | C188070 | Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder | Extended |
 | 1 | U7 | Current-sense amplifier, 50 V/V, SOT-23-5, pinout A | INA180A2QDBVRQ1 | C2059691 | Package_TO_SOT_SMD:SOT-23-5 | Extended |
 | 1 | J5 | STEMMA QT / Qwiic connector, JST SH 4P, vertical, for debugging | BM04B-SRSS-TB(LF)(SN) | C160390 | Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical | Extended |
 | 0 (DNP) | J6 | GPIO expansion, 2 × 8, 2.54 mm | - | - | Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical | not fitted |
 | 2 | R14, R15 | 1.5 kohm LED series: D3 2.0 mA, D4 0.9 mA typ, 0805 | 0805W8F1501T5E | C4310 | Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder | Basic |
-| 9 | C1, C5, C7, C9, C10, C12, C13, C14, C15 | 100 nF decoupling (C13: PANEL_I filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
+| 10 | C1, C5, C7, C9, C10, C12, C13, C14, C15, C16 | 100 nF decoupling (C13: PANEL_I filter), 0805 | CC0805KRX7R9BB104 | C49678 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
 | 1 | C6 | 1 uF EN RC, 0805 | CL21B105KBFNNNE | C28323 | Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder | Basic |
-| 2 | C3, C8 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
+| 3 | C3, C8, C17 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 | 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 
 Test points TP1-TP4 and TP12-TP17, and UART pogo pads TP8-TP10, are bare pads, no parts.
@@ -64,14 +68,16 @@ files in the change that makes the production release.
 | J5 | STEMMA QT connector | Open: the owner decides |
 | J6 | Footprint only | Production undecided |
 
+Not in this table, because the owner has not decided: whether production keeps the motion sensor (U9, C16) and the buzzer (BZ1, Q1, D7, R21, R22, C17).
+
 An ordinary 0 ohm 1206 resistor is not enough for R18: many are rated 2 A, and the panel can draw 2.5 A.
 
 ## Extended-line count
 
-17 Extended lines on the prototype. 14 are budgeted: U3 module, U4/U5 245 (one line),
+19 Extended lines on the prototype. 14 are budgeted: U3 module, U4/U5 245 (one line),
 U8 light sensor, U2 LDO, J1 USB-C, U1 ESD, F1 fuse, D1 TVS, C2 bulk cap,
 J4 HUB75 socket, J2 VH, SW1 USER button, D2 NeoPixel, D5/D6 clamps (one line). D3/D4/R14/R15 are
-Basic and do not change the count. R18, U7 and J5 add three; production drops R18 and U7,
+Basic and do not change the count. R18, U7, J5, U9 and BZ1 add five; production drops R18 and U7,
 but its 0 ohm jumper is Extended too. J4 is hand-soldered, so it is in neither
 JLCPCB file and pays no feeder fee: order it separately from LCSC.
 
@@ -90,6 +96,8 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
 | U8 | C1850416, 2,401 (Dec 29, 2026) | None with these pads | | | If it is out of stock, leave U8 empty and fit it by hand later. Without it the firmware cannot follow the light in the room. The side-view VEML7700-TR (C504893) has other pads |
+| U9 | C189624, 19,447 (Dec 30, 2026) | ST LIS2DH12TR, C110926 | 179 (Dec 30, 2026) | Datasheet | Same main pins, other registers, so other firmware |
+| BZ1 | C49246948, 21,547 (Dec 30, 2026) | Jiangsu Huaneng MLT-8530, C94599 | 74,654 (Dec 30, 2026) | Datasheet | Same size, coil, pitch, polarity and rotation, and our pads fit its pattern. Only up to 70 C, not 85 C |
 | U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |
 | J1 | C165948, 186,711 | HRO TYPE-C-31-M-12A, C5337088 | 1,566 | Pin names only | Compare its pad drawing with our footprint |
 | U1 | C7519, 43,542 (Dec 30, 2026) | ST USBLC6-2SC6Y, C2969755 | 6,085 (Dec 30, 2026) | Datasheet | Automotive version, same maker. Same pins, and 1–6 and 3–4 joined inside as in the fitted part; about $0.17 dearer each at 50 |
@@ -111,11 +119,13 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 - JLCPCB's quote showed a difficult-processing warning for the WS2812B-V6, which is why D2 was changed on Dec 24, 2026, and for R14, D3 and
   D4 at 50 boards. JLCPCB does not publish what clears it, so the footprints stay as they are.
 
-- JLC assembles U3 (every WROOM-1 variant in stock) and D2 in Standard assembly only.
+- JLC assembles U3 (every WROOM-1 variant in stock), D2 and U9 in Standard assembly only.
 - U4, U5: the wide 7.5 mm SOIC body only; narrow SOP-20 is not a substitute. SN74AHCT245DWR (C94773)
   fits the same pads, but **not on this board**: it can make wrong clock edges (calculated, run 53).
 - U1: TPD4E001DBVR (C465736) and NUP4114HMR6T1G (C260431) are not substitutes: their four channels are separate, so both USB data lines would be open.
 - U2: order the "HA" suffix. Plain AP2114H has the 1117 pin order and would put 5 V on ground.
+- U9: JLCPCB takes it in Standard assembly only and asks for an X-ray of each piece: $1.64 up to 10 pieces, $0.82 up to 50.
+- BZ1: do not wash the board after it is fitted (data sheet of the MLT-8530, p. 5; assumed for the SMD8530-16 too). Its minus pin goes to Q1, its plus pin to +3V3.
 - U8: order the **-TT** suffix (top view). Pin 1 (SCL) is at the printed dot, the four leads point down. Moisture level 4: bake or use within 72 h of opening.
 - D2: XL-5050RGBC-2812B-S replaced the XL-5050RGBC-2812B (C2843785) on Dec 25, 2026, because that was out of stock at JLCPCB and LCSC.
 - D2: the WS2812B-V6 (C52917433) is not a substitute: its supply limit is 5.3 V (data sheet V6, p. 3), our need is 5.5 V.

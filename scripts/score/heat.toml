@@ -77,6 +77,18 @@ top = 100
 height = 3.0
 limit = 85           # Vishay VEML7700 p. 2
 at = "pads"
+[parts.U9]           # motion sensor, no loss of its own
+all = 100            # assumed
+top = 100
+height = 0.7
+limit = 85           # ST LIS2DW12 p. 8
+at = "pads"
+[parts.BZ1]          # buzzer, silent
+all = 60             # assumed
+top = 60
+height = 3.0
+limit = 85           # XHXDZ-8530-3V (SMD8530-16) p. 2: highest working temperature
+at = "pads"
 [parts.J4]           # panel socket on the back, no loss of its own
 all = 10             # assumed: 16 pins
 top = 80

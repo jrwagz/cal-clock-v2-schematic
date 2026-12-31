@@ -75,7 +75,7 @@ class FittedParts(unittest.TestCase):
     def test_every_part_that_can_be_turned_is_in_polarised(self):
         # A bidirectional clamp works both ways. A part that is soldered by hand has no rotation in the placement file.
         both_ways = {r.strip() for row in re.findall(r"^\| \d+ \| ([^|]+) \| [^|]*bidirectional", BOM, re.M) for r in row.split(",")}
-        turnable = {r for r in bom_md(BOM) if re.fullmatch(r"(D|J|SW|U)\d+|C2", r)}
+        turnable = {r for r in bom_md(BOM) if re.fullmatch(r"(BZ|D|J|Q|SW|U)\d+|C2", r)}
         self.assertEqual(sorted(POLARISED), sorted(turnable - both_ways - BY_HAND), "POLARISED in scripts/fab_outputs.py")
 
     def test_first_line_of_the_netlist_counts_the_lines_below_it(self):
