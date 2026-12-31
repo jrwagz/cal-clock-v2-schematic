@@ -4,7 +4,7 @@ Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothi
 
 - Switch off first, and obey the [six rules](prototype-test-plan.md#six-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
-- **Iron** = fine soldering iron. **Air** = hot air too. **Hard** = may cost a board.
+- **Iron** = fine soldering iron. **The tab of U2 and the shell of J1 need 65 W and a wide tip,** U2 also the board preheated to 80 C from below, off the panel (calculated). **Air** = hot air too. **Hard** = may cost a board.
 - Order the spares for these repairs together with the boards: [the list](prototype-test-plan.md#loose-parts-and-spares).
 
 | Fault | Likely | First sign and test | Smallest repair | Needs |
@@ -17,13 +17,14 @@ Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothi
 | D1, D5, D6 or U1 shorted | Low | `TP1`, `U3.4`, `TP13` or `TP16` near 0 ohm to `TP3` | Take it off. **Without U1, USB is cut:** use insulated wires from `U1.1` to `U1.6` and `U1.3` to `U1.4`, see proof 1 | Iron |
 | F1 open | Low | D3 dark; `C1.1` to `TP1` over 1 ohm | [Find the short](../panel-verification.md#the-board-is-dead), then a new F1 | Iron |
 | D4 dark | Low | `TP2` reads 3.3 V | Check R15 and D4 before replacing U2 | Iron |
-| U2 hot, dead or not stable | Hot: middle. Otherwise low | `U2.2` over 110 C (M4); `TP2`; M9 | Lower cap or slots. 47 uF electrolytic across C4. New U2, or a 3.3 V module: in (20.05, 17.6), ground (13.75, 15.3), out (20.05, 13.0) | Iron; U2 off: air |
+| U2 hot, dead or not stable | Hot: middle. Otherwise low | `U2.2` over 110 C (M4); `TP2`; M9 | Slots open? Less current. 47 uF electrolytic across C4. New U2, or a 3.3 V module: in (20.05, 17.6), ground (13.75, 15.3), out (20.05, 13.0) | Iron; U2 off: air |
 | **Chip does not start** on some supplies | Middle | `TP12` against `TP2` (M10). `TP13` low: D6 or SW2 | Reset chip TLV803S in place of C6: ground (28.0, 9.1), reset (28.0, 11.2), supply by wire to `C8.1` (28.1, 6.0) | Iron |
 | Panel not dark at start | Low. One weak 0.4 ms flash is normal | `TP4` low: check R5. Only `J4.15` low: check U4 | Repair R5 (10 kohm at 60.4, 26.05). Before replacing U4, power off and check continuity from `TP4` to the **leg** of `U4.4`. Resolder if open | Iron. U4 needs air |
 | Buffers too slow | Low at 10 MHz, middle above | G1 and G2 fail first (M8) | Stay at 10 MHz. Lower, for example 8 MHz, needs [another build](../hub75-timing.md#expected-firmware-settings): our test firmware does not offer it. **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026) | - |
 | **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 1 (0 is no better) and `clkphase` false. 47 ohm in R17, if `J4.13` shows over 1.4 V after its falling edge (M7). 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
 | Dead GPIO or no Wi-Fi | Low | Wrong at U3 itself | For one buffer input see below. **Never lift OE**. Otherwise replace U3 with J4 removed | Iron. U3 hard |
 | Current sensor wrong | Spread: sure. Fault: low | Meter on R18 against `TP15` (M2) | Calibrate. R18 open: a new R18. A 0 ohm part (C2988666) gives panel power but no reading, and the test firmware then goes dark | Iron |
+| U7: leg loose, or dead | Low | `TP15` near 0 V with a load, meter on R18 (M2). Board dark by itself | Flux, fine tip: only 0.35 mm between the lands. Beep `U7.1` to `R19.1`, `U7.2` to `TP3`, `U7.5` to `TP2`, `U7.3` to `TP1`, `U7.4` to `TP17`. All good: new U7 | Iron |
 | Motion sensor U9 silent | Middle | No answer at address 0x19, but U8 answers at 0x10 | Reflow U9 with flux and hot air: its pads are under the part. Without it: no tap, all else works | Hot air |
 | Buzzer silent | Low | M13. No rise in current | Power off. Check R21 end to end (330 ohm) before Q1. Check BZ1's joints. D7's band goes left. During a tone expect 3.3 V at `BZ1.1` and 0.7 V pulses at `Q1.1` | Iron |
 | Buzzer hums or heats in silence | Low | With power off, measure `TP2` to ground | If low, check `Q1.3` to `Q1.2` for a short. A short puts the 16 ohm coil across the supply. Lifting R21 cannot help. Clear the bridge or replace Q1. Otherwise check R22 and GPIO2 if `Q1.1` stays high | Iron |
@@ -46,7 +47,7 @@ Then both halves of the line. **No beep: solder that end again.** Both beep: loo
 **One dead output, bench only.** On the fitted N8R2 with J6 empty, GPIO36 (`J6.2`) is free for any **one** of these inputs. Never use it on octal PSRAM modules. Leave `U4.4` (OE) on GPIO21 with R5.
 
 - U4 legs 5–9 in order: LAT, D, B, G2, G1.
-- U5 legs 2–9 in order: R1, B1, R2, B2, A, C, CLK, LED. For LED move the signal end of R13 to the lifted leg too.
+- U5 legs 2–9 in order: R1, B1, R2, B2, A, C, CLK, LED. For LED the leg `U5.9` needs its pull-down R13 too, but R13 cannot reach it: 3.85 mm away, the resistor is 2.0 mm long. Lift the signal end of R13 (`R13.1`), and join it to the lifted leg with a thin insulated wire.
 
 Lift only that input and wire it to `J6.2`. Set the matching `PIN_*` to 36 in a repair build. For a colour, omit or rewrite the T7 code first. Its single register write only reaches GPIO0–31. Build and flash before fitting the panel.
 
