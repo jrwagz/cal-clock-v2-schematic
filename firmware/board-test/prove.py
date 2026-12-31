@@ -197,6 +197,20 @@ def broken_board(fault):
     return good, f"{'caught' if good else 'MISSED'}  devboard.py: {name}"
 
 
+def clock_board():
+    """devboard.py on a clock board, by mistake: U8 answers. It must stop there, before anything can light the panel."""
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "world").write_text("panel=2.9")
+        subprocess.run(["c++", "-std=c++17", "-w", "-o", d / "fake", FW / "test/fake_board.cpp"], check=True)
+        (d / "clock").write_text(f'#!/bin/sh\nexec "{d}/fake" "$1" "{d}/world" "{d}/lit"\n')
+        (d / "clock").chmod(0o755)
+        r = subprocess.run([FW / "devboard.py", "--fake", d / "clock"], capture_output=True, text=True, timeout=120)
+        lit = (d / "lit").exists()
+    good = r.returncode == 1 and not lit and [line[:5] for line in r.stdout.splitlines()] == ["FAIL ", "Stopp"] and "U8 answers: this is a clock board" in r.stdout
+    return good, f"{'ok    ' if good else 'WRONG '} devboard.py stops on a clock board, and runs no later check" + ("" if good else f": {r.stdout}{r.stderr}")
+
+
 def variants():
     """devboard.py --load must refuse what cannot run (the words are those of esptool 5.3)."""
     text = "import devboard, sys; print([devboard.unsuitable(t) for t in sys.stdin.read().split('|')])"
@@ -288,13 +302,13 @@ with ThreadPoolExecutor(3) as pool:
     others = [pool.submit(f) for f in (library, program, pins, variants, question)]
     results = list(pool.map(broken, FAULTS))
 with ThreadPoolExecutor(3) as pool:  # after the others: it measures time
-    good_board = pool.submit(devboard, CORE)
+    good_board, clock = pool.submit(devboard, CORE), pool.submit(clock_board)
     boards = list(pool.map(broken_board, BOARD_FAULTS))
 for name, caught, first in results:
     print(f"{'caught' if caught else 'MISSED'}  {name}: {first}")
 missed = [name for name, caught, _ in results if not caught]
 print(f"{len(results) - len(missed)} of {len(results)} planted faults caught")
-for job in others:
+for job in [*others, clock]:
     good, text = job.result()
     passed &= good
     print("\n" + text)
