@@ -483,10 +483,10 @@ static void signal_mode() {
     char line[300];
     Shown s;
     status_line(line, sizeof line, w.c, s, Reset::POWER);
-    CHECK(strstr(line, " wifi=-dBm reset="));
+    CHECK(strstr(line, " wifi=-dBm g=none reset="));
     s.online = true, s.rssi = -42, s.channel = 11, s.ap[0] = 0xa, s.ap[1] = 0xbc;
     status_line(line, sizeof line, w.c, s, Reset::POWER);
-    CHECK(strstr(line, " wifi=-42dBm ap=11/0abc reset="));
+    CHECK(strstr(line, " wifi=-42dBm ap=11/0abc g=none reset="));
 }
 
 static void start() {
@@ -531,7 +531,7 @@ static void button() {
 static void commands() {
     Bench b;
     for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
-                          "drive 4", "drive -1", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
+                          "drive 4", "drive -1", "tone 1999", "tone 4001", "tone 2700.5", "tone x", "tone 2700 0", "tone 2700 601", "tone 2700 1 1", "tone on", "tap", "tap 0", "tap 32", "tap 1.5", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
                           "wifi", "wifi pass short", "wifi name 123456789012345678901234567890123", "allow 1", "a b c d e", "test", "t4 loud", "t8 pink"}) {
         b.cmd(s);
         if (!b.says("REFUSED")) printf("not refused: %s\n", s);
@@ -577,6 +577,131 @@ static void commands() {
     CHECK(r.secret());
 }
 
+// The pin of the buzzer, as the RMT unit drives it after each order of core.hpp
+static void buzzer() {
+    for (int hz = TONE_MIN_HZ; hz <= TONE_MAX_HZ; hz += 10)
+        for (uint32_t ms : {0, 1, 100, 500, 1000, 4999, 5000, 5001, 600000}) {
+            const Tone t = tone_of(hz, ms);
+            CHECK(t.half_us >= 125 && t.half_us <= 250 && std::fabs(500000.f / t.half_us / hz - 1) < 0.005f);
+            CHECK(t.repeats >= 1 && t.repeats <= 1023 && t.us() <= 5010000);  // longer would need an interrupt to end it
+            if (ms >= 100 && ms <= 5000) CHECK(std::abs((int)t.us() - (int)ms * 1000) <= 10000);
+        }
+    CHECK(tone_of(0, 1000).half_us == 250 && tone_of(1, 1000).half_us == 250 && tone_of(100000, 1000).half_us == 125);
+    struct Played {
+        int sounding = 0, pieces = 0, last = 0;
+    };
+    auto play = [](Bench &b, int ms) {  // how long the pin really moves
+        Played p;
+        uint32_t id = b.c.want.tone_id - (b.c.want.tone_hz != 0), left = 0;
+        for (int i = 0; i < ms; i++) {
+            if (!b.c.want.tone_hz) left = 0;
+            else if (b.c.want.tone_id != id) id = b.c.want.tone_id, left = tone_of(b.c.want.tone_hz, b.c.want.tone_ms).us() / 1000, p.pieces++;
+            if (left) left--, p.sounding++, p.last = i;
+            b.ms();
+        }
+        return p;
+    };
+    Bench b;
+    b.run(100);
+    CHECK(!b.c.want.tone_hz && play(b, 5000).sounding == 0);  // silent from the start
+    b.cmd("tone");
+    CHECK(b.says("Tone of 2700 Hz for 1.0 s") && b.says("no buzzer on this board"));
+    Played p = play(b, 5000);
+    CHECK(p.pieces == 1 && std::abs(p.sounding - 1000) < 20 && !b.c.want.tone_hz && b.says("Tone ended"));
+    b.cmd("tone 3000 12");
+    p = play(b, 20000);
+    CHECK(p.pieces == 3 && std::abs(p.sounding - 12000) < 60 && p.last < 12100 && !b.c.want.tone_hz);
+    b.cmd("tone 2000 600");
+    b.run(3000);
+    b.main_runs = false;  // the main loop hangs: the piece that plays is the last one
+    CHECK(play(b, 60000).last < 5100);
+    Bench t;  // the picture stays, and each new mode, a trip and a restart are silent
+    t.cmd("t2 0.5");
+    t.run(12000);
+    const int level = t.c.want.level;
+    for (const char *s : {"t2 0.5", "t0", "clock 10", "forbid", "tone off"}) {
+        t.cmd("tone 2700 600");
+        t.run(6000);
+        CHECK(t.c.want.tone_hz == 2700);
+        const uint32_t id = t.c.want.tone_id;
+        t.cmd(s);
+        CHECK(!t.c.want.tone_hz);
+        t.cmd("tone");
+        CHECK(t.c.want.tone_id > id);  // the hardware side sees a new order
+    }
+    t.cmd("t2 0.5");
+    t.run(12000);
+    t.cmd("tone 2700 600");
+    t.run(500);
+    CHECK(t.c.want.lit && t.c.want.level == level && t.c.mode == 2);
+    t.forced = 0;
+    t.run(200);
+    CHECK(t.trip != Trip::NONE && !t.c.want.tone_hz);
+    t.cmd("tone 2700 600");
+    t.c.start(Reset::CRASH, Last{}, t.now);
+    CHECK(!t.c.want.tone_hz);
+}
+
+static void motion() {
+    uint8_t r[64] = {};  // U9 as its data sheet describes it
+    Reg setup[U9_REGS];
+    u9_setup(9, setup);
+    CHECK(setup[0].reg == 0x20 && setup[0].value == 0);
+    for (const Reg &s : setup) r[s.reg] = s.value;
+    for (const Reg &s : U9_GO) r[s.reg] = s.value;
+    CHECK(U9_GO[1].reg == 0x20);                             // starts last
+    CHECK(r[0x20] >> 4 == 7 && (r[0x20] >> 2 & 3) == 1);     // ODR 400 Hz, MODE high performance
+    CHECK((r[0x21] & 0x08) && (r[0x21] & 0x04) && !(r[0x21] & 0x02) && !(r[0x21] & 0x80));  // BDU, IF_ADD_INC, I2C stays on, no BOOT
+    CHECK(!(r[0x22] & 0x20) && !(r[0x22] & 0x10) && !(r[0x22] & 0x08) && !(r[0x22] & 0xC0));  // push-pull, pulsed, active high, no self-test
+    CHECK(r[0x23] == 0x40 && (r[0x25] & 0x30) == 0);         // INT1_SINGLE_TAP alone; +/-2 g
+    CHECK((r[0x30] & 31) == 9 && (r[0x31] & 31) == 9 && (r[0x32] & 31) == 9 && r[0x32] >> 5 == 7 && !(r[0x30] & 0x80));
+    CHECK((r[0x3F] & 0x20) && !(r[0x34] & 0x80));            // INTERRUPTS_ENABLE, single taps
+    float g[3];
+    const uint8_t six[6] = {0x00, 0x40, 0x00, 0xC0, 0x9C, 0xFF};  // 16384, -16384, -100
+    u9_g(six, g);
+    CHECK(std::fabs(g[0] - 1) < 0.001f && std::fabs(g[1] + 1) < 0.001f && std::fabs(g[2] + 0.0061f) < 0.0001f);
+    const struct { float g[3]; const char *up; } ways[] = {{{1, 0, 0}, "+X"}, {{-1, 0, 0}, "-X"}, {{0, 1, 0}, "+Y"}, {{0, -1, 0}, "-Y"}, {{0.05f, 0, 0.95f}, "+Z"}, {{0, 0.1f, -1.05f}, "-Z"},
+                                                           {{0.7f, 0.7f, 0}, "?"}, {{0, 0, 0}, "?"}, {{0, 0, 2}, "?"}};
+    for (auto &w : ways) CHECK(!strcmp(up_of(w.g), w.up));
+
+    Ear e;
+    e.pulse(5);
+    CHECK(e.taps == 1 && e.during == 0);  // right after the start: a tap, there was no tone
+    e.tone(true, 1000), e.pulse(1001), e.pulse(5000);
+    e.tone(true, 5500), e.pulse(5600);    // the next piece of the same tone
+    e.tone(false, 6000), e.pulse(6001), e.pulse(6299);
+    e.tone(false, 6290);                  // said again and again by the main loop
+    CHECK(e.taps == 1 && e.during == 5);
+    e.pulse(6300);
+    CHECK(e.taps == 2 && e.during == 5);
+
+    Bench b;
+    b.cmd("tap 5");
+    CHECK(b.says("REFUSED") && b.says("does not answer") && b.c.tap == TAP_START);
+    b.c.u9_id = 0x33;
+    b.cmd("tap 5");
+    CHECK(b.says("REFUSED"));
+    b.c.u9_id = U9_ID;
+    b.cmd("tap 6");
+    CHECK(b.c.tap == 6 && b.c.tap_id == 1 && b.says("0.38 g"));  // 6 x 62.5 mg
+    char line[400];
+    Shown s;
+    status_line(line, sizeof line, b.c, s, Reset::POWER);
+    CHECK(strstr(line, " g=none reset="));
+    s.motion = true, s.g[1] = -1, s.taps = 3, s.during = 2;
+    b.c.want.tone_hz = 2700;
+    status_line(line, sizeof line, b.c, s, Reset::POWER);
+    CHECK(strstr(line, " g=0.00/-1.00/0.00 up=-Y taps=3+2 TONE reset="));
+    const uint8_t mac[6] = {};
+    for (int id : {-1, 0x33, 0x44}) {
+        b.c.u9_id = id;
+        info_line(line, sizeof line, b.c, Reset::POWER, 0, mac, 8, 2);
+        CHECK(strstr(line, id < 0 ? " u9=none" : id == 0x33 ? " u9=0x33" : " u9=0x44"));
+    }
+    CHECK(strstr(u9_text(-1), "does not answer") && strstr(u9_text(-1), "Normal on a board without it") && strstr(u9_text(0x33), "WRONG IDENTITY") && !*u9_text(0x44));
+    CHECK(strstr(u9_text(0), "WRONG IDENTITY"));
+}
+
 static void small() {
     for (int mhz : {10, 16, 20})
         for (int l = 0; l <= max_level(mhz); l++) CHECK(max_level(mhz) * brightness(l, max_level(mhz)) / 255 == l);  // as in the library
@@ -598,7 +723,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), buzzer(), motion(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

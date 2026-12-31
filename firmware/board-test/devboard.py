@@ -31,8 +31,8 @@ STATUS = re.compile(
     r"t=(?P<t>\d+) board=\d+ T(?P<mode>\d)(?P<tx>\+burst|\+full)? (?P<state>dark|holds|climbs|lit) level=(?P<level>\d+)/(?P<top>\d+) "
     r"gpio9=(?P<mv>-?\d+)mV .*?(?P<sim> SIMULATED)? lux=.* reset=(?P<reset>\S+)"
 )
-PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P<oe>[\d.]+)% phase=(?P<phase>\w+) drive=(?P<drive>\d)")
-INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+)")
+PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P<oe>[\d.]+)% phase=(?P<phase>\w+) drive=(?P<drive>\d)(?: buzzer=(?P<beep>[\d.]+)kHz/(?P<high>\d+)%)?")
+INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+) u9=(?P<u9>none|0x[0-9A-F]{2})")
 
 
 class Failed(Exception):
@@ -142,7 +142,7 @@ class Board:
 
     def pins(self):
         m = self.ask("pins", PINS.pattern)
-        return {"clk": float(m["clk"]), "r1": float(m["r1"]), "oe": float(m["oe"]), "phase": m["phase"], "drive": int(m["drive"])}
+        return {"clk": float(m["clk"]), "r1": float(m["r1"]), "oe": float(m["oe"]), "phase": m["phase"], "drive": int(m["drive"]), "beep": m["beep"] and float(m["beep"]), "high": m["high"] and float(m["high"])}
 
     def climb(self, command, mode):
         """Start a mode and wait until it holds. The level may only rise."""
@@ -174,9 +174,9 @@ def check_start(b):
 
 
 def check_refusals(b):
-    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "refresh 100", "test stuck", "watch 601", "t9 12", "nonsense"):
+    for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "refresh 100", "test stuck", "watch 601", "t9 12", "tone 1000", "tone 2700 601", "tap 9", "nonsense"):
         b.ask(command, "REFUSED")
-    return "10 wrong commands refused"
+    return "13 wrong commands refused"
 
 
 def check_panel(b):
@@ -272,6 +272,30 @@ def check_t6(b):
     return f"CLK {', '.join(text)} MHz, R1 half of it, phase and drive as asked"
 
 
+def check_tone(b):
+    """GPIO2, read back by the chip. No buzzer needed."""
+    quiet = lambda: (p := b.pins())["beep"] == 0 and p["high"] == 0  # noqa: E731
+    need(quiet(), "GPIO2 is not low before the tone")
+    b.climb("t2 0.5", 2)
+    b.ask("tone 2700 1", "Tone of 2700 Hz for 1.0 s")
+    p = b.pins()
+    need(near(p["beep"], 2.7, 0.04) and 40 <= p["high"] <= 60, f"GPIO2: {p['beep']} kHz, {p['high']} % high")
+    need(p["oe"] > 5, "the tone took the picture away")
+    b.sleep(1.5)
+    need(quiet(), "the tone does not end")
+    b.ask("tone 2700 12", "Tone of")  # a chain of three pieces
+    b.sleep(9)
+    need(not quiet(), "a long tone ends after its first piece")
+    b.ask("t0", r"T0\.")
+    need(quiet(), "a new mode leaves the tone on")
+    b.ask("tone 2700 5", "Tone of")
+    b.ask("test crash", "must go dark")
+    b.started()
+    need(quiet(), "the tone goes on after a crash")
+    b.ask("test panel", "SIMULATED PANEL")  # the restart ended it
+    return f"{p['beep']} kHz, {p['high']:.0f} % high, ends by itself, with a new mode and in a crash"
+
+
 def check_t7(b):
     b.ask("t7", r"T7\.")
     b.sleep(0.3)
@@ -327,7 +351,7 @@ def check_crash(b):
 
 CHECKS = [
     ("start is dark", check_start), ("refusals", check_refusals), ("simulated panel", check_panel), ("T2", check_t2), ("T3", check_t3), ("T4 during T2", check_t4),
-    ("T4 full", check_full), ("T5", check_t5), ("watch", check_watch), ("T6", check_t6), ("T7", check_t7), ("sensor stuck at 0", check_stuck), ("stored through RESET", check_stored),
+    ("T4 full", check_full), ("T5", check_t5), ("watch", check_watch), ("T6", check_t6), ("T7", check_t7), ("tone", check_tone), ("sensor stuck at 0", check_stuck), ("stored through RESET", check_stored),
     ("test hang", check_hang), ("test crash", check_crash),
 ]  # fmt: skip
 

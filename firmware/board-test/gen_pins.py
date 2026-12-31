@@ -25,7 +25,7 @@ TAKEN = {  # pins that a development board or a module with other memory uses it
 }  # fmt: skip
 OTHER = {  # name: a pad at the far end of the line
     "LED": "U5.9", "USER": "SW1.1", "PANEL_I": "R19.2",
-    "SDA": "U8.4", "SCL": "U8.1", "UART_TX": "TP8.1", "UART_RX": "TP9.1",
+    "SDA": "U8.4", "SCL": "U8.1", "MOTION_INT": "U9.12", "BUZZER": "R22.1", "UART_TX": "TP8.1", "UART_RX": "TP9.1",
 }  # fmt: skip
 
 

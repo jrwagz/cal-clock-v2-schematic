@@ -118,6 +118,8 @@ class Script:
         if kind == "power":  # after an hour without power; only now it gets some
             self.set(chip=27)
             self.power_cycle()
+        if kind == "tapped":
+            self.set(knock=self.world.get("knock", 0) + int(step["arg"][0]))
         if self.bad.get((name, kind)):
             return self.bad[name, kind].pop(0)
         if kind in ("ready", "setup"):
@@ -129,7 +131,7 @@ class Script:
             if kind == "point:room" and name == "heat_T2":
                 self.set(chip=32)  # no "ready" before it. 30 - 32 + 2 = 0: 3 more than with Wi-Fi
             return "25 C" if kind == "point:room" else f"{self.point(step, kind[6:]):g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
 
     @staticmethod
     def point(step, name):
@@ -148,6 +150,8 @@ class Script:
         if step["how"] == "heat":  # the correction is 24 + 1 - 27 = -2; the panel's back is so much hotter than the corrected chip:
             hotter = {"heat_open_0.5": -3, "heat_open_1.5": 8, "heat_open_2.1": 13, "heat_closed_0.5": -3, "heat_closed_1.0": 3}.get(name, 10)
             self.set(chip=round(self.point(step, "back") - hotter) + 2)
+        if name in (ways := {"m14_flat": (0.02, -0.03, 0.99), "m14_standing": (0.01, -1.01, 0.04), "m14_side": (0.98, 0.02, 0.05)}):
+            self.set(**dict(zip(("gx", "gy", "gz"), ways[name], strict=True)))
         if name == "hot_amps":
             self.set(load=1.9, panel=0)
         if name in ("serial", "OE_pin", "hot_amps", "amps_1", "amps_4", "fit", "polarity", "m12_bare", "m12_clock") or kind == "setup" and phase == "table":
@@ -196,7 +200,7 @@ def compile_fake(work, name, core=CORE):
     return d / "fake"
 
 
-CORE_FAULTS = {"no_limit": ("if (amps > FREE_A && !want.allowed)", "if (false)"), "no_guard": ("m < w.base_mv + RISE_MV", "false")}
+CORE_FAULTS = {"not_deaf": ("if (sounds || (sounded", "if ((false && sounded"), "no_limit": ("if (amps > FREE_A && !want.allowed)", "if (false)"), "no_guard": ("m < w.base_mv + RISE_MV", "false")}
 AUTO_FAULTS = {  # step: (world, which program, answers)
     "CC": ({}, "good", {("CC", "cc1"): ["0 V"]}),
     "load": ({}, "good", {("load", "load"): ["x"]}),
@@ -380,6 +384,87 @@ def arithmetic(M=V):
         bad += [f"cap {cap}, sum {sum_}"] if abs(cap[0] - (1 + 5 / 32)) > 1e-9 or not cap[1].startswith("first: back") or not cap[1].endswith("1.1 A") or sum_ != 98 else []
         file.data["results"]["heat_closed_1.0"]["rounds"][1] = hot | {"back": 80}
         bad += ["a hot panel is not seen"] if run.do_heat_line(steps["heat_line_1.5"])[0] != 1 else []
+    return bad
+
+
+def new_parts(work, fakes, good, M=V):
+    """M13 and M14: every fault of the buzzer and of U9 is seen, a board without them can be GOOD, and 'not sure' is no yes."""
+    role, steps = "other", V.load_steps("other")
+    ids = [s["id"] for s in steps]
+    base = {"shake": 1}
+
+    def play(begin, end, world=None, bad=(), fake="good"):
+        f, who, _, _ = session(work, fakes[fake], role, bad=bad, world=base | (world or {}), before=(good, begin), quit_at=[(n, k) for n in ids[ids.index(end) + 1 :][:1] for k in ("setup", "ready", "look")], M=M)
+        return f, " ".join(who.said), {n: f.result(n) for n in ids[ids.index(begin) : ids.index(end) + 1]}
+
+    def whole(f):
+        """The verdict, if all that was not played here is as on the good board."""
+        for n, r in good.data["results"].items():
+            f.data["results"].setdefault(n, r)
+        return M.verdict(M.load_steps(role), f)
+
+    def missing():
+        f, said, got = play("motion_fitted", "m14_taps", {"no_u9": 1})
+        ok = got["m14_id"] == "OUTSIDE" and "U9 does not answer at 0x19" in said and got["m14_taps"] is None and M.verdict(steps, f)[0] == "NOT FINISHED"
+        return [] if ok else [f"U9 missing: {got}"]
+
+    def wrong():
+        f, said, got = play("motion_fitted", "m14_id", {"other_u9": 1})
+        return [] if got["m14_id"] == "OUTSIDE" and "wrong identity: 0x33 instead of 0x44" in said else [f"wrong identity: {got}"]
+
+    def endless():
+        f, said, got = play("m13_ends", "m13_sound", {"endless": 1})
+        ok = got == {"m13_ends": "STOP", "m13_sound": None} and "the tone does not end" in said and "SWITCH OFF and unplug" in said and M.verdict(steps, f)[0] == "BAD"
+        return [] if ok else [f"endless tone: {got}, {said[-300:]}"]
+
+    def shaken():
+        """Every tone shakes U9: the firmware must not take that for taps. Without the rule in core.hpp it does."""
+        f, _, got = play("m14_with_buzzer", "m14_with_buzzer")
+        g, _, not_deaf = play("m14_with_buzzer", "m14_with_buzzer", fake="not_deaf")
+        kept = f.data["results"]["m14_with_buzzer"]
+        return ([] if got["m14_with_buzzer"] == "PASS" and kept["kept"] >= 10 and kept["value"] == 0 else [f"tap during the tone: {kept}"]) + (
+            [] if not_deaf["m14_with_buzzer"] == "OUTSIDE" else [f"a tap during the tone counts, and nobody sees it: {g.data['results']['m14_with_buzzer']}"])  # fmt: skip
+
+    def left_out():
+        f, _, got = play("buzzer_fitted", "m14_taps", {"no_u9": 1}, {("buzzer_fitted", "look"): ["skip"], ("motion_fitted", "look"): ["skip"]})
+        f.data["results"] = {n: r for n, r in f.data["results"].items() if r["result"] == "NOT NEEDED" or not n.startswith(("m13", "m14"))}
+        for n, r in good.data["results"].items():
+            if not n.startswith(("m13", "m14")):
+                f.data["results"].setdefault(n, r)
+        verdict = M.verdict(M.load_steps(role), f)
+        return [] if got["buzzer_fitted"] == got["motion_fitted"] == "NOT NEEDED" and got["m13_ends"] is got["m14_id"] is None and verdict[0] == "GOOD" else [f"without the parts: {got} {verdict}"]
+
+    def unsure():
+        f, _, got = play("m13_sound", "m13_sound", bad={("m13_sound", "look"): ["maybe", "not sure"]})
+        word, why = whole(f)
+        page = M.report(f)
+        return [] if got["m13_sound"] == "UNSURE" and word == "WORKS, WITH QUESTIONS" and "not sure: m13_sound" in why and "**Not sure: look again**" in page else [f"not sure: {got} {word} {why}"]
+
+    def turned():
+        """The same axis twice, then a board that is not straight."""
+        f, said, got = play("m14_standing", "m14_standing", {"gx": 0.02, "gy": -0.03, "gz": 0.99})
+        g, tilted, got2 = play("m14_flat", "m14_flat", {"gx": 0.3, "gz": 0.95})
+        return [] if got["m14_standing"] == got2["m14_flat"] == "OUTSIDE" and "on the same axis as in m14_flat" in said and "not straight" in tilted else [f"position: {got}, {got2}"]
+
+    def few():
+        f, _, got = play("m14_taps", "m14_taps", {"knock": 0})
+        return [] if got["m14_taps"] == "OUTSIDE" else [f"no tap is felt: {got}"]
+
+    with ThreadPoolExecutor(4) as pool:
+        return sum((job.result() for job in [pool.submit(f) for f in (missing, wrong, endless, shaken, left_out, unsure, turned, few)]), [])
+
+
+def long_tone(M=V):
+    """M13: the 10 minutes end at the limit of BZ1, and the panel is dark and silent then. Without a board."""
+    bad, step = [], next(s for s in M.load_steps("first") if s["id"] == "m13_long")
+    for hot, want, sent in ((["48 C", "52 C"], 7, ["tone 2700 600", "tone off"]), (["80 C"], 35, ["tone 2700 600", "dark"]), (["70 C", "81 C"], 36, ["tone 2700 600", "dark"])):
+        did, answers = [], ["45 C", *hot]
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, types.SimpleNamespace(second=1, say=lambda text: None, ask=lambda *a: answers.pop(0) if answers else "20 C"))
+        run.b = types.SimpleNamespace(ask=lambda text, pattern: did.append(text))
+        run.dark, run.hold = lambda: did.append("dark"), lambda minutes, what: did.append(minutes)
+        got = run.do_long_tone(step)[0]
+        times, orders = [d for d in did if isinstance(d, int)], [d for d in did if isinstance(d, str)]
+        bad += [f"{hot}: {got}, {did}"] if got != want or orders != sent or times != [5] * len(hot) or answers else []
     return bad
 
 
@@ -756,6 +841,7 @@ TOOL_FAULTS = [
     ("the mean of all lines, not of the last 60", "line))][-count:]", "line))]"),
     ("lines from before count", "self.b.log[since:]", "self.b.log"),
     ("less than nothing is a STOP", 'low = min(low, -high) if step.get("signed") else low', "pass"),
+    ("the long tone goes on over the limit of BZ1", "if hot >= limit:", "if False:"),
     ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
     ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
     ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
@@ -782,6 +868,13 @@ WATCH_FAULTS = [
 
 
 ORDER_FAULTS = [("the order of the blind test is known", "random.shuffle(order)", "order.sort()")]
+PART_FAULTS = [
+    ("a tone that never ends passes", "if (after := self.sounds()) != (0, 0):", "if (after := self.sounds()) is None:"),
+    ("a wrong U9 passes", 'if got != step["arg"][0]:', "if False:"),
+    ("'not sure' is a yes", '"not sure": "UNSURE"', '"not sure": "PASS"'),
+    ("the axis may be the same twice", "if name != step[\"id\"] and old and old[1] == up[1]:", "if False:"),
+    ("a tilted board passes", 'if not all(Range(step["others"]).has(v) for v in rest):', "if False:"),
+]
 BLIND_FAULTS = [
     ("the blind test leaves its rate to the next step", "        self.settings = {}  # what we leave behind is not the start value\n", ""),
     ("no step asks for 200", '"refresh": "200", ', ""),
@@ -809,7 +902,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -825,6 +918,7 @@ def main():
             guards = [pool.submit(protects, s, other, fakes, work, "other") for s in todo if other.result(s["id"])]
             quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
             slips = [pool.submit(strangers, work, fakes["good"], other, M) for M in (V, *map(broken, STRANGER_FAULTS))]
+            parts = [pool.submit(new_parts, work, fakes, other, M) for M in (V, *map(broken, PART_FAULTS))]
             stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
             got = [g.result() for g in guards]
             tell("a planted fault at every step that protects", [f"{n}: {p}" for n, p in got if p] or ["not all"] * (len(got) != len(todo)), f": {len(got)}")
@@ -854,10 +948,12 @@ def main():
             tell("the night: above the current without light, after 10 minutes", adapted)
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
+            fitted, *parts = [p.result() for p in parts]
+            tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
-            slow = list(zip(WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, parts + mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
                 print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")

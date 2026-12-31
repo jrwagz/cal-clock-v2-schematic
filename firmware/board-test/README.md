@@ -1,6 +1,6 @@
 # Board test firmware
 
-For testing a new clock board, not the clock itself. Ten modes, T0 to T9, for the measurements M1 to M12 of
+For testing a new clock board, not the clock itself. Ten modes, T0 to T9, for the measurements M1 to M14 of
 [`docs/prototype-test-plan.md`](../../docs/prototype-test-plan.md). It has never run on a real board.
 **It always starts dark, and only a command or the USER button lights the panel.**
 
@@ -41,11 +41,17 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `chip fm6126a` | Panel chip: `shiftreg` (start value), `fm6124`, `fm6126a`, `icn2038s`, `mbi5124`, `dp3246` |
 | `cal offset 3.5`, `cal scale 1.02`, `board 2` | Stored in the board |
 | `wifi name NAME`, `wifi pass PASSWORD`, `wifi clear` | Stored in the board as plain text: clear it before you give a board away |
-| `info`, `pins` | Version, start reason, memory, U8 (`0xC481`, or `none`), how OE came through the restart; CLK, R1 and OE as the chip measures them on its own pads |
+| `tone`, `tone 2700 1`, `tone off` | Buzzer BZ1: 2000 to 4000 Hz, up to 600 s; 2700 Hz for 1 s without numbers. The picture stays. A timer in the chip ends each piece of at most 5 s, without the program |
+| `tap 9` | Threshold of the tap sensor U9, 1 to 31 in steps of 62.5 mg. A smaller number feels more |
+| `info`, `pins` | Version, start reason, memory, U8 (`0xC481`, or `none`), U9 (`0x44`, or `none`), how OE came through the restart; CLK, R1, OE and the buzzer line as the chip measures them on its own pads |
 | `test hang`, `test crash` | Try the protection: dark at once or after 0.5 s, then a restart into T0 |
 
 - Every setting except `watch` makes the panel dark first. After it, T3 needs a new T2.
 - USER steps from T0 to T8 and never asks for more than 0.5 A.
+
+**Buzzer and motion sensor.** The status line ends with `g=0.02/-0.03/0.99 up=+Z taps=2+1`: acceleration on the three axes of U9, the axis that points up, taps
+counted + taps ignored because the buzzer was sounding (and 0.3 s after it). Without U9 it shows `g=none`, and everything else works as before. The program
+cannot feel whether BZ1 is there: `pins` only shows that its line works.
 
 **`t6 lines` must look like this.** Every fault in one or two of these ten lines changes at least 192 of the 2048 LEDs (`prove.py`).
 
@@ -120,10 +126,10 @@ Nothing wired to the pins. About 4 minutes; it fills Wi-Fi channel 1 for 30 s.
 ./devboard.py --port PORT            # checks again
 ```
 
-It prints PASS or FAIL for each of 15 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
-30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
+It prints PASS or FAIL for each of 16 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
+30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
 
-- GPIO21, GPIO6 and GPIO8 are read back by the chip itself. After each restart it says how OE came through: `held` (we kept it high), `pin-reset` (the pin
+- GPIO21, GPIO6, GPIO8 and GPIO2 are read back by the chip itself. After each restart it says how OE came through: `held` (we kept it high), `pin-reset` (the pin
   was released, the 10 k resistor holds it) or `LEFT-WITH-DISPLAY` (fault). **A short pulse, or the first moment after power-on, needs the scope: (b).**
 - No panel, so `test panel` simulates the reading of GPIO9 until the next restart. `allow` is refused with it, and a clock board (U8 answers) refuses it.
 

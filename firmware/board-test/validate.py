@@ -39,9 +39,9 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "scripts")]
 OK = ("PASS", "ACCEPTED")
 UNITS = {"v": ("V", 1), "mv": ("V", 1e-3), "a": ("A", 1), "ma": ("A", 1e-3), "ohm": ("ohm", 1), "kohm": ("ohm", 1e3), "k": ("ohm", 1e3), "Mohm": ("ohm", 1e6), "mohm": ("ohm", 1e-3),
-         "uf": ("F", 1e-6), "mf": ("F", 1e-3), "nf": ("F", 1e-9), "c": ("C", 1), "ns": ("s", 1e-9), "us": ("s", 1e-6), "ms": ("s", 1e-3), "s": ("s", 1), "mhz": ("Hz", 1e6), "lx": ("lx", 1),
+         "uf": ("F", 1e-6), "mf": ("F", 1e-3), "nf": ("F", 1e-9), "c": ("C", 1), "ns": ("s", 1e-9), "us": ("s", 1e-6), "ms": ("s", 1e-3), "s": ("s", 1), "mhz": ("Hz", 1e6), "khz": ("Hz", 1e3), "g": ("g", 1), "lx": ("lx", 1),
          "%": ("%", 1), "dbm": ("dBm", 1), "db": ("dB", 1), "": ("", 1)}  # fmt: skip
-POSSIBLE = {"V": (-6.5, 6.5), "A": (-0.1, 10), "ohm": (0, math.inf), "F": (0, 0.05), "C": (5, 150), "s": (-1e-6, 2), "Hz": (0, 1e8), "lx": (0, 1e5), "%": (0, 100), "dBm": (-120, 0), "dB": (-100, 100), "": (0, 1e4)}
+POSSIBLE = {"V": (-6.5, 6.5), "A": (-0.1, 10), "ohm": (0, math.inf), "F": (0, 0.05), "C": (5, 150), "s": (-1e-6, 2), "g": (0, 2), "Hz": (0, 1e8), "lx": (0, 1e5), "%": (0, 100), "dBm": (-120, 0), "dB": (-100, 100), "": (0, 1e4)}
 IDLE_MINUTES = 20  # nobody answers while the panel is lit: dark
 WATCH_S = 60  # the firmware makes the panel dark after this silence, for example if this computer falls asleep
 BEAT_S = 15  # a sign of life while we wait
@@ -258,7 +258,7 @@ class Run:
     def word(self, step, kind, prompt, words):
         while True:
             answer = self.ask(step, kind, f"{prompt} ({' / '.join(words)})").lower()
-            answer = {"y": "yes", "n": "no", "s": "skip"}.get(answer, answer)
+            answer = {"y": "yes", "n": "no", "s": "skip", "unsure": "not sure", "?": "not sure"}.get(answer, answer)
             if answer in words:
                 return answer
             self.person.say(f"  Please type one of: {', '.join(words)}.")
@@ -365,7 +365,7 @@ class Run:
             self.check()
             if "REFUSED" in line:
                 raise self.dev.Failed(line)
-            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.", line):
+            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.|Tone (of|off)", line):
                 return line
         raise self.dev.Failed(f"no answer to '{text.split()[0]}'")  # the rest can be a password
 
@@ -670,6 +670,111 @@ class Run:
         r = self.file.data["results"]
         return r["heat_line_2.1"]["kept"]["U2"] + r["table_U2_3V3"]["value"] - r["table_U2_none"]["value"], "", {}
 
+    # ---- M13 and M14: the buzzer and the motion sensor
+
+    def sounds(self):
+        """What the chip counts on GPIO2 itself: (kHz, % of the time high)."""
+        p = self.b.pins()
+        if p["beep"] is None:
+            raise self.dev_failed("this firmware knows no buzzer: load the one of this folder")
+        return p["beep"], p["high"]
+
+    def play(self, hz, seconds):
+        """One tone, to its end."""
+        self.command(f"tone {hz} {seconds}")
+        self.b.wait("Tone ended", float(seconds) + 5)
+
+    def do_tone_ends(self, step):
+        hz, seconds = step["arg"]
+        if self.sounds() != (0, 0):
+            raise Halt("GPIO2 is not low although no tone was asked for: the coil gets hot")
+        self.command(f"tone {hz} {seconds}")
+        beep, high = self.sounds()
+        for _ in self.b.lines(float(seconds) + 0.5):
+            pass
+        if (after := self.sounds()) != (0, 0):
+            raise Halt(f"the tone does not end: {after[0]:.2f} kHz, {after[1]:.0f} % high after {seconds} s. The coil gets hot")
+        if not 40 <= high <= 60:
+            raise self.dev_failed(f"GPIO2 is high for {high:.0f} % of the time, not for half of it")
+        return beep * 1000, f"{high:.0f} % high, then silent", {}
+
+    def do_tone_current(self, step):
+        silent = self.number(step, "silent", "  The meter in the + lead now, in silence:", Range("0 to 1 A"), skip=False)
+        self.command("tone " + " ".join(step["arg"]))
+        loud = self.number(step, "sounding", f"  The meter while it sounds (for {step['arg'][1]} s):", Range("0 to 1 A"), skip=False)
+        self.command("tone off")
+        return loud - silent, f"{silent * 1000:.0f} mA, with the tone {loud * 1000:.0f} mA", {}
+
+    def do_pitch(self, step):
+        while True:
+            for hz in step["arg"]:
+                self.person.say(f"  {hz} Hz")
+                self.play(hz, 2)
+            answer = self.word(step, "pitch", "  Which was the loudest?", (*step["arg"], "again", "not sure"))
+            if answer != "again":
+                return None, answer + (" Hz" if answer.isdigit() else ""), {}
+
+    def do_long_tone(self, step):
+        limit = float(step["limits"][0].split()[1])
+        cold = self.number(step, "bz_before", "  Thermocouple on BZ1 now, in silence:", Range("5 to 150 C"), skip=False)
+        hz, seconds = step["arg"]
+        half = int(seconds) // 120  # minutes
+        self.b.ask(f"tone {hz} {seconds}", "Tone of")
+        for part in (1, 2):
+            self.hold(half, f"{hz} Hz")
+            hot = self.number(step, "bz_after", f"  BZ1 after {part * half} minutes:", Range("5 to 150 C"), skip=False)
+            if hot >= limit:
+                self.dark()  # silent too
+                return hot - cold, f"STOPPED at {hot:.0f} C after {part * half} minutes", {}
+        self.b.ask("tone off", "Tone off")
+        return hot - cold, f"{cold:.0f} C, then {hot:.0f} C", {}
+
+    def motion(self):
+        """(X, Y and Z in g; the axis that points up; taps; pulses that came with a tone)"""
+        line = self.status(2)[-1]["line"]
+        m = re.search(r" g=(-?[\d.]+)/(-?[\d.]+)/(-?[\d.]+) up=(\S+) taps=(\d+)\+(\d+)", line)
+        if not m:
+            raise self.dev_failed(f"U9 gives no reading: {line}")
+        return [float(m[i]) for i in (1, 2, 3)], m[4], int(m[5]), int(m[6])
+
+    def do_u9(self, step):
+        got = self.b.info()[0]["u9"]
+        if got == "none":
+            raise self.dev_failed("U9 does not answer at 0x19")
+        if got != step["arg"][0]:
+            raise self.dev_failed(f"U9 has the wrong identity: {got} instead of {step['arg'][0]}. Wrong part, or a bad joint")
+        return None, f"identity {got}", {}
+
+    def do_position(self, step):
+        g, up, _, _ = self.motion()
+        most, *rest = sorted((abs(v) for v in g), reverse=True)
+        shown = "/".join(f"{v:.2f}" for v in g)
+        if not all(Range(step["others"]).has(v) for v in rest):
+            raise self.dev_failed(f"not straight, or not still: X/Y/Z {shown} g. The two others must be {step['others']}")
+        for name in step["arg"]:
+            old = self.file.data["results"].get(name, {}).get("kept")
+            if name != step["id"] and old and old[1] == up[1]:
+                raise self.dev_failed(f"{up} is up, on the same axis as in {name}: turn the board")
+        return most, f"{up} is up, X/Y/Z {shown} g", {"kept": up}
+
+    def do_taps(self, step):
+        before = self.motion()[2]
+        self.word(step, "tapped", f"  NOW {step['arg'][0]} taps, about one per second: top, both sides, back. Done?", ("ok",))
+        return self.motion()[2] - before, "", {}
+
+    def do_tap_tone(self, step):
+        count, hz, seconds = step["arg"]
+        _, _, taps, during = self.motion()
+        for _ in range(int(count)):
+            self.play(hz, seconds)
+        _, _, taps_, during_ = self.motion()
+        return taps_ - taps, f"MOTION_INT fired {during_ - during} times with {count} tones", {"kept": during_ - during}
+
+    def do_false_taps(self, step):
+        before = self.motion()[2]
+        self.hold(int(step["arg"][0]), "Counting false taps")
+        return self.motion()[2] - before, "", {}
+
     # ---- one step
 
     def where(self, step, name):
@@ -749,8 +854,8 @@ class Run:
     def measure(self, step):
         put, how, extra, note = self.file.put, step["how"], {}, ""
         if how == "look":
-            answer = self.word(step, "look", f"  {step['ask']}", ("yes", "no", "skip"))
-            return put(step, {"yes": "PASS", "skip": "SKIPPED", "no": "STOP" if step.get("gate") else "OUTSIDE"}[answer])
+            answer = self.word(step, "look", f"  {step['ask']}", ("yes", "no", "not sure", "skip") if step.get("unsure") else ("yes", "no", "skip"))
+            return put(step, {"yes": "PASS", "skip": "SKIPPED", "not sure": "UNSURE", "no": "STOP" if step.get("gate") else "OUTSIDE"}[answer])
         if how == "heat":
             return self.heat(step)
         if how == "auto":
@@ -910,10 +1015,12 @@ def verdict(steps, file):
             hot.add(s["id"])
     open_ = [n for n, v in r.items() if v in (None, "SKIPPED")]
     outside = [n for n, v in r.items() if v in ("OUTSIDE", "ACCEPTED")]
+    unsure = [n for n, v in r.items() if v == "UNSURE"]
+    outside += unsure
     if open_:
         return "NOT FINISHED", f"{len(open_)} of {len(r)} steps are not done" + (f", {len(outside)} outside the expected range" if outside else "") + "."
     if outside:
-        return "WORKS, WITH QUESTIONS", f"all {len(r)} steps done, {len(outside)} outside the expected range."
+        return "WORKS, WITH QUESTIONS", f"all {len(r)} steps done, {len(outside)} outside the expected range" + (f" or not sure: {', '.join(unsure)}" if unsure else "") + "."
     return "GOOD", f"all {len(r)} steps passed" + (f", except that heat stopped {', '.join(n for n, v in r.items() if v == 'LIMIT')}: that decides about the case, not about the board." if "LIMIT" in r.values() else ".")
 
 
@@ -927,7 +1034,7 @@ def report(file, bench=None):
     steps, res, d = load_steps(file.data["role"]), file.data["results"], file.data
     word, why = verdict(steps, file)
     out = [f"# Board {d['board']}: {word}", "", f"{why[0].upper()}{why[1:]} Module {d['mac'] or 'not read'}, role {d['role']}, {max((r['time'] for r in res.values()), default='no date')[:10]}.", ""]
-    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
+    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Not sure: look again", ("UNSURE",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
         rows = [s for s in steps if file.result(s["id"]) in kinds]
         if rows:
             out += [f"**{title}**", ""]
@@ -966,7 +1073,7 @@ def report(file, bench=None):
     return "\n".join(out) + "\n"
 
 
-SPREAD = {"V": 0.02, "A": 0.05, "ohm": 0.1, "C": 3, "s": 3e-9, "Hz": 1e5, "lx": 1, "%": 3, "F": 1e-4, "dBm": 5, "dB": 2, "": 1}  # less than this is the instrument
+SPREAD = {"V": 0.02, "A": 0.05, "ohm": 0.1, "C": 3, "s": 3e-9, "Hz": 1e5, "lx": 1, "%": 3, "g": 0.05, "F": 1e-4, "dBm": 5, "dB": 2, "": 1}  # less than this is the instrument
 
 
 def differs(step, values):
@@ -976,7 +1083,7 @@ def differs(step, values):
     if math.isinf(high):
         return not math.isinf(low)
     limit = (r.high - r.low) / 4 if math.isfinite(r.high - r.low) else abs(statistics.median(numbers)) / 4
-    noise = 0.002 if r.unit == "mV" else SPREAD[r.kind]  # a step in mV is measured in mV
+    noise = {"mV": 0.002, "kHz": 20}.get(r.unit, SPREAD[r.kind])  # a step in mV is measured in mV; the tone in kHz
     return high - low > max(limit, noise)
 
 
@@ -1011,7 +1118,7 @@ def compare(folder):
     said = []
     for s in steps:
         got = [f.result(s["id"]) for f in files]
-        if not s["expect"] and "PASS" in got and any(g in ("STOP", "OUTSIDE", "ACCEPTED") for g in got):
+        if not s["expect"] and "PASS" in got and any(g in ("STOP", "OUTSIDE", "ACCEPTED", "UNSURE") for g in got):
             said.append(f"- `{s['id']}`: " + ", ".join(f"board {n} {g.lower()}" for n, g in zip(names, got) if g))
     return "\n".join(out + (["", "## Checks that differ", ""] + said if said else [])) + "\n"
 

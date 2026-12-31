@@ -42,24 +42,26 @@ static Trip tripped = Trip::NONE;  // under mux
 RTC_NOINIT_ATTR static Last last;  // survives a restart
 
 // The bootloader has already done this. Again here, before Wi-Fi, USB and the display, in case the bootloader is an old one.
-__attribute__((constructor)) static void first() { oe_high(); }
+__attribute__((constructor)) static void first() { oe_high(), buzzer_low(); }
 
 extern "C" {
 void __real_esp_panic_handler(void *info);
 void __real_esp_restart_noos(void);
 void IRAM_ATTR __wrap_esp_panic_handler(void *info) {
     oe_high();
+    buzzer_low();
     if (last.magic == LAST_MAGIC && last.trip == Trip::NONE) last.trip = Trip::CRASH;
     __real_esp_panic_handler(info);
 }
 // A software restart stops the DMA but leaves the pins with the LCD unit (system_internal.c): one row would stay lit
 void IRAM_ATTR __wrap_esp_restart_noos(void) {
     oe_high();
+    buzzer_low();
     __real_esp_restart_noos();
 }
-void IRAM_ATTR esp_task_wdt_isr_user_handler(void) { oe_high(); }
+void IRAM_ATTR esp_task_wdt_isr_user_handler(void) { oe_high(), buzzer_low(); }
 }
-static void IRAM_ATTR on_brownout() { oe_high(); }
+static void IRAM_ATTR on_brownout() { oe_high(), buzzer_low(); }
 
 static_assert(BIT_OE == 1 << 7);  // the library's OE is data line 7 of the LCD unit
 static bool light_on() {
@@ -258,8 +260,43 @@ static void led_start() {
     led(0);
 }
 
+// ---- BZ1. The pin belongs to the RMT unit only while a tone runs; otherwise it is a plain output, low.
+static Ear ear;
+static rmt_channel_handle_t beep_channel;
+static rmt_encoder_handle_t beep_encoder;
+static uint32_t beep_route;
+static void beep_off() {
+    buzzer_low();
+    rmt_disable(beep_channel);
+    rmt_enable(beep_channel);
+}
+static void beep(const Tone &t) {
+    static rmt_symbol_word_t waves[TONE_WAVES];
+    beep_off();  // the piece before has ended, or is replaced
+    for (auto &w : waves) w.level0 = 1, w.duration0 = t.half_us, w.level1 = 0, w.duration1 = t.half_us;
+    rmt_transmit_config_t cfg = {};  // low afterwards
+    static_assert(TONE_WAVES < 48 && TONE_PIECE_MS * TONE_MAX_HZ / 1000 / TONE_WAVES < 1023);  // so the counter in the hardware ends it (rmt_ll.h), without an interrupt
+    cfg.loop_count = (int)t.repeats;
+    if (rmt_transmit(beep_channel, beep_encoder, waves, sizeof waves, &cfg) == ESP_OK) REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * PIN_BUZZER, beep_route);
+}
+static void beep_start() {
+    rmt_tx_channel_config_t c = {};
+    c.gpio_num = (gpio_num_t)PIN_BUZZER;
+    c.clk_src = RMT_CLK_SRC_DEFAULT;
+    c.resolution_hz = 1000000;
+    c.mem_block_symbols = 48;
+    c.trans_queue_depth = 1;
+    ESP_ERROR_CHECK(rmt_new_tx_channel(&c, &beep_channel));
+    beep_route = REG_READ(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * PIN_BUZZER);
+    buzzer_low();
+    gpio_input_enable((gpio_num_t)PIN_BUZZER);  // "pins" reads it back
+    rmt_copy_encoder_config_t e = {};
+    ESP_ERROR_CHECK(rmt_new_copy_encoder(&e, &beep_encoder));
+    ESP_ERROR_CHECK(rmt_enable(beep_channel));
+}
+
 // ---- U8, once per second
-static i2c_master_dev_handle_t veml;
+static i2c_master_dev_handle_t veml, u9;
 static bool veml_write(uint8_t reg, uint16_t v) {
     const uint8_t b[] = {reg, (uint8_t)v, (uint8_t)(v >> 8)};
     return i2c_master_transmit(veml, b, 3, 20) == ESP_OK;
@@ -279,12 +316,14 @@ static void veml_start() {
     b.clk_source = I2C_CLK_SRC_DEFAULT;
     b.glitch_ignore_cnt = 7;
     b.flags.enable_internal_pullup = true;  // for a development board without the 5.1 k resistors
-    i2c_master_bus_handle_t bus;
+    static i2c_master_bus_handle_t bus;
     ESP_ERROR_CHECK(i2c_new_master_bus(&b, &bus));
     i2c_device_config_t d = {};
     d.device_address = 0x10;
     d.scl_speed_hz = 100000;
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &d, &veml));
+    d.device_address = U9_ADDRESS;
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &d, &u9));
 }
 static float read_lux() {  // -1: no answer; otherwise the last good value
     static int range = -1, wait = 0;
@@ -300,6 +339,38 @@ static float read_lux() {  // -1: no answer; otherwise the last good value
     const int next = next_range(range, counts);
     if (next != range && veml_write(0, LUX[next].conf)) range = next, wait = 2;
     return value;
+}
+
+// ---- U9, once per second. Its taps come over MOTION_INT, not over the bus.
+static bool u9_read(uint8_t reg, uint8_t *to, size_t n) { return i2c_master_transmit_receive(u9, &reg, 1, to, n, 20) == ESP_OK; }
+static bool u9_write(const Reg &r) { return i2c_master_transmit(u9, &r.reg, 2, 20) == ESP_OK; }
+static int u9_identity() {
+    uint8_t id;
+    return u9_read(U9_WHO_AM_I, &id, 1) ? id : -1;
+}
+static bool u9_start(int tap) {
+    static_assert(sizeof(Reg) == 2);
+    Reg setup[U9_REGS];
+    u9_setup(tap, setup);
+    for (const Reg &r : setup)
+        if (!u9_write(r)) return false;
+    return u9_write(U9_GO[0]) && u9_write(U9_GO[1]);
+}
+static void IRAM_ATTR on_motion(void *) { ear.pulse(ms()); }
+static bool read_g(Control &c, float *g) {  // also after the sensor was away
+    static bool ready = false;
+    static uint32_t tap_id;
+    uint8_t b[6];
+    if (!ready || tap_id != c.tap_id) {
+        ready = (c.u9_id = u9_identity()) == U9_ID && u9_start(c.tap);
+        tap_id = c.tap_id;
+        ear.taps = 0;
+        ear.during = 0;
+        return false;  // the first reading comes in a second
+    }
+    if (!u9_read(U9_OUT_X_L, b, 6)) return ready = false;
+    u9_g(b, g);
+    return true;
 }
 
 // ---- "pins": what the pads really do, counted by the chip's pulse counters. CLK edges while OE is low / all = share of light.
@@ -347,6 +418,17 @@ static Pins measure() {
     p.clk_mhz = (float)sum[0] / us;
     p.r1_mhz = (float)sum[1] / us;
     p.oe_low = sum[0] > 100 ? 100.f * sum[2] / sum[0] : low ? 100 : 0;
+    int edges = 0, high = 0, all = 0;
+    bool was = true;
+    const int64_t t1 = esp_timer_get_time();
+    while (esp_timer_get_time() - t1 < 20000) {
+        const bool now = gpio_get_level((gpio_num_t)PIN_BUZZER);
+        edges += now && !was;
+        high += now, all++;
+        was = now;
+    }
+    p.tone_khz = edges / 20.f;
+    p.tone_high = 100.f * high / all;
     p.inverted = GPIO.func_out_sel_cfg[PIN_CLK].inv_sel;
     gpio_drive_cap_t d;
     gpio_get_drive_capability((gpio_num_t)PIN_CLK, &d);
@@ -497,6 +579,7 @@ static void info() {
     char line[300];
     info_line(line, sizeof line, c, reset_reason(), oe_route, mac, (unsigned)(flash >> 20), mb[cap & 7]);
     print("%s", line);
+    if (*u9_text(c.u9_id)) print("%s\r\n", u9_text(c.u9_id));
 }
 
 static void publish() {
@@ -542,6 +625,15 @@ static void apply() {  // bring the hardware to c.want
         six = w.six;
         c.want.changed = ms();
     }
+    static uint32_t tone = 0;
+    if (!c.want.tone_hz) {
+        if (ear.sounds) beep_off();
+        ear.tone(false, ms());
+    } else if (c.want.tone_id != tone) {
+        ear.tone(true, ms());  // first deaf, then loud
+        beep(tone_of(c.want.tone_hz, c.want.tone_ms));
+        tone = c.want.tone_id;
+    }
     if (c.want.led != led_on) {
         led_on = c.want.led;
         led(led_on ? 64 : 0);
@@ -572,6 +664,9 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     shown.lux = lx;
     shown.chip = chip;
     shown.online = heard;
+    shown.motion = read_g(c, shown.g);
+    shown.taps = ear.taps;
+    shown.during = ear.during;
     shown.rssi = rssi;
     shown.channel = ap.primary;
     memcpy(shown.ap, ap.bssid + 4, 2);
@@ -614,6 +709,13 @@ extern "C" void app_main(void) {
     led_start();
     veml_start();
     c.real_board = veml_read(7, c.u8_id);  // U8
+    c.u9_id = u9_identity();
+    gpio_set_direction((gpio_num_t)PIN_MOTION_INT, GPIO_MODE_INPUT);
+    gpio_pulldown_en((gpio_num_t)PIN_MOTION_INT);  // a board without U9: an open pin must not look like taps
+    gpio_set_intr_type((gpio_num_t)PIN_MOTION_INT, GPIO_INTR_POSEDGE);
+    ESP_ERROR_CHECK(gpio_install_isr_service(0));
+    ESP_ERROR_CHECK(gpio_isr_handler_add((gpio_num_t)PIN_MOTION_INT, on_motion, nullptr));
+    beep_start();
     temperature_sensor_handle_t temp;
     const temperature_sensor_config_t range = TEMPERATURE_SENSOR_CONFIG_DEFAULT(20, 100);
     ESP_ERROR_CHECK(temperature_sensor_install(&range, &temp));

@@ -91,6 +91,25 @@ FAULTS = [  # what is broken, the text, its replacement
     ("T9 on any channel", "want.channel = (int)ch;", ""),
     ("T9 without an access point", 'if (!st.ssid[0]) return no("T9', 'if (false) return no("T9'),
     ("T9 white at 2.1 A", "constexpr float T9_A = 0.5f", "constexpr float T9_A = 2.1f"),
+    ("a tone never ends", "if (want.tone_hz && since(now, tone_since)", "if (false && since(now, tone_since)"),
+    ("a long tone is one piece", "constexpr uint32_t TONE_PIECE_MS = 5000", "constexpr uint32_t TONE_PIECE_MS = 600000"),
+    ("a long tone ends after its first piece", "if (tone_left) {", "if (false) {"),
+    ("the pin is high for 1 ms", "hz = hz < TONE_MIN_HZ ? TONE_MIN_HZ :", "hz = hz < TONE_MIN_HZ ? 500 :"),
+    ("any pitch is taken", "|| hz < TONE_MIN_HZ || hz > TONE_MAX_HZ ||", "||"),
+    ("a new mode leaves the tone on", "w.tone_id = want.tone_id;", "w.tone_id = want.tone_id, w.tone_hz = want.tone_hz, w.tone_ms = want.tone_ms;"),
+    ("a new tone after a new mode has an old number", "        w.tone_id = want.tone_id;\n", ""),
+    ("U9 at the wrong full scale", "{0x25, 0x04}", "{0x25, 0x14}"),
+    ("INT1 is open-drain", "{0x22, 0}", "{0x22, 0x20}"),
+    ("no taps on X", "0xE0 | t", "0x60 | t"),
+    ("interrupts stay off", "{0x3F, 0x20}", "{0x3F, 0}"),
+    ("g is four times too large", "0.000244f / 4", "0.000244f"),
+    ("up and down are swapped", "names[2 * i + (g[i] < 0)]", "names[2 * i + (g[i] > 0)]"),
+    ("a pulse during the tone is a tap", "if (sounds || (sounded", "if ((sounded"),
+    ("the echo of the tone is a tap", "since(now, ended) < (int)DEAF_MS", "false"),
+    ("deaf for ever after a tone", "since(now, ended) < (int)DEAF_MS", "true"),
+    ("a missing U9 is not said", "    return id < 0 ? ", "    return id < 0 ? \"\" : false ? "),
+    ("a wrong U9 is taken", "if (id == U9_ID) return \"\";", "if (id >= 0) return \"\";"),
+    ("tap without U9", "if (u9_id != U9_ID) return no", "if (false) return no"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
@@ -104,6 +123,9 @@ BOARD_FAULTS = [  # a faulty development board, and the check of devboard.py tha
     ("watch does nothing", "watch", "if (watch_s && mode &&", "if (false &&"),
     ("T5 has a line every 10 s", "T5", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
     ("info shows a U8 that is not there", "start is dark", "if (c.real_board) snprintf(u8", "if (true) snprintf(u8"),
+    ("the tone never ends", "tone", "if (want.tone_hz && since(now, tone_since)", "if (false && since(now, tone_since)"),
+    ("a new mode leaves the tone on", "tone", "w.tone_id = want.tone_id;", "w.tone_id = want.tone_id, w.tone_hz = want.tone_hz, w.tone_ms = want.tone_ms;"),
+    ("a long tone ends after its first piece", "tone", "if (tone_left) {", "if (false) {"),
     ("lit in T7", "T7", "if (m == 7) want.six = true;", "if (m == 7) want.six = want.lit = true, want.level = 9;"),
 ]  # fmt: skip
 
@@ -186,7 +208,8 @@ def program():
     def calls(text):
         return re.findall(r"call\d+\s+\w+ <(\w+)>", text)
 
-    def oe_first(text):  # GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and GPIO_FUNC21_OUT_SEL are written before any call
+    def oe_first(text):
+        """Before any call: GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and GPIO_FUNC21_OUT_SEL, then the buzzer low: GPIO_OUT_W1TC, GPIO_ENABLE_W1TS and GPIO_FUNC2_OUT_SEL."""
         head = re.split(r"\bcallx?\d+\b", text)[0]
         base, stores = {}, []
         for op, reg, rest in re.findall(r"\t(\S+)\s+(a\d+), (.*)", head):
@@ -198,7 +221,8 @@ def program():
                     stores.append(base[to] + int(offset, 0))
             elif not op.startswith(("s", "b", "memw")) or op.startswith(("sl", "sr", "sub", "sext")):
                 base.pop(reg, None)
-        return stores[:3] == [0x60004008, 0x60004024, 0x600045A8]
+        buzzer = [s for s in stores[3:] if 0x60004000 <= s < 0x60005000]
+        return stores[:3] == [0x60004008, 0x60004024, 0x600045A8] and buzzer[:3] == [0x6000400C, 0x60004024, 0x6000455C]
 
     everything = subprocess.run([tool, "-d", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
     others = set()
