@@ -78,14 +78,23 @@ static Reset boot(Reset why) {
     last = Last{};
     last.magic = LAST_MAGIC;
     uint32_t beat = 0, step = 0, epoch = 0;
-    float buttons = of("button"), mv = 0;
-    auto info = [&] { info_line(line, sizeof line, c, why, route, mac, clock_board ? 8 : 16, clock_board ? 2 : 8), print(line); };
+    float buttons = of("button"), mv = 0, knocks = of("knock"), khz = 0;
+    uint32_t tone_id = 0, sound_end = 0, tap_id = 0;
+    Ear ear;
+    c.u9_id = !clock_board || of("no_u9") ? -1 : of("other_u9") ? 0x33 : U9_ID;
+    auto info = [&] { info_line(line, sizeof line, c, why, route, mac, clock_board ? 8 : 16, clock_board ? 2 : 8), print(line), stack_line(line, sizeof line, 5000), print(line), print(u9_text(c.u9_id)), print("\r\n"); };
     print("CalClock board test firmware, simulated\r\n");
     info();
-    for (bool hung = false;;) {
+    for (bool hung = false, answered = false;;) {
         const uint32_t now = ms() - t0;
         look();
-        if (pressed) return pressed = 0, Reset::POWER;
+        if (pressed && (!of("late") || answered)) {
+            char lost;
+            if (of("late"))
+                for (usleep((useconds_t)(of("late") * 1000 / speed)); read(0, &lost, 1) == 1;) {}  // without power it hears nothing
+            return pressed = 0, Reset::POWER;
+        }
+        answered = false;
         if (hung && now - beat > 3000) return Reset::WATCHDOG;
         for (; step < now; step++) {
             mv += ((amps(c.want) * MV_PER_A * of("gain", 1) + of("offset")) - mv) * 0.63f;
@@ -107,6 +116,7 @@ static Reset boot(Reset why) {
             print(ch == '\r' ? "\r\n" : echo);
             if (done) {
                 c.command(reader.line, now);
+                answered = pressed;  // "late": the old run answers once more, then so many ms of silence
                 break;
             }
         }
@@ -118,6 +128,21 @@ static Reset boot(Reset why) {
             fprintf(f, "T%d@%d\n", c.mode, c.refresh);
             fclose(f);
         }
+        // The buzzer, as beep() in main.cpp and the counter of the RMT unit do it. "endless": that counter is broken
+        if (!c.want.tone_hz) {
+            if (ear.sounds && of("shake")) ear.pulse(now);
+            ear.tone(false, now);
+            if (!of("endless")) sound_end = std::min(sound_end, now);
+        } else if (c.want.tone_id != tone_id) {
+            const Tone t = tone_of(c.want.tone_hz, c.want.tone_ms);
+            tone_id = c.want.tone_id;
+            khz = 500.f / t.half_us;
+            sound_end = of("endless") ? 0xffffffff : now + t.us() / 1000;
+            ear.tone(true, now);
+        }
+        if (now < sound_end && of("shake")) ear.pulse(now);  // the board shakes with the buzzer
+        for (; knocks < of("knock"); knocks++) ear.pulse(now);
+        if (c.tap_id != tap_id) tap_id = c.tap_id, ear.taps = ear.during = 0;
         last.mode = c.mode, last.level = c.want.level, last.amps = raw_a(g.avg.mean());
         if (c.say[0]) print(c.say), print("\r\n"), c.say[0] = 0;
         if (c.save) flash = c.st, c.save = false;
@@ -129,6 +154,7 @@ static Reset boot(Reset why) {
             p.oe_low = c.want.lit ? 100.f * c.want.level / 64 : 0;
             p.inverted = c.phase;
             p.drive = c.drive;
+            if (now < sound_end) p.tone_khz = khz, p.tone_high = 50;
             pins_line(line, sizeof line, p), print(line);
         }
         c.ask = 0;
@@ -136,6 +162,10 @@ static Reset boot(Reset why) {
         if (c.test == 'c') return last.trip = Trip::CRASH, Reset::CRASH;
         if (c.status_due(now)) {
             Shown s;
+            s.chip = of("chip", 40);
+            s.motion = c.u9_id == U9_ID;
+            s.g[0] = of("gx", 0.02f), s.g[1] = of("gy", -0.03f), s.g[2] = of("gz", 0.99f);
+            s.taps = ear.taps, s.during = ear.during;
             s.t = now;
             s.mv = g.avg.mean();
             s.lux = c.real_board ? of("lux") : -1;

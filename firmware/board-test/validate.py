@@ -39,18 +39,23 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "scripts")]
 OK = ("PASS", "ACCEPTED")
 UNITS = {"v": ("V", 1), "mv": ("V", 1e-3), "a": ("A", 1), "ma": ("A", 1e-3), "ohm": ("ohm", 1), "kohm": ("ohm", 1e3), "k": ("ohm", 1e3), "Mohm": ("ohm", 1e6), "mohm": ("ohm", 1e-3),
-         "uf": ("F", 1e-6), "mf": ("F", 1e-3), "nf": ("F", 1e-9), "c": ("C", 1), "ns": ("s", 1e-9), "us": ("s", 1e-6), "ms": ("s", 1e-3), "s": ("s", 1), "mhz": ("Hz", 1e6), "lx": ("lx", 1),
+         "uf": ("F", 1e-6), "mf": ("F", 1e-3), "nf": ("F", 1e-9), "c": ("C", 1), "ns": ("s", 1e-9), "us": ("s", 1e-6), "ms": ("s", 1e-3), "s": ("s", 1), "mhz": ("Hz", 1e6), "khz": ("Hz", 1e3), "g": ("g", 1), "lx": ("lx", 1),
          "%": ("%", 1), "dbm": ("dBm", 1), "db": ("dB", 1), "": ("", 1)}  # fmt: skip
-POSSIBLE = {"V": (-6.5, 6.5), "A": (-0.1, 10), "ohm": (0, math.inf), "F": (0, 0.05), "C": (5, 150), "s": (-1e-6, 2), "Hz": (0, 1e8), "lx": (0, 1e5), "%": (0, 100), "dBm": (-120, 0), "dB": (-100, 100), "": (0, 1e4)}
+POSSIBLE = {"V": (-6.5, 6.5), "A": (-0.1, 10), "ohm": (0, math.inf), "F": (0, 0.05), "C": (5, 150), "s": (-1e-6, 2), "g": (0, 2), "Hz": (0, 1e8), "lx": (0, 1e5), "%": (0, 100), "dBm": (-120, 0), "dB": (-100, 100), "": (0, 1e4)}
 IDLE_MINUTES = 20  # nobody answers while the panel is lit: dark
 WATCH_S = 60  # the firmware makes the panel dark after this silence, for example if this computer falls asleep
 BEAT_S = 15  # a sign of life while we wait
 READINGS = 50  # M12: in each direction
+QUICK_S = 60  # M4: a cold board counts as cold for so long after it got power (our choice)
 FEW = 5  # --redo clears so many results without a question
 
 
 class Quit(Exception):
     pass
+
+
+class Silent(Exception):
+    """Nothing at all came back to a command: this computer may only be busy."""
 
 
 class Halt(Exception):
@@ -85,7 +90,7 @@ class Range:
         return self.low - tolerance - e <= value <= self.high + tolerance + e
 
     def beyond(self, value):  # for a stop: 'over 5.5 V' starts just above 5.5
-        return self.low < value < self.high
+        return self.low < value < self.high or value == self.high == math.inf  # "open" is over every limit
 
     def show(self, value):
         if math.isinf(value):
@@ -114,7 +119,7 @@ def load_steps(role, path=HERE / "steps.toml"):
                 s = {k: fill(v, words) if words else v for k, v in raw.items()}
                 s["phase"], s["boards"] = phase, s.get("boards", phase.get("boards", "all"))
                 s["ready"], s["print"] = speak(s.get("ready", "")), data["pads"]
-                s["one_meter"] = speak("<METER>")
+                s["one_meter"], s["on"] = speak("<METER>"), speak("<ON>")
                 if " to " in s.get("at", ""):
                     s["at"], s["gnd"] = s["at"].split(" to ")
                 s.setdefault("min", 0.1 if s["how"] == "auto" else 1)
@@ -227,7 +232,7 @@ class Terminal:
     def load(self, port):
         import devboard
 
-        devboard.load(port)
+        devboard.load(port, pins_free=True)  # do_load has asked
 
 
 # ---------------------------------------------------------------- the run
@@ -239,6 +244,7 @@ class Run:
         self.steps = load_steps(file.data["role"])
         self.places = places(self.steps, (ROOT / "calclock.kicad_pcb").read_text())
         self.open_board, self.b, self.now, self.settings = open_board, None, [], {}
+        self.power = True  # a person has just had the power in hand: a start after power-on may still come
         self.seen, self.last_beat = 0, 0.0  # lines of the board that check() has read; time of our last sign of life
 
     # ---- questions
@@ -257,7 +263,7 @@ class Run:
     def word(self, step, kind, prompt, words):
         while True:
             answer = self.ask(step, kind, f"{prompt} ({' / '.join(words)})").lower()
-            answer = {"y": "yes", "n": "no", "s": "skip"}.get(answer, answer)
+            answer = {"y": "yes", "n": "no", "s": "skip", "unsure": "not sure", "?": "not sure"}.get(answer, answer)
             if answer in words:
                 return answer
             self.person.say(f"  Please type one of: {', '.join(words)}.")
@@ -298,21 +304,24 @@ class Run:
     # ---- the board
 
     def connect(self):
-        if self.b:
+        """Open the line, and look whose board it is. Ends when nothing from before is left in the line: every later start is a fault."""
+        if self.b and not self.power:
             return
         if not self.port and not self.open_board:
             raise Quit("this step needs the serial line: start again with --port")
         import devboard
 
         self.dev = devboard
-        self.b = self.open_board() if self.open_board else devboard.Board(self.port)
+        self.b = self.b or (self.open_board() if self.open_board else devboard.Board(self.port))
         self.settings = {}
+        for _ in range(2):  # the answers come in order. The first can still be from before the power went off; then its start comes before the second
+            self.command("t0")
         mac = re.search(r"mac=(\S+)", self.b.info()[0][0])[1]
         if self.file.data["mac"] and mac != self.file.data["mac"]:
             self.b.send("t0")
             self.b = None
             raise Quit(f"this is not board {self.file.data['board']}: its module has {self.file.data['mac']}, this one {mac}")
-        self.command("t0")
+        self.power = False
 
     def beat(self):
         """The sign of life. If this computer slept in between, the panel is dark, and the answer belongs to nothing."""
@@ -337,6 +346,8 @@ class Run:
         """Did the board go dark or restart since the mode began? Also in lines that nobody waited for."""
         new, self.seen = self.b.log[self.seen :], len(self.b.log)
         for line in new:
+            if self.power and "Start after power-on" in line:
+                continue
             if "DARK:" in line or "Start after" in line:
                 self.now = []
                 if "went silent" in line:
@@ -354,19 +365,36 @@ class Run:
                 pass
 
     def command(self, text):
-        """Send one command and wait for its result. Returns the firmware's answer."""
+        """Send one command and wait for its result. Returns the firmware's answer. Asks again once if nothing at all came back."""
+        try:
+            return self.command_once(text)
+        except Silent:
+            pass
+        try:
+            answer = self.command_once(text)
+        except Silent as e:
+            raise self.dev.Failed(str(e)) from None
+        for _ in self.b.lines(1):  # the first answer may only be late: it must not look like the answer to the next command
+            self.check()
+        return answer
+
+    def command_once(self, text):
         if re.match(r"t[1-9]", text):
             self.watch()
         self.seen, self.last_beat = len(self.b.log), time.time() * self.b.speed
         self.b.send(text)
-        climbs = re.match(r"t[1256]|t[89].*white", text)
+        climbs, heard = re.match(r"t[1256]|t[89].*white", text), False
         for line in self.b.lines(40 if climbs else 4):
             self.check()
+            if "Start after" in line:  # allowed only while we connect. What came before it is no answer
+                heard = False
+                continue
             if "REFUSED" in line:
                 raise self.dev.Failed(line)
-            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.", line):
+            if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.|Tone (of|off)", line):
                 return line
-        raise self.dev.Failed(f"no answer to '{text.split()[0]}'")  # the rest can be a password
+            heard |= not self.dev.STATUS.search(line) and not line.lower().startswith((text.split()[0], "watch"))  # neither the echo nor the sign of life
+        raise (self.dev.Failed if heard else Silent)(f"no answer to '{text.split()[0]}'")  # the rest can be a password
 
     def bring(self, step):
         """Bring the firmware to the commands of this step. Nothing is sent if it still runs."""
@@ -452,6 +480,8 @@ class Run:
             if port != self.port and (Path(port).exists() or self.open_board):
                 break
             self.person.say("  No such port, or it is the serial adapter.")
+        while self.word(step, "only", "  Is this clock board the only board on this computer's USB? (On another one our program could switch a relay)", ("yes", "no")) == "no":
+            self.person.say("  Unplug the others.")
         try:
             self.person.load(port)
         except (SystemExit, OSError) as e:
@@ -669,6 +699,121 @@ class Run:
         r = self.file.data["results"]
         return r["heat_line_2.1"]["kept"]["U2"] + r["table_U2_3V3"]["value"] - r["table_U2_none"]["value"], "", {}
 
+    # ---- M13 and M14: the buzzer and the motion sensor
+
+    def sounds(self):
+        """What the chip counts on GPIO2 itself: (kHz, % of the time high)."""
+        p = self.b.pins()
+        if p["beep"] is None:
+            raise self.dev_failed("this firmware knows no buzzer: load the one of this folder")
+        return p["beep"], p["high"]
+
+    def play(self, hz, seconds):
+        """One tone, to its end."""
+        self.command(f"tone {hz} {seconds}")
+        self.b.wait("Tone ended", float(seconds) + 5)
+
+    def do_tone_ends(self, step):
+        hz, seconds = step["arg"]
+        if self.sounds() != (0, 0):
+            raise Halt("GPIO2 is not low although no tone was asked for: the coil gets hot")
+        self.command(f"tone {hz} {seconds}")
+        beep, high = self.sounds()
+        for _ in self.b.lines(float(seconds) + 0.5):
+            pass
+        if (after := self.sounds()) != (0, 0):
+            raise Halt(f"the tone does not end: {after[0]:.2f} kHz, {after[1]:.0f} % high after {seconds} s. The coil gets hot")
+        if not 40 <= high <= 60:
+            raise self.dev_failed(f"GPIO2 is high for {high:.0f} % of the time, not for half of it")
+        return beep * 1000, f"{high:.0f} % high, then silent", {}
+
+    def do_tone_current(self, step):
+        silent = self.number(step, "silent", "  The meter in the + lead now, in silence:", Range("0 to 1 A"), skip=False)
+        self.command("tone " + " ".join(step["arg"]))
+        loud = self.number(step, "sounding", f"  The meter while it sounds (for {step['arg'][1]} s):", Range("0 to 1 A"), skip=False)
+        self.command("tone off")
+        return loud - silent, f"{silent * 1000:.0f} mA, with the tone {loud * 1000:.0f} mA", {}
+
+    def do_pitch(self, step):
+        while True:
+            for hz in step["arg"]:
+                self.person.say(f"  {hz} Hz")
+                self.play(hz, 2)
+            answer = self.word(step, "pitch", "  Which was the loudest?", (*step["arg"], "again", "not sure"))
+            if answer != "again":
+                return None, answer + (" Hz" if answer.isdigit() else ""), {}
+
+    def do_quieter(self, step):
+        """M13: how much quieter is the closed clock than the open board? The larger one of its places. Same phone, same distance."""
+        first, got = self.file.data["results"][step["arg"][0]]["value"], {}
+        for place in step["arg"][1:]:
+            self.word(step, "placed", f"  Closed clock on {place}, the phone 1 m in front, as with the open board. The tone comes after your answer.", ("ok",))
+            self.b.ask("tone 2700 60", "Tone of")
+            got[place] = first - self.number(step, "loud", "  Loudness:", Range("30 to 110 dB"), skip=False)
+        self.b.ask("tone off", "Tone off")
+        return max(got.values()), "quieter by " + ", ".join(f"{v:g} dB on {place}" for place, v in got.items()), {}
+
+    def do_long_tone(self, step):
+        limit = float(step["limits"][0].split()[1])
+        cold = self.number(step, "bz_before", "  Thermocouple on BZ1 now, in silence:", Range("5 to 150 C"), skip=False)
+        hz, seconds = step["arg"]
+        half = int(seconds) // 120  # minutes
+        self.b.ask(f"tone {hz} {seconds}", "Tone of")
+        for part in (1, 2):
+            self.hold(half, f"{hz} Hz")
+            hot = self.number(step, "bz_after", f"  BZ1 after {part * half} minutes:", Range("5 to 150 C"), skip=False)
+            if hot >= limit:
+                self.dark()  # silent too
+                return hot - cold, f"STOPPED at {hot:.0f} C after {part * half} minutes", {}
+        self.b.ask("tone off", "Tone off")
+        return hot - cold, f"{cold:.0f} C, then {hot:.0f} C", {}
+
+    def motion(self):
+        """(X, Y and Z in g; the axis that points up; taps; pulses that came with a tone)"""
+        line = self.status(2)[-1]["line"]
+        m = re.search(r" g=(-?[\d.]+)/(-?[\d.]+)/(-?[\d.]+) up=(\S+) taps=(\d+)\+(\d+)", line)
+        if not m:
+            raise self.dev_failed(f"U9 gives no reading: {line}")
+        return [float(m[i]) for i in (1, 2, 3)], m[4], int(m[5]), int(m[6])
+
+    def do_u9(self, step):
+        got = self.b.info()[0]["u9"]
+        if got == "none":
+            raise self.dev_failed("U9 does not answer at 0x19")
+        if got != step["arg"][0]:
+            raise self.dev_failed(f"U9 has the wrong identity: {got} instead of {step['arg'][0]}. Wrong part, or a bad joint")
+        return None, f"identity {got}", {}
+
+    def do_position(self, step):
+        g, up, _, _ = self.motion()
+        most, *rest = sorted((abs(v) for v in g), reverse=True)
+        shown = "/".join(f"{v:.2f}" for v in g)
+        if not all(Range(step["others"]).has(v) for v in rest):
+            raise self.dev_failed(f"not straight, or not still: X/Y/Z {shown} g. The two others must be {step['others']}")
+        for name in step["arg"]:
+            old = self.file.data["results"].get(name, {}).get("kept")
+            if name != step["id"] and old and old[1] == up[1]:
+                raise self.dev_failed(f"{up} is up, on the same axis as in {name}: turn the board")
+        return most, f"{up} is up, X/Y/Z {shown} g", {"kept": up}
+
+    def do_taps(self, step):
+        before = self.motion()[2]
+        self.word(step, "tapped", f"  NOW {step['arg'][0]} taps, about one per second: top, both sides, back. Done?", ("ok",))
+        return self.motion()[2] - before, "", {}
+
+    def do_tap_tone(self, step):
+        count, hz, seconds = step["arg"]
+        _, _, taps, during = self.motion()
+        for _ in range(int(count)):
+            self.play(hz, seconds)
+        _, _, taps_, during_ = self.motion()
+        return taps_ - taps, f"MOTION_INT fired {during_ - during} times with {count} tones", {"kept": during_ - during}
+
+    def do_false_taps(self, step):
+        before = self.motion()[2]
+        self.hold(int(step["arg"][0]), "Counting false taps")
+        return self.motion()[2] - before, "", {}
+
     # ---- one step
 
     def where(self, step, name):
@@ -682,7 +827,7 @@ class Run:
             return
         was, now = self.file.data["results"][step["flows"]]["kept"], self.read("gpio9_mV")[0]
         if abs(now - was) > 0.2 * was:
-            self.b = None  # the next words let somebody switch the power
+            self.b, self.power = None, True  # the next words let somebody switch the power
             raise self.dev_failed(f"the current through J2 has changed: GPIO9 shows {now:.0f} mV, before {was:.0f}. {step['one_meter']}")
 
     def run_step(self, step, first_of_phase, last=""):
@@ -694,7 +839,7 @@ class Run:
             say(f"\n==== {phase['title']} ====")
             say(f"You go on in the middle of this part. This is how it BEGAN, do not do it again: {phase['setup']}\nFollow only what was prepared last: {last}" if last else phase["setup"])
             if self.word(step, "setup", "Ready?", ("ok", "quit")) == "ok":
-                self.b = None  # cables may have moved: open it again and look whose board it is
+                self.b, self.power = None, True  # cables may have moved: open it again and look whose board it is
         ids = [s["id"] for s in self.steps]
         say(f"\n[{ids.index(step['id']) + 1} of {len(ids)}] {step['id']}")
         if step.get("ready"):
@@ -703,7 +848,7 @@ class Run:
             say(f"  {step['ready']}")
             if self.word(step, "ready", "  Done?", ("ok", "skip")) == "skip":
                 return self.file.put(step, "SKIPPED")
-            self.b = None
+            self.b, self.power = None, True
         if step["how"] == "note":
             answer = self.ask(step, "note", f"  {step['ask']}:")
             return self.file.put(step, "SKIPPED" if answer.lower() in ("skip", "s") else "PASS", note=answer)
@@ -719,7 +864,7 @@ class Run:
             try:
                 if step["send"]:
                     self.bring(step)
-                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_line", "heat_cap", "u2_closed"):
+                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_line", "heat_cap", "u2_closed", "chip_room", "heat_chip"):
                     self.connect()
                 if step.get("wait") and tries == 1:
                     self.hold(step["wait"], f"{'; '.join(step['send'])} runs")
@@ -738,6 +883,7 @@ class Run:
                 if type(e).__name__ != "Failed":
                     raise
                 say(f"  Not good: {e}")
+                self.power = self.power or not self.now  # nothing was running: whoever looks at the cables may switch the power
                 self.now, self.settings = [], {}
                 answer = self.word(step, "again", "  'again' after you looked at the cables, 'no' if the board fails here", ("again", "no", "skip"))
                 if answer == "skip":
@@ -748,8 +894,8 @@ class Run:
     def measure(self, step):
         put, how, extra, note = self.file.put, step["how"], {}, ""
         if how == "look":
-            answer = self.word(step, "look", f"  {step['ask']}", ("yes", "no", "skip"))
-            return put(step, {"yes": "PASS", "skip": "SKIPPED", "no": "STOP" if step.get("gate") else "OUTSIDE"}[answer])
+            answer = self.word(step, "look", f"  {step['ask']}", ("yes", "no", "not sure", "skip") if step.get("unsure") else ("yes", "no", "skip"))
+            return put(step, {"yes": "PASS", "skip": "SKIPPED", "not sure": "UNSURE", "no": "STOP" if step.get("gate") else "OUTSIDE"}[answer])
         if how == "heat":
             return self.heat(step)
         if how == "auto":
@@ -778,6 +924,7 @@ class Run:
 
     def judge(self, step, value):
         low, high = POSSIBLE[step["expect"].kind]
+        low = min(low, -high) if step.get("signed") else low
         if any(r.beyond(value) for r in step["stop"]) or not low <= value <= high:
             return "STOP"
         if step.get("half"):
@@ -786,13 +933,48 @@ class Run:
                 return "STOP"
         return "PASS" if step["expect"].has(value, step.get("tolerance", 0)) else "OUTSIDE"
 
+    def chip(self, count, since=0):
+        """Mean of the chip's own temperature in the last `count` lines after line `since` of the log, as it is printed."""
+        found = [float(m[1]) for line in self.b.log[since:] if (m := re.search(r" chip=(-?[\d.]+)C", line))][-count:]
+        if not found:
+            raise self.dev_failed("the lines have no chip=")
+        return statistics.mean(found)
+
+    def do_chip_room(self, step):
+        """What to add to each chip= of this board. Only a board that is as cold as the room can tell."""
+        self.b, self.power, wanted = None, True, Range(step["room"])
+        room = self.number(step, "room", "  The thermometer beside the board, still without power:", wanted, skip=False)
+        if not wanted.has(room):
+            raise self.dev_failed(f"the room must have {wanted.text}")
+        self.word(step, "power", f"  NOW, and be quick: {step['on']}", ("ok",))
+        self.connect()
+        for _ in self.b.lines(2):  # the rest of its start text
+            pass
+        first = len(self.b.log)
+        age = int(self.status(10)[-1]["line"].split("t=")[1].split()[0])
+        if age > QUICK_S:
+            raise self.dev_failed(f"the board has had power for {age} s and is warm already. {step['bad']}")
+        shown = self.chip(10, first)
+        return room + float(step["arg"][0]) - shown, f"room {room:.1f}, chip= {shown:.1f} C", {}
+
+    def do_heat_chip(self, step):
+        """Panel's back minus corrected chip= at a settled point; with two points, the difference between them."""
+        r, out, said = self.file.data["results"], [], []
+        for name in step["arg"]:
+            back, chip = r[name]["rounds"][-1]["back"], r[name]["chip"][-1] + r["chip_room"]["value"]
+            out.append(back - chip)
+            said.append(f"back {back:.0f}, chip {chip:.0f} C")
+        return out[0] - sum(out[1:]), "; ".join(said), {}
+
     def heat(self, step):
         limits = {n: float(v) for n, v in (t.split() for t in step["limits"])}
         names = {"room": "the room", "air": "air 10 mm behind the board", "airF1": "air beside F1", "back": "panel's back", "U2": "U2, tab", "U3": "U3, can", "F1": "F1.2", "J1": "J1, shell"}
         self.person.say(f"  Expected: {', '.join(step['points'])} C. STOP at: {', '.join(step['limits'])} C.")
-        last, rounds = None, []
+        last, rounds, chip = None, [], []  # chip: what the chip says of itself at each reading, not corrected
         while True:
+            begin = len(self.b.log)
             self.hold(10, step["ask"])
+            chip.append(self.chip(60, begin))
             now, limit = {}, None
             for n, text in names.items():
                 now[n] = self.number(step, f"point:{n}", f"  {text}:", Range("5 to 150 C"), skip=False)
@@ -802,14 +984,14 @@ class Run:
                     self.person.say(f"  Limit at {text}. The panel is dark now. {step['bad']} Read the others quickly.")
             rounds.append(now)
             if limit:
-                return self.file.put(step, step["at_limit"], note=f"stopped by a limit: {limit}. " + ", ".join(f"{n} {v:.0f}" for n, v in now.items()), rounds=rounds)
+                return self.file.put(step, step["at_limit"], note=f"stopped by a limit: {limit}. " + ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f", chip= {chip[-1]:.0f}", rounds=rounds, chip=chip)
             self.alive(step)
             if last and all(abs(now[n] - last[n]) <= 1 for n in now):
                 break
             last = now
         wrong = self.beyond(step, now)
-        note = ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f" C after {10 * len(rounds)} min" + (f"; outside: {', '.join(wrong)}" if wrong else "")
-        self.file.put(step, "OUTSIDE" if wrong else "PASS", note=note, rounds=rounds)
+        note = ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f", chip= {chip[-1]:.0f} C after {10 * len(rounds)} min" + (f"; outside: {', '.join(wrong)}" if wrong else "")
+        self.file.put(step, "OUTSIDE" if wrong else "PASS", note=note, rounds=rounds, chip=chip)
 
     def beyond(self, step, now):
         """The points outside their range."""
@@ -873,10 +1055,12 @@ def verdict(steps, file):
             hot.add(s["id"])
     open_ = [n for n, v in r.items() if v in (None, "SKIPPED")]
     outside = [n for n, v in r.items() if v in ("OUTSIDE", "ACCEPTED")]
+    unsure = [n for n, v in r.items() if v == "UNSURE"]
+    outside += unsure
     if open_:
         return "NOT FINISHED", f"{len(open_)} of {len(r)} steps are not done" + (f", {len(outside)} outside the expected range" if outside else "") + "."
     if outside:
-        return "WORKS, WITH QUESTIONS", f"all {len(r)} steps done, {len(outside)} outside the expected range."
+        return "WORKS, WITH QUESTIONS", f"all {len(r)} steps done, {len(outside)} outside the expected range" + (f" or not sure: {', '.join(unsure)}" if unsure else "") + "."
     return "GOOD", f"all {len(r)} steps passed" + (f", except that heat stopped {', '.join(n for n, v in r.items() if v == 'LIMIT')}: that decides about the case, not about the board." if "LIMIT" in r.values() else ".")
 
 
@@ -890,7 +1074,7 @@ def report(file, bench=None):
     steps, res, d = load_steps(file.data["role"]), file.data["results"], file.data
     word, why = verdict(steps, file)
     out = [f"# Board {d['board']}: {word}", "", f"{why[0].upper()}{why[1:]} Module {d['mac'] or 'not read'}, role {d['role']}, {max((r['time'] for r in res.values()), default='no date')[:10]}.", ""]
-    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
+    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Not sure: look again", ("UNSURE",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
         rows = [s for s in steps if file.result(s["id"]) in kinds]
         if rows:
             out += [f"**{title}**", ""]
@@ -911,7 +1095,7 @@ def report(file, bench=None):
     rows = []
     for s in steps:
         g = res.get(s["id"])
-        if g and s["how"] not in ("look", "do") and g["result"] not in ("SKIPPED", "NOT NEEDED") and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
+        if g and s["how"] not in ("look", "do") and g["result"] not in ("SKIPPED", "NOT NEEDED", "LIMIT") and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
             rows.append((s["id"], show(s, g) + ("" if g["result"] == "PASS" else f" **{g['result']}**"), s["expect"].text if s["expect"] else ""))
     pins = [(res[s["id"]]["value"], s) for s in steps if s["id"].startswith("ohm_J4.") and s["id"] in res and res[s["id"]]["value"] is not None]
     if pins:
@@ -929,7 +1113,7 @@ def report(file, bench=None):
     return "\n".join(out) + "\n"
 
 
-SPREAD = {"V": 0.02, "A": 0.05, "ohm": 0.1, "C": 3, "s": 3e-9, "Hz": 1e5, "lx": 1, "%": 3, "F": 1e-4, "dBm": 5, "dB": 2, "": 1}  # less than this is the instrument
+SPREAD = {"V": 0.02, "A": 0.05, "ohm": 0.1, "C": 3, "s": 3e-9, "Hz": 1e5, "lx": 1, "%": 3, "g": 0.05, "F": 1e-4, "dBm": 5, "dB": 2, "": 1}  # less than this is the instrument
 
 
 def differs(step, values):
@@ -939,8 +1123,13 @@ def differs(step, values):
     if math.isinf(high):
         return not math.isinf(low)
     limit = (r.high - r.low) / 4 if math.isfinite(r.high - r.low) else abs(statistics.median(numbers)) / 4
-    noise = 0.002 if r.unit == "mV" else SPREAD[r.kind]  # a step in mV is measured in mV
+    noise = {"mV": 0.002, "kHz": 20}.get(r.unit, SPREAD[r.kind])  # a step in mV is measured in mV; the tone in kHz
     return high - low > max(limit, noise)
+
+
+def waiting(step):
+    """Hours. `hours` includes the `wait` of its step."""
+    return step.get("hours") or step.get("wait", 0) / 60
 
 
 def listing(steps):
@@ -951,7 +1140,7 @@ def listing(steps):
             phase = s["phase"]
             out.append(f"\n{phase['title']}")
         out.append(f"  {'P' if s.get('gate') else ' '} {s['id']:20} {names.get(s['how'], s['how']):12} {s['expect'].text if s['expect'] else 'yes' if s['how'] == 'look' else ''}")
-    out.append(f"\n{len(steps)} steps, {sum(s['how'] == 'auto' for s in steps)} automatic. A person's time, estimated: {sum(s['min'] for s in steps):.0f} minutes, and {sum(s.get('hours', 0) for s in steps):g} hours of waiting.")
+    out.append(f"\n{len(steps)} steps, {sum(s['how'] == 'auto' for s in steps)} automatic. A person's time, estimated: {sum(s['min'] for s in steps):.0f} minutes, and {sum(map(waiting, steps)):.1f} hours of waiting.")
     return "\n".join([*out, "P = protects: every later step with power waits for it."])
 
 
@@ -974,7 +1163,7 @@ def compare(folder):
     said = []
     for s in steps:
         got = [f.result(s["id"]) for f in files]
-        if not s["expect"] and "PASS" in got and any(g in ("STOP", "OUTSIDE", "ACCEPTED") for g in got):
+        if not s["expect"] and "PASS" in got and any(g in ("STOP", "OUTSIDE", "ACCEPTED", "UNSURE") for g in got):
             said.append(f"- `{s['id']}`: " + ", ".join(f"board {n} {g.lower()}" for n, g in zip(names, got) if g))
     return "\n".join(out + (["", "## Checks that differ", ""] + said if said else [])) + "\n"
 
@@ -1021,8 +1210,8 @@ def main():
         later = list(steps)[list(steps).index(a.redo) :] if steps[a.redo].get("gate") else [a.redo]
         later = [n for n in later if file.result(n)]  # a repair at a gate can change everything after it
         if len(later) > FEW:
-            hours = sum(steps[n].get("hours", 0) for n in later)
-            print(f"This clears {len(later)} results" + (f", with {hours:g} hours of waiting" if hours else "") + f": {a.redo} protects what comes after it. Type yes:", end=" ", flush=True)
+            hours = sum(waiting(steps[n]) for n in later)
+            print(f"This clears {len(later)} results" + (f", with {hours:.1f} hours of waiting" if hours else "") + f": {a.redo} protects what comes after it. Type yes:", end=" ", flush=True)
             if sys.stdin.readline().strip().lower() != "yes":
                 sys.exit("\nNothing is cleared.")
         for name in later:

@@ -7,7 +7,7 @@
 
 1. The tests of src/core.hpp, then again with one safety rule broken at a time: each time a test must fail.
 2. The library's own drawing code, with a simulated panel behind it.
-3. The pins in pins.h against the board file.
+3. The pins in pins.h against the board file. In 1 also the I2C addresses, from the wiring of U9 and BOM.md.
 4. The finished program: OE goes high first in the bootloader, in a crash and in a software restart; it fits every quad-flash module.
 5. devboard.py against a simulated development board: it must pass a good one and fail faulty ones.
 """
@@ -19,10 +19,13 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import gen_pins
+
 FW = Path(__file__).resolve().parent
 BUILD = FW.parents[1] / "build"
 LIBRARY = BUILD / "libdeps/board/ESP32 HUB75 LED MATRIX PANEL DMA Display/src"
 STUBS = ["driver/gpio.h", "esp_err.h", "esp_log.h", "esp_attr.h", "esp_heap_caps.h", "esp_rom_sys.h"]  # empty: test_library.cpp has what is needed
+WIRED = gen_pins.addresses((gen_pins.ROOT / "calclock.kicad_pcb").read_text())
 CORE = (FW / "src/core.hpp").read_text()
 TEST = (FW / "test/test_core.cpp").read_text()
 
@@ -91,6 +94,28 @@ FAULTS = [  # what is broken, the text, its replacement
     ("T9 on any channel", "want.channel = (int)ch;", ""),
     ("T9 without an access point", 'if (!st.ssid[0]) return no("T9', 'if (false) return no("T9'),
     ("T9 white at 2.1 A", "constexpr float T9_A = 0.5f", "constexpr float T9_A = 2.1f"),
+    ("a tone never ends", "if (want.tone_hz && since(now, tone_since)", "if (false && since(now, tone_since)"),
+    ("a long tone is one piece", "constexpr uint32_t TONE_PIECE_MS = 5000", "constexpr uint32_t TONE_PIECE_MS = 600000"),
+    ("a long tone ends after its first piece", "if (tone_left) {", "if (false) {"),
+    ("the pin is high for 1 ms", "hz = hz < TONE_MIN_HZ ? TONE_MIN_HZ :", "hz = hz < TONE_MIN_HZ ? 500 :"),
+    ("any pitch is taken", "|| hz < TONE_MIN_HZ || hz > TONE_MAX_HZ ||", "||"),
+    ("a new mode leaves the tone on", "w.tone_id = want.tone_id;", "w.tone_id = want.tone_id, w.tone_hz = want.tone_hz, w.tone_ms = want.tone_ms;"),
+    ("a new tone after a new mode has an old number", "        w.tone_id = want.tone_id;\n", ""),
+    ("U9 at the wrong full scale", "{0x25, 0x04}", "{0x25, 0x14}"),
+    ("INT1 is open-drain", "{0x22, 0}", "{0x22, 0x20}"),
+    ("no taps on X", "0xE0 | t", "0x60 | t"),
+    ("interrupts stay off", "{0x3F, 0x20}", "{0x3F, 0}"),
+    ("g is four times too large", "0.000244f / 4", "0.000244f"),
+    ("up and down are swapped", "names[2 * i + (g[i] < 0)]", "names[2 * i + (g[i] > 0)]"),
+    ("a pulse during the tone is a tap", "if (sounds || (sounded", "if ((sounded"),
+    ("the echo of the tone is a tap", "since(now, ended) < (int)DEAF_MS", "false"),
+    ("deaf for ever after a tone", "since(now, ended) < (int)DEAF_MS", "true"),
+    ("a missing U9 is not said", "    return id < 0 ? ", "    return id < 0 ? \"\" : false ? "),
+    ("a wrong U9 is taken", "if (id == U9_ID) return \"\";", "if (id >= 0) return \"\";"),
+    ("tap without U9", "if (u9_id != U9_ID) return no", "if (false) return no"),
+    ("U9 at the address for SA0 low", "U9_ADDRESS = 0x19", "U9_ADDRESS = 0x18"),
+    ("U8 at a wrong address", "U8_ADDRESS = 0x10", "U8_ADDRESS = 0x11"),
+    ("U9 read at a wrong place", "U9_OUT_X_L = 0x28", "U9_OUT_X_L = 0x26"),
     ("simulated panel after a restart", "want.allowed = false;\n        want.sim = Sim::OFF;", "want.allowed = false;"),
 ]  # fmt: skip
 
@@ -104,6 +129,11 @@ BOARD_FAULTS = [  # a faulty development board, and the check of devboard.py tha
     ("watch does nothing", "watch", "if (watch_s && mode &&", "if (false &&"),
     ("T5 has a line every 10 s", "T5", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
     ("info shows a U8 that is not there", "start is dark", "if (c.real_board) snprintf(u8", "if (true) snprintf(u8"),
+    ("the tone never ends", "tone", "if (want.tone_hz && since(now, tone_since)", "if (false && since(now, tone_since)"),
+    ("a new mode leaves the tone on", "tone", "w.tone_id = want.tone_id;", "w.tone_id = want.tone_id, w.tone_hz = want.tone_hz, w.tone_ms = want.tone_ms;"),
+    ("a long tone ends after its first piece", "tone", "if (tone_left) {", "if (false) {"),
+    ("hardly any stack left", "stack", "never used\\r\\n\", free);", "never used\\r\\n\", free / 20);"),
+    ("a restart that nobody asked for", "watch", "watch_s = (int)v;", "watch_s = (int)v, test = 'c';"),
     ("lit in T7", "T7", "if (m == 7) want.six = true;", "if (m == 7) want.six = want.lit = true, want.level = 9;"),
 ]  # fmt: skip
 
@@ -115,7 +145,7 @@ def run(core):
         (d / "src").mkdir(), (d / "test").mkdir()
         (d / "src/core.hpp").write_text(core)
         (d / "test/t.cpp").write_text(TEST)
-        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
+        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", *(f"-DWIRED_{part}={n}" for part, n in WIRED.items()), "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
         if cc.returncode:
             return False, False, cc.stderr[-600:]
         try:
@@ -162,7 +192,23 @@ def broken_board(fault):
     name, check, old, new = fault
     assert CORE.count(old) == 1, f"{name}: text found {CORE.count(old)} times"
     good, text = devboard(CORE.replace(old, new), check)
+    if "nobody asked for" in name:
+        good = good and text.count("FAIL") == 1 and "the board restarted by itself: crash" in text
     return good, f"{'caught' if good else 'MISSED'}  devboard.py: {name}"
+
+
+def clock_board():
+    """devboard.py on a clock board, by mistake: U8 answers. It must stop there, before anything can light the panel."""
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "world").write_text("panel=2.9")
+        subprocess.run(["c++", "-std=c++17", "-w", "-o", d / "fake", FW / "test/fake_board.cpp"], check=True)
+        (d / "clock").write_text(f'#!/bin/sh\nexec "{d}/fake" "$1" "{d}/world" "{d}/lit"\n')
+        (d / "clock").chmod(0o755)
+        r = subprocess.run([FW / "devboard.py", "--fake", d / "clock"], capture_output=True, text=True, timeout=120)
+        lit = (d / "lit").exists()
+    good = r.returncode == 1 and not lit and [line[:5] for line in r.stdout.splitlines()] == ["FAIL ", "Stopp"] and "U8 answers: this is a clock board" in r.stdout
+    return good, f"{'ok    ' if good else 'WRONG '} devboard.py stops on a clock board, and runs no later check" + ("" if good else f": {r.stdout}{r.stderr}")
 
 
 def variants():
@@ -173,6 +219,16 @@ def variants():
     r = subprocess.run(["uv", "run", "--with", "pyserial==3.5", "python", "-c", text], cwd=FW, input="|".join(cases), capture_output=True, text=True, check=True)
     answers = eval(r.stdout)
     return [a is None for a in answers] == [True, True, False, False, False, False], f"variants: {answers}"
+
+
+def question():
+    """--load on a board that nobody has looked at. The port does not exist, so nothing can be loaded."""
+    said = {}
+    for name, answer, more in (("nobody", "", []), ("no", "no\n", []), ("yes", "yes\n", []), ("flag", "", ["--pins-free"])):
+        r = subprocess.run([FW / "devboard.py", "--port", "/dev/none", "--load", *more], input=answer, capture_output=True, text=True)
+        said[name] = "asked" if "look at the pin picture" in r.stderr else "went on" if "esptool cannot talk" in r.stderr else r.stderr
+        said[name] += "" if r.returncode else ", ended with 0"
+    return said == {"nobody": "asked", "no": "asked", "yes": "went on", "flag": "went on"}, f"--load asks first: {said}"
 
 
 def program():
@@ -186,7 +242,8 @@ def program():
     def calls(text):
         return re.findall(r"call\d+\s+\w+ <(\w+)>", text)
 
-    def oe_first(text):  # GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and GPIO_FUNC21_OUT_SEL are written before any call
+    def oe_first(text):
+        """Before any call: GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and GPIO_FUNC21_OUT_SEL, then the buzzer low: GPIO_OUT_W1TC, GPIO_ENABLE_W1TS and GPIO_FUNC2_OUT_SEL."""
         head = re.split(r"\bcallx?\d+\b", text)[0]
         base, stores = {}, []
         for op, reg, rest in re.findall(r"\t(\S+)\s+(a\d+), (.*)", head):
@@ -198,7 +255,8 @@ def program():
                     stores.append(base[to] + int(offset, 0))
             elif not op.startswith(("s", "b", "memw")) or op.startswith(("sl", "sr", "sub", "sext")):
                 base.pop(reg, None)
-        return stores[:3] == [0x60004008, 0x60004024, 0x600045A8]
+        buzzer = [s for s in stores[3:] if 0x60004000 <= s < 0x60005000]
+        return stores[:3] == [0x60004008, 0x60004024, 0x600045A8] and buzzer[:3] == [0x6000400C, 0x60004024, 0x6000455C]
 
     everything = subprocess.run([tool, "-d", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
     others = set()
@@ -220,8 +278,12 @@ def program():
     for name in ("bootloader.bin", "firmware.bin"):  # ESP-IDF refuses to start if the flash is smaller than the size in this header
         head = (BUILD / "fw/board" / name).read_bytes()[:4]
         results[f"{name}: for 4 MB flash or more, not octal"] = head[0] == 0xE9 and head[2] <= 3 and head[3] >> 4 == 2
+    main_text = (FW / "src/main.cpp").read_text()
+    results["U8 and U9 are opened at the addresses of core.hpp, at 100 kHz"] = re.findall(r"scl_speed_hz = (\w+)", main_text) == ["100000"] and re.findall(r"device_address = (\w+);(?:(?!device_address).)*?&(\w+)\)\);", main_text, re.S) == [("U8_ADDRESS", "veml"), ("U9_ADDRESS", "u9")]
     results["the display library gets the refresh rate that was asked for"] = "speed, 0, c.phase, c.refresh, 8);" in (FW / "src/main.cpp").read_text()
-    main = (FW / "src/main.cpp").read_text()
+    made = (BUILD / "fw/board/config/sdkconfig.h").read_text()
+    results["the main task has 8192 bytes of stack"] = "#define CONFIG_ESP_MAIN_TASK_STACK_SIZE 8192\n" in made
+    results["a crash also writes to USB, the log does not"] = "#define CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG 1\n" in made and "esp_log_set_vprintf" in code("firmware.elf", "app_main")
     config = int(re.search(r"l32r\s+a\d+, .*\((\w+) <", code("firmware.elf", "esp_brownout_init"))[1], 16)  # its brownout_hal_config_t: threshold, enabled, ...
     data = subprocess.run([tool, "-s", f"--start-address={config}", f"--stop-address={config + 2}", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
     results["brown-out reset on, at level 4 = 2.84 V"] = re.search(rf"^ {config:x} (\w+)", data, re.M)[1] == "0401"
@@ -237,16 +299,16 @@ def pins():
 built, passed, out = run(CORE)
 print("rules as written:", out)
 with ThreadPoolExecutor(3) as pool:
-    others = [pool.submit(f) for f in (library, program, pins, variants)]
+    others = [pool.submit(f) for f in (library, program, pins, variants, question)]
     results = list(pool.map(broken, FAULTS))
 with ThreadPoolExecutor(3) as pool:  # after the others: it measures time
-    good_board = pool.submit(devboard, CORE)
+    good_board, clock = pool.submit(devboard, CORE), pool.submit(clock_board)
     boards = list(pool.map(broken_board, BOARD_FAULTS))
 for name, caught, first in results:
     print(f"{'caught' if caught else 'MISSED'}  {name}: {first}")
 missed = [name for name, caught, _ in results if not caught]
 print(f"{len(results) - len(missed)} of {len(results)} planted faults caught")
-for job in others:
+for job in [*others, clock]:
     good, text = job.result()
     passed &= good
     print("\n" + text)

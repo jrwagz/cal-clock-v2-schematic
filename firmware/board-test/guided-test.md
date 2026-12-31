@@ -18,16 +18,19 @@
 
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
-| Boards 3 to 5 | 151 | 36 | About 1 h 35 min, and 45 min of waiting |
-| Second board | 179 | 41 | About 3 h 5 min, and 8 hours of heat tests |
-| First board | 255 | 54 | About 6 h 20 min, and 9.5 hours of heat tests |
+| Boards 3 to 5 | 170 | 44 | About 1 h 45 min, and 45 min of waiting |
+| Second board | 206 | 56 | About 3 h 35 min, and 11 hours of waiting, mostly heat tests |
+| First board | 291 | 73 | About 7 h 20 min, and 13.5 hours of waiting, mostly heat tests |
 
+- **The chip's own temperature sensor (M4, first and second board).** Every heat reading also stores what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
 - **A known point comes first** in each group of checks that a lead in the air would pass: ground to ground, or 5 V. If it does not read right, nothing after it counts.
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
   adapter off first, then the power.**
 - **Answer** with a number and its unit (`4.98 V`, `75 mV`, `open`), `yes`, `no`, `ok`, `skip` or `quit`. The same command goes on where you stopped.
 - **Several boards side by side:** one window and one adapter for each. The program knows each board by its module and refuses another one.
+- **Buzzer and motion sensor (M13, M14):** the program asks first whether they are fitted. `skip` leaves out all their steps, and the board can still be good.
+  Where you judge by ear, `not sure` is an answer: the page then says "works, with questions".
 - **While the panel is lit**, the program sends a sign of life. If the computer falls asleep, the program ends or the wire comes off, the board makes the panel dark after
   60 s. So keep the computer awake (`caffeinate -i ./validate.py ...`). If nobody answers for 20 minutes, or on `quit` or Ctrl+C, the panel goes dark too.
 - **STOP:** switch off and unplug first. After the repair: `--redo STEP`; for a protecting step it also asks everything after it again. Before it clears more than 5 results, it says how many and waits for "yes".

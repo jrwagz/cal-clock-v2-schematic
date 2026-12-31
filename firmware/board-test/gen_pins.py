@@ -25,7 +25,7 @@ TAKEN = {  # pins that a development board or a module with other memory uses it
 }  # fmt: skip
 OTHER = {  # name: a pad at the far end of the line
     "LED": "U5.9", "USER": "SW1.1", "PANEL_I": "R19.2",
-    "SDA": "U8.4", "SCL": "U8.1", "UART_TX": "TP8.1", "UART_RX": "TP9.1",
+    "SDA": "U8.4", "SCL": "U8.1", "MOTION_INT": "U9.12", "BUZZER": "R22.1", "UART_TX": "TP8.1", "UART_RX": "TP9.1",
 }  # fmt: skip
 
 
@@ -37,13 +37,28 @@ def gpio_of_pad():
     return {f"U3.{pad}": int(m[1]) for pad, name in names.items() if (m := re.search(r"IO(\d+)", name))}
 
 
+def nets(board):
+    """Pad: net, from the text of a board file."""
+    return {
+        f"{props(part)['Reference']}.{pad[1]}": kids(pad, "net")[0][-1]
+        for part in kids(sexpr(board), "footprint") for pad in kids(part, "pad") if kids(pad, "net")
+    }  # fmt: skip
+
+
+def addresses(board):
+    """The I2C addresses that core.hpp must use. U9: from the wiring of SA0, pad 3 (DS11811 rev 9, p. 28: low = 0x18, high = 0x19;
+    p. 4: pulled up inside, so open = high), and BOM.md must say the same. U8 has one fixed address: from BOM.md."""
+    sa0 = nets(board)["U9.3"]
+    assert sa0 in ("GND", "+3V3") or sa0.startswith("unconnected-"), sa0
+    bom = {ref: int(re.search(rf"^\| 1 \| {ref} \|.*address (0x\w+)", (ROOT / "BOM.md").read_text(), re.M)[1], 16) for ref in ("U8", "U9")}
+    wired = 0x18 if sa0 == "GND" else 0x19
+    assert bom["U9"] == wired, f"BOM.md says {bom['U9']:#x} for U9, but SA0 is wired for {wired:#x}"
+    return bom
+
+
 def pins(board):
     """Name: GPIO, from the text of a board file."""
-    net_of = {}
-    for part in kids(sexpr(board), "footprint"):
-        for pad in kids(part, "pad"):
-            if kids(pad, "net"):
-                net_of[f"{props(part)['Reference']}.{pad[1]}"] = kids(pad, "net")[0][-1]
+    net_of = nets(board)
     gpio = {net_of[pad]: n for pad, n in gpio_of_pad().items() if pad in net_of}
 
     def through_buffer(pad):

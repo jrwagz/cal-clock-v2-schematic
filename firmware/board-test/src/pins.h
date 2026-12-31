@@ -19,5 +19,7 @@
 #define PIN_PANEL_I 9
 #define PIN_SDA 42
 #define PIN_SCL 41
+#define PIN_MOTION_INT 1
+#define PIN_BUZZER 2
 #define PIN_UART_TX 43
 #define PIN_UART_RX 44

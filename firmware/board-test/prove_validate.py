@@ -115,6 +115,11 @@ class Script:
         if (name, kind) in self.quit_at:
             self.quit_at.remove((name, kind))
             raise KeyboardInterrupt
+        if kind == "power":  # after an hour without power; only now it gets some
+            self.set(chip=27)
+            self.power_cycle()
+        if kind == "tapped":
+            self.set(knock=self.world.get("knock", 0) + int(step["arg"][0]))
         if self.bad.get((name, kind)):
             return self.bad[name, kind].pop(0)
         if kind in ("ready", "setup"):
@@ -123,9 +128,16 @@ class Script:
         if kind == "value":
             return self.good(step)
         if kind.startswith("point:"):
-            wide = {t.split()[0]: t.split()[1:] for t in step["points"]}.get(kind[6:], ["30"])
-            return "25 C" if kind == "point:room" else f"{(float(wide[0]) + float(wide[-1])) / 2:g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+            if kind == "point:room" and name == "heat_T2":
+                self.set(chip=32)  # no "ready" before it. 30 - 32 + 2 = 0: 3 more than with Wi-Fi
+            return "25 C" if kind == "point:room" else f"{self.point(step, kind[6:]):g} C"
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "placed": "ok", "loud": "66 dB", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+
+    @staticmethod
+    def point(step, name):
+        """The middle of the expected range of one thermometer."""
+        wide = {t.split()[0]: t.split()[1:] for t in step["points"]}.get(name, ["30"])
+        return (float(wide[0]) + float(wide[-1])) / 2
 
     def prepare(self, step, kind):
         name, phase = step["id"], step["phase"]["id"]
@@ -135,6 +147,11 @@ class Script:
         lux = float(name[3:]) if name.startswith("lx_") else lux
         if lux is not None:
             self.set(lux=lux)
+        if step["how"] == "heat":  # the correction is 24 + 1 - 27 = -2; the panel's back is so much hotter than the corrected chip:
+            hotter = {"heat_open_0.5": -3, "heat_open_1.5": 8, "heat_open_2.1": 13, "heat_closed_0.5": -3, "heat_closed_1.0": 3}.get(name, 10)
+            self.set(chip=round(self.point(step, "back") - hotter) + 2)
+        if name in (ways := {"m14_flat": (0.02, -0.03, 0.99), "m14_standing": (0.01, -1.01, 0.04), "m14_side": (0.98, 0.02, 0.05)}):
+            self.set(**dict(zip(("gx", "gy", "gz"), ways[name], strict=True)))
         if name == "hot_amps":
             self.set(load=1.9, panel=0)
         if name in ("serial", "OE_pin", "hot_amps", "amps_1", "amps_4", "fit", "polarity", "m12_bare", "m12_clock") or kind == "setup" and phase == "table":
@@ -183,7 +200,7 @@ def compile_fake(work, name, core=CORE):
     return d / "fake"
 
 
-CORE_FAULTS = {"no_limit": ("if (amps > FREE_A && !want.allowed)", "if (false)"), "no_guard": ("m < w.base_mv + RISE_MV", "false")}
+CORE_FAULTS = {"not_deaf": ("if (sounds || (sounded", "if ((false && sounded"), "no_limit": ("if (amps > FREE_A && !want.allowed)", "if (false)"), "no_guard": ("m < w.base_mv + RISE_MV", "false")}
 AUTO_FAULTS = {  # step: (world, which program, answers)
     "CC": ({}, "good", {("CC", "cc1"): ["0 V"]}),
     "load": ({}, "good", {("load", "load"): ["x"]}),
@@ -292,6 +309,9 @@ def answers(M=V):
         (["5.0 V", "yes"], "STOP", 5.0),
         (["3.22 V"], "OUTSIDE", 3.22),
         (["skip"], "SKIPPED", None),
+        (["open", "yes"], "STOP", "ohm_F1"),
+        (["open", "yes"], "STOP", "ohm_TP4"),
+        (["open"], "PASS", "ohm_TP1"),  # its STOP is "under 100 ohm"
     ):
         with tempfile.TemporaryDirectory() as d:
             queue = list(typed)
@@ -304,11 +324,11 @@ def answers(M=V):
             file = M.File(d, "1")
             file.data["role"] = "other"
             run = M.Run(file, d, None, Person)
-            step = steps["way_C2" if value is None and "skip" not in typed else "3V3"]
+            step = steps[value] if isinstance(value, str) else steps["way_C2" if value is None and "skip" not in typed else "3V3"]
             try:
                 run.run_step(step, False)
                 got = file.data["results"][step["id"]]
-                if queue or got["result"] != result or (value and abs(got["value"] - value) > 1e-6):
+                if queue or got["result"] != result or (value and (got["value"] != "open" if isinstance(value, str) else abs(got["value"] - value) > 1e-6)):
                     bad.append(f"{typed}: {got}, left {queue}")
             except IndexError:
                 bad.append(f"{typed}: asked for more")
@@ -367,6 +387,232 @@ def arithmetic(M=V):
         bad += [f"cap {cap}, sum {sum_}"] if abs(cap[0] - (1 + 5 / 32)) > 1e-9 or not cap[1].startswith("first: back") or not cap[1].endswith("1.1 A") or sum_ != 98 else []
         file.data["results"]["heat_closed_1.0"]["rounds"][1] = hot | {"back": 80}
         bad += ["a hot panel is not seen"] if run.do_heat_line(steps["heat_line_1.5"])[0] != 1 else []
+    return bad
+
+
+def new_parts(work, fakes, good, M=V):
+    """M13 and M14: every fault of the buzzer and of U9 is seen, a board without them can be GOOD, and 'not sure' is no yes."""
+    role, steps = "other", V.load_steps("other")
+    ids = [s["id"] for s in steps]
+    base = {"shake": 1}
+
+    def play(begin, end, world=None, bad=(), fake="good"):
+        f, who, _, _ = session(work, fakes[fake], role, bad=bad, world=base | (world or {}), before=(good, begin), quit_at=[(n, k) for n in ids[ids.index(end) + 1 :][:1] for k in ("setup", "ready", "look")], M=M)
+        return f, " ".join(who.said), {n: f.result(n) for n in ids[ids.index(begin) : ids.index(end) + 1]}
+
+    def whole(f):
+        """The verdict, if all that was not played here is as on the good board."""
+        for n, r in good.data["results"].items():
+            f.data["results"].setdefault(n, r)
+        return M.verdict(M.load_steps(role), f)
+
+    def missing():
+        f, said, got = play("motion_fitted", "m14_taps", {"no_u9": 1})
+        ok = got["m14_id"] == "OUTSIDE" and "U9 does not answer at 0x19" in said and got["m14_taps"] is None and M.verdict(steps, f)[0] == "NOT FINISHED"
+        return [] if ok else [f"U9 missing: {got}"]
+
+    def wrong():
+        f, said, got = play("motion_fitted", "m14_id", {"other_u9": 1})
+        return [] if got["m14_id"] == "OUTSIDE" and "wrong identity: 0x33 instead of 0x44" in said else [f"wrong identity: {got}"]
+
+    def endless():
+        f, said, got = play("m13_ends", "m13_sound", {"endless": 1})
+        ok = got == {"m13_ends": "STOP", "m13_sound": None} and "the tone does not end" in said and "SWITCH OFF and unplug" in said and M.verdict(steps, f)[0] == "BAD"
+        return [] if ok else [f"endless tone: {got}, {said[-300:]}"]
+
+    def shaken():
+        """Every tone shakes U9: the firmware must not take that for taps. Without the rule in core.hpp it does."""
+        f, _, got = play("m14_with_buzzer", "m14_with_buzzer")
+        g, _, not_deaf = play("m14_with_buzzer", "m14_with_buzzer", fake="not_deaf")
+        kept = f.data["results"]["m14_with_buzzer"]
+        return ([] if got["m14_with_buzzer"] == "PASS" and kept["kept"] >= 10 and kept["value"] == 0 else [f"tap during the tone: {kept}"]) + (
+            [] if not_deaf["m14_with_buzzer"] == "OUTSIDE" else [f"a tap during the tone counts, and nobody sees it: {g.data['results']['m14_with_buzzer']}"])  # fmt: skip
+
+    def left_out():
+        f, _, got = play("buzzer_fitted", "m14_taps", {"no_u9": 1}, {("buzzer_fitted", "look"): ["skip"], ("motion_fitted", "look"): ["skip"]})
+        f.data["results"] = {n: r for n, r in f.data["results"].items() if r["result"] == "NOT NEEDED" or not n.startswith(("m13", "m14"))}
+        for n, r in good.data["results"].items():
+            if not n.startswith(("m13", "m14")):
+                f.data["results"].setdefault(n, r)
+        verdict = M.verdict(M.load_steps(role), f)
+        return [] if got["buzzer_fitted"] == got["motion_fitted"] == "NOT NEEDED" and got["m13_ends"] is got["m14_id"] is None and verdict[0] == "GOOD" else [f"without the parts: {got} {verdict}"]
+
+    def unsure():
+        f, _, got = play("m13_sound", "m13_sound", bad={("m13_sound", "look"): ["maybe", "not sure"]})
+        word, why = whole(f)
+        page = M.report(f)
+        return [] if got["m13_sound"] == "UNSURE" and word == "WORKS, WITH QUESTIONS" and "not sure: m13_sound" in why and "**Not sure: look again**" in page else [f"not sure: {got} {word} {why}"]
+
+    def turned():
+        """The same axis twice, then a board that is not straight."""
+        f, said, got = play("m14_standing", "m14_standing", {"gx": 0.02, "gy": -0.03, "gz": 0.99})
+        g, tilted, got2 = play("m14_flat", "m14_flat", {"gx": 0.3, "gz": 0.95})
+        return [] if got["m14_standing"] == got2["m14_flat"] == "OUTSIDE" and "on the same axis as in m14_flat" in said and "not straight" in tilted else [f"position: {got}, {got2}"]
+
+    def few():
+        f, _, got = play("m14_taps", "m14_taps", {"knock": 0})
+        return [] if got["m14_taps"] == "OUTSIDE" else [f"no tap is felt: {got}"]
+
+    with ThreadPoolExecutor(4) as pool:
+        return sum((job.result() for job in [pool.submit(f) for f in (missing, wrong, endless, shaken, left_out, unsure, turned, few)]), [])
+
+
+def long_tone(M=V):
+    """M13: the 10 minutes end at the limit of BZ1, and the panel is dark and silent then. Without a board."""
+    bad, step = [], next(s for s in M.load_steps("first") if s["id"] == "m13_long")
+    for hot, want, sent in ((["48 C", "52 C"], 7, ["tone 2700 600", "tone off"]), (["80 C"], 35, ["tone 2700 600", "dark"]), (["70 C", "81 C"], 36, ["tone 2700 600", "dark"])):
+        did, answers = [], ["45 C", *hot]
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, types.SimpleNamespace(second=1, say=lambda text: None, ask=lambda *a: answers.pop(0) if answers else "20 C"))
+        run.b = types.SimpleNamespace(ask=lambda text, pattern: did.append(text))
+        run.dark, run.hold = lambda: did.append("dark"), lambda minutes, what: did.append(minutes)
+        got = run.do_long_tone(step)[0]
+        times, orders = [d for d in did if isinstance(d, int)], [d for d in did if isinstance(d, str)]
+        bad += [f"{hot}: {got}, {did}"] if got != want or orders != sent or times != [5] * len(hot) or answers else []
+    return bad
+
+
+def asked_again(M=V):
+    """No answer at all: the command goes out once more. A wrong answer, or a refusal, counts at once. Without a board."""
+    bad, status, good = [], "t=5 board=1 T0 dark level=0/56 gpio9=0mV raw=0A lux=1 reset=crash", "Dark. Refresh rate set"
+    for name, answers, sent, ok in (
+        ("at once", [[good]], 1, True), ("lost", [["refresh 200", status, "Watch on: 60 s"], [good]], 2, True), ("late", [[], [good, good]], 2, True),
+        ("silent", [[], []], 2, False), ("wrong", [["Hello"], [good]], 1, False), ("refused", [["REFUSED: no"], [good]], 1, False),
+        ("wrong, then a sign of life", [["Hello", status], [good]], 1, False),
+    ):  # fmt: skip
+        out, queue, log = [], [], []
+
+        def lines(seconds, queue=queue, log=log):
+            while queue:
+                log.append(queue.pop(0))
+                yield log[-1]
+
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, None)
+        run.dev, run.b = devboard, types.SimpleNamespace(log=log, speed=1, lines=lines, send=lambda text, out=out, queue=queue, answers=answers: (out.append(text), queue.extend(answers.pop(0))))
+        try:
+            got = run.command("refresh 200") == good
+        except devboard.Failed:
+            got = False
+        except Exception as e:  # Silent must not come out
+            got = repr(e)
+        bad += [f"{name}: {got}, sent {len(out)} times, left {queue}"] if got is not ok or len(out) != sent or ok and queue else []
+    said, loaded, words = [], [], ["no", "yes"]
+    run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, "/dev/adapter", types.SimpleNamespace(say=said.append, load=loaded.append, ask=lambda step, kind, *a: words.pop(0) if kind == "only" else "/dev/null"))
+    run.do_load({"id": "load", "lit": False})
+    return bad + ([] if not words and said == ["  Unplug the others."] and loaded == ["/dev/null"] else [f"loading: {said} {loaded}"])
+
+
+def power_in_hand(M=V):
+    """The start text after a person switched the power, wherever it comes. After that, and for any other reason, a start is a STOP. Without a board."""
+    bad, t0, on, crash = [], "T0. Dark.", "Start after power-on-or-RESET. Dark, mode T0. Type help.", "Start after crash. Dark, mode T0. Type help."
+    info = "info: mac=02"
+    for name, answers, ok in (
+        ("was there before", [[t0], [t0]], True), ("before the first answer", [[info, on, t0], [t0]], True), ("after the first answer", [[t0], [info, on, t0]], True),
+        ("took the first command with it", [[info, on], [t0], [t0]], True), ("crash", [[t0], [info, crash, t0]], False), ("later", [[t0], [t0], [on, "Dark. Clock set"]], False),
+    ):  # fmt: skip
+        queue, log, left = [], [], [*answers, ["Dark. Clock set"]] if name != "later" else list(answers)
+
+        def lines(seconds, queue=queue, log=log):
+            while queue:
+                log.append(queue.pop(0))
+                yield log[-1]
+
+        board = types.SimpleNamespace(log=log, speed=1, lines=lines, send=lambda text, queue=queue, left=left: queue.extend(left.pop(0)), info=lambda: (["mac=02"], ""))
+        run = M.Run(types.SimpleNamespace(data={"role": "first", "mac": None}), None, "/dev/adapter", None, lambda board=board: board)
+        try:
+            run.connect()
+            got = run.command("clock 10") == "Dark. Clock set" and not left
+        except M.Halt:
+            got = False
+        except Exception as e:
+            got = repr(e)
+        bad += [f"start text, {name}: {got}"] if got is not ok else []
+    return bad
+
+
+class Replugs(Script):
+    """The clock does not stand still in T0. Before 'again' the person switches the power off and on."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "again":
+            self.asked.append((step["id"], kind, timeout, step["lit"]))
+            self.always.pop("leak", None)
+            self.set()
+            self.power_cycle()
+            return "again" if sum(a[1] == kind for a in self.asked) < 3 else "no"
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+class Resets(Script):
+    """The board starts again by itself while the person reads the meter."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        answer = super().ask(step, kind, prompt, timeout, beat)
+        if kind == "value":
+            self.power_cycle()
+        return answer
+
+
+def starts(work, fake, good, M=V):
+    """The power goes off and on before 'again': no fault, also if the start comes late. A start while a meter is read: STOP."""
+    steps = [s["id"] for s in V.load_steps("other")]
+    (late, who), (alone, _) = [
+        ((s := session(work, fake, "other", before=(good, name), quit_at=[(steps[steps.index(name) + 1], k) for k in ("setup", "ready", "look", "value")], who=who, world=world, M=M))[0].data["results"].get(name), s[1])
+        for name, who, world in (("quiet", Replugs, {"late": 1000, "leak": 10}), ("amps_4", Resets, {}))]  # fmt: skip
+    return ([] if late and late["result"] == "PASS" and sum(a[1] == "again" for a in who.asked) == 1 else [f"power off and on before 'again': {late}"]) + ([] if alone and alone["result"] == "STOP" and "Start after power-on" in alone["note"] else [f"a start by itself: {alone}"])
+
+
+def quieter(M=V):
+    """M13: the worse place of the closed clock counts. And the minutes that a step makes a person wait are in the list. Without a board."""
+    bad, step = [], next(s for s in M.load_steps("first") if s["id"] == "m13_closed")
+    for loud, want in ((["66 dB", "61 dB"], 9), (["72 dB", "65 dB"], 5), (["75 dB", "74 dB"], -4)):
+        sent = []
+        run = M.Run(types.SimpleNamespace(data={"role": "first", "results": {"m13_1m": {"value": 70.0}}}), None, None, types.SimpleNamespace(say=lambda text: None, ask=lambda step, kind, *a, loud=loud: "ok" if kind == "placed" else loud.pop(0)))
+        run.b = types.SimpleNamespace(ask=lambda text, pattern, sent=sent: sent.append(text))
+        got = run.do_quieter(step)[0]
+        bad += [f"{want}: {got}, {sent}"] if abs(got - want) > 1e-9 or sent != ["tone 2700 60", "tone 2700 60", "tone off"] or step["expect"].has(got) != (want <= 6) else []
+    text = M.listing(M.load_steps("other"))
+    return bad + ([] if " 0.8 hours of waiting" in text else [text.splitlines()[-2]])
+
+
+def chip_sensor(M=V):
+    """M4: the correction of the chip's sensor, and the mean of its last 60 lines. By hand, without a board."""
+    bad, steps = [], {s["id"]: s for s in M.load_steps("first")}
+
+    def one(room, ages, shown):
+        """(result or what was wrong, the questions in their order)"""
+        run, asked = M.Run(types.SimpleNamespace(data={"role": "first", "results": {}}), None, None, None), []
+        run.b = "from before: not used"
+
+        def power():
+            run.b = types.SimpleNamespace(log=["t=9999 chip=60C"], lines=lambda seconds: [])
+
+        def status(count):
+            run.b.log += [f"t={t} T0 dark lux=1.00 chip={c}C wifi=-dBm" for t, c in zip(ages, shown, strict=True)]
+            return [{"line": line} for line in run.b.log[-count:]]
+
+        run.person = types.SimpleNamespace(second=1, say=lambda text: None, ask=lambda step, kind, *a: asked.append((kind, run.b)) or {"room": f"{room} C", "power": "ok"}[kind])
+        run.connect, run.status = power, status
+        try:
+            return run.do_chip_room(steps["chip_room"])[0], asked
+        except devboard.Failed as e:
+            return str(e), asked
+
+    fresh = range(3, 13)
+    got, asked = one(24, fresh, [27] * 5 + [28] * 5)
+    bad += [f"correction {got}, asked {asked}"] if got != 24 + 1 - 27.5 or asked != [("room", None), ("power", None)] else []
+    for room, ages, words in ((24, range(300, 310), "warm already"), (24, range(52, 62), "warm already"), (17, fresh, "the room must have"), (31, fresh, "the room must have")):
+        got = one(room, ages, [27] * 10)[0]
+        bad += [f"room {room}, power for {ages[-1]} s: {got}"] if words not in str(got) else []
+    run = M.Run(types.SimpleNamespace(data={"role": "first", "results": {"chip_room": {"value": -2.5}, "heat_closed_1.0": {"rounds": [{"back": 50}, {"back": 65}], "chip": [40, 63.5]},
+                                                                          "heat_open_0.5": {"rounds": [{"back": 30}], "chip": [35.5]}, "heat_T2": {"rounds": [{"back": 30}], "chip": [32.5]}}}), None, None, None)  # fmt: skip
+    for name, want in (("closed_1.0", 4), ("open_0.5", -3), ("T2", 3)):
+        got = run.do_heat_chip(steps[f"heat_chip_{name}"])[0]
+        bad += [f"heat_chip_{name}: {got}, not {want}"] if got != want else []
+    run.b = types.SimpleNamespace(log=["t=1 chip=90C"] * 5 + ["t=2 chip=50C"] * 40 + ["T5 holds", "t=3 chip=-4C", "t=4 chip=44C"] * 30)
+    bad += ["mean of 60 lines"] if (run.chip(60), run.chip(500, 5)) != (20, (50 * 40 + 40 * 30) / 100) else []
+    low = steps["heat_chip_open_0.5"]
+    run.folder = Path("nowhere")
+    bad += ["-3 C is not taken"] if (run.judge(low, -3), run.judge(low, 8), run.judge(low, -11)) != ("PASS", "OUTSIDE", "OUTSIDE") else []
     return bad
 
 
@@ -692,6 +938,30 @@ TOOL_FAULTS = [
     ("BAD is not said", '    if stop:\n        return "BAD"', '    if False:\n        return "BAD"'),
     ("front and back are swapped", '"front": (7, 0, 1), "back": (3, 4, 5)', '"back": (7, 0, 1), "front": (3, 4, 5)'),
     ("the line forgets the room", 'high[n] - high["room"]', "high[n] - 25"),
+    ("the chip's sensor is not corrected", '["chip"][-1] + r["chip_room"]["value"]', '["chip"][-1]'),
+    ("the correction has the wrong sign", 'float(step["arg"][0]) - shown,', 'float(step["arg"][0]) - 2 * room + shown,'),
+    ("the chip warms itself: forgotten", 'return room + float(step["arg"][0]) - shown', "return room - shown"),
+    ("a warm board is taken as cold", "if age > QUICK_S:", "if False:"),
+    ("any room is taken", "if not wanted.has(room):", "if False:"),
+    ("the chip of the first reading counts", 'r[name]["chip"][-1]', 'r[name]["chip"][0]'),
+    ("the mean of all lines, not of the last 60", "line))][-count:]", "line))]"),
+    ("lines from before count", "self.b.log[since:]", "self.b.log"),
+    ("less than nothing is a STOP", 'low = min(low, -high) if step.get("signed") else low', "pass"),
+    ("the long tone goes on over the limit of BZ1", "if hot >= limit:", "if False:"),
+    ("an answer that is only lost counts as a fault", "        except Silent:\n            pass", "        except Silent as e:\n            raise self.dev.Failed(str(e)) from None"),
+    ("a wrong answer gets a second try", "(self.dev.Failed if heard else Silent)", "Silent"),
+    ("one wrong answer is forgotten with the next line", "heard |= not", "heard = not"),
+    ("'open' is no STOP", " or value == self.high == math.inf", ""),
+    ("the start after power-on is a fault", 'if self.power and "Start after power-on" in line:', "if False:"),
+    ("any start is allowed while we connect", 'if self.power and "Start after power-on" in line:', 'if self.power and "Start after" in line:'),
+    ("a start is allowed for ever", "        self.power = False\n", ""),
+    ("the first answer is believed", "for _ in range(2):  # the answers", "for _ in range(1):  # the answers"),
+    ("the start text is the answer", "                heard = False\n                continue\n", "                heard = False\n"),
+    ("the start text is a wrong answer", "                heard = False\n", "                heard = True\n"),
+    ("the late answer stays in the line", "for _ in self.b.lines(1):  # the first", "for _ in ():  # the first"),
+    ("loads onto any board", 'yes", "no")) == "no":\n            self.person.say("  Unplug', 'yes", "no")) == "":\n            self.person.say("  Unplug'),
+    ("the wall is not looked at", "return max(got.values()),", "return min(got.values()),"),
+    ("minutes of waiting are not counted", 'step.get("hours") or step.get("wait", 0) / 60', 'step.get("hours", 0)'),
     ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
     ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
     ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
@@ -717,7 +987,15 @@ WATCH_FAULTS = [
 ]
 
 
+START_FAULTS = [("power off and on before 'again' is a fault", "self.power = self.power or not self.now", "pass")]
 ORDER_FAULTS = [("the order of the blind test is known", "random.shuffle(order)", "order.sort()")]
+PART_FAULTS = [
+    ("a tone that never ends passes", "if (after := self.sounds()) != (0, 0):", "if (after := self.sounds()) is None:"),
+    ("a wrong U9 passes", 'if got != step["arg"][0]:', "if False:"),
+    ("'not sure' is a yes", '"not sure": "UNSURE"', '"not sure": "PASS"'),
+    ("the axis may be the same twice", "if name != step[\"id\"] and old and old[1] == up[1]:", "if False:"),
+    ("a tilted board passes", 'if not all(Range(step["others"]).has(v) for v in rest):', "if False:"),
+]
 BLIND_FAULTS = [
     ("the blind test leaves its rate to the next step", "        self.settings = {}  # what we leave behind is not the start value\n", ""),
     ("no step asks for 200", '"refresh": "200", ', ""),
@@ -745,7 +1023,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -761,6 +1039,9 @@ def main():
             guards = [pool.submit(protects, s, other, fakes, work, "other") for s in todo if other.result(s["id"])]
             quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
             slips = [pool.submit(strangers, work, fakes["good"], other, M) for M in (V, *map(broken, STRANGER_FAULTS))]
+            begun = [pool.submit(starts, work, fakes["good"], other, M) for M in (V, *map(broken, START_FAULTS))]
+            late = pool.submit(session, work, fakes["good"], "first", world={"late": 1000})
+            parts = [pool.submit(new_parts, work, fakes, other, M) for M in (V, *map(broken, PART_FAULTS))]
             stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
             got = [g.result() for g in guards]
             tell("a planted fault at every step that protects", [f"{n}: {p}" for n, p in got if p] or ["not all"] * (len(got) != len(todo)), f": {len(got)}")
@@ -775,6 +1056,10 @@ def main():
             tell("good board, all measurements", ([] if V.verdict(V.load_steps("first"), good)[0] == "GOOD" else [V.report(good)[:1500], *who.said[-6:]]) + (["never lit"] if not lit else []), f": {len(good.data['results'])} steps {state or ''}")
             tell("good board, stopped 8 times", [] if V.verdict(V.load_steps("other"), other)[0] == "GOOD" and not who2.quit_at else [V.report(other)[:1500], *who2.said[-6:]], f": {len(other.data['results'])} steps")
             free = [a[0] for a in who.asked + who2.asked if a[3] and a[1] in ("value", "look") and a[2] is None]
+            stored = {n: (len(r["rounds"]), r.get("chip")) for n, r in good.data["results"].items() if "rounds" in r}
+            t2 = good.data["results"]["heat_chip_T2"]["value"]
+            tell("the chip's temperature with every heat reading", [f"{n}: {v}" for n, v in stored.items() if not v[1] or len(v[1]) != v[0] or not 15 <= v[1][-1] <= 80] + ["not all"] * (len(stored) != 7)
+                 + [f"T2: {t2}"] * (abs(t2 - 3) > 0.01))  # fmt: skip
             tell("a time limit for every answer while the panel is lit", free)
             tell("reports", reports(good))
             tell("no Wi-Fi name or password in our files", [p.name for p in folder.iterdir() if AP in (t := p.read_text()) or PASSWORD in t] + [] if any(a[1] == "password" for a in who.asked) else ["never asked"])
@@ -786,10 +1071,16 @@ def main():
             tell("the night: above the current without light, after 10 minutes", adapted)
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
+            begun, *starters = [b.result() for b in begun]
+            tell("power off and on before 'again', a start by itself", begun)
+            f, w, _, _ = late.result()
+            tell("good board, every start text comes late", [] if V.verdict(V.load_steps("first"), f)[0] == "GOOD" else [V.report(f)[:1500], *w.said[-6:]])
+            fitted, *parts = [p.result() for p in parts]
+            tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (gates(M := broken(f)) or answers(M) or reports(good, M) or arithmetic(M) or clears(M) or names(M) or needless(M))]
-            slow = list(zip(WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS, parts + mutants + slips + blind + dark + starters, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
                 print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")
