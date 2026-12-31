@@ -58,6 +58,12 @@ class FabOutputsTests(unittest.TestCase):
         text = '  C1:\n    mpn: A-B(C)\n    package: "SMD,P=1mm,Surface Mount\\uFF0CRight Angle"\n    class: Extended\n'
         self.assertEqual(fab_outputs.jlc_names(text), {"C1": ("A-B(C)", "SMD,P=1mm,Surface Mount\uff0cRight Angle")})
 
+    def test_no_sign_outside_ascii_in_the_comment_column(self):
+        text = '  C1:\n    mpn: "SMD8530-16\\u03A9"\n    package: SMD\n    class: Extended\n'
+        self.assertEqual(fab_outputs.order_rows({"BZ1": "C1"}, fab_outputs.jlc_names(text)), [["SMD8530-16", "BZ1", "SMD", "C1", 1]])
+        rows = fab_outputs.order_rows(fab_outputs.bom_md(), fab_outputs.jlc_names((ROOT / "cost/parts.yaml").read_text()))
+        self.assertEqual([r[0] for r in rows if not r[0] or not r[0].isascii()], [])
+
     def test_order_rows_requires_part_names(self):
         with self.assertRaises(SystemExit) as caught:
             fab_outputs.order_rows({"R1": "C1"}, {})
@@ -301,6 +307,12 @@ class FabOutputsTests(unittest.TestCase):
         text = release.manifest("v0", "commit", "date")
         line = next(l for l in text[text.index("## Ordering checklist"):].splitlines() if "PCB remark" in l)
         for want in ("cut-out in the top edge rail around the antenna of U3", "No clamp and no V-cut", "snapping force on the module"):
+            self.assertIn(want, line)
+
+    def test_checklist_has_the_remark_about_the_buzzer(self):
+        text = release.manifest("v0", "commit", "date")
+        line = next(l for l in text[text.index("## Ordering checklist"):].splitlines() if "no model of BZ1" in l)
+        for want in ("plus lead at the top right", "sound port to the bottom edge"):
             self.assertIn(want, line)
 
     def test_manifest_checklist_asks_for_fresh_blind_review(self):

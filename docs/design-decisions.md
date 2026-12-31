@@ -39,7 +39,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   excluded.
 - **Pin map** (owner, Dec 28, 2026, for the prototype and for production; **the firmware must use this one**). It came with the layout
   that has the logo below the window, and it lets every panel line run on the front without a via. "Before" is the map of
-  v0.1.0-alpha.10. E is unused. GPIO1 and 2 became free when the analog light sensor went (owner, Dec 30, 2026); the motion sensor and the buzzer use them (**needs the owner's yes**).
+  v0.1.0-alpha.10. E is unused. GPIO1 and 2 became free when the analog light sensor went (owner, Dec 30, 2026); the motion sensor and the buzzer use them (owner, Dec 30, 2026).
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
@@ -244,7 +244,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   flat on a wall: ENC-LIGHT-5 in the [case requirements](enclosure-requirements.md#6-light). On the board it is at the top edge, right of U3 seen from
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
   without a window/cutout.
-- **Motion sensor U9 and buzzer BZ1** (**needs the owner's yes**; runs 59, 61, 63 and 64 of the layout exploration). Nothing is measured.
+- **Motion sensor U9 and buzzer BZ1** (owner, Dec 30, 2026), on the prototype. Open: whether production keeps them. Nothing is measured.
   - **U9 = ST LIS2DW12** (C189624, Extended) at the top edge, right of U3, on I2C at address **0x19** (SA0 is open and pulled up inside), with
     C16 = 100 nF. It feels a tap and which way up the clock is. Its INT1 drives MOTION_INT, **GPIO1**, push-pull and active high.
     No copper on the front under it (ST TN0018 rev. 8, p. 9 and 14): the area `U9_NO_COPPER`.
@@ -281,7 +281,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   castellations. The board must stay assemblable by hand. Hot air and a hot
   plate count as hand soldering (decided Dec 24, 2026). **Exception: SW1**
   needs one of those two, not a soldering iron, because Alps specifies reflow.
-  **Second exception, needs the owner's yes: U9**, an LGA-12 of 2 x 2 mm with 0.5 mm pitch and pads under the part. By hand only with paste and hot air or a hot
+  **Second exception: U9** (owner, Dec 30, 2026), an LGA-12 of 2 x 2 mm with 0.5 mm pitch and pads under the part. By hand only with paste and hot air or a hot
   plate, and nobody can see its joints. JLCPCB takes this pitch, asks for an X-ray of each U9, and HASL is a risk here because it is not flat.
 - **100 x 75.5 mm, with a window, a fourth screw and a stud hole** (owner, Dec 27, 2026). Until v0.1.0-alpha.9 the board was
   75.5 mm wide with a notch. The numbers are in [placement-constraints.yaml](placement-constraints.yaml).

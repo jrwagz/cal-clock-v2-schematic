@@ -148,10 +148,15 @@ BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 POLARISED = ("BZ1", "C2", "D1", "D2", "D3", "D4", "D7", "J1", "J2", "J5", "SW1", "SW2", "SW3", "Q1", "U1", "U2", "U3", "U4", "U5", "U7", "U8", "U9")
 # {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
 # package differently. Source: JLCPCB's part preview of Dec 26, 2026; for C1850416 (U8), of Dec 29, 2026.
+# For D7, Q1 and U9, of Dec 30, 2026, seen directly: D7 (C81598) band left, Q1 (C2150) single leg left and pin 1 at the triangle,
+# U9 (C189624) pin 1 at the bottom left. BZ1 (C49246948): JLCPCB has no 3D model of it, so the preview of Dec 30, 2026 shows only a
+# placeholder, at the right centre. The direction was seen with the substitute C94599 in its place: plus at the top right, beside our "+",
+# sound port to the bottom edge. JLCPCB's drawings of both numbers have pad 1 and the plus in the same corner.
 # Fabrication Toolkit adds 180 to each SOT-23 and CP_Elec. Its field "FT Rotation Offset" (90 on U1, 180 on C2 and U7) adds the rest.
 TURN = {
     "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C1850416": 0,
     "C5246507": 0, "C157996": 0, "C2059691": 0, "C7519": 270, "C5979": 270, "C460314": 180,
+    "C49246948": 270, "C81598": 0, "C2150": 180, "C189624": 270,
 }  # fmt: skip
 # JLCPCB places a part by the centre of the box around its pads. Fabrication Toolkit gives the footprint's origin for an
 # SMD part, unless its field "FT Origin" is "Center" (J1, U3). SW1 is 0.15 mm off, and the preview shows it in place.
@@ -251,11 +256,12 @@ def unconfirmed(parts):
 
 
 def jlc_names(text):
-    """{LCSC number: (model, package)} as JLCPCB writes them, from cost/parts.yaml."""
+    """{LCSC number: (model, package)} as JLCPCB writes them, from cost/parts.yaml. The model without characters outside
+    ASCII: an ohm sign arrives there as a wrong one."""
     rows = re.findall(r"^  (C\d+):\n    mpn: (.+)\n    package: (.+)$", text, re.M)  # no YAML library here
     # YAML writes a name with a character outside ASCII in double quotes, with JSON's escapes.
     plain = lambda name: json.loads(name) if name.startswith('"') else name.strip("'")
-    return {c: (plain(mpn), plain(package)) for c, mpn, package in rows}
+    return {c: (plain(mpn).encode("ascii", "ignore").decode(), plain(package)) for c, mpn, package in rows}
 
 
 def order_rows(want, names):
