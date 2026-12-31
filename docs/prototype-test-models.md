@@ -1,0 +1,387 @@
+# Behind the test plan: shopping list, trials, reasons and models
+
+The second page of the [test plan](prototype-test-plan.md). Read the plan at the bench; come here to buy, for a trial, or to ask why. Sections, steps and M numbers are those of the plan.
+
+- [Shopping list](#shopping-list): before the boards arrive.
+- [Trials, step by step](#trials-step-by-step): after all five boards have finished the plan.
+- [Reasons and models](#reasons-and-models): where each expected number comes from. **The limits stand in the plan;** here you find only those of the trials and of the finished case.
+- [What a home workshop cannot measure](#what-a-home-workshop-cannot-measure), and the [paper form](#paper-form).
+
+## Shopping list
+
+### Tools
+
+- **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
+- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. Two or three more thermocouples. Small clips, or thin wire to solder on.
+- USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
+- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
+- A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
+- For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
+- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
+
+### Loose parts and spares
+
+**The one list of what JLCPCB does not deliver on the boards.** Order it together with the boards, not before. Part numbers are those of [`BOM.md`](../BOM.md).
+How many spares is not decided: one of each is enough for one repair (our proposal). LCSC sells small parts only in larger packs.
+
+| What | LCSC number | How many | For |
+|---|---|---|---|
+| J4, socket 2 x 8 | C30734 | 5, one per board | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
+| J2 cable, crossed | C49384153 | 2, less those you have from panel day | One to use, one to cut (M2) |
+| M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
+| STEMMA QT cable | - | 1 | J5 |
+| Red LEDs, and resistors of 1 kohm, all with legs | - | 2 and 3 | Lamp cable and planted faults: [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) |
+| Resistors 0805 of 10, 22, 33 and 47 ohm | - | 1 of each | R17 (M7) |
+| F1, D1, D5 or D6, U1 | C136349, C193402, C19224, C7519 | Spares | Blown fuse, shorted clamp |
+| J1, U2, U3 | C165948, C460314, C2913204 | Spares | Socket, regulator, module |
+| U4 or U5 | C5979 | Spare | Also for a test on the bench, with a SOIC-20 wide breakout board |
+| U8, U9 | C1850416, C189624 | Spares | Silent sensor |
+| BZ1, Q1, D7 | C49246948, C2150, C81598 | Spares | Silent buzzer |
+| C2, D2 to D4, U7 | C5246507, C22461793, C84256, C2059691 | Spares | Part that was turned |
+| 10 uF, 1206 | C13585 | 2 | Across C7 (M9) and C16 (M14) |
+| Thin insulated wire, 30 AWG, rated at least 5 V | - | 1 m | U1 jumpers and signal repairs |
+| Straight male pin header, 2 x 8, 2.54 mm pitch, rated at least 5 V and 1 A per pin | - | 1 | Bench wiring in the J4 holes |
+| Optional 0 ohm jumper, 1206, 70 A | C2988666 | 1 only for the bypass | R18 bypass disables current measurement |
+| R18 | C188070 | Spare | Open current shunt |
+| 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
+| 33 ohm, 0603 | - | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
+| 5.1 kohm 1 %, 0805 | C27834 | 1 | [Trial of +5V on GPIO9](#trial-5v-on-gpio9), board 3. The 10 kohm is R19 itself |
+| 220 uF, 6.3 V or more, polymer | - | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4 |
+| Reset chip TLV803S, electrolytic 47 uF, 3.3 V module | - | 1 of each | Chip does not start; U2 not stable or dead |
+
+What each spare repairs: [prototype repairs](prototype-repairs.md).
+
+## Trials, step by step
+
+**Only after all five boards have finished the plan,** first the fast test, then the trials that change a board. When, on which board and what each decides: [the table in the plan](prototype-test-plan.md#trials-that-change-a-board).
+The times are a person's, and estimated. The guided test does not lead through these trials: do not run it on a changed board.
+
+### Trial of a fast test for a later batch
+
+The tests of the plan take hours per board, too long for 20 boards or more. **Only after all five boards have passed them**, and before the trials that change a board. About 1.5 h of a person's time (estimated), plus 8 hours of waiting.
+
+**The fast test,** about 130 s per board (assumed), J4 soldered, no serial adapter. The computer's USB-C port must give 1.5 A or more. Power off, and `TP1` under 1 V, before J2 or J4 is plugged.
+
+1. **No power, magnifier, 20 s, 21 places.** 17 joints: the tab of U2; pins 1, 10, 19 and 20 of U4 and of U5; both ends of C2, C4, C6 and D7. 4 gaps without solder: `U1.4` to `U1.5`, `U1.5` to `U1.6`, `U5.1` to `U5.2`, `U4.1` to `TP4`.
+2. **Off the panel, lamp cable in J2** (below): both LEDs light. Load; `info` shows U8 and U9; `joints`; D2 lights with `t8 led`; `tone`; USER steps the mode; RESET restarts.
+3. **On the panel with its normal cable, USB plug turned over:** `t2 0.2`, then `t2 0.5` is clearly brighter; `t6 lines` as in [the picture](../firmware/board-test/README.md#commands).
+
+**Lamp cable:** the plug half of the cable cut in M2, its wires apart again. One red LED with 1 kohm from contact 4 (+) to 1, one from 3 (+) to 2. A loose contact of J2 leaves one dark. On the panel it could hide: J4 carries ground too.
+
+| Part | Do | Works if |
+|---|---|---|
+| Time | The fast test on all five boards, with a stopwatch | All five pass, no false alarm, the middle time is 150 s or less |
+| Planted faults | A second person plants them unseen, one at a time, once nothing at all; the tester does step 2 without loading, and judges the drawings. Conditions below | All are found, and "nothing" is called good |
+| Loading | One board, off the panel. Note what `info` shows, erase the chip (`esptool erase-flash`), plug in **without** BOOT, load, then set `board`, `cal` and `chip` again | The port appears, and loading takes 15 s or less (7 s calculated). If not: hold BOOT as before |
+| Long run | After M4, one board open on the table, supply A, USER to T2 (0.5 A), 8 hours, somebody at home | Still lit: after any restart the board stays dark |
+
+**Planted faults. Power off before each one goes in or out. None on the panel, no loading and no BOOT while one is in:** in download mode the chip drives some pins itself.
+
+- **Joined pins:** the legs of a 1 kohm resistor in the holes `J6.6` and `J6.8`. In T0 both pins are inputs, and `joints` only pulls them or drives one low. It must name GPIO38 and GPIO39.
+- **I2C held low:** 1 kohm from SDA (`J5.3`) to ground (`J5.1`), with the STEMMA QT cable. SDA is open drain, and the resistor allows 3.3 mA at most, also on a wrong wire. `info` must show no U8 and no U9; `joints` is then refused.
+- **Loose contact:** pull one contact out of the plug of the lamp cable and put tape over it. The 1 kohm lets only some mA flow. One LED must stay dark.
+- **Wrong picture, on paper:** six drawings of `t6 lines`, 5 s each, some with a box or stripe missing, doubled or exchanged. No tape on a pin of the panel's header: it can tear and stay in J4.
+
+**Calculated:** in a model of the circuit this test finds 315 of 445 single loose joints and bridges, and none of the 283 serious ones is out of its reach. Of the rest, 52 cost only margin (one small capacitor, one clamp). **Assumed:** the seconds, and how well an eye finds a bad joint.
+
+- **Decides:** all four work: the fast test is the one for a later batch, and no jig with needles is built. Time or planted faults fail: propose a plug that reads the panel lines back, in place of the eye. Either way, from 20 boards on: ask JLCPCB for a quote for its flying probe test. It measures small parts that this test cannot see.
+
+### Trial: +5V on GPIO9
+
+Production has no current sensor, so GPIO9 is free there and could read +5V. **This board then has no current sensor, and the guard of the test firmware is gone:** GPIO9 stands at 1.69 V, and the firmware takes that for 3.4 A.
+
+- **Allowed: T0, and T4 typed in T0, without a panel.** Load: only the 10 ohm resistors at J2. Supplies A and B, and C without data wires. The status line then shows wrong amperes; only `gpio9=` in mV counts.
+- **Never a panel, and never `allow`.** Without `allow`, every mode that lights the panel goes dark within 1 ms. With `allow`, the current limit is blind below 3.4 V at +5V: white stays on until another check stops it at brightness step 8.
+  Both come from running the firmware's rules on a computer, not on a board. Write "NO PANEL" on the board, and put tape over J4.
+
+1. No power. Take off R19 and keep it. Solder 5.1 kohm from `TP15` to `TP3`, then the 10 kohm of R19 from `TP1` to `TP15`, with insulated wire. C13 stays.
+2. `TP15` against `TP3`: 3.4 to 5.2 kohm (calculated). Higher: the 5.1 kohm is loose, and GPIO9 would get 5 V through 10 kohm. No power then.
+3. Supply A in J1, then the serial adapter. T0. Meter at `TP15` against `TP3`: 0.338 x `TP1`, so 1.69 V at 5.0 V and 1.52 V at 4.5 V, 1.3 % either way with resistors of 1 % (calculated). Over 1.9 V: switch off.
+4. Write down `TP1` on the meter and the mean of 10 `gpio9=`, divided by 338, in volts: supply A with 0 and 4 resistors, B with 0 and 4, C with 0 and 3. Once more with T4.
+   Expect up to 0.2 V between the two: 0.07 V from the resistors, and 0.15 V from the ADC, which is good to 50 mV in the wide range of this firmware (ESP32-S3 v2.2, p. 66). In its range up to 1.6 V it is good to 10 mV.
+5. No power. Take both resistors and the wires off, and put R19 back. **Before this board gets a panel again:** the first half of M2, 0.24 and 0.95 V at `TP15`. Only then take "NO PANEL" off.
+
+- **Decides:** take the difference at supply A without load as the error of this board. All other points are then right to 0.05 V (our choice): propose the two resistors to the owner. Worse: GPIO9 stays open in production, as decided today.
+- **It does not show that fewer restarts happen.** That needs a panel, and a clock firmware that reads +5V and limits the current without GPIO9. Then repeat the table of [weak supplies](#weak-supplies) with and without the divider.
+
+### Trial: smaller C2
+
+**Only if** in M10 a supply restarted or the computer reported an overload. It may save the soft start: no new part, only another value.
+
+1. Board 4 as ordered: M10 with that supply or computer, 5 times. It must fail here too. If not, stop: board 1 is the odd one, look there.
+2. No power, `TP1` under 1 V. Take C2 off with hot air. Solder 220 uF in its place, **plus on `C2.1`**: a polymer capacitor for 6.3 V or more. `TP1` against `TP3` as in the table of section 1.
+3. The same 5 times. Then M3 with supply A at 2.1 A, and the short power gaps of M10, because C2 bridges them.
+
+- **Decides:** no failure, `C2.1` never under 4.5 V, no bad start: propose 220 uF. It still fails: soft start (eFuse) on the next board.
+  Its switch costs about 60 mV at 2.5 A (assumed), so `C2.1` in M3 needs that much more than 4.5 V. It passes at the plug but not in M3 or in the gaps: also soft start.
+- Put the old value back with a new C2 (spare), or keep the board for tests only.
+
+### Trial: 33 ohm in the six colour lines
+
+**Only if** `U5.11` passed 0.8 V in M7, or pixels stayed wrong at 10 MHz after everything that M8 tries first. It can cost the board: tracks are cut, and one resistor stands 0.18 mm from the next pad.
+
+1. Board 5 as ordered: `U5.11` in M7 at the chosen drive strength, and wrong pixels in T6 at 10 MHz for 10 minutes. The fault must show here too. If not, stop.
+2. Fit the six resistors as in [proof 2 of the repairs](prototype-repairs.md#two-proofs), under a microscope. Before power, 32 to 35 ohm each: `J4.1` to `U5.18`, `J4.2` to `U4.11`, `J4.3` to `U5.17`, `J4.5` to `U5.16`, `J4.6` to `U4.12`, `J4.7` to `U5.15`. Then the beep test of step 7b2.
+3. Repeat step 1 with the same probe, ground and settings, and M8 at 10 MHz: 5 ns before and after the edge must be left.
+
+- **Decides:** `U5.11` under 0.8 V, or no wrong pixels any more: plan 33 ohm at the outputs of the next board. No clear change (less than a quarter, our choice): do not plan them, the noise comes another way.
+
+### Weak supplies
+
+**This needs the clock's own firmware** with the [rule for weak supplies](../hub75-timing.md#weak-supply-the-rule-for-the-firmware). The test firmware has no such rule: after a restart it stays dark.
+White at the cap for 10 minutes on each supply, after M3. Write down the restarts, the last level and `TP1`. All numbers are calculated (Dec 30, 2026) from assumed limits of the supplies.
+
+| Supply | Without the rule | With the rule: restarts, then current and +5V | Fail |
+|---|---|---|---|
+| A and B | Runs. B: U4 and U5 under their 4.5 V | 0; 2.1 A; A 4.65 V, B 4.29 V | Any restart |
+| USB-C 1.5 A, or a laptop's USB-C | Restarts for ever, 3.4 V or less | 1 to 3; 1.0 A; 4.60 V | Over 3 |
+| Laptop USB-A, 0.5 or 0.9 A | Restarts for ever, 3.0 V or less | 1 to 3; 0.1 to 1.0 A; 3.4 to 4.9 V | Over 6 |
+| C, without data wires | Restarts for ever, 3.7 V or less | 1 to 3; 1.0 A; 4.39 V | Over 3 |
+| Old charger, 1 A | Restarts for ever, 3.1 V or less | 2 to 6; 0.4 A; 4.70 V | Over 6 |
+| 2.4 A through 2 m of thin cable (28 AWG) | 3.4 V and a poor picture, or restarts for ever | 0 or 1; 2.1 A at 3.35 V, or 1.0 A at 3.71 V | Over 3, or a cable over 50 C (our choice) |
+| A port that switches off until you unplug it | Dark after each start | 1 to 3 times unplugging; 1.0 A; 4.51 V | Over 3 |
+| A charger that gets too hot (run 1 hour) | Restarts every 11 minutes | 3; 1.0 A; 4.60 V | Over 3 |
+
+### Questions for the clock's own firmware
+
+They need no soldering, but a firmware that does not exist yet.
+
+- **Memory, board 2, 10 minutes and a week of waiting.** The firmware logs once an hour the lowest free internal memory and the lowest free PSRAM since the start, with everything on: web page, pictures, encrypted connections.
+  **Decides the module:** at least 50 kB and 512 kB left (our choice): the N8R2 stays. Less: save memory first. Then a module with more PSRAM fits the same pads, but those of 8 MB are rated only to 65 C (compare the air in M4).
+- **D2, all boards, 10 minutes each.** After two weeks of use (our choice), ask each person: did the LED D2 tell you anything that the panel did not? D2 cannot be seen from the front.
+  **Decides D2 in production:** no from everybody: propose to leave it off.
+
+## Reasons and models
+
+Supplies and noise were calculated with a circuit simulator and the chip makers' data, heat with a model of the copper and of the air in an assumed case. Nothing has been measured.
+
+### Rules
+
+**Serial adapter (rule 5):** an adapter on a board without power feeds +3V3 through a pin of U3, and from there +5V backwards through U2. With 1 kohm in both data wires that is 3.6 mA at most (calculated, Dec 30, 2026).
+
+### Before power
+
+- **C1:** its two pads have very unequal copper (5.8 and 1.5 mm).
+- **J1:** the outer pairs are ground beside VBUS, gap 0.22 mm, then come the thin contacts. JLCPCB does not say how it solders the shell legs.
+- **Vias near U3 and C6:** a part of the ring is missing when the hole is off its centre. Solder mask covers the vias, so you see only the worst cases.
+- **R18:** a lifted end means no panel power or a wrong current reading.
+- **Small parts:** without one of them the board passes everything there, and is weaker against noise, heat, static discharge or a pull at the cable.
+- **From leg to leg:** a buffer with a loose supply, ground, direction or enable leg lives on stray current. It passes every test with power, and fails later, or drives 5 V into U3.
+- **Beep test** (calculated): 5 V bridged to a pin of U3 would lift +3V3 to 4.3 V, and the module stands 3.6 V. Two joined outputs of U4 or U5 would push 85 mA against each other, more than twice what they stand.
+  `TP8` joined to `R22.1`: 0.2 A would flow in BZ1 all the time.
+- **Capacitance:** nobody knows if a meter is steady here, because the chips load the rails.
+- **Panel, diode test:** it comes first because it also shows that the leads touch. Capacitance: other chips on the panel disturb the reading.
+
+### First power
+
+- **Step 4b:** if only one direction works, the clock would run with the plug one way round only.
+- **Step 6c, `joints`:** the chip feels its own lines with its weak pull resistors, in about 10 ms. **It does not judge** USB, GPIO9, R22, or a loose pin of a panel line (step 10b does).
+  R4, R8 and R13 together: its own resistors are 45 kohm (typical, no limits given), and under 30 kohm a good board reads bad.
+- **Step 7b2:** a bridge there lets two outputs push against each other.
+- **Step 7e** assumes that the panel sends CLK on to its right header through a buffer of the same type. That is usual, but not checked.
+- **Step 8b:** the other contact would carry 2.1 A alone, and it is made for 1.5 A.
+- **The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data sheet, p. 20).
+  Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there the panel must stay fully dark. If you are not sure, measure `J4.15` in M10.
+
+### M1 to M3. Supply and current
+
+- **M1:** the table counts the cable.
+- **M2, `TP15` and GPIO9** (calculated, Dec 31, 2026): the ranges hold the errors of U7 and R18 (root of the sum of squares). The test firmware uses the wide range of the ADC, which is good to 50 mV only (ESP32-S3 v2.2, p. 66). The correction takes most of it away.
+- **M2, hot, with radio** (calculated, Dec 30, 2026): the data sheet promises the ADC's 10 mV only at 25 C with Wi-Fi off (same page).
+- **M2, lit share:** the panel is dimmed by its OE line. In each short slot (6.4 us at 10 MHz) the LEDs are lit for a part of the time. So the **peak stays the same at every brightness**, and only the average changes.
+  The peak is one of the least known numbers of all.
+- **M2, `R19.1`** is U7's output before its filter, and replaces a current probe. U7 needs about 3 us to follow (its bandwidth is 105 to 350 kHz, depending on the version, data sheet), so it works only when the lit share is over half.
+- **M3:** Wi-Fi adds up to 0.35 A. The drop across F1 counts 50 mohm warm (assumed). The low end of each range assumes light in long pulses of 0.5 ms; in the short slots of 6.4 us, C2 smooths the peaks. U4 and U5 see up to 10 mV less than `C2.1`.
+  A C2 of 1000 uF gains 12 mV.
+
+### M4. Temperatures
+
+- The ranges come from the unknown case. The heat model itself, compared with published measurements of other boards, was up to 30 % too low and 39 % too high in the rise above the air.
+  The module is assumed to draw 0.10, 0.15 and 0.20 A on average. The air was calculated for slightly more heat on the board, so it is somewhat too warm.
+- **The straight line** through 0.5 and 1.0 A is, in our model, at most 5 C wrong at 2.1 A (panel's back 5 too high, F1 3 too low).
+- **Thermal camera:** only with the case open, and with matte tape on U2, U3 and F1, because bare metal reads far too cold. Take the picture within 10 s of opening.
+- **Chip sensor:** the 1 C in the correction is what the chip warms itself at once (calculated).
+- **A sensor on our board does not help** in place of one at J5, because the panel is the hot part.
+- **Box with open slots:** the panel's back should reach 70 C at about 1.4 A (1.0 to 1.9). Panel's back minus corrected chip reading with T5: -1 C at 0.5 A, +6 (4 to 8) at 1.0 A, +13 (9 to 16) at 1.5 A.
+
+| Middle values | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
+|---|---|---|---|---|
+| Slots of 10 cm2 at bottom and top: air / panel's back / U2 / U3 / F1 / J1 | 33 / 45 / 46 / 45 / 40 / 40 | 36 / 59 / 54 / 53 / 49 / 48 | 38 / 72 / 62 / 60 / 59 / 56 | 41 / 85 / 72 / 70 / 73 / 67 |
+
+Why the stops stand where they are:
+
+| Where | Why |
+|---|---|
+| Panel's back | Our choice; look up the panel's own limit |
+| J1, metal shell | Highest working temperature of its maker |
+| Air beside U3 | Module: 85 C of air. The light sensor and D2 have the same limit |
+| Air beside F1 | F1 carries less current when it is hot: [F1 table](design-decisions.md#circuit) |
+| U2, tab | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150 C |
+| A box of PLA | It goes soft near 60 C |
+
+### M5. The empty box
+
+The ring stops the air between the plates at the top and bottom. Without it the plates would be at 65 and 54 C with open slots.
+
+### M6. The clock edge
+
+Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges were read in the source of the [display library](../hub75-timing.md#expected-firmware-settings); the panel is assumed to take data on the rising edge.
+
+### M7. Noise
+
+- The ground vias nearer to `U5.11` are covered with paint; `U5.8` is 2.5 mm from `U5.10`. The first spike comes when U3 switches, the second about 10 ns later, when U5 switches. Read as one number, the noise barely falls with the drive strength (0.20 to 0.16 V).
+- **The range** is the typical value divided or multiplied by 1.8, or up to the fast chip. By that much the model can be wrong, compared with published measurements of similar chips (calculated, Dec 30, 2026). Ohms per drive setting are assumed.
+- **The real spikes are higher** (typical -0.74 / +0.53 V at `U5.11`): they last 1 ns, too short for 100 MHz. Compare with the table.
+- T7 leaves out the row, LAT and the clock, so the worst case is in T6.
+
+| Lowest and highest, on a 100 MHz scope (calculated, nothing measured) | Fast chip |
+|---|---|
+| `U5.11`, lines fall, **any** drive strength | -0.62 / +0.44 V |
+| `U5.11`, lines rise | -0.55 / +0.42 V |
+| `U5.8`, first spike, drive 3 | 0.23 V |
+| `U5.8`, first spike, drive 2 | - |
+| `U5.8`, first spike, drive 1 | 0.10 V |
+| `U5.8`, first spike, drive 0 | - |
+| `U5.8`, second spike, drive 3 | 0.19 V |
+| `U5.8`, second spike, drive 1 | 0.11 V |
+
+### M8. Clock speed
+
+- R1 and the clock go through U5, but G2 goes through U4: this shows the difference between the two chips.
+- **Steady times** are calculated, Dec 30, 2026, from the Nexperia data sheet (Rev. 6, p. 7 and 8), with the slope of the edges for a panel that switches at 0.7 x VCC: 2.6 ns likely, 7.7 ns worst.
+- **20 MHz:** with the plain library it is 22.9 MHz, and good boards would fail. So measure the clock first.
+- **Edge time:** 15 ns at most is from the data sheet (p. 7). A 100 MHz scope shows about 6 ns for 5.
+- **Setup and hold** are 5 ns in most data sheets of panel chips. The panel's own buffers come after J4: [how much](../hub75-timing.md#board-limit).
+- A clean picture at 16 MHz means about 19 ns more reserve at 10 MHz (half periods of 31 and 50 ns).
+- **Refresh rates** are calculated, Dec 30, 2026, from the data stream of the library (3.1.3), not measured. With its own 60 it would give 76, 61 and 77 at 10, 16 and 20 MHz: flicker would then say nothing about the clock.
+- **Whine:** row and picture rates (4.6 kHz and 287 Hz at 200) can be heard if a part of the panel or the board vibrates with them (calculated; not known if any does).
+- **Smallest brightness:** below level 1 there are only darker colours, and at 200 pictures per second their lowest part is black there: values up to 30 of 255 (calculated; [other rates](../hub75-timing.md#expected-firmware-settings)). The test firmware cannot show them.
+  Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
+- **Below 10 MHz** the test firmware has no command. **SN74AHCT245:** the wrong clock edge is calculated, Dec 30, 2026.
+
+### M9 and M10. Radio dip, plugging in
+
+- **M9:** our model cannot prove that U2 is stable.
+- **M10, does the chip always start:** calculated, Dec 30, 2026, from the ESP32-S3 data sheet v2.2 (p. 30 and 65) and the values of R3 and C6. The data sheet asks for 0.05 ms at least between +3V3 and EN, and a rise of over 5 ms may miss that.
+  Espressif then advises a reset chip for 3.0 V ([hardware guide](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)).
+- **M10, short gaps:** when +3V3 is gone, EN needs 10 to 18 ms to fall under its reset level, so short gaps may not reset the chip; C2 also bridges the first milliseconds.
+- The current at plug-in cannot be seen without a current probe. A USB-C supply switches on by itself, more slowly than calculated: then all times are longer.
+
+### M11. The light sensor
+
+- U8 has no test point. A phone is not a lux meter; borrow one, or compare the boards with each other.
+- **I2C level:** U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2); U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026).
+- D2 is 61 mm from the light spot, not the 65 mm that we wished for.
+
+### M12. Wi-Fi signal
+
+- The absolute values depend on the access point. At 5 m expect about -35 dBm (+/-8). All values are calculated, Dec 30, 2026.
+- **The same clock flat on a wall** (once the case has its keyholes): 50 readings with the front to the access point, then the back. Calculated, Dec 30, 2026, against the bare board, mean of all / front / back:
+  plasterboard -0.8 / -2.3 / +0.3 dB, brick -2.5 / -3.7 / -1.4 dB (+/-1.5). More than 4 dB lower in the mean: look for steel in the wall behind the antenna.
+- **Light on the wall, first case with its shaft** (firmware T8, D2 off, panel black; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): hang the clock flat on a white wall, then on a dark one (a sheet of dark card, 1 x 1 m, will do), in the light of the room, about 100 lx or more.
+  Hold a lux meter flat against the front, facing the room, and read U8 at the same time. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
+  **Outside:** matte white paint missing or thin in the shaft, the opening covered, or the shade not over U8.
+
+### M13 and M14. Buzzer and motion sensor
+
+- **M13, current with the tone:** calculated, the coil's inductance is derived from its data sheet. The coil lies across D7, so no meter can test D7 on the board. The band of D7 shows its direction.
+- **M14, 10 uF:** ST asks for 10 uF beside the 100 nF at VDD (LIS2DW12 data sheet, p. 25), but on our board the nearest one, C8, is about 36 mm away.
+- **M14, X-ray pictures:** five good boards alone prove little: with 45 % bad joints, five good ones in a row still happen in 5 of 100 orders (calculated).
+
+### Test firmware
+
+What the plan's section 4 asks for, mode by mode. The display library drives OE itself while it starts: tell it "no OE", and connect OE last.
+The larger of the raw and the corrected current counts for the limit, so that a wrong calibration cannot raise it. The serial line is used because USB is in use by the supply.
+The log line holds: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
+
+| Mode | What it does | For |
+|---|---|---|
+| T0 Dark | OE high, all panel lines still, Wi-Fi off, D2 off | First power, M2, M10 |
+| T1 Black | Normal refresh, all pixels black | First power |
+| T2 White at a set current | Raises the brightness step by step until GPIO9 shows the set average: 0.5, 1.0, 1.2, 1.5 or 2.1 A. Then holds it. Also red, green and blue alone. There are only 56 steps (48 above 10 MHz) of about 40 to 60 mA (assumed panel), so it **stops up to one step below the set current: use the measured value**. White is lit for at most 82 % of the time at 10 MHz and 74 % at 16 and 20 MHz (at 200 pictures per second; at 500: 73, 63 and 70 %), so 2.1 A may be out of reach there. Then it says so | First power, M2, M3, M9 |
+| T3 Black to white | Black for 0.5 s, white for 0.5 s, at the brightness that T2 found. It switches OE, not the picture, so the change takes under 1 us | M3 |
+| T4 Radio at full power | Raw frames of about 1 ms with pauses of 10 ms, or without pauses. No network needed. The radio waits for a free channel, so the bursts jitter, and "without pauses" has short gaps. Can run together with T1, T2, T3 and T5 | M3, M9 |
+| T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
+| T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
+| T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
+| T8 Light sensor | U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
+| T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |
+
+## What a home workshop cannot measure
+
+| Wish | Needs | Next best |
+|---|---|---|
+| True height of the 1 ns spikes in M7 | 500 MHz scope, probe of 1 pF | The table for 100 MHz in M7, and the count of wrong pixels in M8 |
+| Edge time of U3 (assumed 2 ns) | 500 MHz scope | On 100 MHz an edge at `U5.8` looks like 3 to 4 ns at drive 3 and like 5 ns at drive 0. Faster than 3 ns cannot be told apart |
+| Current inside a row, and at plug-in | Current probe | `R19.1` in M2, the drop across F1 in M10 |
+| Radio noise of the USB cable: about 3.6 uA near 100 MHz on a 1 m cable reaches the limit for homes (calculated) | Spectrum analyzer, 30 to 300 MHz, and the clip-on core of [`panel-verification.md`](../panel-verification.md#prototype-tests) | FM radio on a weak station, 3 m away, clock on and off at 10 and 20 MHz. If you hear it: a clip-on ferrite on the cable. This is a hint, not a pass |
+| Static discharge | Discharge gun (IEC 61000-4-2) | None. **Do not use a gas lighter:** it can damage the board and proves nothing. Keep J6 empty and J5 covered |
+
+## Paper form
+
+Only if you measure without the guided test. The expected values stand in the plan.
+
+Date, room temperature and scope: ______________________ Panel's capacitance: ________ Supply used: ________
+
+| Every board | Board 1 | Board 2 | Board 3 | Board 4 | Board 5 |
+|---|---|---|---|---|---|
+| Board number and MAC | | | | | |
+| `TP1` to `TP3`, no power | | | | | |
+| `TP2` to `D4.1`, no power | | | | | |
+| `C1.1` to `TP1`, no power | | | | | |
+| Current with RESET held | | | | | |
+| +3V3 at `TP2` | | | | | |
+| CC pin with voltage, supply A | | | | | |
+| M2 GPIO9 at 0.5 A / 1.9 A | | | | | |
+| M8 least steady time at 20 MHz, R1 / G2 | | | | | |
+| M8 wrong pixels at 10 / 16 / 20 MHz | | | | | |
+| M11 U8 at 10 / 100 lx | | | | | |
+| M13 more current with the tone | | | | | |
+| M14 answer at 0x19 / taps felt of 20 | | | | | |
+| Fast test: seconds / false alarms | | | | | |
+
+| Boards 1 and 2 | Board 1 | Board 2 |
+|---|---|---|
+| M4 closed, 0.5 A: air / U2 / U3 / F1 / J1 | | |
+| M4 closed, 1.0 A: air / U2 / U3 / F1 / J1 | | |
+| M4 closed, panel's back at 0.5 / 1.0 A | | |
+| M4 closed, 1.5 A: first limit, after how many minutes | | |
+| M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | | |
+| M4 closed, 2.1 A by the line: the same | | |
+| M4 correction of the chip sensor | | |
+| M4 panel's back minus corrected chip: closed 0.5 / 1.0 A; open 2.1 A | | |
+| M7 `U5.11`, lines fall | | |
+| M7 `U5.8`, drive 3 / 1: first spike, second spike | | |
+| M7 `J4.13` after its falling edge, T6 | | |
+
+| One board only (M: board 1; trials: 3, 4 and 5) | Result |
+|---|---|
+| M2 lit share / peak, white 2.1 A | |
+| M3 lowest +5V, A, 2.1 A | |
+| M3 lowest +5V, B, 2.1 A | |
+| M3 lowest +5V, C, 1.2 A | |
+| M6 R1 to clock edge, false / true | |
+| M8 200 or 500 pictures per second, right answers of 10 | |
+| M8 smallest brightness: level / good in the dark? | |
+| M9 dip of +3V3 | |
+| M10 rise time of +5V, highest | |
+| M10 rise of +3V3, supply A / B / C | |
+| M10 EN at 0.8 V after +3V3 at 2.8 V, A / B / C | |
+| M10 HUB_OE late at plug-in | |
+| M10 bad starts after gaps, of 60 | |
+| M12 clock minus bare board: all / front / back | |
+| M13 loudness at 10 cm / closed case at 1 m | |
+| Trial +5V on GPIO9: largest error after the correction | |
+| Trial 220 uF at C2: failures of 5 / lowest +5V, A, 2.1 A | |
+| Trial 33 ohm: `U5.11` before / after, wrong pixels | |
+
+| Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |
+|---|---|---|---|---|---|---|---|
+| A | | | | | | | |
+| B | | | | | | | |
+| C | | | | | | - | |
+
+| Box with heaters (M5) | Panel plate | Board plate |
+|---|---|---|
+| Slots closed | | |
+| Slots open, with the ring | | |

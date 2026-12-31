@@ -42,5 +42,5 @@ Stop if alignment is off by over 2 mm, panel power was reversed, the antenna is 
 
 1. **Insulate both U1 wires.** D+ crosses VBUS and D− crosses ground copper. With insulation, no shorts or opens.
 2. **33 ohm in the six colour lines:** scrape only the 0.20 mm track. Ground copper lies under the ends of all six parts. Cut 0.5 mm out of each track and lay an 0603 across at R1 (36.7, 32.7), B1 (35.65, 35.25), R2 (35.65, 37.8), B2 (35.65, 40.3), G2 (43.25, 38.0) and G1 (42.1, 34.45, upright, 0.18 mm to the next pad).
-   Inspect the surrounding mask under magnification. Before power, check **both ends of each resistor** to ground. Stop on any short. Do the [resistance and bridge checks](prototype-test-plan.md#trial-33-ohm-in-the-six-colour-lines).
+   Inspect the surrounding mask under magnification. Before power, check **both ends of each resistor** to ground. Stop on any short. Do the [resistance and bridge checks](prototype-test-models.md#trial-33-ohm-in-the-six-colour-lines).
    With intact mask each line reaches J4 only through its resistor. Noise reduction is unproved.

@@ -135,7 +135,7 @@ Until then, use a fixed low brightness.
 ### Weak supply: the rule for the firmware
 
 The board cannot read what the supply can give; a computer port may give only 0.5 A. Without a rule the clock restarts for ever on most supplies under about 2.4 A.
-With it, all 12 supplies tried and 400 random ones end in a running clock (calculated; [table](docs/prototype-test-plan.md#weak-supplies)).
+With it, all 12 supplies tried and 400 random ones end in a running clock (calculated; [table](docs/prototype-test-models.md#weak-supplies)).
 
 1. **Four levels** of average panel current: the cap (2.1 A today), 1.0, 0.4 and 0.1 A. Keep the level and a counter **in flash**: most supplies cut the power, and RTC memory is lost.
 2. **Down**, at the start, before the panel lights. After a brown-out reset: one level. After a power-on: counter + 1; at 3, one level and counter 0. After 24 h of running: counter 0.
