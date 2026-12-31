@@ -191,6 +191,31 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
   Pins 1 and 16 first, then look if it sits flat. Alternate the ends, with the ground pins 4 and 8 between signals. Heat pin and ring together, feed the solder opposite the tip. Dry after 2 s: stop, let it cool, new flux. Never preheat the panel.
   A cold joint can hide under a good pad: that is why step 7b measures from the contact of the socket.
 
+### Thermal camera
+
+For [the page at the bench](thermal-camera.md). Calculated on Dec 31, 2026 with the [heat tool](heat-tool.md) and assumed heat paths of the small parts. A published SOT-223 on its test board
+([ZXMN6A11G](https://www.diodes.com/assets/Datasheets/ZXMN6A11G.pdf), p. 2 and 3) came out 15 % too cool after 5 s, 6 % after 60 s, and 12 % too warm in the end.
+
+- **Emissivity:** solder mask, chip plastic and laminate about 0.9: set to 0.95, the camera reads 2 C low at 60 C. No measured difference between black and green mask was found.
+  Bare metal has 0.05 to 0.3 and mirrors the room ([table](https://optris.com/us/technology/emissivity-table/)): a can at 63 C reads 30 to 39. So tape; [tape has about 0.95](https://flir.com/discover/rd-science/use-low-cost-materials-to-increase-target-emissivity).
+- **Check of the camera** ([set-up](thermal-camera.md#set-up-before-power)): 3 C is our choice. The mug needs no board with power.
+- **Smallest spot:** [3 x 3 pixels](https://my.fluke.com/en-us/article/KA-01044), that is 2 to 4 mm at 15 to 20 cm for common cameras. F1, R18 and U2 are just large enough; an 0603 part or a pin of 0.65 mm is not.
+- **Good board, C, room 25 C.** Low and high are the ends of the tool's error and of the module's current. With the panel all is warmer: F1 53 (43 to 75) at 2.1 A.
+
+| Resistors at J2, mode T0 | U2 | F1 | J1 | R18 |
+|---|---|---|---|---|
+| None | 30 (27 to 37) | 26 (25 to 27) | 26 (25 to 28) | 26 (25 to 27) |
+| None, radio sending (T4) | 34 (30 to 49) | 27 (26 to 29) | 27 (26 to 30) | 27 (26 to 29) |
+| 0.5 A | 30 (28 to 37) | 27 (26 to 29) | 27 (26 to 29) | 27 (26 to 28) |
+| 1.0 A | 31 (28 to 38) | 30 (28 to 32) | 28 (27 to 30) | 29 (27 to 31) |
+| 2.1 A | 31 (28 to 39) | 40 (35 to 48) | 34 (31 to 39) | 36 (33 to 42) |
+
+- **Four resistors** may give only 1.7 A: then F1 can be at 32 and R18 at 30.
+- **Faults through the 10 ohm resistor,** after 1 minute: a turned chip or a short of 1 to 100 ohm is 7 to 40 C warmer than on a good board. Small parts show it after 5 s, U4, U5 and C2 need the minute.
+  A dead short on +5V makes only 3 mW. A dead short on +3V3 warms U2 by 6 C, because U2 then gives only 50 mA.
+- **Joints:** 0.1 ohm more at F1 or R18 gives 18 to 20 C at 2.1 A and 1 C at 0.5 A. One bad contact at J1 or J2 gives under 0.5 C: the good ones take the current over.
+- **After opening the hot box,** power on, the picture is 1 to 3 C too low after 10 s, 2 to 6 after 30 s, 3 to 8 after 60 s.
+
 ### M1 to M3. Supply and current
 
 - **M1:** the table counts the cable.
@@ -207,7 +232,8 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 - The ranges come from the unknown case. The heat model itself, compared with published measurements of other boards, was up to 30 % too low and 39 % too high in the rise above the air.
   The module is assumed to draw 0.10, 0.15 and 0.20 A on average. The air was calculated for slightly more heat on the board, so it is somewhat too warm.
 - **The straight line** through 0.5 and 1.0 A is, in our model, at most 5 C wrong at 2.1 A (panel's back 5 too high, F1 3 too low).
-- **Thermal camera:** only with the case open, and with matte tape on U2, U3 and F1, because bare metal reads far too cold. Take the picture within 10 s of opening.
+- **Thermal camera:** only with the case open, and with [matte tape](#thermal-camera) on U2, U3 and J1, because bare metal reads far too cold. Take the picture within 10 s of opening; it is then still 1 to 3 C too low (calculated).
+  **An extra picture only: it replaces no thermocouple.** A plug or a joint that goes bad after the box is closed again heats J1 or U2 while the panel's back stays cool.
 - **Chip sensor:** the 1 C in the correction is what the chip warms itself at once (calculated).
 - **A sensor on our board does not help** in place of one at J5, because the panel is the hot part.
 - **The 14 on a wall:** panel's back minus chip at 2.1 A, room 35 C, from the [table of the rule](heat-tool.md#a-rule-for-the-firmware): shelf with slots 18 C, wall with slots 16, closed on a shelf 12, wall with blocked slots 0. The line is at 29.

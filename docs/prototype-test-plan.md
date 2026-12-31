@@ -141,6 +141,10 @@ Do M1 first: no board gets power from an unknown supply.
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
 
+**Step 1 with a [thermal camera](thermal-camera.md), optional.** Set it up before you switch on. Only with a good reading, 40 to 100 mV: watch for 1 minute. A good board is nowhere more than about 1 C over the room (calculated).
+**Over 200 mV: off at once, also with a camera.** The search is a second step. Power off: the resistance table again, and the direction of C2, D1, U4 and U5. One of them turned, or C2 damaged: do not switch on again.
+Nothing found: once more through the 10 ohm resistor, for 1 minute at most. Glasses on, hands and leads clear of C2. **C2 gets warm: off at once.**
+
 Now do the first half of M2, with resistors instead of the panel.
 
 ### With the panel
@@ -154,7 +158,7 @@ Now do the first half of M2, with resistors instead of the panel.
 | 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** ([why](prototype-test-models.md#first-power)). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5 and `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4, U5 or U3. [Find the joint](prototype-repairs.md#one-colour-or-line-is-missing) before you go on |
-| 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
+| 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V.** With a [thermal camera](thermal-camera.md): look first, then feel |
 | 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
 
 **C2 on board 1, about 10 minutes, mostly inside steps 10 and 11.** Does C2 get warm from the light pulses? Calculated, never measured.
@@ -207,6 +211,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   - `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V.
   - GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V.
 
+  With a [thermal camera](thermal-camera.md), after 10 minutes with four resistors: F1 40 C (32 to 48) and R18 36 C (30 to 42), nothing else over 40 C. Calculated for the board off the panel and a room of 25 C. Hotter: a bad joint there.
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Expect less than 0.04 A of change.
   **Outside:** average more readings; if it stays, set the cap lower by that amount.
