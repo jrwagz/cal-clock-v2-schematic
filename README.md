@@ -99,9 +99,13 @@ To release:
 
 ## Expansion header J6
 
-The board ships with the 2 × 8 footprint empty. Pin 1 has a square pad. Before fitting a
-2.54 mm header, [measure clearance to the panel](panel-verification.md). Fit it from
-the component side only and use short tails.
+**Solder wires in, do not use a plug.** One column off towards 5 V, a plug puts 5 V on the 3.3 V rail and can destroy
+U3, U8 and U9. Turned by 180 degrees, it can put 5 V on the module's pins. A keyed box header does not fit (usual
+size assumed): it hits U3, R4, R5 and D6.
+
+The 2 × 8 footprint ships empty. Pin 1 has a square pad. First [measure clearance to the panel](panel-verification.md).
+Put the wires in from the component side, solder on the back with the board off the panel, and keep the tails short. Lead
+them to the right, away from the antenna (no metal within 15 mm), at most 11.4 mm above the board (assumed case depth).
 
 | J6 pin | Net | J6 pin | Net |
 |---:|---|---:|---|
@@ -114,18 +118,22 @@ the component side only and use short tails.
 | 13 | GND | 14 | GND |
 | 15 | +5V | 16 | +5V |
 
-**The GPIOs do not tolerate 5 V.** In USB download mode the chip drives GPIO38 and 39 low and GPIO40 high.
-The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R16V),
-leave GPIO35–37 open because the memory uses them internally. The effect of the short
-tracks on memory operation is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
+**The GPIOs do not tolerate 5 V** and have no clamps: add them on the expansion for anything that a hand can touch.
+In USB download mode the chip drives GPIO38 and 39 low and GPIO40 high. Connect no push-pull output to these three and
+no switch to ground on GPIO40. Open drain is safe on 38 and 39. After a reset the pins float (GPIO39: weak pull-up), so
+hold chip selects and enables off with a resistor. J6 has no analog input, touch or wake-up from deep sleep. For I2C, make
+any two pins a second bus, with 4.7 kΩ to 3.3 V. Use GPIO36 or 37 for the fastest clock, and cables under 0.2 m (estimate).
+
+The fitted N8R2 has eight usable header GPIOs. On octal PSRAM modules (R8 and R16V), leave GPIO35–37 open: the memory uses
+them internally, and the effect of the short tracks on it is untested. On R16V, GPIO47 and GPIO48 run at 1.8 V.
 
 ### What J6 can deliver
 
-**Both rails are outputs. Never feed the board through J6 while USB is plugged in.**
-Each second pin makes wiring easier without raising the current limit. Pins 13 and 14
-separate the supply columns. Pins 3 and 9 also provide ground.
+**Both rails are outputs. Never feed the board through J6 while USB is plugged in.** Feed the expansion only from J6:
+with its own supply it would drive U3 while the clock is off. Each second pin makes wiring easier without raising the
+current limit. Pins 13 and 14 separate the supply columns. Pins 3 and 9 also provide ground.
 
-These are design limits pending [closed-case tests](panel-verification.md). Assume 55 °C air,
+These limits are calculated, pending [closed-case tests](panel-verification.md). Assume 55 °C air,
 a 2.1 A panel cap, 0.35 A module peaks during Wi-Fi and 0.04 A for LEDs.
 
 | Load or measurement | Limit or estimate |
