@@ -2746,6 +2746,7 @@ left = [
   ["plan", "| Trial +5V on GPIO9:", "Result of a trial by hand"],
   ["plan", "| Trial 220 uF at C2:", "Result of a trial by hand"],
   ["plan", "| Trial 33 ohm:", "Result of a trial by hand"],
+  ["plan", "**Whine, 1 minute:**", "By hand with T1, T2 and `refresh`, as M8 describes: an ear in a quiet room. It is about the panel and the supply, not about a fault of one board"],
   ["plan", "**X-ray pictures:**", "A question to the fab with the order, not a test of a board"],
   ["plan", "| Static discharge | Discharge gun", "Not possible at home"],
   ["plan", "| True height of the 1 ns spikes", "Needs a 500 MHz scope; M7 has the table for 100 MHz"],
