@@ -720,6 +720,10 @@ class Run:
         self.command(f"tone {hz} {seconds}")
         self.b.wait("Tone ended", float(seconds) + 5)
 
+    def still_sounds(self):
+        if self.sounds() == (0, 0):  # a slow person
+            raise self.dev_failed("the tone had ended before your answer. Read the instrument while it sounds")
+
     def do_tone_ends(self, step):
         hz, seconds = step["arg"]
         if self.sounds() != (0, 0):
@@ -735,9 +739,11 @@ class Run:
         return beep * 1000, f"{high:.0f} % high, then silent", {}
 
     def do_tone_current(self, step):
+        self.command("tone off")  # the one of an earlier step
         silent = self.number(step, "silent", "  The meter in the + lead now, in silence:", Range("0 to 1 A"), skip=False)
         self.command("tone " + " ".join(step["arg"]))
         loud = self.number(step, "sounding", f"  The meter while it sounds (for {step['arg'][1]} s):", Range("0 to 1 A"), skip=False)
+        self.still_sounds()
         self.command("tone off")
         return loud - silent, f"{silent * 1000:.0f} mA, with the tone {loud * 1000:.0f} mA", {}
 
@@ -765,13 +771,13 @@ class Run:
         cold = self.number(step, "bz_before", "  Thermocouple on BZ1 now, in silence:", Range("5 to 150 C"), skip=False)
         hz, seconds = step["arg"]
         half = int(seconds) // 120  # minutes
-        self.b.ask(f"tone {hz} {seconds}", "Tone of")
         for part in (1, 2):
+            self.b.ask(f"tone {hz} {seconds}", "Tone of")  # again: it must still sound at the last reading, after two waits and a slow answer
             self.hold(half, f"{hz} Hz")
             hot = self.number(step, "bz_after", f"  BZ1 after {part * half} minutes:", Range("5 to 150 C"), skip=False)
             if hot >= limit:
                 self.dark()  # silent too
-                return hot - cold, f"STOPPED at {hot:.0f} C after {part * half} minutes", {}
+                return hot - cold, f"STOPPED at {hot:.0f} C after {part * half} minutes", {"result": "OUTSIDE"}
         self.b.ask("tone off", "Tone off")
         return hot - cold, f"{cold:.0f} C, then {hot:.0f} C", {}
 
@@ -923,9 +929,11 @@ class Run:
             if step.get("known") and not step["expect"].has(value):
                 raise self.dev_failed(f"{step['expect'].show(value)} at a known point. {step['bad']}")
             self.still_flows(step)
+            if any(int(c.split()[2]) > 1 for c in step["send"] if c.startswith("tone")):  # one of 1 s leaves a picture on the scope
+                self.still_sounds()
             if "keep" in step:
                 extra["kept"] = self.read(step["keep"])[0]
-        result = self.judge(step, value)
+        result = extra.pop("result", None) or self.judge(step, value)
         self.person.say(f"  {result} {step['expect'].show(value)} {note}")
         put(step, result, value if math.isfinite(value) else "open", note, **extra)
 

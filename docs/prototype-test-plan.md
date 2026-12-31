@@ -457,7 +457,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Then in dBA with a calibrated meter, by hand:** closed, on a shelf and flat on a wall, 1 m in front and at the pillow. Microphone at three places 10 cm apart; the lowest counts. Expect about 62 at 1 m (58 to 64). **That this wakes a sleeper is not proved:** [why](prototype-test-models.md#m13-and-m14-buzzer-and-motion-sensor).
   **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
-- **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
+- **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C. A tone that was cut off there is never a pass.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
 - **Outside:** no tone at all: Q1 or D7 turned, or a joint of BZ1, Q1 or R21. More than 100 mA: D7 turned, or the tone is too low.
 

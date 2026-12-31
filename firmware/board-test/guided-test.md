@@ -50,4 +50,4 @@
 A unit test (`scripts/tests/test_board_test_steps.py`) fails if a quoted number changes in the documents, if a new instruction in them is not a step, or if a probe point is
 not on the board. Then correct the step, or add the line to `left` at the end of `steps.toml`, with the reason. `own` marks a limit that is our choice.
 
-`./prove_validate.py` proves the program against a simulated board, in about four minutes: good boards, a fault at every step that protects, wrong answers, a silent computer, and the slips of a person who reads quickly.
+`./prove_validate.py` proves the program against a simulated board, in about seven minutes: good boards, a fault at every step that protects, wrong answers, a silent computer, and the slips of a person who reads quickly.
