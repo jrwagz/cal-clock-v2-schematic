@@ -315,6 +315,28 @@ class FabOutputsTests(unittest.TestCase):
         for want in ("plus lead at the top right", "sound port to the bottom edge"):
             self.assertIn(want, line)
 
+    def test_manifest_names_the_options_of_the_order_form(self):
+        text = release.manifest("v0", "commit", "date")
+        board, assembly = (text.split(f"## JLCPCB {part} settings", 1)[1].split("\n## ", 1)[0] for part in ("board", "assembly"))
+        for table, option, value in (
+            (board, "Quantity", "5 |"), (board, "Base material", "FR-4"), (board, "Build time", "The one without extra cost"),
+            (assembly, "Boards to assemble", "5: all of them"), (assembly, "Board cleaning", "No: BZ1"), (assembly, "X-ray inspection", "Yes, for U9"),
+            (assembly, "Removal of the edge rails", "Our files do not fix it: take what the form sets"),
+        ):  # fmt: skip
+            self.assertEqual(table.count(f"\n| {option} | {value}"), 1, option)
+
+    def test_checklist_is_split_at_the_payment(self):
+        """The production file comes only after the payment."""
+        text = release.manifest("v0", "commit", "date")
+        before, after = text.split("### Before you pay\n", 1)[1].split("### After you pay: production waits for two confirmations\n")
+        self.assertNotIn("production file", before)
+        self.assertEqual(after.count("- [ ] The production file shows"), 3)
+        for want in ("In the preview, seen from the front", "PCB remark field", "assembly remark", "no stock shortage", "BOM rows are ticked", "J4 (C30734)"):
+            self.assertIn(want, before)
+            self.assertNotIn(want, after)
+        for want in ("**First confirmation:**", "**Second confirmation:**", "engineer is answered the same day", "goes to the coordinator first"):
+            self.assertIn(want, after)
+
     def test_manifest_checklist_asks_for_fresh_blind_review(self):
         text = release.manifest("v0", "commit", "date")
         self.assertIn(
