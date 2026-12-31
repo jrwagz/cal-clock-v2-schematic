@@ -47,7 +47,7 @@ hottest spot of the back 31.7 °C calculated, 32.8 °C seen. Near the chip 48.7 
 
 ## A rule for the firmware
 
-**A proposal for the product firmware. Calculated, not measured** (run 62, commit 799f041: this tool with the case model of run 38). Its numbers are set again after [M4](prototype-test-plan.md#m4-temperatures-at-three-loads).
+**A proposal for the product firmware. Calculated, not measured** (this tool with the model of a slotted case). Its numbers are set again after [M4](prototype-test-plan.md#m4-temperatures-at-three-loads).
 The panel's back reaches its limit first. It is hotter than the chip of U3 by an amount that grows with the current, and the chip feels the room and blocked slots.
 
 1. Read U3's own temperature sensor, average over 1 minute, add the correction of this board (M4).
