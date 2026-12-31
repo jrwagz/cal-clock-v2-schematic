@@ -254,7 +254,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     The Jiangsu Huaneng MLT-8530 (C94599) is the substitute: same pads, coil and pitch, but only up to 70 °C.
   - No copper on the front under the bare metal below BZ1: the four areas `BZ1_TAB_` and `BZ1_SPOT_`.
   - **Firmware:** PWM of 50 % at about 2.7 kHz draws about 62 mA on average (calculated). A pin that stays high draws 0.2 A and heats the coil with 0.64 W, at worst
-    0.84 W: end each tone low, with a time limit in hardware or a watchdog. Allow 1 s of steady current at most (assumed). A reset ends it.
+    0.84 W: end each tone low, with a time limit in hardware or a watchdog. Allow 1 s of steady current at most (assumed). Power-on, RESET and brown-out end it;
+    a software restart, a crash or the task watchdog resets only the CPUs and may not ([which restarts](../hub75-timing.md#current-cap-21-a)): set the pin low first.
     Do not use MOTION_INT while the buzzer sounds.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm. The tallest part is J2 with its plug, 10.5 mm; check case
