@@ -231,8 +231,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   keep the case shallow (decided Dec 22, 2026). J2 pins 1–2 are GND and 3–4 are +5V_PANEL
   (owner, Dec 27, 2026, #119). Use crossed C49384153 (1→4, 2→3, 3→2, 4→1).
   With the expected panel pinout a straight cable reverses polarity and can destroy the panel.
-  Alternating wire colours do not indicate polarity. The cable rating is 1.5 A per contact,
-  3 A total. F1 at 4 A does not protect the cable.
+  Alternating wire colours do not indicate polarity. The maker rates the cable at 1.5 A
+  (its drawing, note 4). We read this as per contact, so 3 A for two. F1 at 4 A does not protect the cable.
 - **One light sensor, U8** (owner, Dec 30, 2026): the Vishay **VEML7700-TT** (C1850416, top view, Extended), on I2C at address 0x10,
   for prototypes and production; C15 = 100 nF at its supply, R6 and R7 are its pull-ups. The analog Everlight ALS-PT19-315C (U6), its
   resistors R16 and R20, its capacitor C11 and its test pad TP14 are gone. Why: U8 is the better sensor and its price is accepted,
@@ -314,7 +314,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   on this board they are on the **top and bottom edges**, 100 x 85.5 mm in all (order page, Dec 27, 2026). The board has
   three fiducial marks of its own on the front, because the placement machine corrects position,
   turn and stretch with them and they also work without rails and at another assembler. U3 passes the top edge, so the rail there needs room for it.
-  Two layers or green mask do not help: JLC lists U3 (every WROOM-1 variant in stock) and D2 as
+  Two layers or green mask do not help: JLC lists U3 (and every WROOM-1 in `BOM.md`), D2 and U9 as
   "Standard Only" parts. Verify exact
   parts/stock/class in the JLC library before schematic freeze, and
   get a PCBWay quote from the same Gerber/BOM/CPL.
