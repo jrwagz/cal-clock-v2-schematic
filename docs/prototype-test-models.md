@@ -317,8 +317,22 @@ The log line holds: time, mode, brightness step, GPIO9 in mV and A (raw and corr
 | True height of the 1 ns spikes in M7 | 500 MHz scope, probe of 1 pF | The table for 100 MHz in M7, and the count of wrong pixels in M8 |
 | Edge time of U3 (assumed 2 ns) | 500 MHz scope | On 100 MHz an edge at `U5.8` looks like 3 to 4 ns at drive 3 and like 5 ns at drive 0. Faster than 3 ns cannot be told apart |
 | Current inside a row, and at plug-in | Current probe | `R19.1` in M2, the drop across F1 in M10 |
-| Radio noise of the USB cable: about 3.6 uA near 100 MHz on a 1 m cable reaches the limit for homes (calculated) | Spectrum analyzer, 30 to 300 MHz, and the clip-on core of [`panel-verification.md`](../panel-verification.md#prototype-tests) | FM radio on a weak station, 3 m away, clock on and off at 10 and 20 MHz. If you hear it: a clip-on ferrite on the cable. This is a hint, not a pass |
+| Radio noise of the USB cable: about 3.6 uA near 100 MHz on a 1 m cable reaches the limit for homes (calculated) | Spectrum analyzer, 30 to 300 MHz, and a [clip-on core](#for-a-laboratory) | FM radio on a weak station, 3 m away, clock on and off at 10 and 20 MHz. If you hear it: a clip-on ferrite on the cable. This is a hint, not a pass |
 | Static discharge | Discharge gun (IEC 61000-4-2) | None. **Do not use a gas lighter:** it can damage the board and proves nothing. Keep J6 empty and J5 covered |
+
+### For a laboratory
+
+**Before a production order,** on the clock in its case.
+
+- **Static discharge,** contact and air, at the levels that IEC 61000-4-2 asks for in the target market. In this order: joint of the light shaft on the side of the antenna, the top slots next to it (x 27 to 30 and x 82), case screws;
+  then USB shell, USER, both service holes, cover of the light shaft, the slot at the buzzer, the other slots. Wi-Fi signal (RSSI) at the same place before the test and after each of the first three.
+  **Fail:** damage, a signal more than 3 dB weaker afterwards (our choice), or a fault that does not clear by itself or by a restart.
+- **Radio noise on the cables:** wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a spectrum analyzer (30 to 300 MHz, 30 kHz bandwidth).
+  Closed case, all cables fitted, one-pixel checkerboard at the final clock speed.
+  1. First sweep with the clock unplugged: those lines are radio stations. Then with the clock on. Look closer at every new line above -82 dBm between 30 and 110 MHz.
+  2. If there are any: try 10 MHz, then a clip-on ferrite on the USB cable. If the ferrite takes off 6 dB or more, ship one with each clock. Repeat on the J2 and J5 cables.
+  - -76 dBm is about 3.6 uA. By calculation, a 1 m cable with that current reaches 150 uV/m at 3 m near 100 MHz, the limit in [47 CFR 15.109](https://www.ecfr.gov/current/title-47/section-15.109).
+    The probe is not calibrated: this is a warning, not a pass. The 6 dB margin is our choice.
 
 ## Paper form
 

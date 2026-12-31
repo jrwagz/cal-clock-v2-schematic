@@ -17,6 +17,35 @@ The heat of the supply current arises where the current flows. Every number stan
 **Assumed, not known:** the resistances of all parts except U2, the contacts of J1, the radio current of a download, 0.1 mm of air under the parts.
 **Left out:** the cables, which cool the board; small passives as bodies; the way tall parts steer the air.
 
+## Watts of each part
+
+**Calculated, not measured**, for the design of the board: two loads of their own, not those of [heat.toml](../scripts/score/heat.toml). Listed: every part that can make more than about 20 mW.
+
+- **Typical:** 5.0 V at J1, panel 0.5 A and module 0.20 A (both assumed), HUB75 clock 10 MHz. Total at J1: 0.74 A, with
+  0.04 A for the LEDs. The buffers add 0.01 A, 0.04 A at worst: left out.
+- **Worst:** 5.5 V at J1, no drop on the way, panel at the firmware cap of 2.1 A, module at its Wi-Fi peak of 0.35 A (assumed), 0.15 A from J6 at 3.3 V
+  and 0.05 A at 5 V, D2 full white, 20 MHz. Total 2.69 A. Wi-Fi peaks are short, so the average of U2 and U3 is lower.
+
+| Part | Formula | Typical | Worst | Source of the numbers |
+|---|---|---|---|---|
+| U3, radio module | 3.3 V x I | 0.20 A: **0.66 W** | 0.35 A: **1.16 W**, of which about 0.1 W leaves as radio waves | Module datasheet, table 12: 355 mA peak at 20.5 dBm |
+| U2, regulator | (Vin - 3.3 V) x I | 1.65 V x 0.20 A: **0.33 W** | 2.2 V x 0.50 A: **1.10 W**. J6 empty: 0.77 W | AP2114 Rev. 2.2 |
+| F1, fuse | I² x R | 0.74 A, 35 mohm cold: **19 mW** | 2.69 A, 50 mohm warm (assumed): **0.36 W** | JDT datasheet; [F1 table](design-decisions.md#circuit) |
+| D2, RGB LED | 5 V x (3 x 12 mA x brightness + 0.6 mA) | 10 % white (assumed): **21 mW** | 36.6 mA at 5.5 V: **0.20 W**, part of it light | XINGLIGHT datasheet, p. 5 |
+| U5, buffer | V² x f x (30 pF + 50 pF) per output, plus the extra supply current of 3.3 V inputs | Clock 10 MHz, 4 colour lines 2.5 MHz average: **42 mW** | Clock 20 MHz, 4 lines 10 MHz: **0.15 W** | Nexperia datasheet, CPD and delta ICC; load of 50 pF assumed |
+| U4, buffer | As U5 | 2 colour lines: **11 mW** | **55 mW** | As U5 |
+| J1, USB-C | I² x R, 4 + 4 contacts in parallel | **11 mW** | **0.14 W**, shared with the plug | 40 mohm per contact assumed; HRO's drawing gives no value |
+| J2, panel power | I² x R, 2 + 2 contacts | 10 mohm: **3 mW** | 20 mohm, aged: **88 mW** | JST VH: 10 mohm new, 20 after tests |
+| R18, shunt (prototypes) | I² x 10 mohm | **3 mW** | 2.1 A: **44 mW** | Rated 1 W |
+| Copper of the supply paths | I x drop | **7 mW** | **60 mW**, spread over the board | [Routing and PI/SI](../layout-notes.md#routing-and-pisi) |
+| **Sum** | | **1.1 W** | **3.4 W** | |
+
+Below 20 mW even at worst: D3 with R14 (15 mW), D4 with R15, D1 (leakage 2 mW), U1, U7, U8, U9, R12 and the pull resistors. BZ1 makes nothing while silent, about 0.15 W while it sounds, and 0.64 to 0.84 W if its pin stays high.
+
+**U2 is the one to watch.** With the datasheet's 128 °C/W and no heatsink it gets 42 °C warmer than the air at the typical load, and 56 °C with 5.5 V at J1.
+At the worst load it would be 141 °C, and still 99 °C with J6 empty: fine for a short Wi-Fi peak, too hot if it lasts. The board's copper helps by an unmeasured amount.
+The [limits of J6](../README.md#what-j6-can-deliver) assume about 1.53 V across U2, and a supply near 5.5 V leaves less room.
+
 ## Errors
 
 Formulas (even plate, cooling fin, strip with current): within 0.1 %. Heat out equals heat in. A grid of 0.125 mm changes U2 and F1 by at most 0.4 °C.
