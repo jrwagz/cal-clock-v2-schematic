@@ -85,10 +85,16 @@ static Reset boot(Reset why) {
     auto info = [&] { info_line(line, sizeof line, c, why, route, mac, clock_board ? 8 : 16, clock_board ? 2 : 8), print(line), stack_line(line, sizeof line, 5000), print(line), print(u9_text(c.u9_id)), print("\r\n"); };
     print("CalClock board test firmware, simulated\r\n");
     info();
-    for (bool hung = false;;) {
+    for (bool hung = false, answered = false;;) {
         const uint32_t now = ms() - t0;
         look();
-        if (pressed) return pressed = 0, Reset::POWER;
+        if (pressed && (!of("late") || answered)) {
+            char lost;
+            if (of("late"))
+                for (usleep((useconds_t)(of("late") * 1000 / speed)); read(0, &lost, 1) == 1;) {}  // without power it hears nothing
+            return pressed = 0, Reset::POWER;
+        }
+        answered = false;
         if (hung && now - beat > 3000) return Reset::WATCHDOG;
         for (; step < now; step++) {
             mv += ((amps(c.want) * MV_PER_A * of("gain", 1) + of("offset")) - mv) * 0.63f;
@@ -110,6 +116,7 @@ static Reset boot(Reset why) {
             print(ch == '\r' ? "\r\n" : echo);
             if (done) {
                 c.command(reader.line, now);
+                answered = pressed;  // "late": the old run answers once more, then so many ms of silence
                 break;
             }
         }

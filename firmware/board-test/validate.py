@@ -90,7 +90,7 @@ class Range:
         return self.low - tolerance - e <= value <= self.high + tolerance + e
 
     def beyond(self, value):  # for a stop: 'over 5.5 V' starts just above 5.5
-        return self.low < value < self.high
+        return self.low < value < self.high or value == self.high == math.inf  # "open" is over every limit
 
     def show(self, value):
         if math.isinf(value):
@@ -244,6 +244,7 @@ class Run:
         self.steps = load_steps(file.data["role"])
         self.places = places(self.steps, (ROOT / "calclock.kicad_pcb").read_text())
         self.open_board, self.b, self.now, self.settings = open_board, None, [], {}
+        self.power = True  # a person has just had the power in hand: a start after power-on may still come
         self.seen, self.last_beat = 0, 0.0  # lines of the board that check() has read; time of our last sign of life
 
     # ---- questions
@@ -303,21 +304,24 @@ class Run:
     # ---- the board
 
     def connect(self):
-        if self.b:
+        """Open the line, and look whose board it is. Ends when nothing from before is left in the line: every later start is a fault."""
+        if self.b and not self.power:
             return
         if not self.port and not self.open_board:
             raise Quit("this step needs the serial line: start again with --port")
         import devboard
 
         self.dev = devboard
-        self.b = self.open_board() if self.open_board else devboard.Board(self.port)
+        self.b = self.b or (self.open_board() if self.open_board else devboard.Board(self.port))
         self.settings = {}
+        for _ in range(2):  # the answers come in order. The first can still be from before the power went off; then its start comes before the second
+            self.command("t0")
         mac = re.search(r"mac=(\S+)", self.b.info()[0][0])[1]
         if self.file.data["mac"] and mac != self.file.data["mac"]:
             self.b.send("t0")
             self.b = None
             raise Quit(f"this is not board {self.file.data['board']}: its module has {self.file.data['mac']}, this one {mac}")
-        self.command("t0")
+        self.power = False
 
     def beat(self):
         """The sign of life. If this computer slept in between, the panel is dark, and the answer belongs to nothing."""
@@ -342,6 +346,8 @@ class Run:
         """Did the board go dark or restart since the mode began? Also in lines that nobody waited for."""
         new, self.seen = self.b.log[self.seen :], len(self.b.log)
         for line in new:
+            if self.power and "Start after power-on" in line:
+                continue
             if "DARK:" in line or "Start after" in line:
                 self.now = []
                 if "went silent" in line:
@@ -380,6 +386,9 @@ class Run:
         climbs, heard = re.match(r"t[1256]|t[89].*white", text), False
         for line in self.b.lines(40 if climbs else 4):
             self.check()
+            if "Start after" in line:  # allowed only while we connect. What came before it is no answer
+                heard = False
+                continue
             if "REFUSED" in line:
                 raise self.dev.Failed(line)
             if re.search(r"holds level \d+ of" if climbs else r"T\d\.|T\d with radio|Dark\.|is allowed|refused\.|Tone (of|off)", line):
@@ -818,7 +827,7 @@ class Run:
             return
         was, now = self.file.data["results"][step["flows"]]["kept"], self.read("gpio9_mV")[0]
         if abs(now - was) > 0.2 * was:
-            self.b = None  # the next words let somebody switch the power
+            self.b, self.power = None, True  # the next words let somebody switch the power
             raise self.dev_failed(f"the current through J2 has changed: GPIO9 shows {now:.0f} mV, before {was:.0f}. {step['one_meter']}")
 
     def run_step(self, step, first_of_phase, last=""):
@@ -830,7 +839,7 @@ class Run:
             say(f"\n==== {phase['title']} ====")
             say(f"You go on in the middle of this part. This is how it BEGAN, do not do it again: {phase['setup']}\nFollow only what was prepared last: {last}" if last else phase["setup"])
             if self.word(step, "setup", "Ready?", ("ok", "quit")) == "ok":
-                self.b = None  # cables may have moved: open it again and look whose board it is
+                self.b, self.power = None, True  # cables may have moved: open it again and look whose board it is
         ids = [s["id"] for s in self.steps]
         say(f"\n[{ids.index(step['id']) + 1} of {len(ids)}] {step['id']}")
         if step.get("ready"):
@@ -839,7 +848,7 @@ class Run:
             say(f"  {step['ready']}")
             if self.word(step, "ready", "  Done?", ("ok", "skip")) == "skip":
                 return self.file.put(step, "SKIPPED")
-            self.b = None
+            self.b, self.power = None, True
         if step["how"] == "note":
             answer = self.ask(step, "note", f"  {step['ask']}:")
             return self.file.put(step, "SKIPPED" if answer.lower() in ("skip", "s") else "PASS", note=answer)
@@ -874,6 +883,7 @@ class Run:
                 if type(e).__name__ != "Failed":
                     raise
                 say(f"  Not good: {e}")
+                self.power = self.power or not self.now  # nothing was running: whoever looks at the cables may switch the power
                 self.now, self.settings = [], {}
                 answer = self.word(step, "again", "  'again' after you looked at the cables, 'no' if the board fails here", ("again", "no", "skip"))
                 if answer == "skip":
@@ -932,7 +942,7 @@ class Run:
 
     def do_chip_room(self, step):
         """What to add to each chip= of this board. Only a board that is as cold as the room can tell."""
-        self.b, wanted = None, Range(step["room"])
+        self.b, self.power, wanted = None, True, Range(step["room"])
         room = self.number(step, "room", "  The thermometer beside the board, still without power:", wanted, skip=False)
         if not wanted.has(room):
             raise self.dev_failed(f"the room must have {wanted.text}")

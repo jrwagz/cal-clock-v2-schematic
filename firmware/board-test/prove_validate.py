@@ -309,6 +309,9 @@ def answers(M=V):
         (["5.0 V", "yes"], "STOP", 5.0),
         (["3.22 V"], "OUTSIDE", 3.22),
         (["skip"], "SKIPPED", None),
+        (["open", "yes"], "STOP", "ohm_F1"),
+        (["open", "yes"], "STOP", "ohm_TP4"),
+        (["open"], "PASS", "ohm_TP1"),  # its STOP is "under 100 ohm"
     ):
         with tempfile.TemporaryDirectory() as d:
             queue = list(typed)
@@ -321,11 +324,11 @@ def answers(M=V):
             file = M.File(d, "1")
             file.data["role"] = "other"
             run = M.Run(file, d, None, Person)
-            step = steps["way_C2" if value is None and "skip" not in typed else "3V3"]
+            step = steps[value] if isinstance(value, str) else steps["way_C2" if value is None and "skip" not in typed else "3V3"]
             try:
                 run.run_step(step, False)
                 got = file.data["results"][step["id"]]
-                if queue or got["result"] != result or (value and abs(got["value"] - value) > 1e-6):
+                if queue or got["result"] != result or (value and (got["value"] != "open" if isinstance(value, str) else abs(got["value"] - value) > 1e-6)):
                     bad.append(f"{typed}: {got}, left {queue}")
             except IndexError:
                 bad.append(f"{typed}: asked for more")
@@ -474,6 +477,7 @@ def asked_again(M=V):
     for name, answers, sent, ok in (
         ("at once", [[good]], 1, True), ("lost", [["refresh 200", status, "Watch on: 60 s"], [good]], 2, True), ("late", [[], [good, good]], 2, True),
         ("silent", [[], []], 2, False), ("wrong", [["Hello"], [good]], 1, False), ("refused", [["REFUSED: no"], [good]], 1, False),
+        ("wrong, then a sign of life", [["Hello", status], [good]], 1, False),
     ):  # fmt: skip
         out, queue, log = [], [], []
 
@@ -495,6 +499,66 @@ def asked_again(M=V):
     run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, "/dev/adapter", types.SimpleNamespace(say=said.append, load=loaded.append, ask=lambda step, kind, *a: words.pop(0) if kind == "only" else "/dev/null"))
     run.do_load({"id": "load", "lit": False})
     return bad + ([] if not words and said == ["  Unplug the others."] and loaded == ["/dev/null"] else [f"loading: {said} {loaded}"])
+
+
+def power_in_hand(M=V):
+    """The start text after a person switched the power, wherever it comes. After that, and for any other reason, a start is a STOP. Without a board."""
+    bad, t0, on, crash = [], "T0. Dark.", "Start after power-on-or-RESET. Dark, mode T0. Type help.", "Start after crash. Dark, mode T0. Type help."
+    info = "info: mac=02"
+    for name, answers, ok in (
+        ("was there before", [[t0], [t0]], True), ("before the first answer", [[info, on, t0], [t0]], True), ("after the first answer", [[t0], [info, on, t0]], True),
+        ("took the first command with it", [[info, on], [t0], [t0]], True), ("crash", [[t0], [info, crash, t0]], False), ("later", [[t0], [t0], [on, "Dark. Clock set"]], False),
+    ):  # fmt: skip
+        queue, log, left = [], [], [*answers, ["Dark. Clock set"]] if name != "later" else list(answers)
+
+        def lines(seconds, queue=queue, log=log):
+            while queue:
+                log.append(queue.pop(0))
+                yield log[-1]
+
+        board = types.SimpleNamespace(log=log, speed=1, lines=lines, send=lambda text, queue=queue, left=left: queue.extend(left.pop(0)), info=lambda: (["mac=02"], ""))
+        run = M.Run(types.SimpleNamespace(data={"role": "first", "mac": None}), None, "/dev/adapter", None, lambda board=board: board)
+        try:
+            run.connect()
+            got = run.command("clock 10") == "Dark. Clock set" and not left
+        except M.Halt:
+            got = False
+        except Exception as e:
+            got = repr(e)
+        bad += [f"start text, {name}: {got}"] if got is not ok else []
+    return bad
+
+
+class Replugs(Script):
+    """The clock does not stand still in T0. Before 'again' the person switches the power off and on."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "again":
+            self.asked.append((step["id"], kind, timeout, step["lit"]))
+            self.always.pop("leak", None)
+            self.set()
+            self.power_cycle()
+            return "again" if sum(a[1] == kind for a in self.asked) < 3 else "no"
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+class Resets(Script):
+    """The board starts again by itself while the person reads the meter."""
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        answer = super().ask(step, kind, prompt, timeout, beat)
+        if kind == "value":
+            self.power_cycle()
+        return answer
+
+
+def starts(work, fake, good, M=V):
+    """The power goes off and on before 'again': no fault, also if the start comes late. A start while a meter is read: STOP."""
+    steps = [s["id"] for s in V.load_steps("other")]
+    (late, who), (alone, _) = [
+        ((s := session(work, fake, "other", before=(good, name), quit_at=[(steps[steps.index(name) + 1], k) for k in ("setup", "ready", "look", "value")], who=who, world=world, M=M))[0].data["results"].get(name), s[1])
+        for name, who, world in (("quiet", Replugs, {"late": 1000, "leak": 10}), ("amps_4", Resets, {}))]  # fmt: skip
+    return ([] if late and late["result"] == "PASS" and sum(a[1] == "again" for a in who.asked) == 1 else [f"power off and on before 'again': {late}"]) + ([] if alone and alone["result"] == "STOP" and "Start after power-on" in alone["note"] else [f"a start by itself: {alone}"])
 
 
 def quieter(M=V):
@@ -886,6 +950,14 @@ TOOL_FAULTS = [
     ("the long tone goes on over the limit of BZ1", "if hot >= limit:", "if False:"),
     ("an answer that is only lost counts as a fault", "        except Silent:\n            pass", "        except Silent as e:\n            raise self.dev.Failed(str(e)) from None"),
     ("a wrong answer gets a second try", "(self.dev.Failed if heard else Silent)", "Silent"),
+    ("one wrong answer is forgotten with the next line", "heard |= not", "heard = not"),
+    ("'open' is no STOP", " or value == self.high == math.inf", ""),
+    ("the start after power-on is a fault", 'if self.power and "Start after power-on" in line:', "if False:"),
+    ("any start is allowed while we connect", 'if self.power and "Start after power-on" in line:', 'if self.power and "Start after" in line:'),
+    ("a start is allowed for ever", "        self.power = False\n", ""),
+    ("the first answer is believed", "for _ in range(2):  # the answers", "for _ in range(1):  # the answers"),
+    ("the start text is the answer", "                heard = False\n                continue\n", "                heard = False\n"),
+    ("the start text is a wrong answer", "                heard = False\n", "                heard = True\n"),
     ("the late answer stays in the line", "for _ in self.b.lines(1):  # the first", "for _ in ():  # the first"),
     ("loads onto any board", 'yes", "no")) == "no":\n            self.person.say("  Unplug', 'yes", "no")) == "":\n            self.person.say("  Unplug'),
     ("the wall is not looked at", "return max(got.values()),", "return min(got.values()),"),
@@ -915,6 +987,7 @@ WATCH_FAULTS = [
 ]
 
 
+START_FAULTS = [("power off and on before 'again' is a fault", "self.power = self.power or not self.now", "pass")]
 ORDER_FAULTS = [("the order of the blind test is known", "random.shuffle(order)", "order.sort()")]
 PART_FAULTS = [
     ("a tone that never ends passes", "if (after := self.sounds()) != (0, 0):", "if (after := self.sounds()) is None:"),
@@ -950,7 +1023,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -966,6 +1039,8 @@ def main():
             guards = [pool.submit(protects, s, other, fakes, work, "other") for s in todo if other.result(s["id"])]
             quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
             slips = [pool.submit(strangers, work, fakes["good"], other, M) for M in (V, *map(broken, STRANGER_FAULTS))]
+            begun = [pool.submit(starts, work, fakes["good"], other, M) for M in (V, *map(broken, START_FAULTS))]
+            late = pool.submit(session, work, fakes["good"], "first", world={"late": 1000})
             parts = [pool.submit(new_parts, work, fakes, other, M) for M in (V, *map(broken, PART_FAULTS))]
             stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
             got = [g.result() for g in guards]
@@ -996,12 +1071,16 @@ def main():
             tell("the night: above the current without light, after 10 minutes", adapted)
             silent, *mutants = [q.result() for q in quiet]
             tell("a slow person, a computer that sleeps, a cut wire", silent)
+            begun, *starters = [b.result() for b in begun]
+            tell("power off and on before 'again', a start by itself", begun)
+            f, w, _, _ = late.result()
+            tell("good board, every start text comes late", [] if V.verdict(V.load_steps("first"), f)[0] == "GOOD" else [V.report(f)[:1500], *w.said[-6:]])
             fitted, *parts = [p.result() for p in parts]
             tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
-            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, parts + mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS, parts + mutants + slips + blind + dark + starters, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
                 print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")
