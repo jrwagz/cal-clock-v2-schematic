@@ -196,8 +196,8 @@ static void panel_off(int drive) {
 static bool panel_on(const Control &c) {
     static const HUB75_I2S_CFG::shift_driver chips[CHIPS] = {HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::FM6124,  HUB75_I2S_CFG::FM6126A,
                                                              HUB75_I2S_CFG::ICN2038S, HUB75_I2S_CFG::MBI5124, HUB75_I2S_CFG::DP3246};
-    lcd_div_num = 160 / c.mhz;  // 16, 10, 8
-    const auto speed = c.mhz == 10 ? HUB75_I2S_CFG::HZ_10M : c.mhz == 16 ? HUB75_I2S_CFG::HZ_16M : HUB75_I2S_CFG::HZ_20M;
+    lcd_div_num = divider(c.mhz);
+    const auto speed = (HUB75_I2S_CFG::clk_speed)(c.mhz * 1000000);  // for its refresh rate and the pause at the latch; the divider makes the clock
     const HUB75_I2S_CFG::i2s_pins pins = {PIN_R1, PIN_G1, PIN_B1, PIN_R2, PIN_G2, PIN_B2, PIN_A, PIN_B, PIN_C, PIN_D, -1, PIN_LAT, -1 /* OE */, PIN_CLK};
     const HUB75_I2S_CFG cfg(64, 32, 1, pins, chips[c.st.chip], HUB75_I2S_CFG::TYPE138, false, speed, 0, c.phase, c.refresh, 8);
     panel = new MatrixPanel_I2S_DMA(cfg);

@@ -1725,7 +1725,7 @@ how = "look"
 send = "clock {0}; t6"
 wait = 10
 ask = "{0} MHz for 10 minutes: not one wrong or sparkling pixel?"
-bad = "This speed does not pass on this board."
+bad = "This speed does not pass on this board. Wrong pixels at 10 MHz: the remedies are in M8, 'Outside'; `clock 8` is the last one."
 src = ["plan: Then look at the picture for 10 minutes", "time: Run the test images below at 10, 16 and a true 20 MHz"]
 
 [[phase.step]]
@@ -1836,6 +1836,28 @@ expect = "over 4.5 V"
 bad = "Solder 100 nF across pins 19 and 20."
 src = ["panel: Fast +5V ripple at the buffers while the panel shows", "panel: never below 4.5 V, and no extra clock edges at J4 pin 13"]
 min = 2
+
+[[phase.step]]
+id = "m9_dark"
+quiet = true
+how = "scope"
+send = "t0"
+at = "C7.1 to C7.2"
+ask = "AC, 10 mV per division, at 20 us AND at 200 us per division: height of a regular wave (none: 0 mV)"
+expect = "0 to 10 mV"
+own = "0: no wave"
+bad = "As m9_swings."
+src = ["plan: no regular wave over 10 mV peak to peak (our choice)", "plan: AC, 10 mV per division, at 20 us **and** at 200 us per division"]
+min = 1.5
+
+[[phase.step]]
+id = "m9_lit"
+how = "look"
+send = "t2 0.5"
+at = "C7.1"
+ask = "The same two looks, panel lit: no regular wave over 10 mV?"
+bad = "Not in m9_dark, and 'refresh 500' (after 'quit') changes it: the panel's rhythm, no fault. Otherwise as m9_swings."
+src = ["plan: **A wave in T2 only,** which `refresh 500` changes: the panel's rhythm"]
 
 [[phase.step]]
 id = "m9_low"
@@ -2604,7 +2626,7 @@ signed = true
 ask = "Panel's back minus corrected chip reading, {0} A"
 expect = "{1}"
 own = "at 0.5 A only the middle, -3 or -1, and the limit are known; -10 is our choice"
-bad = "Under {2} the proposed rule for the firmware still holds. Over it the rule would let the panel's back over 70 C: set its 14 higher, or a sensor on the panel's back at J5."
+bad = "Under {2} the rule for the firmware still holds. Over it the rule would let the panel's back over 70 C: set its 14 higher, or a sensor on the panel's back at J5."
 src = ["plan: {3}", "plan: **It must stay under 14 x A:** {4}"]
 min = 0
 
@@ -2657,6 +2679,19 @@ expect = "2 to 28 ns"
 own = "as delay_U5"
 src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)"]
 min = 1.5
+
+[[phase.step]]
+id = "m9_warm"
+boards = "first"
+quiet = true
+how = "scope"
+send = "t0"
+at = "C7.1 to C7.2"
+ask = "Still warm: as m9_dark, both looks"
+expect = "0 to 10 mV"
+own = "as m9_dark"
+bad = "As m9_swings."
+src = ["plan: T0 again right after the last run of M4 in the case, slots closed", "plan: no regular wave over 10 mV peak to peak"]
 
 [[phase.step]]
 id = "hot_amps"

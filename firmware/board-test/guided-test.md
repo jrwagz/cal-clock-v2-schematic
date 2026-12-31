@@ -20,7 +20,7 @@
 |---|---|---|---|
 | Boards 3 to 5 | 197 | 47 | About 2 h, and 50 min of waiting |
 | Second board | 232 | 58 | About 3 h 45 min, and 11 hours of waiting, mostly heat tests |
-| First board | 322 | 77 | About 7 h 45 min, and 13.7 hours of waiting, mostly heat tests |
+| First board | 325 | 77 | About 7 h 50 min, and 13.7 hours of waiting, mostly heat tests |
 
 - **The chip's own temperature sensor (M4, first and second board).** Every heat reading also stores what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
@@ -50,4 +50,4 @@
 A unit test (`scripts/tests/test_board_test_steps.py`) fails if a quoted number changes in the documents, if a new instruction in them is not a step, or if a probe point is
 not on the board. Then correct the step, or add the line to `left` at the end of `steps.toml`, with the reason. `own` marks a limit that is our choice.
 
-`./prove_validate.py` proves the program against a simulated board, in about four minutes: good boards, a fault at every step that protects, wrong answers, a silent computer, and the slips of a person who reads quickly.
+`./prove_validate.py` proves the program against a simulated board, in about seven minutes: good boards, a fault at every step that protects, wrong answers, a silent computer, and the slips of a person who reads quickly.

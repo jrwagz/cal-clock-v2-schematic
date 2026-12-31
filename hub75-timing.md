@@ -50,7 +50,7 @@ The owner chose the slower, cheaper 74HCT245D on Dec 23, 2026, and left this que
 |---|---|
 | 20 MHz passes with margin | Keep the 74HCT245D |
 | 20 MHz fails, no wrong pixel at 10 MHz | Keep the 74HCT245D and limit firmware to 10 MHz |
-| Wrong pixels at 10 MHz too | In this order: drive strength 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at J4 pin 13 is the cause (over 1.4 V after its falling edge, M7). Then a [clock below 10 MHz](#expected-firmware-settings), if the time is the cause. **Not the SN74AHCT245**, see below |
+| Wrong pixels at 10 MHz too | In this order: drive strength 1 and `clkphase` false. Then 47 ohm in R17, by hand on one board, if the noise at J4 pin 13 is the cause (over 1.4 V after its falling edge, M7). Then [8 MHz](#expected-firmware-settings), if the time is the cause. **Not the SN74AHCT245**, see below |
 
 **The SN74AHCT245 is no way out on this board** (calculated). When many lines switch at once, U5's clock input sees 1.78 V even at drive 1, and it switches at typically 1.4 V:
 a wrong clock edge is possible. 33 ohm at each output, only on a new board, would leave 1.24 V. Its time alone would be enough: 17 and 12 ns, about 29 MHz at worst and 41 likely
@@ -99,7 +99,7 @@ Names are from
 
 | Setting | Start with | Then |
 |---|---|---|
-| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. **`HZ_20M` is really 160 / 7 = 22.9 MHz** (`gdma_lcd_parallel16.cpp` line 124). The build flag `S3_LCD_DIV_NUM=8` gives a true 20 MHz, whatever `i2sspeed` says. **No `i2sspeed` is slower than 10 MHz:** `HZ_8M` gives 10 too. A true 8 MHz needs `S3_LCD_DIV_NUM=20`; our test firmware does not offer it today. |
+| `i2sspeed` | `HZ_10M` (library default) | `HZ_20M` only if the prototype test above passes. Do not go above 20 MHz. **`HZ_20M` is really 160 / 7 = 22.9 MHz** (`gdma_lcd_parallel16.cpp` line 124). The build flag `S3_LCD_DIV_NUM=8` gives a true 20 MHz, whatever `i2sspeed` says. **`HZ_8M` alone gives 10 MHz.** A true 8 MHz needs `S3_LCD_DIV_NUM=20` with it: 230 pictures per second at a `min_refresh_rate` of 200 (calculated). In our test firmware: `clock 8`. |
 | `driver` | `SHIFTREG` | Match the chip on the panel: [table above](#panel-limit). |
 | `clkphase` | `false` | The library's default, `true`, inverts the clock: by its source the clock then rises while the data change. Check it on the scope: M6 in [`docs/prototype-test-plan.md`](docs/prototype-test-plan.md). The library forces the setting for some chips. |
 | `latch_blanking` | Library default (4 at 10 MHz or less, 8 above) | Raise it if rows ghost, to 8 at most. Above 10 MHz it is 8 already: go back to 10 MHz and set 8 there, 0.8 instead of 0.4 or 0.5 us. Our test firmware has no command for it |
@@ -160,7 +160,7 @@ For the clock's firmware. Calculated with 470 uF assumed on the panel, picture a
 
 **Change one thing at a time and see what the fault follows:**
 
-- Gone at 10 MHz, the slowest setting: **timing**. Look at clock edge, clock quality, then skew.
+- Gone at 10 MHz, or only at 8, the slowest setting: **timing**. Look at clock edge, clock quality, then skew.
 - Gone at low brightness, same clock: **power**. Look at the 5 V rail and pigtail.
 - The same at every speed and brightness: **settings or wiring**.
 
@@ -206,7 +206,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 
 - **Ringing clock:** not expected (simulation, `scripts/crosscheck/README.md`). R17, marked CLK, stays 0 ohm for the order.
   Only if the panel's buffer has a TTL input ([table above](#panel-limit)), or if J4 pin 13 shows more than 1.4 V after its falling edge (M7): 47 ohm, by hand on one board. It takes this noise from 1.33 to 0.70 V, for about 1 ns of delay (calculated).
-- **Buffer skew or slow edges:** 10 MHz or [below](#expected-firmware-settings), [no SN74AHCT245](#prototype-test-10-or-20-mhz). G1 and G2, in the other package, show it first.
+- **Buffer skew or slow edges:** 10 MHz or [8](#expected-firmware-settings), [no SN74AHCT245](#prototype-test-10-or-20-mhz). G1 and G2, in the other package, show it first.
 - **5 V droop:** almost all in the USB cable, the supply and F1. Use a shorter or thicker USB cable, a 5.1 V supply, a shorter
   pigtail, or a lower cap. A larger C2 does not help: by calculation 1000 uF gains 12 mV.
 

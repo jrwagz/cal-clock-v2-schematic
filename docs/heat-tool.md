@@ -76,12 +76,12 @@ hottest spot of the back 31.7 °C calculated, 32.8 °C seen. Near the chip 48.7 
 
 ## A rule for the firmware
 
-**A proposal for the product firmware. Calculated, not measured** (this tool with the model of a slotted case). Its numbers are set again after [M4](prototype-test-plan.md#m4-temperatures-at-three-loads).
+**A must for the product firmware in a case of PETG** ([ENC-HEAT-7](enclosure-requirements.md#5-heat-and-material)). **Calculated, not measured** (this tool with the model of a slotted case). Its numbers are set again after [M4](prototype-test-plan.md#m4-temperatures-at-three-loads).
 The panel's back reaches its limit first. It is hotter than the chip of U3 by an amount that grows with the current, and the chip feels the room and blocked slots.
 
 1. Read U3's own temperature sensor, average over 1 minute, add the correction of this board (M4).
 2. Once a minute: **highest panel current = (70 - chip temperature) / 14 A**, between 0 and the cap: **0.5 A in a case of [PETG](enclosure-models.md#petg)**, 2.1 A is the limit of the board. At 63 °C that is 0.5 A, at 70 °C the panel is dark. Dim only a picture that needs more.
-3. **Sensor fails** (no reading, outside 0 to 110 °C, or the same raw value for 30 minutes although Wi-Fi was sending): 0.5 A at most.
+3. **Sensor fails** (no reading, outside 0 to 110 °C, or the same raw value for 30 minutes although Wi-Fi was sending): then at most **0.25 A**. At 0.5 A the panel's back would reach 66 °C on a wall with blocked slots; the rule's own worst case is 0.24 A (calculated).
 
 | °C at 2.1 A without the rule → with it, usual Wi-Fi | Current with it | Chip | Panel's back, limit 70 | J1, limit 80 | Outside, limit 60, wall side 77 |
 |---|--:|--:|--:|--:|--:|

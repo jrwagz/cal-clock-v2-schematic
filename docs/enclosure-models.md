@@ -47,7 +47,7 @@ J1 at 2.1 A, room 25 °C, with the slots of ENC-HEAT-1:
 **How much current would be allowed with ASA.** The panel's back stays under 70 °C up to about:
 
 - **On a shelf, slots:** 1.4 A in a room of 25 °C (range 1.0 to 1.9), 1.1 A at 35 °C. **Closed case:** 1.2 and 0.9 A.
-- **Flat on a wall, slots, 35 °C:** 0.9 A; J1 allows 1.8 A (0.8 at the hot end of the model). J1 is 8 °C warmer there than on a shelf. With the [proposed firmware rule](heat-tool.md#a-rule-for-the-firmware) it is about 0.6 A, and J1 stays at 55 °C.
+- **Flat on a wall, slots, 35 °C:** 0.9 A; J1 allows 1.8 A (0.8 at the hot end of the model). J1 is 8 °C warmer there than on a shelf. With the [firmware rule](heat-tool.md#a-rule-for-the-firmware) it is about 0.6 A, and J1 stays at 55 °C.
 
 **Air at F1 and J6 (ENC-Q-9):** at 0.5 A 33 °C with slots in a room of 25 °C, up to 51 closed in a room of 35. At 2.1 A up to 79.
 

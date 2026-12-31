@@ -385,7 +385,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
 - **Decides the clock, after all five boards:** 10 MHz, if all five pass it: it is enough by calculation. The buffers stay.
   16 or 20 MHz only if 10 is not good enough (flicker, dark colours) and all five pass it, cold and warm. One board fails 10 MHz: its solder joints first.
-- **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then a clock below 10 MHz, if the time is the cause: [another build](../hub75-timing.md#expected-firmware-settings).
+- **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then 8 MHz, if the time is the cause: `clock 8`, [a build flag](../hub75-timing.md#expected-firmware-settings) in the clock's own firmware.
   **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1. Against flicker, raise the refresh rate, not the clock.
 
 ### M9. +3V3 while the radio sends
@@ -393,9 +393,10 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **Does +3V3 stay up while the radio sends?**
 
 - **Probe:** tip on `C7.1`, ground spring on `C7.2` (2 mm). DC with offset, or AC and the meter for the DC value; 50 mV and 20 us per division, trigger on the falling edge, 20 MHz limit on.
-- **Firmware:** T4 with T2 at 1.5 A.
-- **Expect:** 3.25 to 3.35 V at rest. A dip of about 30 mV, up to 130 mV in the worst case tried. Then at most a few swings at 20 to 75 kHz.
-- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **Swings that do not die out:** first look at both ends of C4, C8 and C17 with the magnifier, and compare `TP2` against `D4.1` in uF with the other boards: one loose joint does this too. All good: U2 is not stable with C4 and C8.
+- **Firmware:** first T0, then T2 at 0.5 A: AC, 10 mV per division, at 20 us **and** at 200 us per division. Then T4 with T2 at 1.5 A. T0 again right after the last run of M4 in the case, slots closed: warm, the margin is smallest.
+- **Expect without radio:** no regular wave over 10 mV peak to peak (our choice), at 3 to 75 kHz.
+- **Expect:** 3.25 to 3.35 V at rest. A dip of about 30 mV, up to 130 mV in the worst case tried. Then at most a few swings at 20 to 75 kHz, dying out.
+- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **A wave in T2 only,** which `refresh 500` changes: the panel's rhythm, no fault. **Swings that do not die out** start at 20 to 75 kHz and grow to 20 mV or far more at 3 to 6 kHz (calculated): first look at both ends of C4, C8 and C17 with the magnifier, and compare `TP2` against `D4.1` in uF with the other boards: one loose joint does this too. All good: U2 is not stable with C4 and C8.
   Solder a 47 to 100 uF electrolytic (not ceramic) across C4 as a trial, and tell the designer.
 - **Decides:** the capacitors at U2 and U3.
 
@@ -464,7 +465,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Then in dBA with a calibrated meter, by hand:** closed, on a shelf and flat on a wall, 1 m in front and at the pillow. Microphone at three places 10 cm apart; the lowest counts. Expect about 62 at 1 m (58 to 64). **That this wakes a sleeper is not proved:** [why](prototype-test-models.md#m13-and-m14-buzzer-and-motion-sensor).
   **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
-- **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
+- **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C. A tone that was cut off there is never a pass.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
 - **Outside:** no tone at all: Q1 or D7 turned, or a joint of BZ1, Q1 or R21. More than 100 mA: D7 turned, or the tone is too low.
 
