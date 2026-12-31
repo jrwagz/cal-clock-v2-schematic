@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""Six decisions held by the text of calclock.kicad_pcb and calclock.kicad_pro. Needs no KiCad.
+"""Nine decisions held by the text of calclock.kicad_pcb and calclock.kicad_pro. Needs no KiCad.
 
 Each function takes the parsed board, or the parsed project dict for usb_class, and returns the rules it breaks.
 """
@@ -18,6 +18,22 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from sexpr import kids, props, sexpr  # noqa: E402
 
 THROUGH_HOLE = {"J2": "panel current", "J4": "hand-soldered on the back"}
+
+# Parts that have a twin with the same pads and another pin order, gain, memory, speed or limit. A change needs the owner's
+# yes. After the fitted part: its substitutes without any other change, read from datasheets (cost/requirements.yaml).
+DECIDED = {
+    "U1": {"C7519", "C2969755"},
+    "D1": {"C193402", "C151296"},  # 5 V standoff: one for 3.3 V conducts all the time
+    "F1": {"C136349", "C163127", "C187596", "C2937379"},  # 4 A
+    "U2": {"C460314", "C500795"},  # AP2114HA: the plain AP2114H puts 5 V on GND
+    "U3": {"C2913204", "C2913205"},  # 2 MB quad PSRAM: with 8 MB, GPIO35 to 37 are lost
+    "U4": {"C5979", "C55073441", "C7582"},  # 28 ns at most: the TI part is slower. AHCT has faster edges
+    "U5": {"C5979", "C55073441", "C7582"},
+    "U7": {"C2059691", "C192764"},  # 50 V/V, pinout A: A1 has another gain, B2 another pin order
+    "R18": {"C188070"},  # 10 mohm: the current limit is calculated from it
+}
+# Smallest drill, mm: the size in use. The pins of a connector with a footprint of our own must still go in.
+DRILL = {"J2": 1.7, "J4": 1.0}
 
 
 def board_name(board):
@@ -71,6 +87,31 @@ def through_hole(board):
             if ref not in THROUGH_HOLE:
                 out.append(f"{ref}: through-hole part, add the reason to THROUGH_HOLE")
     return sorted(out)
+
+
+def decided_parts(board):
+    have = {props(f).get("Reference"): props(f).get("LCSC") for f in kids(board, "footprint")}
+    return [
+        f"{ref}: {have[ref]} is not the decided part, {' or '.join(sorted(want))}. Another part needs the owner's yes, and its data sheet "
+        "read for pin order, gain and limits. A new line in DECIDED alone is no check"
+        for ref, want in DECIDED.items()
+        if ref in have and have[ref] not in want
+    ]
+
+
+def drills(board):
+    out = []
+    for f in kids(board, "footprint"):
+        ref = props(f).get("Reference")
+        sizes = {float(kids(p, "drill")[0][1]) for p in kids(f, "pad")} if ref in DRILL else ()
+        out += [f"{ref}: drill of {d:g} mm, needs {DRILL[ref]:g}" for d in sorted(sizes) if d < DRILL[ref]]
+    return out
+
+
+def heat_paste(board):
+    """The paste under the module is nine windows without a pad number, so no net check sees them go."""
+    n = sum(p[1] == "" and "F.Paste" in kids(p, "layers")[0] for f in kids(board, "footprint") if props(f).get("Reference") == "U3" for p in kids(f, "pad"))
+    return [] if n >= 9 else [f"U3: {n} windows of solder paste under the module, need 9"]
 
 
 def heat_holes(board):
@@ -254,13 +295,35 @@ class DesignFiles:
 
 
 class BoardFileTests(unittest.TestCase):
-    def test_real_files_follow_all_six_rules(self):
+    def test_real_files_follow_all_nine_rules(self):
         self.assertEqual(board_name(DesignFiles.board), [])
         self.assertEqual(part_names(DesignFiles.board), [])
         self.assertEqual(through_hole(DesignFiles.board), [])
+        self.assertEqual(decided_parts(DesignFiles.board), [])
+        self.assertEqual(drills(DesignFiles.board), [])
+        self.assertEqual(heat_paste(DesignFiles.board), [])
         self.assertEqual(heat_holes(DesignFiles.board), [])
         self.assertEqual(usb_class(DesignFiles.project), [])
         self.assertEqual(core(DesignFiles.board), [])
+
+
+class PlantedPartTests(unittest.TestCase):
+    text = (ROOT / "calclock.kicad_pcb").read_text()
+
+    def test_finds_a_twin_part(self):
+        for ref, want in DECIDED.items():
+            lcsc = next(props(f)["LCSC"] for f in kids(DesignFiles.board, "footprint") if props(f).get("Reference") == ref)
+            found = decided_parts(sexpr(self.text.replace(f'"LCSC" "{lcsc}"', '"LCSC" "C1"')))
+            mine = [f for f in found if f.startswith(f"{ref}: C1 is not the decided part, {' or '.join(sorted(want))}.")]
+            self.assertEqual(len(mine), 1, found)
+            self.assertIn("needs the owner's yes, and its data sheet", mine[0])
+
+    def test_finds_lost_paste(self):
+        self.assertEqual(heat_paste(sexpr(self.text.replace('"F.Paste"', '"F.Mask"'))), ["U3: 0 windows of solder paste under the module, need 9"])
+
+    def test_finds_a_small_drill(self):
+        self.assertEqual(drills(sexpr(self.text.replace("(drill 1.7)", "(drill 1.4)"))), ["J2: drill of 1.4 mm, needs 1.7"])
+        self.assertIn("J4: drill of 0.8 mm, needs 1", drills(sexpr(self.text.replace("(drill 1)", "(drill 0.8)"))))
 
 
 class BoardNameTests(unittest.TestCase):
