@@ -50,7 +50,7 @@
 | Row | What happens |
 |---|---|
 | 5, 6, 7 *fine* | We move it. Row 7 left or down fits as it is, only our check says no: **the owner decides** on a wider limit |
-| 5, 6 *over*, 8 | We move it, but it can take longer. Row 6: 1.2 to the left did not work |
+| 5, 6 *over*, 8 | We move it, but it can take longer. Row 6: trial layouts passed all checks on the computer with the box up to 1.2 to the left or right, 0.8 up and 2.2 down (Dec 30, 2026) |
 | 7 *over*, too thick, second stud | We check if the hole can stay or move. **The owner decides** whether to cut the stud flush |
 | 6, bottom 51.4 to 53.4 | We move J2 down. **The owner decides** on J2 nearer to the board edge; over 53.1 also on a gap of only 0.8 to the header. The case needs a deeper cable pocket, and the bottom bar (row 10) may be only 15.4 |
 | 6, bottom over 53.4 | **Order one week later.** Chinese New Year is February 6, 2027: count on 2 to 3 weeks |

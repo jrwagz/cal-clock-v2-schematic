@@ -2007,7 +2007,7 @@ at = "{1} to U8.3"
 ask = "{0}, 0.1 V per division, once per second: the LOW level"
 expect = "0 to 0.05 V"
 own = "0: perfect"
-bad = "Over 0.2 V: a bad ground at U8, or unplug the board at J5."
+bad = "Over 0.2 V: look for a bad ground at U8."
 src = ["plan: **I2C level at U8:**", "plan: over 0.2 V** (our choice)", "plan: Expect the low level under 0.05 V"]
 
 [[phase.step]]
@@ -2688,7 +2688,7 @@ expect = "-75 to -20 dBm"
 signed = true
 own = "-75 dBm: enough for a clock. Compare it with a bare module at the same place"
 bad = "Compare with the panel off and with 16 or 20 MHz. Then the antenna or the WROOM-1U."
-src = ["panel: Wi-Fi RSSI in the closed case", "panel: | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate)"]
+src = ["panel: Wi-Fi RSSI in the closed case", "panel: | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (`antenna-clear`, estimate) | Espressif asks for 15 clear all round"]
 min = 4
 
 [[phase.step]]
