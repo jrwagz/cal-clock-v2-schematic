@@ -19,6 +19,7 @@ J4_PIN1, J4_TOL = (38.1, 32.7), 0.2
 INSERTS, INSERT_TOL = {"H1": (16.6, 6.7), "H2": (16.6, 73.3), "H3": (67.1, 73.3), "H4": (92.4, 6.7)}, 0.1
 # A plastic stud of the panel frame goes through this hole of the board. No part body within STUD_GAP of the hole.
 STUD, STUD_TOL, STUD_MM, STUD_GAP = {"H5": (6.7, 55.5)}, 0.1, 5.2, 0.5
+STUD_LEFT_DOWN = 0.3  # the stud may stand this far left of the hole's middle, and this far below it. STUD_TOL: right and up
 OPENING = (9.4, 14, 150.6, 66)  # frame opening: left, top, right, bottom
 OPENING_GAP = 1.4  # pin tails to frame
 SHROUD = (32.9, 25.4, 45.9, 57.8)  # panel HUB75 header
@@ -69,14 +70,21 @@ def check(b):
     d = math.dist(pos(fps["J4"].FindPadByNumber("1").GetPosition()), J4_PIN1)
     if d > J4_TOL:
         out.append(f"J4 pin 1 is {d:.2f} mm from the panel header")
-    for holes, tol, what in ((INSERTS, INSERT_TOL, "insert"), (STUD, STUD_TOL, "stud")):
+    for holes, what in ((INSERTS, "insert"), (STUD, "stud")):
         for ref, want in holes.items():
             if ref not in fps:
                 out.append(f"{ref} is missing: the hole for the panel {what} at ({want[0]}, {want[1]})")
                 continue
-            d = math.dist(pos(fps[ref].GetPosition()), want)
-            if d > tol:
-                out.append(f"{ref} is {d:.2f} mm from the panel {what}")
+            at = pos(fps[ref].GetPosition())
+            if what == "insert":
+                d = math.dist(at, want)
+                if d > INSERT_TOL:
+                    out.append(f"{ref} is {d:.2f} mm from the panel {what}")
+                continue
+            # Stud minus hole, not hole minus stud: x below 0 is a stud left of the hole's middle, y above 0 one below it
+            x, y = (round(s - h, 3) + 0.0 for s, h in zip(want, at))  # + 0.0: no -0.00
+            if math.hypot(max(x, 0), min(y, 0)) > STUD_TOL or max(-x, y) > STUD_LEFT_DOWN:
+                out.append(f"{ref}: the panel stud is off its middle by x {x:+.2f}, y {y:+.2f} mm")
     for ref, f in sorted(fps.items()):
         if f.IsFlipped() and ref != "J4":
             out.append(f"{ref} is on the panel side; only J4 may be")

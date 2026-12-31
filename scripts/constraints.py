@@ -55,7 +55,7 @@ U3_GPIO = {
 }  # fmt: skip
 # With these, panel_check.py reports every distance, not only the bad ones.
 REPORT_ALL = dict.fromkeys(("OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP", "STUD_GAP"), math.inf)
-REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "STUD_TOL", "AT_EDGE_TOL"), -1)
+REPORT_ALL |= dict.fromkeys(("J4_TOL", "INSERT_TOL", "STUD_TOL", "STUD_LEFT_DOWN", "AT_EDGE_TOL"), -1)
 PANEL_RUN = (
     "import json, sys, pcbnew, panel_check as p; vars(p).update(json.loads(sys.argv[2])); "
     "print('PANEL' + json.dumps(p.check((pcbnew.LoadBoard(sys.argv[1]) or sys.exit(f'KiCad cannot load {sys.argv[1]}')))))"
@@ -98,6 +98,7 @@ def panel_limits(c):
         "INSERT_TOL": screws["tolerance_mm"],
         "STUD": {STUD: stud[STUD]},
         "STUD_TOL": stud["tolerance_mm"],
+        "STUD_LEFT_DOWN": stud["left_down_mm"],
         "STUD_MM": stud["hole_mm"],
         "STUD_GAP": stud["body_gap_mm"],
         "OPENING": c["tails-in-opening"]["opening_box"],
@@ -245,7 +246,8 @@ def stud_hole(v, f):
     """Position and bodies from panel_check.py, the hole from the board file, the copper measured here."""
     if STUD not in f.parts:
         return False, f"no {STUD}"
-    off = panel(f, rf"^({STUD}) is ([\d.]+) mm from the panel stud")[STUD]
+    x, y = (panel(f, rf"^({STUD}): the panel stud is off .*{a} ([-+][\d.]+)")[STUD] for a in "xy")  # stud minus hole, as there
+    near = math.hypot(max(x, 0), min(y, 0)) <= v["tolerance_mm"] and max(-x, y) <= v["left_down_mm"]
     bodies = panel(f, r"^(\S+) body is (-?[\d.]+) mm from the stud hole")
     centre, part = Point(f.parts[STUD].at), f.parts[STUD]
     copper = {}
@@ -257,8 +259,8 @@ def stud_hole(v, f):
     good_copper, copper_text = smallest(copper, v["copper_gap_mm"])
     good_body, body_text = smallest(bodies, v["body_gap_mm"])
     hole = part.drills == part.bare == [v["hole_mm"]]
-    text = f"{off:g} mm off, hole {part.drills}{'' if hole else ' (wrong size, plated or with a ring)'}, copper {copper_text}, body {body_text}"
-    return off <= v["tolerance_mm"] and hole and good_copper and good_body, text
+    text = f"stud x {x:+g}, y {y:+g} from its middle, hole {part.drills}{'' if hole else ' (wrong size, plated or with a ring)'}, copper {copper_text}, body {body_text}"
+    return near and hole and good_copper and good_body, text
 
 
 def tails_in_opening(v, f):

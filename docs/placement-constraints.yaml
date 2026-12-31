@@ -76,17 +76,23 @@ constraints:
           reason: The wider board reaches a fourth insert. The owner wants a screw there.
 
     - id: stud-hole
-      rule: The hole H5 goes around the plastic stud of the panel frame. It is not plated, no copper is within copper_gap_mm
-        of the hole and no part body within body_gap_mm.
-      values: {H5: [6.7, 55.5], tolerance_mm: 0.1, hole_mm: 5.2, plated: false, copper_gap_mm: 0.5, body_gap_mm: 0.5}
+      rule: The hole H5 goes around the plastic stud of the panel frame. The stud may stand up to left_down_mm left of
+        the hole's middle and up to left_down_mm below it, both at once too; to the right and upwards tolerance_mm. The hole
+        is not plated, no copper is within copper_gap_mm of it and no part body within body_gap_mm.
+      values: {H5: [6.7, 55.5], tolerance_mm: 0.1, left_down_mm: 0.3, hole_mm: 5.2, plated: false, copper_gap_mm: 0.5, body_gap_mm: 0.5}
       level: hard
       basis: photo
-      source: owner, Dec 27, 2026 and Dec 30, 2026 (5.2); position from three photos
+      source: owner, Dec 27, 2026, Dec 30, 2026 (5.2) and Dec 31, 2026 (left_down_mm); position from three photos
       why: The stud is about 3 mm high and 2.5 to 3.4 thick, and the board lies about 0.5 above the frame. The hole leaves
         0.9 around the thickest stud. The position is only known to +/-1 mm, so the hole can still miss. Measure it before the order.
       check: panel_check.py (position, bodies), constraints.py (hole, copper)
       measure: Studs or pins that stand above the frame
       changed:
+        - date: Dec 31, 2026
+          old: "tolerance_mm: 0.1 in every direction, no left_down_mm"
+          reason: Owner, Dec 31, 2026, "allow the plastic pin up to 0.3 mm further left or lower". In the worst case 0.45 is left
+            around the stud, and 0.3 left and 0.3 down together are 0.42. The hole itself cannot follow the stud there, because J1
+            is too near.
         - date: Dec 30, 2026
           old: "hole_mm: 5.0"
           reason: Owner, Dec 30, 2026. The screw holes let the board move 0.1 more, so this hole grows as much. Larger does not

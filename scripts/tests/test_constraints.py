@@ -140,6 +140,7 @@ class DriftTests(unittest.TestCase):
             ("screw-holes", "H4"),
             ("stud-hole", "H5"),
             ("stud-hole", "tolerance_mm"),
+            ("stud-hole", "left_down_mm"),
             ("stud-hole", "hole_mm"),
             ("stud-hole", "body_gap_mm"),
             ("screw-holes", "tolerance_mm"),
@@ -176,7 +177,7 @@ LIMITS = {
     "j4-pin-1": {"pin_1": [20, 20], "tolerance_mm": 0.2},
     "j4-direction": {"pin_2_from_pin_1": [2, 0], "pin_15_from_pin_1": [0, 14], "tolerance_mm": 0.2},
     "screw-holes": {"H1": [10, 10], "H2": [10, 70], "H3": [90, 70], "H4": [90, 10], "tolerance_mm": 0.1, "hole_mm": 3.2},
-    "stud-hole": {"H5": [10, 50], "tolerance_mm": 0.1, "hole_mm": 5.0, "plated": False, "copper_gap_mm": 0.5, "body_gap_mm": 0.5},
+    "stud-hole": {"H5": [10, 50], "tolerance_mm": 0.1, "left_down_mm": 0.3, "hole_mm": 5.0, "plated": False, "copper_gap_mm": 0.5, "body_gap_mm": 0.5},
     "tails-in-opening": {"opening_box": [5, 5, 95, 75], "gap_mm": 1.4, "exempt": ["U3", "J1"]},
     "tails-off-shroud": {"shroud_box": [15, 15, 25, 40], "gap_mm": 1.1},
     "edge-off-5v-connector": {"connector_box": [101, 30, 120, 50], "gap_mm": 0.5},
@@ -270,7 +271,7 @@ H1 is 0.00 mm from the panel insert
 H2 is 0.10 mm from the panel insert
 H3 is 0.00 mm from the panel insert
 H4 is 0.05 mm from the panel insert
-H5 is 0.10 mm from the panel stud
+H5: the panel stud is off its middle by x -0.30, y +0.30 mm
 C1 body is 0.50 mm from the stud hole, need inf
 C2 body is 7.10 mm from the stud hole, need inf
 J2.1 at (47.0, 54.3): pin tail is over the panel frame or less than inf mm inside its opening (1.40)
@@ -407,7 +408,14 @@ CASES = [
     ("screw-holes", "BROKEN", line("H4 is 0.05", "H4 is 0.20")),
     ("screw-holes", "BROKEN", line("H4 is")),
     ("screw-holes", "BROKEN", part("H4", drills=[3.0])),
-    ("stud-hole", "BROKEN", line("H5 is 0.10", "H5 is 0.11")),
+    ("stud-hole", "BROKEN", line("x -0.30", "x -0.31")),  # left
+    ("stud-hole", "BROKEN", line("y +0.30", "y +0.31")),  # down
+    ("stud-hole", "ok", line("x -0.30, y +0.30", "x +0.10, y +0.00")),
+    ("stud-hole", "BROKEN", line("x -0.30, y +0.30", "x +0.11, y +0.00")),  # right
+    ("stud-hole", "ok", line("x -0.30, y +0.30", "x +0.00, y -0.10")),
+    ("stud-hole", "BROKEN", line("x -0.30, y +0.30", "x +0.00, y -0.11")),  # up
+    ("stud-hole", "BROKEN", line("x -0.30, y +0.30", "x +0.10, y -0.10")),  # both at once, as before
+    ("stud-hole", "NOT MEASURED", line("the panel stud")),
     ("stud-hole", "BROKEN", lambda f: f.parts.pop("H5")),
     ("stud-hole", "BROKEN", part("H5", drills=[4.8], bare=[4.8])),
     ("stud-hole", "BROKEN", part("H5", bare=[])),  # plated, or with a ring
@@ -885,7 +893,7 @@ class ProgramTests(unittest.TestCase):
         # Every gap is asked for, and every zone comes from the file.
         self.assertEqual(seen["panel"], con.panel_limits(c) | con.REPORT_ALL)
         self.assertEqual({k for k, v in con.REPORT_ALL.items() if v == math.inf}, {"OPENING_GAP", "SHROUD_GAP", "PLUG_GAP", "EDGE_GAP", "STUD_GAP"})
-        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v < 0}, {"J4_TOL", "INSERT_TOL", "STUD_TOL", "AT_EDGE_TOL"})
+        self.assertEqual({k for k, v in con.REPORT_ALL.items() if v < 0}, {"J4_TOL", "INSERT_TOL", "STUD_TOL", "STUD_LEFT_DOWN", "AT_EDGE_TOL"})
 
 
 if __name__ == "__main__":
