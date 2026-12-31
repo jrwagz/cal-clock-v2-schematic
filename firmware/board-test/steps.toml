@@ -1247,10 +1247,19 @@ src = ["plan: **Then swap the two resistors at CLK:** 2.0 V. The same place: und
 min = 2
 
 [[phase.step]]
+id = "panel_plug"
+how = "look"
+ready = "No power, meter on BEEP. Crossed cable into the panel only. Mark the OUTER wire on the side of the +5V print."
+ask = "At the free plug: the two contacts of each half beep together?"
+gate = true
+bad = "Another cable, or 'Steps 8 and 8b' (prototype-test-models.md)."
+src = ["plan: beep the free plug as in 8b"]
+
+[[phase.step]]
 id = "polarity"
 quiet = true
 how = "meter"
-ready = "Nothing on the panel. Supply A into J1, power still off, adapter still off, nothing in J2. Push one plug of the crossed cable into the panel, mark the OUTER wire on the side of the +5V print, pull the plug out. Then the other plug into J2; the marked end stays free. Switch the power on, adapter still off."
+ready = "Nothing on the panel. Supply A into J1, power still off, adapter still off, nothing in J2. Cable out of the panel, the other plug into J2; the marked end stays free. Switch the power on, adapter still off."
 ask = "At the free end: red lead in the contact of the MARKED wire, black in the outer contact at the other end of the plug. Do not hold the plug beside the panel's print: that is its mirror image. Type a minus sign if the meter shows one"
 expect = "4.75 to 5.35 V"
 stop = "under 4.5 V, over 5.5 V"
@@ -1258,17 +1267,17 @@ signed = true
 gate = true
 own = "about 5 V, the limits of VBUS_RAW"
 bad = "Minus sign: the cable is the wrong kind, and it would destroy the panel."
-src = ["plan: | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5", "panel: | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2"]
+src = ["plan: | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, beep the free plug as in 8b, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5", "panel: | [ ] | Panel 5 V connector orientation and polarity | Pins 1–2 +5 V, 3–4 GND (seller photo) | Confirm with a meter. Pigtail reaches J2"]
 min = 1.5
 
 [[phase.step]]
 id = "J2_inner"
 how = "look"
 ready = "Switch the power off (adapter still off) and wait until TP1 is under 1 V. The cable stays in J2, its other end free. Meter on BEEP."
-ask = "At the free end: the two contacts of the marked half beep against each other, and the two of the other half too?"
+ask = "At the free end: the two contacts of each half beep together?"
 gate = true
 bad = "A joint of J2 is loose (or a contact of the cable: try the second one). The contact beside it would carry 2.1 A alone, and it is made for 1.5 A."
-src = ["plan: | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of the marked half against each other, then the two of the other half | Both beep: each half is one net on the board | No beep: a joint of J2 is loose, and the other contact would be overloaded"]
+src = ["plan: | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of each half against each other | Both beep: each half is one net on the board | No beep: a joint of J2"]
 min = 0.5
 
 [[phase.step]]

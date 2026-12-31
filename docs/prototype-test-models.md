@@ -183,7 +183,7 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
   R4, R8 and R13 together: its own resistors are 45 kohm (typical, no limits given), and under 30 kohm a good board reads bad.
 - **Step 7b2:** a bridge there lets two outputs push against each other.
 - **Step 7e** assumes that the panel sends CLK on to its right header through a buffer of the same type. That is usual, but not checked.
-- **Step 8b:** the other contact would carry 2.1 A alone, and it is made for 1.5 A.
+- **Steps 8 and 8b:** the other contact would carry 2.1 A alone, and it is made for 1.5 A. Step 8 assumes that the panel joins its two + pins. Silent without the cable too: no proof.
 - **The flash at step 9** (calculated, Dec 30, 2026): OE follows +3V3 through R5, and U2 charges +3V3 a little later than +5V rises (its current limit is a typical curve, AP2114 data sheet, p. 20).
   Until +3V3 passes 2.0 V, a random row can light: 0.4 ms at most if +5V rises in 0.2 ms, 0.2 ms at 0.9 ms, nothing from 3.8 ms on. RESET does not switch +3V3 off, so there the panel must stay fully dark. If you are not sure, measure `J4.15` in M10.
 - **J4, soldering:** its [drawing](https://datasheet.lcsc.com/datasheet/pdf/1dcec682b6865cf1444e863c6c139e0f.pdf) allows 220 C for 10 s, and says nothing about more. So practise on a spare socket: 65 W iron, 300 C, tinned 2.4 mm tip, flux, a thermocouple at the joint and at the socket.
