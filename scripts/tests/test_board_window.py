@@ -26,6 +26,8 @@ import panel_check, pcbnew
 from pcbnew import VECTOR2I_MM as V
 
 WINDOW = (65.9, 28.5, 90.5, 53.5)
+STUDS = [(-0.3, 0.3), (-0.31, 0), (0, 0.31), (0.1, 0), (0.11, 0), (0, -0.1), (0, -0.11), (0.1, -0.1)]  # stud minus hole: right, down
+SCREWS = [(0.09, 0), (-0.11, 0), (0, 0.11), (0.11, 0), (0, -0.11)]
 (IX, IY), (SX, SY) = H4, H5 = panel_check.INSERTS["H4"], panel_check.STUD["H5"]  # insert and stud
 
 def board(window=WINDOW, h4=H4, h5=H5, **moved):
@@ -68,10 +70,16 @@ for name, how in {
     "no window": dict(window=None),
     "H4 off": dict(h4=(IX + 0.2, IY)),
     "no H4": dict(h4=None),
-    "H5 off": dict(h5=(SX, SY + 0.2)),
     "part at the stud": dict(R12=(SX, SY + 3.8)),
 }.items():
     out[name] = panel_check.check(board(**how))
+b = board()  # one board for all of these: only a hole moves. The stud is beside the hole when the hole goes the other way
+fps = {f.GetReference(): f for f in b.GetFootprints()}
+moves = [("H5", H5, -1, d) for d in STUDS] + [(h, at, 1, d) for h, at in panel_check.INSERTS.items() for d in SCREWS]
+for ref, at, way, (x, y) in moves:
+    fps[ref].SetPosition(V(at[0] + way * x + 40, at[1] + way * y + 40))
+    out[f"{ref} {x} {y}"] = panel_check.check(b)
+    fps[ref].SetPosition(V(at[0] + 40, at[1] + 40))
 pcbnew.SaveBoard(sys.argv[2] + "/w.kicad_pcb", board())
 b = runpy.run_path(sys.argv[1] + "/routing/common.py")["Board"](sys.argv[2] + "/w.kicad_pcb")
 b.clear_copper()
@@ -174,8 +182,19 @@ class WindowTests(unittest.TestCase):
 
     def test_holes_off_their_place(self):
         self.assertEqual(self.new("H4 off"), ["H4 is 0.20 mm from the panel insert"])
-        self.assertEqual(self.new("H5 off"), ["H5 is 0.20 mm from the panel stud"])
         self.assertEqual(self.new("no H4"), ["H4 is missing: the hole for the panel insert at ({}, {})".format(*self.out["H4"])])
+
+    def test_the_stud_may_be_further_left_or_down(self):
+        for at in ("-0.3 0.3", "0.1 0", "0 -0.1"):
+            self.assertEqual(self.new(f"H5 {at}"), [], at)
+        for x, y in ((-0.31, 0), (0, 0.31), (0.11, 0), (0, -0.11), (0.1, -0.1)):
+            self.assertEqual(self.new(f"H5 {x} {y}"), [f"H5: the panel stud is off its middle by x {x:+.2f}, y {y:+.2f} mm"])
+
+    def test_the_screw_holes_keep_their_limit(self):
+        for h in ("H1", "H2", "H3", "H4"):
+            self.assertEqual(self.new(f"{h} 0.09 0"), [], h)
+            for at in ("-0.11 0", "0 0.11", "0.11 0", "0 -0.11"):
+                self.assertEqual(self.new(f"{h} {at}"), [f"{h} is 0.11 mm from the panel insert"], at)
 
     def test_a_part_at_the_stud(self):
         self.assertRegex("\n".join(self.new("part at the stud")), r"R12 body is 0\.\d+ mm from the stud hole, need 0\.5")

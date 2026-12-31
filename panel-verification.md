@@ -55,7 +55,7 @@ Chip markings on the panel's back (some mean that this panel cannot be used: [ta
 The limits are what our check accepts. This is what really fits (mm, calculated Dec 30, 2026, with [JLCPCB's](https://jlcpcb.com/capabilities/pcb-capabilities) +0.13/-0.08 for the hole size
 and +/-0.075 for its place; it has no own value for round holes without plating).
 
-- **Stud:** (5.2 - 3.4) / 2 = 0.9 all round. Less 0.33 play at the screws (hole 3.53, M3 screw 2.87), 0.04 for a small hole, 0.08 for its place: **0.45 is left.** 0.3 left and 0.3 down together are 0.42, so they fit.
+- **Stud:** (5.2 - 3.4) / 2 = 0.9 all round. Less 0.33 play at the screws (hole 3.53, M3 screw 2.87), 0.04 for a small hole, 0.08 for its place: **0.45 is left.** 0.3 left and 0.3 down together are 0.42, so they fit, and the check accepts them (owner, Dec 31, 2026). To the right and upwards it accepts 0.1; beyond that the hole can move.
 - **Screws:** (3.4 - 3.0) / 2 = 0.2 at each hole, so a distance between two may be 0.4 off. With the worst hole (3.32, 0.075 off) and the thickest screw (2.98) 0.1 is left: just what the check accepts. If more is off, we move the holes.
 - **J4:** its pins are 0.64 x 0.40 ([drawing](https://www.lcsc.com/datasheet/C30734.pdf)), 0.75 across the corners, in 1.0 holes: 0.12 all round, or 0.08 in a small hole (0.92). With 0.2 at the screws about 0.3; the check accepts 0.2. How far the contacts of the panel's header give way is not known.
 
