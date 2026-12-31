@@ -8,8 +8,8 @@
 
 **Every panel at hand gets its own sheet,** rows 1 to 10 at least. Seller: ____________ Ordered on: ____________
 **Work down the sheet.** Finish all [“Before the order” rows](../panel-verification.md#panel-fit) before ordering.
-**Measure 6, 5 and 7 twice.** Within 0.2, record both and use the mean. Otherwise repeat.
-*Fits* as is. *Fine* is normal and does not delay the order. Write down the number and go on. *Over* does not fit yet.
+**Measure 6 and 7 twice, each span of 5 four times,** as small errors add up at H3 and H4. Within 0.2, record all and use the mean. Otherwise repeat.
+*Fits* as is. *Fine* does not delay the order. Write it down, go on. *Over* does not fit yet.
 **Out of range?** Record, photograph and continue. Tagged rows hold the order until [fixed](#out-of-range-what-happens) or the owner decides. See row 9 for depth.
 **Photos:** whole back from straight above with the ruler beside it; left header; power connector; both cable plugs, latch up.
 **Stop** (3, 4, 12) means do not use this panel or cable as is.
@@ -20,9 +20,9 @@
 | 2 | Lay the paper on the panel. Threads in the holes, stud in the big hole, power connector in the window? | All free. If not: rows 5 to 8 tell how much | |
 | 3 | Meter on beep. GND of the power connector to the metal legs outside the left header | Right side: 2nd, 4th and 8th from the top beep. Left side: none. Gap in the plastic wall on the left. **Else stop**, and write down which legs beep, on both sides | |
 | 6 | Left header, from H1 to the middle of its black plastic box, not of the white line: mean of both sides, mean of both ends. **Again:** from H4 and from H2 | 22.8 to the right, 34.9 down. *Fits:* each +/-0.12. *Fine:* up to 1.0 to the right or left, 0.8 up, 0.3 down. Again: 53.0 left of H4, 31.7 above H2 | |
-| | Bottom end of the same box, its lowest plastic, from H1. **Again:** from H2 | 51.1 down. *Fits:* at most 51.2. *Fine:* at most 51.4. Up to 53.1 we move J2. Again: 15.5 above H2 | |
+| | Bottom end of the same box, its lowest plastic, from H1. **Again:** from H2. Width of the box | 51.1 down. *Fits:* at most 51.2. *Fine:* at most 51.4. Up to 53.1 we move J2. Again: 15.5 above H2. 9 to 13 wide | |
 | 5 | H1 to H4 / H1 to H2 / H2 to H3. **Again:** between the insides of both screws, add one screw | 75.8 / 66.6 / 50.5. *Fits:* each +/-0.07. *Fine:* +1.4 or -1.3 / +/-0.8 / +0.5 or -0.2 | |
-| | Across: H1 to H3 / H2 to H4. Round means to 0.01 | 83.58 / 100.90. *Fits:* each +/-0.1 and all centres checked. If outside, remeasure threads. Still outside? Row 5 *over* | |
+| | Across: H1 to H3 / H2 to H4. Round means to 0.01 | 83.58 / 100.90. *Fits:* each +/-0.1 and all centres checked. If outside, remeasure. Still outside? Row 5 *over* | |
 | 7 | Small plastic pin on the left bar, just below the big round recess at half height, from H1 to its middle. **Again:** from H2. Its thickness, its height | 9.9 to the left, 48.8 down. *Fits:* each +/-0.07. *Fine:* up to 0.3 to the left or down (the hole stays), 0.7 to the right, 0.8 up. Again: 9.9 left of H2, 17.8 above it. At most 3.4 thick. No other stud under the paper | |
 | 8 | Power connector **with its plug**, from H1: left, right, top, bottom. Measure again if within 0.1 of a limit | 49.8 or more, 73.4 or less, 22.3 or more, 46.3 or less | |
 | 4 | Both plugs free, latches toward you, openings up. Count from the left. Meter on beep. Touch each J2 contact in turn and find its mate on the panel plug | Only 1→4, 2→3, 3→2, 4→1. **Else stop** | |
@@ -61,4 +61,4 @@
 
 **Two panels differ?** Rows 5 to 8 decide: the board must fit both within the limits above. A middle place can pass: threads and stud at most 0.14 apart, header 0.24, across and down each. Row 8 and the header's bottom end must fit on each. If no board fits both, it follows the panel of which the clocks will be built; write down the difference for the series.
 
-Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: before ordering we run `scripts/panel_check.py` with the centres from row 5, once for each panel. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; the smallest and the largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.
+Limits: [`panel-verification.md`](../panel-verification.md), the rows "Before the order". *Fits*: before ordering we run `scripts/panel_check.py` with the centres from row 5, per panel. *Fine*: [real clearance](../panel-verification.md#real-clearance-at-the-stud-the-screws-and-j4), or how far the holes and J4 can move; smallest and largest values were tried together. Row 14 +/-0.5 is our choice. Row 9 is calculated: socket 8.5 high (up to 8.7), spacers 0.5, J4 raised by 1 at most, pins of J2 1.8 below the board.
