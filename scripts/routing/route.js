@@ -96,10 +96,11 @@ function stamp(p, r, fn) {
 }
 const cache = new Map();
 // Largest distance cached; must exceed any clearance used below.
+const padClearance = items.reduce((r, it) => Math.max(r, it.clearance || 0), 0);
 const RM = Math.max(
-  0.9 + (O.classes.some((c) => c.twin) ? TWIN : 0),
-  Math.max(0.6, ...O.classes.map((c) => c.w)) / 2 +
-    Math.max(O.track.c, 0.27, ...O.classes.map((c) => c.c), ...O.gaps.map((g) => g.gap)) +
+  Math.max(0.9, 0.4 + padClearance) + (O.classes.some((c) => c.twin) ? TWIN : 0),
+  Math.max(0.6, O.track.w, ...O.classes.map((c) => c.w)) / 2 +
+    Math.max(O.track.c, 0.27, padClearance, ...O.classes.map((c) => c.c), ...O.gaps.map((g) => g.gap)) +
     0.1,
 );
 function cst(it, r, fn) {
@@ -174,7 +175,7 @@ function masks(n) {
       continue;
     }
     const own = it.zone ? 0.27 : it.npth ? 0.25 : it.net ? cls(it.net).c : 0.2;
-    const cc = it.keep ? 0.02 : Math.max(c, own, wideGap(n, it)) + 0.006;
+    const cc = it.keep ? 0.02 : Math.max(c, own, it.clearance || 0, wideGap(n, it)) + 0.006;
     for (const l of it.layers) cst(it, w / 2 + cc, (k) => (T[l][k] = 1));
     cst(it, 0.3 + more + cc, (k) => (V[k] = 1));
     if (it.hole) hs(it, it.hole[3] + 0.15 + 0.27 + more, (k) => (V[k] = 1));

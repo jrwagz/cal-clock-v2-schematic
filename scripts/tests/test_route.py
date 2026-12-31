@@ -183,6 +183,13 @@ class Options(unittest.TestCase):
             for p in tracks(out, "P1", 0):
                 self.assertGreaterEqual(dist(p, q) - 0.6, 0.5 - 1e-6)
 
+    def test_unconnected_pad_clearance(self):
+        fiducial = pad("", 10, 6, 0, clearance=0.6)
+        code, out, text = route([pad("A", 2, 6, 0), pad("A", 18, 6, 1), fiducial], PLAIN)
+        self.assertEqual(code, 0, text)
+        for t in tracks(out, "A", 0):
+            self.assertGreaterEqual(from_point((10, 6), t), 0.3 + 0.6 + t["w"] / 2 - 1e-6)
+
     def test_first_class_wins(self):
         o = PLAIN | {"classes": [{"nets": "^P1$", "w": 0.5, "c": 0.2}, {"nets": "^P", "w": 0.8, "c": 0.2}]}
         _, out, _ = route([pad("P1", 2, 3, 0), pad("P1", 18, 3, 1), pad("P2", 2, 8, 0), pad("P2", 18, 8, 1)], o)
@@ -415,6 +422,18 @@ class Twins(unittest.TestCase):
         items = [wall(9.8, 0, 10.2, 12, (0,)), pad("A", 5, 6, 0), pad("A", 15, 6, 1), *more]
         code, out, text = route(items, PLAIN | {"back_cost": 1, "classes": [self.CLASS | {"twin": twin}]})
         return items, out, code
+
+    def test_large_pad_clearance_for_twins(self):
+        # The pad starts at y=7.35. A straight 0.6 mm track fits, but its twin vias must move.
+        _, out, code = self.hop(True, pad("", 10, 7.85, 0, 20, 1, clearance=1))
+        self.assertEqual((code, len(vias(out, "A"))), (0, 4))
+        self.assertLessEqual(max(y for x, y in vias(out, "A")), 7.35 - 1 - 0.3)
+
+    def test_large_pad_clearance_for_wide_track(self):
+        items = [pad("A", x, 6, x) for x in (2, 18)] + [pad("", 10, 7.85, 0, 4, 1, clearance=1)]
+        code, out, text = route(items, PLAIN | {"classes": [self.CLASS | {"w": 1.4}]})
+        self.assertEqual(code, 0, text)
+        self.assertGreaterEqual(min(from_point((10, 7.35), s) for s in tracks(out, "A", 0)), 1 + 0.7)
 
     def test_two_vias_joined_on_both_layers(self):
         for twin, count in ((False, 2), (True, 4)):
