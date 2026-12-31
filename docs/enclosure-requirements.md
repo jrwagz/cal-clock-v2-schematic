@@ -189,7 +189,7 @@ Places and sizes are in the table [Openings](#openings).
 | ENC-CABLE-4 | A pull or push on the USB cable, standing or hanging, goes into the case (clip of ENC-CABLE-7), not only into the solder joints of J1. The opening does not guide the plug | should | assumed; ESS-80 | Pull 10 N in every direction: J1 does not move against the wall |
 | ENC-CABLE-5 | No sharp edge touches a wire | **must** | assumed | Finger along every edge near a cable; after the shake test no mark on a wire |
 | ENC-CABLE-6 | The STEMMA QT cable of a prototype leaves J5 to the right or down, taped. About 5 mm are left for its bend | **must** | datasheet; [Placement](../layout-notes.md#placement) | Not against the light shaft, whose wall is 1.6 mm from the plug, and not in front of BOOT |
-| ENC-CABLE-7 | A clip on the case takes the pull of the USB cable. A tooth in the keyholes stops the clock from being lifted off: 6 N down on a straight plug is enough for that (weight of 0.43 kg estimated) | **must** | calculated; ENC-USE-4 | Hang it, pull the cable down with 10 N: it stays on both screws |
+| ENC-CABLE-7 | A clip on the case takes the pull of the USB cable. Reason: 10 N out of the board's plane bends the board beside C1, before the fuse, to about twice our limit; at most about 1 N may reach the socket (calculated). A tooth in the keyholes stops the clock from being lifted off: 6 N down on a straight plug is enough for that (weight of 0.43 kg estimated) | **must** | calculated; ENC-USE-4 | Hang it, pull the cable down with 10 N: it stays on both screws |
 
 ## 5. Heat and material
 

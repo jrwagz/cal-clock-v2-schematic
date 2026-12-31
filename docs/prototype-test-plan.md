@@ -33,13 +33,18 @@ Board 1 alone answers them, up to M4.
 - **A measurement M1 to M14 outside its range is not a failed test:** it shows which model is wrong. Do what stands at "Outside", write it down, tell the owner, and correct the model before the next board.
 - **Results:** the program keeps them in `firmware/board-test/boards/`. By hand: [paper form](prototype-test-models.md#paper-form). Then fill in ["Decided"](#5-results).
 
-## Five rules that protect the board
+## Six rules that protect the board
 
 1. **Only one 5 V source at a time.** Never feed `TP1` with a USB cable in J1. **Never feed `TP2`** ("3V3 SENSE ONLY"): 5 V there destroys the module, also through the 10 ohm resistor.
 2. **Power off before you plug or unplug J2 or J4.** Then wait until `TP1` is under 1 V: C2 holds its charge for some seconds. Never power the board with J4 on the panel and J2 unplugged.
 3. **The scope's ground clip goes only on ground.** The clips of both probes are joined inside the scope, and to the mains earth.
 4. **Supply C: only through the adapter without data wires.** With them, it could switch to 9 V, and the board does not survive that.
 5. **Serial adapter: board power first, adapter last. Remove the adapter first, then the power.** Always with 1 kohm in both data wires: it feeds a board without power through a pin of U3.
+6. **Never bend the board:** a cracked capacitor can become a short, and C1 sits before the fuse (calculated, not measured).
+   - J4, on or off the panel: support the board right behind J4. J2: hold its housing against the push of the plug.
+   - Fix the USB cable to the bench. A pull of 10 N out of the board's plane bends the board beside C1 to about twice our limit.
+   - Before you tighten the screws: the panel's stud is free in H5, and the four spacers match within 0.1 mm.
+   - A board that fell or was forced gets no power until you have looked at it with the magnifier, C1 and C4 first.
 
 ### Where the test pads are
 
@@ -151,6 +156,15 @@ Now do the first half of M2, with resistors instead of the panel.
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4, U5 or U3. [Find the joint](prototype-repairs.md#one-colour-or-line-is-missing) before you go on |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
 | 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
+
+**C2 on board 1, about 10 minutes, mostly inside steps 10 and 11.** Does C2 get warm from the light pulses? Calculated, never measured.
+
+- **Cold:** black for 2 minutes (step 10). One thermocouple that shows 0.1 C: first on the can of C2, then on the board right beside it. Write both down.
+- **Warm:** after the 5 minutes at 0.5 A (step 11) the same again. The can has gained less than 1 C against the board.
+  **1 C or more:** hold 0.5 A for an hour, measure again, tell the owner.
+- **Ripple, at the start of M9:** white at 0.5 A, tip on `C2.1`, ground spring on `C2.2`, AC, FFT of the scope. The line at 156 kHz is about 2 mV RMS if the panel has 470 uF of its own, 23 mV if it has none. Limit 10 mV (our choice).
+  **Over 10 mV:** the panel has little capacitance of its own, and C2 works harder. Tell the owner.
+- A cool can proves nothing for [pictures with bright bars](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings).
 
 **Step 7e, the panel's CLK input.** Calculated, never tried. The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor: step 7d showed no hot part. Change wires only without power.
 

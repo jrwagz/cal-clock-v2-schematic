@@ -145,6 +145,15 @@ With it, all 12 supplies tried and 400 random ones end in a running clock (calcu
 
 The price: up to 9 restarts, once. Three unplugs within a day also cost a level.
 
+### Pictures that spare C2, and saving settings
+
+For the clock's firmware. Calculated with 470 uF assumed on the panel, picture at about 0.5 A; nothing is measured.
+
+- **Do not put bright bars on the same scan rows of both halves.** Row y and row y + 16 light up together, and C2 then carries the current at low frequency: 158 mA with a time and a date bar, limit 175 mA (120 to 999 Hz).
+  Move one bar by 8 rows: 105 mA, a third less, at the same light.
+- **A higher refresh rate makes such a picture worse:** 176 mA at 514 Hz instead of 287 Hz, over the limit.
+- **Save settings only when they have changed, and at most every 15 minutes:** the flash is good for 100,000 erases (module data sheet, p. 4). The level and counter of the [weak-supply rule](#weak-supply-the-rule-for-the-firmware) are saved at once; they change rarely.
+
 ## Troubleshooting
 
 **Change one thing at a time and see what the fault follows:**

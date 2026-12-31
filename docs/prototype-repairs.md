@@ -2,7 +2,7 @@
 
 Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothing has been tried on a real board. Likelihood is an estimate. Before power, check for a short between `TP1` and `TP2`. If shorted, leave power off.
 
-- Switch off first, and obey the [five rules](prototype-test-plan.md#five-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
+- Switch off first, and obey the [six rules](prototype-test-plan.md#six-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
 - **Iron** = fine soldering iron. **Air** = hot air too. **Hard** = may cost a board.
 - Order the spares for these repairs together with the boards: [the list](prototype-test-plan.md#loose-parts-and-spares).
