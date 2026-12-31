@@ -19,8 +19,8 @@
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
 | Boards 3 to 5 | 170 | 44 | About 1 h 45 min, and 45 min of waiting |
-| Second board | 206 | 56 | About 3 h 35 min, and 10 hours of heat tests |
-| First board | 289 | 72 | About 7 h 15 min, and 12.5 hours of heat tests |
+| Second board | 206 | 56 | About 3 h 35 min, and 11 hours of waiting, mostly heat tests |
+| First board | 291 | 73 | About 7 h 20 min, and 13.5 hours of waiting, mostly heat tests |
 
 - **The chip's own temperature sensor (M4, first and second board).** Every heat reading also stores what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.

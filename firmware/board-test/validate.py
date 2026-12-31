@@ -734,6 +734,16 @@ class Run:
             if answer != "again":
                 return None, answer + (" Hz" if answer.isdigit() else ""), {}
 
+    def do_quieter(self, step):
+        """M13: how much quieter is the closed clock than the open board? The larger one of its places. Same phone, same distance."""
+        first, got = self.file.data["results"][step["arg"][0]]["value"], {}
+        for place in step["arg"][1:]:
+            self.word(step, "placed", f"  Closed clock on {place}, the phone 1 m in front, as with the open board. The tone comes after your answer.", ("ok",))
+            self.b.ask("tone 2700 60", "Tone of")
+            got[place] = first - self.number(step, "loud", "  Loudness:", Range("30 to 110 dB"), skip=False)
+        self.b.ask("tone off", "Tone off")
+        return max(got.values()), "quieter by " + ", ".join(f"{v:g} dB on {place}" for place, v in got.items()), {}
+
     def do_long_tone(self, step):
         limit = float(step["limits"][0].split()[1])
         cold = self.number(step, "bz_before", "  Thermocouple on BZ1 now, in silence:", Range("5 to 150 C"), skip=False)
@@ -1107,6 +1117,11 @@ def differs(step, values):
     return high - low > max(limit, noise)
 
 
+def waiting(step):
+    """Hours. `hours` includes the `wait` of its step."""
+    return step.get("hours") or step.get("wait", 0) / 60
+
+
 def listing(steps):
     names = {"auto": "automatic", "do": "action", "heat": "thermometer", "note": "write down"}
     out, phase = [], None
@@ -1115,7 +1130,7 @@ def listing(steps):
             phase = s["phase"]
             out.append(f"\n{phase['title']}")
         out.append(f"  {'P' if s.get('gate') else ' '} {s['id']:20} {names.get(s['how'], s['how']):12} {s['expect'].text if s['expect'] else 'yes' if s['how'] == 'look' else ''}")
-    out.append(f"\n{len(steps)} steps, {sum(s['how'] == 'auto' for s in steps)} automatic. A person's time, estimated: {sum(s['min'] for s in steps):.0f} minutes, and {sum(s.get('hours', 0) for s in steps):g} hours of waiting.")
+    out.append(f"\n{len(steps)} steps, {sum(s['how'] == 'auto' for s in steps)} automatic. A person's time, estimated: {sum(s['min'] for s in steps):.0f} minutes, and {sum(map(waiting, steps)):.1f} hours of waiting.")
     return "\n".join([*out, "P = protects: every later step with power waits for it."])
 
 
@@ -1185,8 +1200,8 @@ def main():
         later = list(steps)[list(steps).index(a.redo) :] if steps[a.redo].get("gate") else [a.redo]
         later = [n for n in later if file.result(n)]  # a repair at a gate can change everything after it
         if len(later) > FEW:
-            hours = sum(steps[n].get("hours", 0) for n in later)
-            print(f"This clears {len(later)} results" + (f", with {hours:g} hours of waiting" if hours else "") + f": {a.redo} protects what comes after it. Type yes:", end=" ", flush=True)
+            hours = sum(waiting(steps[n]) for n in later)
+            print(f"This clears {len(later)} results" + (f", with {hours:.1f} hours of waiting" if hours else "") + f": {a.redo} protects what comes after it. Type yes:", end=" ", flush=True)
             if sys.stdin.readline().strip().lower() != "yes":
                 sys.exit("\nNothing is cleared.")
         for name in later:

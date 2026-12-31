@@ -107,37 +107,51 @@ Plug it in and compare `ls /dev/cu.*` before and after: the new name is PORT. Af
 
 One program fits all of them: it is marked for 4 MB flash, and it never starts the PSRAM. So it does not test the PSRAM either.
 
+**Load only if you know the name of the board, and its pin picture shows GPIO 1, 2, 4 to 18, 21, 41 and 42 going to nothing but header pins, a LED or a button.**
+Never a board with a relay, motor, screen, camera, radio (LoRa) or battery: on Waveshare's ESP32-S3-Relay-6CH our pins switch four relays. The computer cannot see which board it is.
+
+**Best: Espressif's DevKitC-1** (N8, N8R2, N8R8, N16R8), for (a) and (b). If GPIO21 is a LED or a supply there (Feather, QT Py, XIAO, Waveshare Zero): only (a).
+
 **Pins:** we use 1, 2, 4 to 18, 21 and 41 to 44. None belongs to USB (19, 20), to flash and octal PSRAM (26 to 37) or to the RGB LED of the DevKitC-1
-(48, or 38 on v1.1). `prove.py` checks this. A board of another maker can have a LED or button on one of ours: look at its pin picture.
+(48, or 38 on v1.1). `prove.py` checks this.
 
 ### Which connector?
 
 - **Two connectors (DevKitC-1): use "UART".** Its port is `/dev/cu.usbserial-...`, `wchusbserial...` or `SLAB_USBtoUART`. It loads and carries all text.
-- **Only the native USB connector** (`/dev/cu.usbmodem...`): works the same, for loading, commands and `devboard.py`. The text of a crash is missing, and the port
+- **Only the native USB connector** (`/dev/cu.usbmodem...`): works the same, for loading, commands, `devboard.py` and the text of a crash. ESP-IDF's own warnings are missing, and the port
   can vanish for a second at a restart; the script waits for it. If the port stays away: hold BOOT, press RESET, release BOOT, load again.
-- For the crash text on such a board: 3.3 V serial adapter, RX to GPIO43, TX to GPIO44, ground to GND, its supply wire off.
+- The name alone does not tell: copies with a CH343 chip can show `usbmodem...` at their UART connector. Look at the print beside it.
+- If a crash text is cut off over USB: 3.3 V serial adapter, RX to GPIO43, TX to GPIO44, ground to GND, its supply wire off.
 
 ### (a) What an agent can do alone, over USB
 
-Nothing wired to the pins. About 4 minutes; it fills Wi-Fi channel 1 for 30 s.
+Nothing wired to the pins. About 3 minutes, and 1 more to load; it fills Wi-Fi channel 1 for 30 s.
 
 ```sh
-./devboard.py --port PORT --load     # reads the variant, refuses a wrong one, loads, then checks
+./devboard.py --port PORT --load     # asks if the pins are free, reads the variant, refuses a wrong one, loads, then checks
 ./devboard.py --port PORT            # checks again
 ```
 
-It prints PASS or FAIL for each of 16 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
-30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
+For a development board load only like this: `./build.sh upload` picks a port by itself. A program that has looked at the pin picture adds `--pins-free`.
+
+It prints PASS or FAIL for each of 17 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
+30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; free stack of the program; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
 
 - GPIO21, GPIO6, GPIO8 and GPIO2 are read back by the chip itself. After each restart it says how OE came through: `held` (we kept it high), `pin-reset` (the pin
   was released, the 10 k resistor holds it) or `LEFT-WITH-DISPLAY` (fault). **A short pulse, or the first moment after power-on, needs the scope: (b).**
 - No panel, so `test panel` simulates the reading of GPIO9 until the next restart. `allow` is refused with it, and a clock board (U8 answers) refuses it.
 
+- **If the board restarts when nobody asked for it, that is the one fault:** the script names the reason and stops. "BROWN-OUT": other cable, other port, no hub. "USB": repeat it at the UART connector.
+- `W (...) I2S-DMA: lsbMsbTransitionBit of ...` at each start of a picture is normal (UART only).
+- Only one program can have the port: end `devboard.py` before the monitor, and the monitor before `devboard.py`. The monitor needs a real terminal.
+
 **No text from the board:** press RESET once; other connector; another cable (some only charge); then `--load` again.
 
 ### (b) What needs a person
 
-Wire this with the board unplugged. Five parts act as a panel of 2.7 A:
+A breadboard, and a board with its header pins soldered on. Parts: one 2N3904, 4 x 10 k, 2 x 22 k, 1 uF.
+
+Wire this with the board unplugged. Five of them act as a panel of 2.7 A:
 
 ```text
  3V3 ----+----------------+
@@ -151,23 +165,26 @@ GPIO21 --+-- 10 k --B   C-+-- 22 k --+------+------ GPIO9
  GND ---------------+----------------+------+------ GND
 
 The five: 2N3904, 10 k at its base, 10 k at its collector, 2 x 22 k. Extra: 10 k as R5, and 1 uF (+ to GPIO9).
+Buzzer line: GPIO2 -- 10 k -- GND (as R22).
 USER button, if wanted: GPIO4 -- button -- GND.
 ```
 
-2N3904 seen from its flat side, legs down: E, B, C. Then `./build.sh monitor PORT`. Do **not** type `test panel`.
+2N3904 seen from its flat side, legs down: E, B, C. Then `./build.sh monitor PORT`. Do **not** type `test panel` before step 8.
 
 1. **Power-on.** Scope 1 on GPIO21, trigger on a falling edge under 1.5 V. Plug in, press RESET five times, load again. *High, never a low pulse.* The rise at power-on is normal.
-2. **T2.** `t2 0.5`. *Low pulses that get wider step by step, then "holds" between level 9 and 16 with `cor` just under 0.5 A.* (The transistor switches off late, so the level is not exact.)
+   Scope 2 on GPIO2, the same moments, and once with BOOT held at RESET: *under 0.1 V all the time.* Tell the owner about more than 0.5 V for longer than 1 ms.
+2. **T2.** `t2 0.5`. *Low pulses that get wider step by step, then "holds" between level 9 and 20 with `cor` just under 0.5 A.* (Calculated: 17. The transistor switches off late and swallows about 0.4 us of each pulse.)
 3. **T3.** `t3`. *0.5 s with pulses, 0.5 s flat high.*
 4. **Hang.** `t2 1.0`, wait for "holds", `test hang`. *Pulses stop after 0.5 s, flat high, also through the restart at 3 s.*
 5. **Crash.** `t2 0.5`, "holds", `test crash`. *Flat high at once, no low pulse in the restart.*
-6. **Broken sensor.** `t2 0.5`, "holds", then a wire from GPIO9 to GND. *Flat high within 0.2 s; the text says "does not rise".* Again with GPIO9 to 3V3: *"over the limit" or "full scale".*
+6. **Broken sensor.** `t2 0.5`, "holds", then a wire from GPIO9 to GND. *Flat high within 0.2 s; the text says "does not rise".* Now it is dark, so take the wire off, `t2 0.5`, "holds", then GPIO9 to 3V3: *"over the limit" or "full scale".*
 7. **Allow.** `t2 1.1`: *refused*. `allow`, `t2 1.5`: *holds just under 1.5 A.*
-8. **Clock phase.** `t6`, scope 1 on GPIO6, scope 2 on GPIO8. *10 MHz and 5 MHz; GPIO8 changes when GPIO6 falls.* `phase true`, `t6`: *when it rises.* Again with `clock 16` and `20`.
-9. **Drive.** `t6` with `drive 0`, then `3`, short ground spring on the probe. *Slower, then faster edges on GPIO6.*
-10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.*
+8. **Clock phase.** First `test panel`: at 20 MHz the transistor is too slow (simulated), and the real GPIO9 would make it dark. `t6`, scope 1 on GPIO6, scope 2 on GPIO8. *10 MHz and 5 MHz; GPIO8 changes when GPIO6 falls, 48 to 52 ns before
+   it rises* (assumed: at most 2 ns between two pins). **Repeat with GPIO11.** Tell the owner about less than 41 ns. `phase true`, `t6`: *when it rises.* Again with `clock 16` and `20`.
+9. **Drive.** `t6` with `drive 0`, then `3`, short ground spring on the probe. *Edges on GPIO6 of about 5 ns, then 3 to 4 ns, on a 100 MHz scope.*
+10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.* Then press RESET: it ends `test panel`.
 11. **Button.** Press it. *One mode further for each press.* In T2 wait for "holds" first, or T3 refuses.
-12. **Wi-Fi.** `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210`. *A signal in dBm, and a line every second.* `t9 CHANNEL`: *`ap=` shows that channel; with a wrong channel there is no signal.* Then `wifi clear`.
+12. **Wi-Fi**, 2.4 GHz only. `wifi name NAME`, `wifi pass PASSWORD`, `t5`; on the computer `nc -ul 4210` (allow it to receive, if the computer asks). *A signal in dBm, and a line every second.* `t9 CHANNEL`: *`ap=` shows that channel; with a wrong channel there is no signal.* Then `wifi clear`.
 13. **Tone.** Scope on GPIO2, 0.5 s per division, one trigger on the rising edge. `tone 2700 2`: *2.7 kHz, half of the time high, for 2.0 s, then flat low.*
 14. **Tone while the program hangs.** Send `tone 2700 2` and at once `test hang` (paste both lines). *The tone still ends 2.0 s after its start; "Start after WATCHDOG" comes
     only 3 s after the hang.* Then `tone 2700 5` and `test hang`: *now the watchdog ends it, about 3 s after the hang.* Interrupts still run in this hang.

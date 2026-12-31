@@ -131,7 +131,7 @@ class Script:
             if kind == "point:room" and name == "heat_T2":
                 self.set(chip=32)  # no "ready" before it. 30 - 32 + 2 = 0: 3 more than with Wi-Fi
             return "25 C" if kind == "point:room" else f"{self.point(step, kind[6:]):g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "placed": "ok", "loud": "66 dB", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
 
     @staticmethod
     def point(step, name):
@@ -495,6 +495,19 @@ def asked_again(M=V):
     run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, "/dev/adapter", types.SimpleNamespace(say=said.append, load=loaded.append, ask=lambda step, kind, *a: words.pop(0) if kind == "only" else "/dev/null"))
     run.do_load({"id": "load", "lit": False})
     return bad + ([] if not words and said == ["  Unplug the others."] and loaded == ["/dev/null"] else [f"loading: {said} {loaded}"])
+
+
+def quieter(M=V):
+    """M13: the worse place of the closed clock counts. And the minutes that a step makes a person wait are in the list. Without a board."""
+    bad, step = [], next(s for s in M.load_steps("first") if s["id"] == "m13_closed")
+    for loud, want in ((["66 dB", "61 dB"], 9), (["72 dB", "65 dB"], 5), (["75 dB", "74 dB"], -4)):
+        sent = []
+        run = M.Run(types.SimpleNamespace(data={"role": "first", "results": {"m13_1m": {"value": 70.0}}}), None, None, types.SimpleNamespace(say=lambda text: None, ask=lambda step, kind, *a, loud=loud: "ok" if kind == "placed" else loud.pop(0)))
+        run.b = types.SimpleNamespace(ask=lambda text, pattern, sent=sent: sent.append(text))
+        got = run.do_quieter(step)[0]
+        bad += [f"{want}: {got}, {sent}"] if abs(got - want) > 1e-9 or sent != ["tone 2700 60", "tone 2700 60", "tone off"] or step["expect"].has(got) != (want <= 6) else []
+    text = M.listing(M.load_steps("other"))
+    return bad + ([] if " 0.8 hours of waiting" in text else [text.splitlines()[-2]])
 
 
 def chip_sensor(M=V):
@@ -875,6 +888,8 @@ TOOL_FAULTS = [
     ("a wrong answer gets a second try", "(self.dev.Failed if heard else Silent)", "Silent"),
     ("the late answer stays in the line", "for _ in self.b.lines(1):  # the first", "for _ in ():  # the first"),
     ("loads onto any board", 'yes", "no")) == "no":\n            self.person.say("  Unplug', 'yes", "no")) == "":\n            self.person.say("  Unplug'),
+    ("the wall is not looked at", "return max(got.values()),", "return min(got.values()),"),
+    ("minutes of waiting are not counted", 'step.get("hours") or step.get("wait", 0) / 60', 'step.get("hours", 0)'),
     ("boards that differ are not shown", "return high - low > max(limit, noise)", "return False"),
     ("no step needs its known point", "if n]\n                s[\"send\"]", "if n and not n.startswith('known')]\n                s[\"send\"]"),
     ("--redo clears everything without a question", "if len(later) > FEW:", "if False:"),
@@ -935,7 +950,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -985,7 +1000,7 @@ def main():
             tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
             slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS, parts + mutants + slips + blind + dark, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:

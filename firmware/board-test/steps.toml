@@ -225,9 +225,9 @@ min = 0.3
 id = "buffer"
 how = "look"
 at = "U4"
-ask = "U4 and U5 both marked 74HCT245? (no = SN74AHCT245 is fitted: write it down, M7 and M8 change)"
-bad = "Not a fault: this is a board of the A/B test. Compare M7 and M8 with that in mind."
-src = ["panel: some boards get SN74AHCT245DWR"]
+ask = "U4 and U5 both marked 74HCT245?"
+bad = "The wrong part: all five boards get the 74HCT245. An SN74AHCT245 can make a wrong clock edge. Tell the owner before you go on."
+src = ["plan: **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1"]
 min = 0.2
 
 [[phase]]
@@ -1992,6 +1992,20 @@ bad = "Compare with a second board. The same: try the other pitches in the next 
 src = ["plan: 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here", "plan: | M13 loudness at 10 cm / closed case at 1 m | about 85 dB"]
 min = 1
 
+[[phase.step]]
+id = "m13_1m"
+quiet = true
+boards = "first"
+needs = ["m13_ends"]
+how = "meter"
+send = "tone 2700 60"
+ask = "Loudness 1 m in front of the open board, in dB. Same phone, and remember the room and the place"
+expect = "50 to 90 dB"
+own = "20 dB less than at 10 cm, and the room and the phone add their part"
+bad = "Compare with a second board."
+src = ["plan: **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance"]
+min = 2
+
 # ============================================================
 
 [[phase]]
@@ -2108,6 +2122,19 @@ ask = "Loud enough to wake somebody?"
 bad = "A larger opening in the case, or another pitch: next step."
 src = ["plan: Then the closed case, from 1 m: it must wake somebody (our choice)", "plan: | M13 loudness at 10 cm / closed case at 1 m |"]
 min = 1
+
+[[phase.step]]
+id = "m13_closed"
+boards = "first"
+needs = ["m13_1m"]
+how = "auto"
+do = "quieter"
+arg = ["m13_1m", "a shelf", "a wall"]
+ask = "Closed clock at 1 m: how many dB quieter than the open board, on a shelf and on a wall"
+expect = "under 6 dB"
+bad = "The way out of the sound at the bottom edge is too small or closed: ENC-OPEN-9 in docs/enclosure-requirements.md. Or another pitch: next step."
+src = ["plan: **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance", "plan: | M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board |"]
+min = 6
 
 [[phase.step]]
 id = "m13_pitch"

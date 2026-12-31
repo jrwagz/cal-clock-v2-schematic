@@ -472,6 +472,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
 - **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82; calculated, the coil's inductance is derived from its data sheet). `Q1.3` falls under 0.3 V in each pulse (our choice) and jumps to about 4.1 V after it (D7).
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
+  **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
 - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
@@ -567,7 +568,7 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
 | M12 clock minus bare board: all / front / back | -0.5 / -3 / +2 dB | | - | - | - | - |
 | M13 more current with the tone | 62 mA (50 to 82) | | | | | |
-| M13 loudness at 10 cm / closed case at 1 m | about 85 dB / not known | | - | - | - | - |
+| M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board | | - | - | - | - |
 | M14 answer at 0x19 / taps felt of 20 | yes / 18 or more | | | | | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |

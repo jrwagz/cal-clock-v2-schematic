@@ -4,7 +4,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""Try the test firmware on a bare ESP32-S3 development board: only the USB cable, nothing wired. About 4 minutes.
+"""Try the test firmware on a bare ESP32-S3 development board: only the USB cable, nothing wired. About 3 minutes, and 1 more to load.
 
     ./devboard.py --port /dev/cu.usbserial-XXXX --load     ask, read the variant, load, then all checks
     ./devboard.py --port /dev/cu.usbserial-XXXX            all checks
