@@ -10,7 +10,7 @@ For ENC-Q-1, still open. Counted on a simple printed case. The cable needs 8.3 m
 |---|---|---|
 | 96 mm, flat bottom | **Does not fit.** Even bent as sharply as its own thickness it needs 5.1 | - |
 | 101 mm | Fits with 0.8 mm to spare, 0.1 when the board sits lowest (0.3 with the tight seat). Each mm more of height adds 1. Not with the wide bend | Breaks the limit of 96. 15 g more plastic. Black border below the picture 13 instead of 8 mm |
-| 96 mm with a pocket for the cable between the feet | **Pocket 4.5 mm deep outside, floor 2 mm:** fits with 1.3 mm to spare, 0.6 when the board sits lowest. With 3.5 mm and a floor of 3 it does not fit (7.6 mm of room). The wide bend needs 5.5 mm and a floor of 1.5: 0.4 to spare | Ends 1.5 mm above the shelf, with feet of 6 mm, so the clock is no higher on the shelf. On a wall pocket and feet show from below; neither touches the wall |
+| 96 mm with a pocket for the cable between the feet | **Pocket 4.5 mm deep outside, floor 2 mm:** fits with 1.3 mm to spare, 0.6 when the board sits lowest. With 3.5 mm and a floor of 3 it does not fit (7.6 mm of room). The wide bend needs 5.5 mm and a floor of 1.5 (thinner than ENC-SIZE-6 allows): 0.4 to spare | Ends 1.5 mm above the shelf, with feet of 6 mm, so the clock is no higher on the shelf. On a wall pocket and feet show from below; neither touches the wall |
 
 The light shaft is the same at both heights.
 
