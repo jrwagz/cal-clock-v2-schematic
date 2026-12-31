@@ -18,14 +18,15 @@
 
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
-| Boards 3 to 5 | 186 | 45 | About 1 h 55 min, and 45 min of waiting |
-| Second board | 222 | 57 | About 3 h 45 min, and 11 hours of waiting, mostly heat tests |
-| First board | 307 | 74 | About 7 h 30 min, and 13.5 hours of waiting, mostly heat tests |
+| Boards 3 to 5 | 188 | 45 | About 1 h 55 min, and 45 min of waiting |
+| Second board | 224 | 57 | About 3 h 45 min, and 11 hours of waiting, mostly heat tests |
+| First board | 309 | 74 | About 7 h 30 min, and 13.5 hours of waiting, mostly heat tests |
 
 - **The chip's own temperature sensor (M4, first and second board).** Every heat reading also stores what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
+  Do M1 first (`--board bench`): no board gets power before supply A has passed its volts there, and a supply that went over 5.5 V at any load is not used in M3 and M10.
 - **A known point comes first** in each group of checks that a lead in the air would pass: ground to ground, or 5 V. If it does not read right, nothing after it counts.
-- **One bad solder joint:** 16 steps, about 9 minutes (estimated), look for joints and bridges that the other steps miss. Those that could do damage come before the first power.
+- **One bad solder joint:** 18 steps, about 10 minutes (estimated), look for joints and bridges that the other steps miss. Those that could do damage come before the first power.
   One of them, `joints`, is a command: the chip feels its own pins. Beep steps begin at two ground points: no beep there means that the meter or a lead is wrong. The two capacitance steps are a trial on board 1: a reading outside is no fault of the board alone.
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;
   adapter off first, then the power.**
