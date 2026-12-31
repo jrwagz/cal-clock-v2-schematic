@@ -183,15 +183,18 @@ The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tes
 
 ### The board is dead
 
-The silkscreen says where to start: "NO POWER? CHECK F1", with "F1 4A FUSE" below it. Use USB only, with the bench supply off and disconnected.
-**Do not feed TP1 to get around F1**: that lights D3 even with F1 open, and feeds a short without a fuse.
+**Switch off.** Remove the serial adapter first, then USB and bench power. Never feed TP1 to bypass F1.
+Wait until TP1 is below 1 V before touching either connector. Never power the board with J4 on the panel and J2 unplugged.
 
-1. Look at D3 (+5V). Lit: F1 is good, go on with the +3V3 row. Dark: check the supply and the cable (VBUS_RAW row).
-2. Unplug USB. Measure from C1.1 to TP1. Under 1 ohm: F1 is good, so look for a short on +5V, or on VBUS_RAW before F1 (C1.1 to C1.2: C1, U1, J1), or
-   for D3 or R14.
-3. Open: F1 has blown, or its solder is bad. **Find the short first**: measure from TP1 to TP3. A good board starts near 0 ohm and climbs while C2
-   charges; a short stays at a few ohm or less. If it goes away with J2 unplugged, it is in the panel or its cable. Plug J2 in again before you power the board.
-   Only then fit a new F1, the part in `BOM.md`. A new fuse on the same short blows too.
+1. Measure TP1 to TP3. Wait while C2 charges from the meter. A short stays at a few ohms or less.
+2. Disconnect **both J2 and J4** and repeat, even if F1 is intact. If the short clears, leave both disconnected.
+   [Retest the panel and cable](docs/prototype-test-plan.md#1-before-power). Reject a panel with reversed polarity.
+   Only a cable can be repinned. Repeat the cable test and step 8 polarity check. Reconnect only after both pass, with power off and TP1 below 1 V.
+3. If the short stays, check D1 and C2 on +5V. Check C1.1 to C1.2 for a short before F1 (C1, U1, J1).
+   Measure C1.1 to TP1. Under 1 ohm means F1 conducts. Open means a bad joint or a blown fuse.
+   **Clear the short first.** Repair the joint or fit the fuse in [BOM.md](BOM.md).
+4. Once the board passes the unpowered checks, try USB alone with the panel removed. D3 dark? Check VBUS_RAW, F1, D3 and R14.
+   D3 lit? Check +3V3. If TP2 reads 3.3 V but D4 stays dark, check R15 and D4.
 
 Other faults of a prototype: [`docs/prototype-repairs.md`](docs/prototype-repairs.md).
 

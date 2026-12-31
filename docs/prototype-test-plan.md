@@ -70,6 +70,10 @@ How many spares is not decided: one of each is enough for one repair (our propos
 | U8, U9 | C1850416, C189624 | Spares | Silent sensor |
 | BZ1, Q1, D7 | C49246948, C2150, C81598 | Spares | Silent buzzer |
 | C2, D2 to D4, U7 | C5246507, C22461793, C84256, C2059691 | Spares | Part that was turned |
+| 10 uF, 1206 | C13585 | 2 | Across C7 (M9) and C16 (M14) |
+| Thin insulated wire, 30 AWG, rated at least 5 V | - | 1 m | U1 jumpers and signal repairs |
+| Straight male pin header, 2 x 8, 2.54 mm pitch, rated at least 5 V and 1 A per pin | - | 1 | Bench wiring in the J4 holes |
+| Optional 0 ohm jumper, 1206, 70 A | C2988666 | 1 only for the bypass | R18 bypass disables current measurement |
 | R18 | C188070 | Spare | Open current shunt |
 | 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
 | 33 ohm, 0603 | - | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
