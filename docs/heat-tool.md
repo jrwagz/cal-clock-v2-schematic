@@ -66,3 +66,14 @@ The panel's back reaches its limit first. It is hotter than the chip of U3 by an
 - **A fixed cap** knows neither room nor slots: 1.0 A is up to 19 °C over a limit; only about 0.5 A holds. **A plain threshold** sees too little: with the chip held at 60 °C, the panel's back reaches 82 °C.
 - **Reserve:** 4 °C in the middle and at the cool end of the case model, 1 °C at its hot end off the wall. A sensor that reads 5 °C too low uses it up.
 - **Not covered:** flat on a wall, all slots blocked, hot end of the model, 35 °C, heavy Wi-Fi: U3 gets 5 °C over its limit even with a dark panel.
+
+## A rule for the firmware after a spark
+
+**A proposal for the product firmware. Calculated, not measured.** Static discharge at the case can restart the chip, or upset a part that keeps its power through a restart.
+
+1. **Watchdogs on**, with a restart. After every start: panel dark, buzzer pin low, all parts set up from the beginning.
+2. **I2C held low:** before the driver starts and after two failed reads, send nine clocks and a stop. Every transfer has a time limit.
+3. **Once a minute** read the ID and a control register of U9 and the configuration of U8. Wrong: set the sensor up again.
+4. **Panel drivers** that need a start sequence (FM6126A) get it again every hour.
+5. **Buzzer:** every tone ends by a time limit in hardware.
+6. **Settings:** write a new copy, then switch over, so that a restart while writing loses nothing.

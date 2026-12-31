@@ -90,7 +90,7 @@
 - id: ESS-15
   rule: Every connection that reaches outside the enclosure has ESD protection.
   how: review
-  where: 'For each net on a connector, button or pad that a person or cable can reach with the case closed (J1 all pins, SW1, the paperclip buttons, and J5/J6 if
+  where: 'For each net on a connector, button or pad that a person or cable can reach with the case closed (J1 all pins, SW1, the buttons behind the service holes, and J5/J6 if
     a case opens to them): name the clamp. Fail: none and no owner decision.'
   stage: schematic
   reason: ''
@@ -394,7 +394,7 @@
 - id: ESS-76
   rule: Buttons, LEDs or light pipes and connector openings of the case match their parts on the board.
   how: review
-  where: 'Enclosure stage. In the assembly model: USB-C, USER button, light shaft from U8 to the top edge, D2, paperclip holes.
+  where: 'Enclosure stage. In the assembly model: USB-C, USER button, light shaft from U8 to the top edge, D2, service holes.
     On the first case, flat on a white and on a dark wall: U8 reads at least 5 % of the light at the front (docs/prototype-test-plan.md, M12). Fail: off by more than the clearance,
     or less light.'
   stage: enclosure
@@ -621,7 +621,7 @@
 - id: PRO-07
   rule: Every button a person can touch has an ESD clamp on its line.
   how: review
-  where: 'For SW1, SW2, SW3 (also by paperclip through the case): is there a clamp, or a case that keeps a discharge from the metal? Fail: neither.'
+  where: 'For SW1, SW2, SW3 (also through the service holes of the case): is there a clamp, or a case that keeps a discharge from the metal? Fail: neither.'
   stage: enclosure
   reason: A button is an ESD entry point.
 - id: PRO-08
@@ -1089,7 +1089,7 @@
 - id: ENC-15
   rule: The case keeps out solid objects of the size that the chosen IP rating names.
   how: review
-  where: 'Enclosure review: write down the IP rating (or that none is claimed) and measure every opening against it, including the paperclip holes and USB cut-out.
+  where: 'Enclosure review: write down the IP rating (or that none is claimed) and measure every opening against it, including the service holes and USB cut-out.
     Fail: no written rating, or an opening larger than the rating allows.'
   stage: enclosure
   reason: Objects that get in can short the board.
@@ -1117,7 +1117,7 @@
 - id: ENC-20
   rule: Every control works mechanically in the closed case.
   how: review
-  where: 'Enclosure review: press USER through its plunger and BOOT and RESET with a paperclip. Fail: a control that does not click, sticks or has no end stop.'
+  where: 'Enclosure review: press USER through its plunger and BOOT and RESET with a cut toothpick. Fail: a control that does not click, sticks or has no end stop.'
   stage: bring-up
   reason: A control that fails in the case is lost to the user.
 - id: ENC-22
@@ -1776,7 +1776,7 @@
 - id: END-15
   rule: Clearance between connector faces and case openings is worked out from worst-case tolerances, not nominal sizes.
   how: review
-  where: 'Stack up hole, board, J1 and wall tolerances for J1, SW1 and the paperclip holes. Fail: at worst case the plug does not seat fully or a part touches the
+  where: 'Stack up hole, board, J1 and wall tolerances for J1, SW1 and the service holes. Fail: at worst case the plug does not seat fully or a part touches the
     wall.'
   stage: enclosure
   reason: Stacked errors leave a plug that does not seat.
@@ -1813,7 +1813,7 @@
 - id: END-24
   rule: Heights of the push switches and their case actuators are fixed.
   how: review
-  where: 'panel-verification.md, Case fit, rows for paperclip holes, button top and USER tip. Fail: no free play at rest or no click.'
+  where: 'panel-verification.md, Case fit, rows for service holes, button top and USER tip. Fail: no free play at rest or no click.'
   stage: enclosure
   reason: A wrong stack leaves a button that sticks or never clicks.
 - id: END-25

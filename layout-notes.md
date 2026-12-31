@@ -60,7 +60,7 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
 - J5 (STEMMA QT) is above the window, right of BOOT, turned 90 degrees. R7 is below it, and R6 is right of it, past the wide +3V3 track: SDA goes on 8 mm
   from J5 to reach it, with 2 mm on B.Cu. It is vertical: 4.25 mm high, 6.3 mm with
   its plug. Pin 1 (GND) is the highest one. **The wires leave straight away from the board. Bend them right or down, and tape them down.
-  Do not lead them up or left**: the light sensor U8 is 11.7 mm to the left, the paperclip hole for BOOT 10.5 mm, and the antenna of U3 is farther left.
+  Do not lead them up or left**: the light sensor U8 is 11.7 mm to the left, the service hole for BOOT 10.5 mm, and the antenna of U3 is farther left.
   Between the plug and the assumed case back there are about 5 mm for the bend.
 - J1 on the left edge, then U1, F1, R18 and J2 in a row, with D1 and C2 above F1. U2 (LDO) is below the screw H1, between RESET and U5.
 - J2 is a side-entry VH header (B4PS-VH, C157996). Its plug points down.
@@ -230,18 +230,18 @@ through a white shaft (owner, Dec 30, 2026; before, a window in the back). The L
 **Light sensor reading.** The case needs an
 opaque wall between the panel cavity and the sensor, or it reads the panel's own light.
 
-**Light shaft.** It serves U8 at (71.95, 6.1). Inside x 65.0 to 79.0, y -8 (top of the case) to 8.9, z 3.2 to 13.9 above the board. That leaves 1.3 mm to the guide
+**Light shaft.** It serves U8 at (71.95, 6.1). Inside x 65.0 to 79.0, y -8 (top of the case) to 8.9, z 3.2 to 13.9 above the board. That leaves 1.0 mm to the guide
 tube for BOOT, one wall for both. Shape, paint and calculated light: [ENC-LIGHT-4 and -5](docs/enclosure-requirements.md#6-light).
 
-**Paperclip holes.** The case back needs one hole over BOOT (SW2), centred at **(73.3, 12.2)**, and one over RESET (SW3), centred at
+**Service holes.** The case back needs one hole over BOOT (SW2), centred at **(73.3, 12.2)**, and one over RESET (SW3), centred at
 **(5.6, 8.9)**, in the panel rear-view coordinates above. The light spot of U8 is 6.2 mm from the BOOT hole:
 the wall of the light shaft stands between them. The USER button is pressed from the left side at y **19.0**.
 
-- Hole 2.0 mm, for a wire of 0.8 to 1.0 mm. Print a guide tube behind each hole, 2.0 mm inside and about 4 mm outside, that ends
-  1.0 mm above the button (`ENC-OPEN-5`). Without it, a tilted wire can miss: the button's round top is only 2 mm wide.
+- Hole 2.6 mm, for a round wooden toothpick (2.0 to 2.2 mm) with its point cut off; not for a wire, which leads a spark into the chip (`ENC-OPEN-3`).
+  Print a guide tube behind each hole, 2.6 mm inside and 4.6 mm outside, that ends 1.0 mm above the button (`ENC-OPEN-5`). Without it, a tilted stick can miss: the button's round top is only 2 mm wide.
 - With the assumed 43 mm case, the button top is 10.9 mm behind the inner face of the back, and 13.9 mm behind its outer face. The
-  button needs 0.25 mm of travel. A stop for the wire is not needed: the button rests on the board.
-- Near BOOT, the tall part is J5, centred 10.5 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4 mm tube fits. A header in J6 starts 6.6 mm below the centre. **Keep the
+  button needs 0.25 mm of travel. A stop for the stick is not needed: the button rests on the board.
+- Near BOOT, the tall part is J5, centred 10.5 mm to the right of the centre: 4.25 mm high, 6.3 mm with its plug, so a 4.6 mm tube fits. A header in J6 starts 6.6 mm below the centre. **Keep the
   STEMMA QT wires out of the way of the hole.** The panel's own 5 V plug starts about 18 mm below the centre. Near RESET, everything within 9 mm is low.
   The screw H1 is 11 mm away, centre to centre.
 - Close to both buttons there are only 3.3 V, ground and signals. +5V is farther away: about 9 mm from BOOT and 16 mm from RESET. A
