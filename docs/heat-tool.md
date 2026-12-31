@@ -44,3 +44,25 @@ hottest spot of the back 31.7 °C calculated, 32.8 °C seen. Near the chip 48.7 
   F1 carries less current when it is hot: see [design-decisions.md](design-decisions.md#circuit).
 - **50.9 °C/W** in the AP2114 datasheet is not the way to the tab. It is close to TI's 42.5 to the top of the LM1117; to the tab, makers give 12 to 15. The tool uses 15.
 - **First measurement to make:** 0.34 W in U2 alone on a bare board in air of 25 °C. The tool expects 36 °C at the tab.
+
+## A rule for the firmware
+
+**A proposal for the product firmware. Calculated, not measured** (run 62, commit 799f041: this tool with the case model of run 38). Its numbers are set again after [M4](prototype-test-plan.md#m4-temperatures-at-three-loads).
+The panel's back reaches its limit first. It is hotter than the chip of U3 by an amount that grows with the current, and the chip feels the room and blocked slots.
+
+1. Read U3's own temperature sensor, average over 1 minute, add the correction of this board (M4).
+2. Once a minute: **highest panel current = (70 - chip temperature) / 14 A**, between 0 and 2.1 A. At 63 °C that is 0.5 A, at 70 °C the panel is dark. Dim only a picture that needs more.
+3. **Sensor fails** (no reading, outside 0 to 110 °C, or the same raw value for 30 minutes although Wi-Fi was sending): 0.5 A at most.
+
+| °C at 2.1 A without the rule → with it, usual Wi-Fi | Current with it | Chip | Panel's back, limit 70 | J1, limit 80 | Outside, limit 60, wall side 77 |
+|---|--:|--:|--:|--:|--:|
+| Case with slots, room 25 °C | 1.12 A | 65 → 54 | **85** → 62 | 66 → 50 | 47 → 39 |
+| Case with slots, 35 °C | 0.76 A | 74 → 59 | **92** → 62 | 75 → 53 | 56 → 45 |
+| Closed case, 35 °C | 0.55 A | 89 → 62 | **101** → 59 | **90** → 56 | 59 → 44 |
+| Flat on a wall, slots, 35 °C | 0.61 A | 82 → 61 | **98** → 61 | **82** → 55 | 70 → 51 |
+| Flat on a wall, slots blocked, 35 °C | 0.24 A | 120 → 67 | **120** → 57 | **120** → 59 | **101** → 55 |
+
+- **70 °C at the panel and 60 °C outside are our own choice.** An evening picture (0.5 A) is dimmed only flat on a wall with all slots blocked, or by heavy Wi-Fi for hours in a hot room. White with slots at 25 °C gets about half its light.
+- **A fixed cap** knows neither room nor slots: 1.0 A is up to 19 °C over a limit; only about 0.5 A holds. **A plain threshold** sees too little: with the chip held at 60 °C, the panel's back reaches 82 °C.
+- **Reserve:** 4 °C in the middle and at the cool end of the case model, 1 °C at its hot end off the wall. A sensor that reads 5 °C too low uses it up.
+- **Not covered:** flat on a wall, all slots blocked, hot end of the model, 35 °C, heavy Wi-Fi: U3 gets 5 °C over its limit even with a dark panel.

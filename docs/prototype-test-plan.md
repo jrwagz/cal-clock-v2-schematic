@@ -288,6 +288,13 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Outside:** hotter than the range at 0.5 A: do not go on; repeat M5. Within or above it at 1.5 A, reached or calculated: slots at bottom and top, or a lower cap for long full-white pictures.
   Cooler than the range: the case may stay closed; repeat on a second board first.
 - Check F1 by its voltage too: `C1.1` against `TP1`, 200 mV range, 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A.
+- **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it.
+  Switch on, mode T0, and take the mean of `chip=` in the first 10 lines. Correction = room + 1 - mean. The 1 C is what the chip warms itself at once (calculated). Write it down and add it to every later reading.
+- **Panel's back minus corrected chip reading,** at every settled point, for the proposed [rule for the firmware](heat-tool.md#a-rule-for-the-firmware). `chip=` stands in each line of the test firmware: take the mean of 60.
+  Expect with T5 (calculated): box with open slots -1 C at 0.5 A, +6 (4 to 8) at 1.0 A, +13 (9 to 16) at 1.5 A. Closed box -3 at 0.5 A, +3 (1 to 5) at 1.0 A. Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A.
+  Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler.
+  **It must stay under 14 x A:** 7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A. Larger: the rule would let the panel's back over 70 C.
+  Then set its 14 higher, so that the line lies at least 4 C above every point. If white gets too dark that way: a temperature sensor on the panel's back, plugged into J5. One on our board does not help, because the panel is the hot part.
 
 ### M5. The empty box with two heaters
 
@@ -507,6 +514,8 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M4 closed, 1.5 A: first limit, after how many minutes | Panel's back, 70 C; time not known | | | - | - | - |
 | M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | 60 / 80 / 76 / 75 / 74 / 71 C | | | - | - | - |
 | M4 closed, 2.1 A by the line: the same | 71 / 96 / 91 / 89 / 92 / 87 C | | | - | - | - |
+| M4 correction of the chip sensor | not known | | | - | - | - |
+| M4 panel's back minus corrected chip: closed 0.5 / 1.0 A; open 2.1 A | -3 / +3; +13 C, under 14 x A | | | - | - | - |
 | M6 R1 to clock edge, false / true | 50 / 0 ns | | - | - | - | - |
 | M7 `U5.11`, lines fall | -0.44 / +0.31 V | | | - | - | - |
 | M7 `U5.8`, drive 3 / 1: first spike, second spike | 0.18 / 0.05 V, 0.20 / 0.16 V | | | - | - | - |
