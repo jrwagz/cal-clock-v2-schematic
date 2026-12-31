@@ -44,12 +44,38 @@ All points are on the side with the parts, and the board can stay on the panel. 
 - **Two** crossed J2 cables (C49384153): one to use, one to cut. Four M3 screws and four spacers of 0.5 mm, not metal (step 7b). A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board.
 - A USB adapter without data wires, for supply C.
+- The parts below: J4, spacers, cables and spares.
 
 | Supply | What it claims | Cable |
 |---|---|---|
 | A | 5.1 V, 3 A | Fixed, 1.5 m, 18 AWG |
 | B | 5.0 V, 3 A | Fixed, about 1 m, gauge not stated (20 to 24 AWG assumed) |
 | C | 5 V, 2 A, USB-A with a fast-charge mode of 9 V | USB-A to C, 1.2 m, gauge not stated (22 to 26 AWG assumed) |
+
+### Loose parts and spares
+
+**The one list of what JLCPCB does not deliver on the boards.** Order it together with the boards, not before. Part numbers are those of [`BOM.md`](../BOM.md).
+How many spares is not decided: one of each is enough for one repair (our proposal). LCSC sells small parts only in larger packs.
+
+| What | LCSC number | How many | For |
+|---|---|---|---|
+| J4, socket 2 x 8 | C30734 | 5, one per board | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
+| J2 cable, crossed | C49384153 | 2, less those you have from panel day | One to use, one to cut (M2) |
+| M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
+| STEMMA QT cable | - | 1 | J5 |
+| Resistors 0805 of 10, 22, 33 and 47 ohm | - | 1 of each | R17 (M7) |
+| F1, D1, D5 or D6, U1 | C136349, C193402, C19224, C7519 | Spares | Blown fuse, shorted clamp |
+| J1, U2, U3 | C165948, C460314, C2913204 | Spares | Socket, regulator, module |
+| U4 or U5 | C5979 | Spare | Also for a test on the bench, with a SOIC-20 wide breakout board |
+| U8, U9 | C1850416, C189624 | Spares | Silent sensor |
+| BZ1, Q1, D7 | C49246948, C2150, C81598 | Spares | Silent buzzer |
+| C2, D2 to D4, U7 | C5246507, C22461793, C84256, C2059691 | Spares | Part that was turned |
+| R18 | C188070 | Spare | Open current shunt |
+| 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
+| 33 ohm, 0603 | - | 6 | Noise, the last way out |
+| Reset chip TLV803S, electrolytic 47 uF, 3.3 V module | - | 1 of each | Chip does not start; U2 not stable or dead |
+
+What each spare repairs: [prototype repairs](prototype-repairs.md).
 
 ## Five rules that protect the board
 

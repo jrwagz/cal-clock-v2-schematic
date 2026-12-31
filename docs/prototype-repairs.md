@@ -6,11 +6,11 @@
 - Switch off first, and obey the [five rules](prototype-test-plan.md#five-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
 - **Iron** = fine soldering iron. **Air** = hot air too. **Hard** = may cost a board.
-- Order the spares for these repairs together with the boards.
+- Order the spares for these repairs together with the boards: [the list](prototype-test-plan.md#loose-parts-and-spares).
 
 | Fault | Likely | First sign and test | Smallest repair | Needs |
 |---|---|---|---|---|
-| **J4 does not seat**, or the window is off | **High:** the frame looks 11.5 mm deep, J4 gives about 11 | Board rocks. Try J4 loose in the panel | Solder J4 last, in its place (step 7b), up to 1 mm higher on spacers. File the window's left edge by 0.8 mm at most: +5V copper is 1.35 mm away | Iron |
+| **J4 does not seat**, or the window is off | **High:** the frame looks 11.5 mm deep, J4 gives about 11 | Board rocks. Try J4 loose in the panel | Solder J4 last, in its place (step 7b), up to 1 mm higher on spacers. The +5V copper is 1.15 mm from the window’s upper left corner and 1.35 mm from the straight left edge. File the edge by at most 0.8 mm, leaving at least 0.55 mm even at the corner. Do not file the corner further or round it outward | Iron |
 | **Cable or panel polarity** | Middle: seller photo | Diode test of the panel; minus sign at step 8 | Move the contacts in the cable's housing | By hand |
 | Panel header has other pins | Low: standard | Wrong colours or rows at step 10b | Signals: pin map in the firmware; only OE must stay on `J4.15` (R5). Ground: pin header in J4's holes and 16 loose wires | Iron; bench only |
 | **J1: bridge or dry joint** | Middle: the paste is as wide as the pads | `R1.1`, `R2.1` wrong; no USB device | Flux and iron. J1 lost: USB-C socket board to `TP16` (4.6, 70.1) and `C1.2` (10.4, 70.0), load through `TP8` to `TP10` | Iron. New J1: hard |

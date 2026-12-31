@@ -1,7 +1,9 @@
 # Prices that JLCPCB's order page showed in the last test order, before shipping and duty, without J4.
 # version: the VERSION whose release files were uploaded. A test order of other files has null and does not count.
-version: 0.1.0-alpha.13
-files: release package of pull request 178, commit acb51321
+# null since Dec 30, 2026: these prices were read with the files of the released v0.1.0-alpha.13. The board has other parts now (U6 is gone,
+# BZ1 and U9 are new), so no version may use them. After a test order with the new files, put its version here.
+version: null
+files: release package of pull request 178, commit acb51321 (v0.1.0-alpha.13)
 read: 2026-12-30
 baking: 7.94  # D2, per order; JLCPCB adds it when the order is saved to the cart. Read at 100 boards today; at 5, 20 and 50 earlier, the same
 boards:

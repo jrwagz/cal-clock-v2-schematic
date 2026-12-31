@@ -78,7 +78,7 @@ Assumed case envelope and depth: `inside-case` and `part-height`. Today's stack 
   hides about 20 degrees of its view on the right and U3's can under 4. The outline of the plug is assumed: as wide as J5's body, 6.3 mm high.
 - **D2 is 61.0 mm from the light spot of U8, less than the 65 mm wished for** (`leds-off-sensor`, which measures 59.9 mm from the middle of the part).
   Firmware must switch D2 off while it reads U8. D4 is 68 mm away and D3 94 mm.
-- The analog light sensor U6 was right of U8 until Dec 30, 2026. Its place, x 74.5 to 79.5, y 3.9 to 10, and those of C11 and R20 between U3 and U8 are free.
+- U9 and C16 now occupy the former R20 and C11 area between U3 and U8.
 - C15 is below left of U8, about 4 mm along the copper from its supply pin. SCL, left of U8, passes other tracks on B.Cu for 4.6 mm.
 - **U9 (motion sensor)** is at (62.0, 6.07), right of U3, with C16 right of it. The area `U9_NO_COPPER` keeps copper away on the front under it.
 - **BZ1 (buzzer)** is at (50.3, 65.0), its sound port towards the bottom edge, 8.75 mm from it. Right of it stand Q1, D7, R22 and R21, and C17 beyond the +3V3 track.
@@ -167,15 +167,15 @@ measured means re-routing that area. The scripts in `scripts/routing/` measure t
 `README.md`. The DC drop is from a resistive solve of the filled copper (45 C copper, 0.2 mm grid).
 
 **Stackup.** 2 layers, 1.6 mm: F.Cu (35 um), 1.51 mm FR-4, B.Cu (35 um). F.Cu carries the parts, +5V, VBUS, +3V3
-and most tracks. B.Cu is the ground plane: 95.1 % of its ground is one piece, 26.9 mm of tracks cross
-it, and the longest cut in it is 6.0 mm, the hole H5. The rest of F.Cu is ground too, and 679 vias are on the board.
+and most tracks. B.Cu is the ground plane. The rest of F.Cu is ground too. For ground coverage, cuts,
+back track length and via count, run `uv run scripts/score/report.py` and see `build/score/score.json`.
 
 **Rules used.** Track and space 0.2 mm minimum, via 0.6/0.3 mm, copper to edge
 0.5 mm, hole to hole 0.25 mm. Copper near the screws: `screw-keepout`.
 
 **USB.** 0.30 mm wide, 0.20 mm gap on F.Cu. The ground is now 1.51 mm away, so the pair is not 90 ohm: about 113 ohm
 differential over the back alone (a second solver gives 117), and about 101 with the ground pour 0.2 mm beside both lines. D+
-71.3 mm, D- 71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
+72.2 mm, D- 71.6 mm, no vias. U1 carries D- on pins 1/6 and D+ on 3/4, so the pair reaches
 U3 uncrossed. Fine for the ESP32-S3, which is full speed (12 Mbit/s) only.
 
 **+5V.** The model gives 10.8 mV J1 to F1 at 2.55 A, 3.76 mV F1 to J2 at 2.5 A and 2.29 mV ground return at 2.55 A.

@@ -48,7 +48,7 @@ caps; SOIC over TSSOP; no QFN/BGA/0402. Board: 2-layer, 1.6 mm, HASL
 | 3 | C3, C8, C17 | 10 uF, 1206 | CL31A106KBHNNNE | C13585 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 | 1 | C4 | 22 uF, 1206 | CL31A226KAHNNNE | C12891 | Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder | Basic |
 
-Test points TP1-TP4 and TP12-TP17, and UART pogo pads TP8-TP10, are bare pads, no parts.
+Test points TP1-TP4, TP12, TP13 and TP15-TP17, and UART pogo pads TP8-TP10, are bare pads, no parts.
 TP2 (+3V3) is sense/reference only; bench power enters via TP1 (+5V).
 
 Buffer maker: fit Nexperia's `74HCT245D,653` (C5979). Its maximum delay at 4.5 V up to 85 C is 28 ns, against
@@ -85,6 +85,8 @@ JLCPCB file and pays no feeder fee: order it separately from LCSC.
 
 For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. The owner has already approved two
 for the first five boards (Dec 30, 2026), only if the fitted part is sold out at the order: C51940129 for J5 and C2913205 for U3.
+**These two need no PR on the day.** In a copy of the order's own `bom.csv`, the coordinator changes the number and the name (`XY-BM04B-SRSS-TB` or
+`ESP32-S3-WROOM-1-N16R2`). Then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` must pass with that copy, and only then is it uploaded.
 JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
 "Listing" means that only JLCPCB's catalogue data was: read the datasheet first.
 

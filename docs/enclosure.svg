@@ -59,6 +59,7 @@
 <circle id="SW2" cx="73.3" cy="12.2" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
 <circle id="SW3" cx="5.6" cy="8.9" r="1" fill="#1769c2" stroke="#333" stroke-width=".2"/>
 <circle id="U8" cx="71.95" cy="7.6" r="0.6" fill="#c08a00" stroke="#333" stroke-width=".2"/>
+<circle id="U9" cx="62" cy="6.07" r="0.6" fill="#777" stroke="#333" stroke-width=".2"/>
 <circle id="BZ1" cx="50.3" cy="65" r="1.5" fill="#777" stroke="#333" stroke-width=".2"/>
 <circle id="D2" cx="31.95" cy="52.2" r="1" fill="#d0421b" stroke="#333" stroke-width=".2"/>
 <circle id="D3" cx="5.85" cy="73.4" r="0.8" fill="#d0421b" stroke="#333" stroke-width=".2"/>
@@ -79,12 +80,14 @@
 <text x="134.4" y="764" text-anchor="end" font-size="13" font-weight="normal" fill="#222">LED D3</text>
 <path d="M286 405L250 314.4" stroke="#555" fill="none"/>
 <text x="250" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H1</text>
-<path d="M455 365L455 314.4" stroke="#555" fill="none"/>
-<text x="455" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Antenna of U3</text>
-<path d="M587 396L575 314.4" stroke="#555" fill="none"/>
-<text x="575" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Light shaft, sensor U8</text>
-<path d="M680 405L730 314.4" stroke="#555" fill="none"/>
-<text x="730" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H4</text>
+<path d="M455 365L430 314.4" stroke="#555" fill="none"/>
+<text x="430" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Antenna of U3</text>
+<path d="M522 398L530 314.4" stroke="#555" fill="none"/>
+<text x="533" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Motion sensor U9</text>
+<path d="M587 396L660 314.4" stroke="#555" fill="none"/>
+<text x="668" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Light shaft, sensor U8</text>
+<path d="M680 405L790 314.4" stroke="#555" fill="none"/>
+<text x="790" y="309.4" text-anchor="middle" font-size="13" font-weight="normal" fill="#222">Screw H4</text>
 <path d="M581 433L1089.6 433.44" stroke="#555" fill="none"/>
 <text x="1093.6" y="437.44" text-anchor="start" font-size="13" font-weight="normal" fill="#222">BOOT (SW2)</text>
 <path d="M635 424L1089.6 390.8" stroke="#555" fill="none"/>

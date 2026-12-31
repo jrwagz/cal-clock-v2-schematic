@@ -478,7 +478,7 @@
   how: review
   where: docs/board-changes.md, Layout review, question 1.
   stage: layout
-  reason: 0 of 345 vias within 0.15 mm of an SMD pad. U3.41 holds 12 thermal holes (accepted case)
+  reason: Check via clearance to SMD pads with uv run scripts/check.py. The 12 thermal holes in U3.41 are intentional.
 - id: LAY-02
   rule: Where via-in-pad is needed, order filled and capped vias in the fab notes
   how: review
@@ -496,7 +496,7 @@
   how: automated
   where: constraints.py test_pads and one_sided; DRC lib_footprint_mismatch in check.py
   stage: layout
-  reason: 11 pads of 1.0 mm on F.Cu
+  reason: The 12 test pads are 1.0 mm across on F.Cu.
 - id: LAY-11
   rule: Give hot parts as much copper as can be spared
   how: review
@@ -514,19 +514,19 @@
   how: automated
   where: scripts/score/distances.py ground_to_ground_via (report only)
   stage: layout
-  reason: farthest two-layer ground to a via 7.1 mm
+  reason: See Ground to the nearest ground via in uv run scripts/score/report.py.
 - id: LAY-15
   rule: A row of ground vias follows each board edge.
   how: automated
   where: scripts/score/report.py shows edge_mm (longest board edge without a ground via, goal 20 mm). Report only.
   stage: layout
-  reason: 13.8 mm
+  reason: See Longest board edge without a ground via in uv run scripts/score/report.py.
 - id: LAY-16
   rule: Stitching/return vias around high-speed routing
   how: automated
   where: scripts/score/distances.py signal_via_to_ground (report only)
   stage: layout
-  reason: 12 signal vias, farthest 2.28 mm (limit 2.4); clock and USB have no vias
+  reason: BUZZER exceeds the 2.4 mm guide. See Signal via to the nearest ground via in uv run scripts/score/report.py.
 - id: LAY-22
   rule: Differential pair has controlled impedance
   how: review
@@ -568,19 +568,19 @@
   how: automated
   where: 'scripts/score/distances.py screw_to_antenna (report only); case: panel-verification.md rows on screws and antenna to case wall'
   stage: enclosure
-  reason: H4 25 mm, H1 33 mm from antenna. Wish antenna-clear (panel, case within 15 mm) is broken and known
+  reason: H1 is closest. See Screw to the antenna in uv run scripts/score/report.py. The panel and case are both closer than 15 mm to the antenna. This is a known failure of the antenna-clear wish.
 - id: LAY-34
   rule: Smallest capacitor closest to the pin, before larger ones
   how: automated
   where: scripts/score/distances.py small_cap_farther (report only)
   stage: layout
-  reason: C7 2.4 < C8 13.7; C5 7.2 < C4 10.2
+  reason: C7 is closer than C8, but C5 is farther than C4. Compare capacitor paths in uv run scripts/score/report.py.
 - id: LAY-36
   rule: Short wide trace from capacitor to pin
   how: review
   where: question 6
   stage: layout
-  reason: 'C14 to U7.5: 0.2 mm wide, 10.3 mm'
+  reason: See the C14 to U7.5 copper path in uv run scripts/score/report.py.
 - id: LAY-40
   rule: Every trace on every layer is checked against the plane under it before ordering
   how: automated
@@ -1377,7 +1377,7 @@
   rule: A ground pad is close to each group of probe pads.
   how: review
   where: 'Input calclock.kicad_pcb; new function in scripts/constraints.py: for each non-GND TP*, edge distance to the nearest GND pad that a probe can clip to (GND
-    TP* or through-hole GND pad of a J*). The document gives no number: report only, 10 mm as our guide. Today TP4, TP12, TP15 and TP2 exceed it. Planted fault:
+    TP* or through-hole GND pad of a J*). The document gives no number: report only, 10 mm as our guide. Today TP2, TP12, TP15 and TP17 exceed it. Planted fault:
     remove TP10 and TP8/TP9 gaps grow.'
   stage: layout
   reason: A short ground clip gives a true scope reading.
@@ -2209,7 +2209,7 @@
   rule: Programming pads are far enough apart for spring pins to hit each one reliably.
   how: review
   where: 'Input calclock.kicad_pcb. New function in scripts/constraints.py beside test_pads: smallest centre distance between TP pads on UART_TX, UART_RX, GND, EN,
-    BOOT_IO0 and +3V3/+5V. Report only; 2.0 mm is our own choice for common spring pins (the document gives no number). Today passes: smallest is 2.25 mm (TP8 to
+    BOOT_IO0 and +3V3/+5V. Report only; 2.0 mm is our own choice for common spring pins (the document gives no number). Today passes: smallest is 2.12 mm (TP8 to
     TP9, 1.0 mm pads). Planted fault: move TP9 to 1.5 mm from TP8, must be reported. The DRC gap rules skip TP*.'
   stage: layout
   reason: Pins that sit too close cannot be mounted in a fixture or short two pads.
@@ -2763,7 +2763,7 @@
   how: review
   where: 'Input calclock.kicad_pcb filled GND zones; new check in scripts/constraints.py next to antenna_keepout: in the strip 48 mm wide (x of U3 +/-24) and 5 mm
     deep below the lower edge of the U3 keepout, the B.Cu GND fill is one piece. Fail on two or more pieces; only report the covered share of B.Cu and F.Cu. The one-piece
-    limit is the document''s demand, the 5 mm depth is our choice. Passes today: B.Cu one piece, 90 % covered (F.Cu 58 %, 5 pieces, not judged). Planted fault: a
+    limit is the document''s demand, the 5 mm depth is our choice. Passes today: B.Cu one piece, 89 % covered (F.Cu 42 %, 8 pieces, not judged). Planted fault: a
     copper-pour keepout on B.Cu, 1 mm wide, across the whole depth of the strip at U3''s x, then refill; it must fail.'
   stage: layout
   reason: The ground next to the antenna is part of how it radiates.
