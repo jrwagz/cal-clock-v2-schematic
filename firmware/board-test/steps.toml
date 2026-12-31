@@ -172,10 +172,10 @@ min = 0.3
 id = "mag_J1"
 how = "look"
 at = "J1"
-ask = "The pins of J1: no bridges, no dry joints, the part sits straight?"
+ask = "The pins of J1, outer pairs first, then the thin contacts: no bridges, no dry joints, the part sits straight? Solder in the slots of its four shell legs?"
 gate = true
-bad = "Do not switch on. Repair the joints of J1."
-src = ["plan: **The pins of J1:**"]
+bad = "Do not switch on. Repair the joints of J1. Shell legs only tacked: fill the slots with an iron."
+src = ["plan: **The pins of J1:**", "plan: Look also for solder in the slots of the four shell legs"]
 
 [[phase.step]]
 id = "mag_vias"
@@ -282,8 +282,22 @@ expect = "over 50 ohm"
 stop = "under 50 ohm"
 half = true
 gate = true
-bad = "Short on +3V3, or far lower than the other boards. No power. Look at U2, U3, C4, C7 and C8."
+bad = "Short on +3V3, or far lower than the other boards. No power. Look at U2, U3, C4, C7 and C8. About 16 ohm: Q1 may be shorted, seen through the coil of BZ1."
 src = ["plan: | `TP2` (+3V3) | `D4.1` | Climbs. The end value is not known: compare the five boards | Below 50"]
+min = 0.7
+
+[[phase.step]]
+id = "ohm_5V_3V3"
+needs = ["known_ohm"]
+how = "meter"
+at = "TP1 to TP2"
+ask = "+5V to +3V3, RED on TP1, black on TP2. It climbs: wait until it is steady"
+expect = "over 1 kohm"
+stop = "under 100 ohm"
+gate = true
+bad = "Were the leads the right way round (red on TP1)? If yes: U2 is shorted through, or there is a bridge from +5V to +3V3. No power: U3 would get nearly 5 V and stands 3.6 V."
+src = ["plan: | `TP1` (+5V), red lead | `TP2` (+3V3), black lead | Climbs, then over 1 kohm (our choice; no board measured yet) | Below 100 ohm"]
+quiet = true
 min = 0.7
 
 [[phase.step]]
@@ -316,11 +330,11 @@ each = [["R1", "CC1"], ["R2", "CC2"]]
 how = "meter"
 at = "{0}.1 to {0}.2"
 ask = "{1}"
-expect = "5.05 to 5.15 kohm"
+expect = "4.9 to 5.3 kohm"
 stop = "under 4.9 kohm, over 5.3 kohm"
 gate = true
 bad = "Wrong or badly soldered {0}: the supply would give nothing, or a wrong current."
-src = ["plan: | `{0}.1` ({1}) | `{0}.2` | 5.05 to 5.15 kohm | Outside 4.9 to 5.3 kohm |"]
+src = ["plan: | `{0}.1` ({1}) | `{0}.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |"]
 min = 0.4
 
 [[phase.step]]
@@ -416,8 +430,20 @@ how = "meter"
 at = "R21.1 to TP3"
 ask = "R22, the resistor that keeps the buzzer silent (type skip if the buzzer was left out of this build on purpose)"
 expect = "5 to 11 kohm"
-bad = "R22 or R21 is not soldered: the buzzer can hum while the chip starts."
+bad = "R22 is not soldered: the buzzer can hum while the chip starts."
 src = ["plan: | `R21.1` (BUZZER) | `TP3` | 5 to 11 kohm (R22; the chips can lower it) |"]
+quiet = true
+min = 0.3
+
+[[phase.step]]
+id = "ohm_R21"
+optional = true
+how = "meter"
+at = "R21.1 to R21.2"
+ask = "R21, from end to end: it drives the buzzer (type skip if the buzzer was left out of this build on purpose)"
+expect = "310 to 350 ohm"
+bad = "R21 is not soldered, or the wrong part: the buzzer stays silent."
+src = ["plan: | `R21.1` | `R21.2` | 310 to 350 ohm (R21, 330 ohm) |"]
 quiet = true
 min = 0.3
 
@@ -440,9 +466,9 @@ how = "meter"
 quiet = true
 at = "TP2 to D4.1"
 ask = "A TRIAL on board 1. Capacitance of +3V3, wait until it is steady (type skip if the meter cannot)"
-expect = "30 to 50 uF"
+expect = "44 to 66 uF"
 bad = "Outside is no fault of the board alone: compare the boards. One board 5 uF or more under the others: look at C4, C8 and C17 with the magnifier."
-src = ["plan: `TP2` against `D4.1`: 30 to 50 uF (C4, C8 and C17). One board 5 uF or more under the others", "plan: **Capacitance, a trial on board 1:**"]
+src = ["plan: `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others", "plan: **Capacitance, a trial on board 1:**"]
 min = 0.5
 
 [[phase.step]]
@@ -507,6 +533,7 @@ src = ["plan: | A | 5.1 V, 3 A | Fixed, 1.5 m, 18", "panel: Before each connecti
 
 [[phase.step]]
 id = "amps_reset"
+after = ["bench:m1_A_none", "bench:m1_A_0.5A", "bench:m1_A_1.0A", "bench:m1_A_1.5A", "bench:m1_A_2.0A", "bench:m1_A_2.5A"]
 how = "meter"
 show = ["TP1", "TP3", "TP12", "TP2"]
 ready = "Solder three short wires: to TP1 (+5V), to TP3 (GND), and one that joins TP12 (EN) to GND: it holds RESET for you. Nothing ever goes to TP2 (3V3 SENSE ONLY): it would destroy the module. Then socket board + through ONE 10 ohm resistor to the wire at TP1, its - to the wire at TP3."
@@ -533,7 +560,7 @@ how = "look"
 at = "D3"
 ask = "D3 (+5V) and D4 (+3V3) both lit?"
 gate = true
-bad = "Switch off. D3 dark: supply, D3 or R14. D4 dark: U2, or a short on +3V3."
+bad = "D3 dark: switch off. Supply, D3 or R14. D4 dark: TP2 to D4.1 first, then switch off. 3.25 to 3.35 V there: R15 or D4 (turned, or a joint). Any other value: U2, or a short on +3V3."
 src = ["plan: | 1 | Supply A into the USB-C socket board"]
 min = 0.2
 
@@ -784,8 +811,8 @@ how = "auto"
 quiet = true
 do = "joints"
 ask = "Nothing in J6, nobody at the buttons. The chip feels its pull resistors and looks for bridges at U3"
-bad = "Solder the named place again, then --redo joints. A loose resistor here is hidden by the chip's own weak ones."
-src = ["plan: | 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | \"Joints good\" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3"]
+bad = "Solder the named place again, then --redo joints. A loose resistor here is hidden by the chip's own weak ones. If it names R4, R8 and R13 TOGETHER, it is the chip: its own resistors are under 30 kohm, and nothing is loose. The maker gives no limits for them."
+src = ["plan: | 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | \"Joints good\" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3", "plan: **R4, R8 and R13 together:** the chip, not three loose resistors"]
 
 [[phase.step]]
 id = "gpio9_zero"
@@ -793,12 +820,12 @@ how = "auto"
 read = "gpio9_mV"
 at = "TP15"
 ask = "Current reading (GPIO9) with nothing at J2"
-expect = "0 to 30 mV"
+expect = "0 to 85 mV"
 stop = "over 100 mV"
 gate = true
-own = "100 mV would be 0.2 A that is not there"
+own = "U7 up to 35 mV, and the ADC up to 50 more; 100 mV would be 0.2 A that is not there"
 bad = "U7, R18 or R19."
-src = ["panel: | [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.07, at 2.1"]
+src = ["panel: | [ ] | PANEL_I | TP15 | J2.1 | 0 to 35 mV without the panel, and up to 85 mV as GPIO9 shows it; 1.05 V, +/-0.07, at 2.1"]
 
 [[phase.step]]
 id = "quiet"
@@ -1054,11 +1081,10 @@ read = "gpio9_mV"
 send = "t0"
 at = "TP15"
 ask = "GPIO9 with one resistor"
-expect = "0.19 to 0.29 V"
+expect = "0.16 to 0.34 V"
 gate = true
 bad = "R18, U7, R19."
-src = ["plan: Read GPIO9 on the serial line", "plan: 0.24 V +/-0.05 and 0.95 V +/-0.07"]
-own = "0.24 V +/-0.05"
+src = ["plan: Read GPIO9 on the serial line", "plan: GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V"]
 
 [[phase.step]]
 id = "TP15_1"
@@ -1068,10 +1094,9 @@ ready = "<METER>"
 send = "t0"
 at = "TP15 to C3.2"
 ask = "The same with the meter, 2 V range"
-expect = "0.19 to 0.29 V"
-own = "0.24 V +/-0.05"
+expect = "0.19 to 0.31 V"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05"]
+src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V"]
 min = 0.7
 
 [[phase.step]]
@@ -1096,11 +1121,10 @@ read = "gpio9_mV"
 send = "t0"
 at = "TP15"
 ask = "GPIO9 with four resistors"
-expect = "0.88 to 1.02 V"
+expect = "0.78 to 1.12 V"
 gate = true
-own = "0.95 V +/-0.07"
 bad = "R18, U7, R19."
-src = ["plan: Read GPIO9 on the serial line", "plan: 0.24 V +/-0.05 and 0.95 V +/-0.07"]
+src = ["plan: Read GPIO9 on the serial line", "plan: GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V"]
 
 [[phase.step]]
 id = "TP15_4"
@@ -1110,10 +1134,9 @@ ready = "<METER>"
 send = "t0"
 at = "TP15 to C3.2"
 ask = "The same with the meter"
-expect = "0.88 to 1.02 V"
-own = "0.95 V +/-0.07"
+expect = "0.81 to 1.09 V"
 bad = "Differs from the reading of GPIO9: the ADC, not U7."
-src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07"]
+src = ["plan: **The first meter stays in the + lead.** Take the second one", "plan: Read GPIO9 on the serial line", "panel: | [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree", "plan: `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V"]
 min = 0.5
 
 [[phase.step]]
@@ -1693,10 +1716,10 @@ setup = "Probes that hold by themselves: clips, or short wires soldered on. Tip 
 
 [[phase.step]]
 id = "m3_{0}_{1}"
-each = [["A", "1.0", "", "4.83 to 4.87 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", "", ""], ["A", "1.5", "allow; ", "4.73 to 4.78 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", "m3_A_1.0", ""], ["A", "2.1", "allow; ", "4.61 to 4.68 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", "m3_A_1.5", ""],
-  ["B", "1.0", "", "4.57 to 4.76 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", "bench:m1_B_none", "<OFF> Supply B into J1. <ON>"], ["B", "1.5", "allow; ", "4.41 to 4.68 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", "m3_B_1.0", ""], ["B", "2.1", "allow; ", "4.22 to 4.57 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", "m3_B_1.5", ""],
-  ["C", "1.0", "", "4.35 to 4.68 V", "| C, thin to thick cable | 4.35 to 4.68 | 4.25 to 4.63", "bench:m1_C_none", "<OFF> Supply C into J1, ONLY through the adapter without data wires. <ON>"], ["C", "1.2", "allow; ", "4.25 to 4.63 V", "| C, thin to thick cable | 4.35 to 4.68 | 4.25 to 4.63", "m3_C_1.0", ""]]
-after = ["{5}"]
+each = [["A", "1.0", "", "4.58 to 5.12 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", ["bench:m1_A_none", "bench:m1_A_0.5A", "bench:m1_A_1.0A", "bench:m1_A_1.5A", "bench:m1_A_2.0A", "bench:m1_A_2.5A"], ""], ["A", "1.5", "allow; ", "4.5 to 5.03 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", ["m3_A_1.0"], ""], ["A", "2.1", "allow; ", "4.5 to 4.93 V", "| A | 4.83 to 4.87 | - | 4.73 to 4.78 | **4.61 to 4.68**", ["m3_A_1.5"], ""],
+  ["B", "1.0", "", "4.5 to 5.01 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", ["bench:m1_B_none", "bench:m1_B_0.5A", "bench:m1_B_1.0A", "bench:m1_B_1.5A", "bench:m1_B_2.0A", "bench:m1_B_2.5A"], "<OFF> Supply B into J1. <ON>"], ["B", "1.5", "allow; ", "4.5 to 4.93 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", ["m3_B_1.0"], ""], ["B", "2.1", "allow; ", "4.5 to 4.82 V", "| B, thin to thick cable | 4.57 to 4.76 | - | 4.41 to 4.68 | **4.22 to 4.57**", ["m3_B_1.5"], ""],
+  ["C", "1.0", "", "4.5 to 4.93 V", "| C, thin to thick cable | 4.35 to 4.68 | 4.25 to 4.63", ["bench:m1_C_none", "bench:m1_C_0.5A", "bench:m1_C_1.0A", "bench:m1_C_1.5A", "bench:m1_C_2.0A"], "<OFF> Supply C into J1, ONLY through the adapter without data wires. <ON>"], ["C", "1.2", "allow; ", "4.5 to 4.88 V", "| C, thin to thick cable | 4.35 to 4.68 | 4.25 to 4.63", ["m3_C_1.0"], ""]]
+after = "{5}"
 ready = "{6}"
 how = "scope"
 about = "supply"
@@ -1705,8 +1728,7 @@ at = "C2.1 to C2.2"
 ask = "Supply {0}, white {1} A, radio sending: LOWEST +5V"
 expect = "{3}"
 stop = "under 4.0 V"
-tolerance = 0.25
-own = "0.25 V either way for the supply itself, the line 'Range' of M3; 4.0: its line 'Limit'"
+own = "the table value, 0.25 V either way for the supply itself (the line 'Range' of M3), but never under the limit of 4.5 V"
 bad = "Under 4.5 V: this supply does not hold this current. Use A, a shorter or thicker cable, or a lower cap."
 src = ["plan: {4}", "plan: **Limit: 4.5 V**", "plan: **Range:** +0.05 V with a cold F1", "plan: | M3 lowest +5V, {0}", "panel: 5 V droop: scope on TP1", "panel: at the 2.1 A cap. Never below 4.5 V", "plan: **Switch off below 4.0 V** (our choice)"]
 min = 2
@@ -1812,6 +1834,7 @@ setup = "Panel fitted. <OFF> The serial adapter stays OFF for this whole part. S
 
 [[phase.step]]
 id = "m10_time"
+after = ["bench:m1_A_none", "bench:m1_A_0.5A", "bench:m1_A_1.0A", "bench:m1_A_1.5A", "bench:m1_A_2.0A", "bench:m1_A_2.5A"]
 how = "scope"
 about = "supply"
 at = "C2.1 to C2.2"
@@ -1863,8 +1886,8 @@ min = 4
 
 [[phase.step]]
 id = "3V3_rise_{0}"
-each = [["A", "", "Supply A at J1."], ["B", "bench:m1_B_none", "Supply B instead of A."], ["C", "bench:m1_C_none", "Supply C instead, ONLY through the adapter without data wires."]]
-after = ["{1}"]
+each = [["A", ["bench:m1_A_none", "bench:m1_A_0.5A", "bench:m1_A_1.0A", "bench:m1_A_1.5A", "bench:m1_A_2.0A", "bench:m1_A_2.5A"], "Supply A at J1."], ["B", ["bench:m1_B_none", "bench:m1_B_0.5A", "bench:m1_B_1.0A", "bench:m1_B_1.5A", "bench:m1_B_2.0A", "bench:m1_B_2.5A"], "Supply B instead of A."], ["C", ["bench:m1_C_none", "bench:m1_C_0.5A", "bench:m1_C_1.0A", "bench:m1_C_1.5A", "bench:m1_C_2.0A"], "Supply C instead, ONLY through the adapter without data wires."]]
+after = "{1}"
 how = "scope"
 about = "supply"
 ready = "{2} Tip 1 on TP2, tip 2 on TP12, ground TP3. 1 V and 2 ms per division, one shot on tip 1. Plug in 5 times."
@@ -1962,16 +1985,17 @@ setup = "Supply A at J1, then the serial adapter again. Case closed with its lig
 
 [[phase.step]]
 id = "lx_{0}"
-each = [["0", "dark room, sensor covered", "0 to 0.5 lx"], ["1", "1 lx", "0.5 to 2 lx"], ["10", "10 lx", "7 to 14 lx"], ["50", "50 lx", "35 to 70 lx"], ["100", "100 lx", "70 to 140 lx"], ["400", "400 lx", "280 to 560 lx"], ["1000", "1000 lx", "700 to 1400 lx"]]
+each = [["0", "dark room, sensor covered", "0 to 0.5 lx", false], ["1", "1 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "0.5 to 2 lx", true], ["10", "10 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "7 to 14 lx", true], ["50", "50 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "35 to 70 lx", true], ["100", "100 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "70 to 140 lx", true], ["400", "400 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "280 to 560 lx", true], ["1000", "1000 lx by the lux meter. No lux meter: type skip, because U8 cannot check itself", "700 to 1400 lx", true]]
 how = "auto"
 read = "lux"
-ready = "Set the light to {1} by the lux meter. No lux meter: by the 'lux' that U8 shows."
+optional = "{3}"
+ready = "Set the light to {1}."
 send = "t8"
 at = "U8"
 ask = "U8 at {0} lx, D2 off"
 expect = "{2}"
 own = "30 % down, 40 % up; for 1 lx half to double"
-src = ["plan: **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx", "plan: 30 % down to 40 % up (our choice). Covered: 0.5 lx", "plan: | M11 U8 at 10 / 100 lx | 10 / 100"]
+src = ["plan: **No lux meter: skip these steps**", "plan: **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx", "plan: 30 % down to 40 % up (our choice). Covered: 0.5 lx", "plan: | M11 U8 at 10 / 100 lx | 10 / 100"]
 min = 1
 
 [[phase.step]]
@@ -2054,6 +2078,24 @@ bad = "Steady voltage here heats the coil. R22 or its joints."
 src = ["plan: `R22.1` stays under 0.1 V (our choice)", "panel: | [ ] | BUZZER | R22.1 | R22.2 | 0 V, also in download mode."]
 
 [[phase.step]]
+id = "m13_Q1_top"
+quiet = true
+boards = "first"
+needs = ["buzzer_fitted"]
+how = "scope"
+ready = "Press RESET, so that the firmware runs again. x10 probe on Q1.3, ground on R22.2, 2 V and 100 us per division, ONE shot, rising edge at 2 V. The first tone comes after your answer and lasts only 1 s: read the picture that stays. Nothing caught: type quit and start again."
+send = "tone 2700 1"
+at = "Q1.3 to R22.2"
+ask = "Q1.3 just after a pulse: the top"
+expect = "3.6 to 4.6 V"
+stop = "over 6 V"
+gate = true
+own = "4.1 V, give or take 0.5 V for D7"
+bad = "Over 6 V: D7 is open or turned. NO MORE TONES, Q1 suffers. Under 3.6 V: the probe, Q1 or a joint of BZ1."
+src = ["plan: - **First tone, board 1 only:**", "plan: about 4.1 V. **Over 6 V: D7 is open or turned, no more tones**"]
+min = 2
+
+[[phase.step]]
 id = "m13_ends"
 quiet = true
 needs = ["buzzer_fitted"]
@@ -2075,8 +2117,8 @@ how = "look"
 unsure = true
 send = "tone 2700 30"
 ask = "A clear tone from BZ1, without a rattle? (It lasts 30 s)"
-bad = "No tone at all: Q1 or D7 turned, or a joint of BZ1."
-src = ["plan: no tone at all: Q1 or D7 turned, or a joint of BZ1"]
+bad = "No tone at all: Q1 or D7 turned, or a joint of BZ1, Q1 or R21."
+src = ["plan: no tone at all: Q1 or D7 turned, or a joint of BZ1, Q1 or R21"]
 min = 0.5
 
 [[phase.step]]
@@ -2097,6 +2139,7 @@ quiet = true
 boards = "first"
 needs = ["m13_ends"]
 how = "scope"
+ready = "The probe stays on Q1.3, now 0.5 V per division. The tone comes after your answer and lasts 120 s."
 send = "tone 2700 120"
 at = "Q1.3 to R22.2"
 ask = "Q1.3 during each pulse of the tone"
@@ -2107,25 +2150,11 @@ src = ["plan: `Q1.3` falls under 0.3 V in each pulse (our choice)"]
 min = 2
 
 [[phase.step]]
-id = "m13_Q1_top"
-quiet = true
-boards = "first"
-needs = ["m13_ends"]
-how = "scope"
-send = "tone 2700 120"
-at = "Q1.3 to R22.2"
-ask = "Q1.3 just after each pulse: the top"
-expect = "3.6 to 4.6 V"
-own = "4.1 V, give or take 0.5 V for D7"
-bad = "Much higher: D7 turned or open. Do not go on with tones, Q1 suffers."
-src = ["plan: and jumps to about 4.1 V after it (D7)"]
-min = 1
-
-[[phase.step]]
 id = "m13_10cm"
 boards = "first"
 needs = ["m13_ends"]
 how = "meter"
+ready = "Phone 10 cm in front of the sound port. The tone comes after your answer and lasts 60 s."
 send = "tone 2700 60"
 ask = "Loudness 10 cm in front of the sound port, in dB. A phone is good enough"
 expect = "80 to 100 dB"
@@ -2140,6 +2169,7 @@ quiet = true
 boards = "first"
 needs = ["m13_ends"]
 how = "meter"
+ready = "Phone 1 m in front of the board. The tone comes after your answer and lasts 60 s."
 send = "tone 2700 60"
 ask = "Loudness 1 m in front of the open board, in dB. Same phone, and remember the room and the place"
 expect = "50 to 90 dB"
@@ -2352,6 +2382,7 @@ boards = "first"
 after_id = "heat_closed_0.5"
 needs = ["heat_closed_0.5", "m13_ends"]
 how = "auto"
+signed = true
 do = "long_tone"
 send = "t5 0.5"
 arg = ["2700", "600"]

@@ -100,7 +100,7 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
 1. Look at the direction of the 22 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
    - **C1 first, on each new board:** its two pads have very unequal copper (5.8 and 1.5 mm), so it is the likeliest part to stand up or sit crooked.
-   - **The pins of J1:** bridges, dry joints, a part that sits askew. The paste is as wide as the pads, so a slightly shifted print can bridge them.
+   - **The pins of J1:** bridges, dry joints, a part that sits askew. Outer pairs first (ground beside VBUS, gap 0.22 mm), then the thin contacts. Look also for solder in the slots of the four shell legs: JLCPCB does not say how it solders them. Only tacked: fill them with an iron.
    - **The vias near U3 and C6, on both sides:** part of the copper ring missing, because the hole is off its centre. Solder mask covers the vias, so you see only the worst cases.
    - **R18:** both ends soldered flat. A lifted end means no panel power or a wrong current reading. Then U7 beside it: bridges.
    - Solder bridges at U3, U4, U5 and U8.
@@ -114,17 +114,19 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
 | `TP16` (VBUS_RAW) | `C1.2` | Climbs while C2 charges, then more than 1 kohm (our choice) | It stays below 100 ohm |
 | `TP1` (+5V) | `TP3` | Same as `TP16`: F1 joins them | It stays below 100 ohm |
 | `TP17` (+5V_PANEL) | `J2.2` | Same as `TP1` | It stays below 100 ohm |
-| `TP2` (+3V3) | `D4.1` | Climbs. The end value is not known: compare the five boards | Below 50 ohm, or one board under half of the others |
+| `TP2` (+3V3) | `D4.1` | Climbs. The end value is not known: compare the five boards | Below 50 ohm, or one board under half of the others. About 16 ohm: Q1 may be shorted, seen through the coil of BZ1 |
+| `TP1` (+5V), red lead | `TP2` (+3V3), black lead | Climbs, then over 1 kohm (our choice; no board measured yet) | Below 100 ohm: U2 shorted through, or a bridge. No power: U3 would get nearly 5 V and stands 3.6 V. |
 | `C1.1` | `TP1` | Under 0.2 ohm (F1: 35 mohm) | Over 1 ohm: F1 open, or its solder |
 | `TP1` | `TP17` | Under 0.2 ohm (R18: 10 mohm) | Over 1 ohm |
-| `R1.1` (CC1) | `R1.2` | 5.05 to 5.15 kohm | Outside 4.9 to 5.3 kohm |
-| `R2.1` (CC2) | `R2.2` | 5.05 to 5.15 kohm | Outside 4.9 to 5.3 kohm |
+| `R1.1` (CC1) | `R1.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
+| `R2.1` (CC2) | `R2.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
 | `TP4` (HUB_OE_MCU) | `TP2` | 10 kohm at most, not under 5 (R5; the chips can lower it) | Open: R5 is missing, and the panel would flash at start |
 | `R17.1` | `R17.2` | Under 0.5 ohm | Open: no panel clock |
 | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100 ohm: a bridge |
 | `U4.1` and `U5.1` (+5V), `U4.10` and `U5.10` (ground) | `U4.20`, `U5.20`, `U4.19`, `U5.19` | Under 0.5 ohm from leg to leg | Over 10 ohm: one of the two legs is loose |
 | `U3.13` (USB D-) | `TP3` | Over 10 kohm (our choice) | 5.1 kohm is no stop: a bridge to CC1 in J1, only USB data suffers |
 | `R21.1` (BUZZER) | `TP3` | 5 to 11 kohm (R22; the chips can lower it) | More is no stop: R22 is open, and the buzzer can hum at a start |
+| `R21.1` | `R21.2` | 310 to 350 ohm (R21, 330 ohm) | More is no stop: R21 is open, and the buzzer stays silent |
 
    **From leg to leg:** touch the legs high up at the black body, not the pads, and do not press them down. A buffer with a loose supply, ground, direction or enable leg
    lives on stray current: it passes every test with power, and fails later, or drives 5 V into U3.
@@ -135,7 +137,7 @@ Do this on every board, with nothing plugged in. Wear a wrist strap. Number the 
      they stand. And `TP8` against `R22.1`: 0.2 A would flow in BZ1 all the time.
 
    **Capacitance, a trial on board 1:** nobody knows if a meter is steady here, because the chips load the rails. A reading outside is no fault of the board alone: compare the boards, and look at the parts with the magnifier.
-   - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 30 to 50 uF (C4, C8 and C17). One board 5 uF or more under the others: one of the three is loose.
+   - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others: one of the three is loose.
 
 4. The panel alone, unplugged: diode test at its 5 V connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). Near 0 V: a short.
    **Stop if only the other direction gives this:** the polarity is not what the print says. This comes first because it also shows that the leads touch.
@@ -153,7 +155,7 @@ Do M1 first, so that you know the supplies.
 
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
-| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET, and your hands are free. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait for it to get better |
+| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET, and your hands are free. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait for it to get better. **D4 dark:** go to step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
 | 2 | RESET still held: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned. Under 3.2 V: short on +3V3 |
 | 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
 | 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
@@ -163,7 +165,7 @@ Do M1 first, so that you know the supplies.
 | 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
-| 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **It does not judge** USB, GPIO9, R22, or a loose pin of a panel line (step 10b does) |
+| 6c | J6 and J4 empty, mode T0: command `joints`. The chip feels its own lines with its weak pull resistors, in about 10 ms | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **It does not judge** USB, GPIO9, R22, or a loose pin of a panel line (step 10b does). **R4, R8 and R13 together:** the chip, not three loose resistors. Its own ones are 45 kohm (typical, no limits given), and under 30 kohm a good board reads bad |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts. **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First `J4.4` against `TP3`, both ground: under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power, or two outputs push against each other |
@@ -236,7 +238,7 @@ Three [trials change a board](#trials-that-change-a-board), and two questions wa
 | C, thick to thin cable | 4.91 to 4.81 | 4.82 to 4.63 | 4.73 to 4.44 | 4.65 to 4.26 | not allowed |
 
 - **Range:** the table counts the cable. The supply's own tolerance adds up to 5 % (0.25 V) either way.
-- **Outside:** over 5.5 V at any time: never connect it to a board. Under 4.7 V at 2.5 A: too weak for the cap of 2.1 A; M3 shows what it is good for.
+- **Outside:** over 5.5 V at any time: never connect it to a board, and leave out its part of M3 and M10. Under 4.7 V at 2.5 A: too weak for the cap of 2.1 A; M3 shows what it is good for.
   More than 0.1 V drift in the hour, or a case too hot to hold: reject it (our choice).
 - **Fast charging of C:** test it last, with the data wires connected, on an ESP32-S3 development board that you can afford to lose. Plug it in 10 times with a meter on its 5 V pin.
   Once over 5.5 V: supply C and all like it are out.
@@ -245,7 +247,10 @@ Three [trials change a board](#trials-that-change-a-board), and two questions wa
 
 - **First half, board off the panel:** supply A in J1, never a computer. Cut the spare J2 cable, join its two + wires and its two - wires: one contact carries only 1.5 A. 10 ohm resistors from + to -, with the first meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A.
   **The first meter stays in the + lead.** Take the second one for the voltages: without the first the current stops. Only one meter: power off, join the two ends where it was, power on, then measure.
-  Mode T0. Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere:** 0.24 V +/-0.05 and 0.95 V +/-0.07 (calculated, Dec 30, 2026, INA180-Q1 data sheet, p. 7).
+  Mode T0. Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere** (calculated, Dec 31, 2026):
+  - `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V. That is 0.44 to 0.56 A and 1.7 to 2.1 A, with the errors of U7 and R18 (root of the sum of squares).
+  - GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V: the test firmware uses the wide range of the ADC, which is good to 50 mV only (ESP32-S3 v2.2, p. 66). The correction below takes most of it away.
+
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Its data sheet promises the ADC's 10 mV only at 25 C with Wi-Fi off (ESP32-S3 v2.2, p. 66).
   Expect less than 0.04 A of change (calculated, Dec 30, 2026). **Outside:** average more readings; if it stays, set the cap lower by that amount.
@@ -279,7 +284,7 @@ Three [trials change a board](#trials-that-change-a-board), and two questions wa
 
 - `TP16` reads 0.07 to 0.09 V more than `C2.1` at 1.0 A, and 0.13 to 0.16 V more at 2.1 A. That is F1, with 50 mohm warm (assumed).
 - **Range:** +0.05 V with a cold F1; 0.25 V either way for the supply itself. The low end of each range assumes light in long pulses of 0.5 ms; in the short slots of 6.4 us, C2 smooths the peaks, so expect the high end.
-- **Limit: 4.5 V**, the data sheet minimum of U4 and U5 (they see up to 10 mV less than `C2.1`). **Switch off below 4.0 V** (our choice).
+- **Limit: 4.5 V**, the data sheet minimum of U4 and U5 (they see up to 10 mV less than `C2.1`). Less is never a pass, also where the table expects it (B and C): it is a fault of the supply, not of the board. **Switch off below 4.0 V** (our choice).
 - **Outside:** `TP16` is low too: the supply or its cable; use A, or a shorter and thicker cable. Only `C2.1` is low: F1 or its solder.
   Still low with A: lower the cap. **A larger C2 does not help:** 1000 uF gains 12 mV.
 - **Ship** the cheapest safe supply that stays over 4.6 V at the final cap (0.1 V of reserve is our choice).
@@ -469,6 +474,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 
 - **Probe:** U8 has no test point: read lux from the firmware. A phone is not a lux meter; borrow one, or compare the boards with each other.
 - **Firmware:** T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
+- **No lux meter: skip these steps** (all but the covered sensor). Light that was set by U8 itself proves nothing.
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V. U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2);
   U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026). **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
@@ -500,13 +506,15 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Firmware:** a tone on GPIO2, 50 % of the time high, which ends by itself: command `tone`. It works in every mode, so it is not in the table of section 4. Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A.
 - **Probe:** `R22.1` (BUZZER), `Q1.3` (coil), ground on `R22.2`. A meter in the + lead of the supply for the current.
 - **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
-- **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82; calculated, the coil's inductance is derived from its data sheet). `Q1.3` falls under 0.3 V in each pulse (our choice) and jumps to about 4.1 V after it (D7).
+- **First tone, board 1 only:** 1 s, with a x10 probe on `Q1.3`, one shot. After a pulse it jumps to about 4.1 V. **Over 6 V: D7 is open or turned, no more tones**, Q1 suffers.
+  Boards 2 to 5 have no such step. There only the magnifier finds a loose D7, and the band shows its direction: the coil lies across D7, so no meter can test it on the board.
+- **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82; calculated, the coil's inductance is derived from its data sheet). `Q1.3` falls under 0.3 V in each pulse (our choice).
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
   **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
   Try 2 to 4 kHz: the case can move the loudest pitch.
 - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
-- **Outside:** no tone at all: Q1 or D7 turned, or a joint of BZ1. More than 100 mA: D7 turned, or the tone is too low.
+- **Outside:** no tone at all: Q1 or D7 turned, or a joint of BZ1, Q1 or R21. More than 100 mA: D7 turned, or the tone is too low.
 
 ### M14. The motion sensor
 

@@ -108,7 +108,7 @@ class Steps(unittest.TestCase):
     def test_changes_in_the_documents_are_seen(self):
         for name, old, new, step in (
             ("plan", "`D4.1` | 3.25 to 3.35 V |", "`D4.1` | 3.20 to 3.35 V |", "3V3"),  # a value that a step uses as it is
-            ("plan", "0.95 V +/-0.07", "0.95 V +/-0.08", "gpio9_4"),  # one that a step derives its own from
+            ("plan", "The supply's own tolerance adds up to 5 % (0.25 V)", "The supply's own tolerance adds up to 5 % (0.3 V)", "m1_A_0.5A"),  # one that a step derives its own from
             ("plan", "| 2.1 A | 1.05 V | 55 to 81 %", "| 2.1 A | 1.05 V | 55 to 85 %", "share_2.1"),
             ("plan", "Expect 0.3 to 0.8 V", "Expect 0.3 to 0.9 V", "diode_panel"),
             ("plan", "| Under 0.1 V; under 3.6 V;", "| Under 0.2 V; under 3.6 V;", "bridge_R1.1"),
@@ -134,10 +134,10 @@ class Steps(unittest.TestCase):
     def test_bridges_that_do_damage_are_found_before_power(self):
         """5 V on a pin of U3, or two outputs of U4 and U5 joined: the steps that find it are gates, stand before the first power, and name every pair of neighbours."""
         ids, steps = [s["id"] for s in STEPS if s["boards"] == "all"], {s["id"]: s for s in STEPS}
-        order = [ids.index(n) for n in ("pairs", "near_5V", "ohm_TP4", "amps_reset", "J4_look", "J4_pairs", "OE_pin")]
-        self.assertLess(max(order[:3]), order[3])  # the first current
-        self.assertTrue(order[4] < order[5] < order[6])  # the first one after J4 is soldered
-        self.assertFalse([n for n in ("pairs", "near_5V", "ohm_TP4", "J4_pairs") if not steps[n]["gate"]])
+        order = [ids.index(n) for n in ("pairs", "near_5V", "ohm_5V_3V3", "ohm_TP4", "amps_reset", "J4_look", "J4_pairs", "OE_pin")]
+        self.assertLess(max(order[:4]), order[4])  # the first current
+        self.assertTrue(order[5] < order[6] < order[7])  # the first one after J4 is soldered
+        self.assertFalse([n for n in ("pairs", "near_5V", "ohm_5V_3V3", "ohm_TP4", "J4_pairs") if not steps[n]["gate"]])
         nets = {pin: net for net, pins in re.findall(r"^(\S+): (.*)", (ROOT / "netlist-check.txt").read_text(), re.M) for pin in pins.split(", ")}
         at_j4 = {net: int(pin[3:]) for pin, net in nets.items() if pin.startswith("J4.")} | {"HUB_CLK_BUF": 13, "RGB_DATA": "R12.1"}
         chips = {frozenset(at_j4[n] for n in pair) for u in ("U4", "U5") for k in range(11, 18) if (pair := {nets[f"{u}.{k}"], nets[f"{u}.{k + 1}"]}) <= set(at_j4)}
@@ -148,6 +148,34 @@ class Steps(unittest.TestCase):
         self.assertEqual(named("J4_pairs"), socket)
         self.assertEqual({nets["U3.12"], nets["U5.1"]}, {nets["U5.2"], "+5V"})  # 5 V beside a line to U3 ...
         self.assertIn("U5.2, U3.13 and U3.14", steps["near_5V"]["ask"])  # ... and the two data lines at U1
+
+    def test_limits_let_a_good_board_pass_and_stop_a_bad_one(self):
+        steps = {s["id"]: s for s in STEPS}
+        judge = lambda step, value: validate.Run.judge(None, steps[step], value)  # noqa: E731
+        for ohm in (5100 * 0.985, 5100, 5100 * 1.015):  # a part of 1 %, and the meter
+            self.assertEqual([judge("ohm_R1", ohm), judge("ohm_R2", ohm)], ["PASS", "PASS"])
+        for name in (n for n in steps if re.match(r"m3_[ABC]_", n)):  # U4 and U5 need 4.5 V. Less is a fault of the supply
+            self.assertEqual([judge(name, v) for v in (4.6, 4.49, 4.01, 3.99)], ["PASS", "OUTSIDE", "OUTSIDE", "STOP"], name)
+        for load, reads in (("amps_1", ("gpio9_1", "TP15_1")), ("amps_4", ("gpio9_4", "TP15_4"))):  # what the load may be, its reading may be
+            for name in reads:
+                for amps in (steps[load]["expect"].low, steps[load]["expect"].high):
+                    self.assertEqual([judge(name, amps * 0.5 * (1 + e) + e) for e in (-0.015, 0, 0.015)], ["PASS"] * 3, name)
+        self.assertEqual([judge("ohm_5V_3V3", v) for v in (5000, 999, 99, 16)], ["PASS", "OUTSIDE", "STOP", "STOP"])
+        self.assertEqual([judge("ohm_R21", v) for v in (330 * 0.985, 330 * 1.015, 10000)], ["PASS", "PASS", "OUTSIDE"])
+        self.assertEqual([judge("m13_long", v) for v in (3, 12, 13)], ["PASS", "PASS", "OUTSIDE"])
+        self.assertEqual([judge("m13_Q1_top", v) for v in (4.1, 6.1, 40)], ["PASS", "STOP", "STOP"])
+
+    def test_a_rejected_supply_is_not_used(self):
+        for supply, uses in (("A", ("amps_reset", "m3_A_1.0", "m10_time", "3V3_rise_A")), ("B", ("m3_B_1.0", "3V3_rise_B")), ("C", ("m3_C_1.0", "3V3_rise_C"))):
+            for test in (s["id"] for s in STEPS if s["id"].startswith(f"m1_{supply}_") and s["stop"] and s["id"] != "m1_C_fast"):  # that one is with the data wires
+                for step in (s for s in STEPS if s["id"] in uses):
+                    self.assertIn(f"bench:{test}", step["after"], step["id"])
+
+    def test_the_first_tone_of_board_1_is_watched(self):
+        """An open D7 lets the coil hurt Q1 at every pulse."""
+        steps = validate.load_steps("first")
+        first = next(s for s in steps if any("tone" in c for c in s["send"] + [s.get("do", "")]))
+        self.assertEqual((first["id"], first["gate"], first["send"]), ("m13_Q1_top", True, ["tone 2700 1"]))
 
     def test_probe_points_are_on_the_board(self):
         board = (ROOT / "calclock.kicad_pcb").read_text()

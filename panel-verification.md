@@ -177,7 +177,7 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 | [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle. **With firmware, U8 answers at address 0x10**, and its register 7 reads 0xC481. Nothing else at 0x10 may be on J5 | R6, R7; U8 turned, or a solder joint |
 | [ ] | MOTION_INT | U3.39 | U3.40 | Under 0.4 V at rest once the firmware has set up U9, 3.3 V at a tap. U9 answers at address 0x19: M14 | U9's joints, which are under it |
 | [ ] | BUZZER | R22.1 | R22.2 | 0 V, also in download mode. Pulses of 3.3 V only during a tone: M13. **Never steady 3.3 V**: the coil gets hot | R22; the firmware |
-| [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.07, at 2.1 A | U7, R18, R19 |
+| [ ] | PANEL_I | TP15 | J2.1 | 0 to 35 mV without the panel, and up to 85 mV as GPIO9 shows it; 1.05 V, +/-0.07, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
 
