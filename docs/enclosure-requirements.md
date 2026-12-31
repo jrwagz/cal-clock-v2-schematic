@@ -34,7 +34,6 @@ A test compares x and y with the board file, so this table is always right for t
 | SW1 | -2.0 | 19.0 | 3.3 | USER button, pressed towards +x. Tip at x -4.09, z 1.7 |
 | SW2 | 73.3 | 12.2 | 1.5 | BOOT button, pressed from behind |
 | SW3 | 5.6 | 8.9 | 1.5 | RESET button, pressed from behind |
-| U6 | 76.9 | 4.9 | 0.6 | Analog light sensor, looks back |
 | U8 | 71.95 | 7.6 | 2.35 | I2C light sensor. It faces the back; its light comes from the top edge, through the shaft (ENC-LIGHT-5). Its light spot is at (71.95, 6.1) |
 | D2 | 31.95 | 52.2 | 1.6 | RGB LED, shines back |
 | D3 | 5.85 | 73.4 | 1 | Red LED, always on |

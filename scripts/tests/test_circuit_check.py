@@ -52,8 +52,8 @@ class CircuitCheckTests(unittest.TestCase):
         parts, nets = loaded()
         self.assertEqual(parts["R5"]["value"], "10k")
         self.assertTrue(parts["R5"]["fitted"])
-        self.assertFalse(parts["R20"]["fitted"])
-        self.assertTrue(parts["R20"]["dnp"])
+        self.assertFalse(parts["J6"]["fitted"])
+        self.assertTrue(parts["J6"]["dnp"])
         self.assertIn("R5.2", nets["HUB_OE_MCU"])
         self.assertIn("#FLG01.1", nets["+5V"])
         self.assertNotIn("NC", nets)
@@ -402,7 +402,7 @@ class CircuitCheckTests(unittest.TestCase):
                     self.assertEqual(findings, [expected] if bad else [])
 
     def test_each_exempt_supply_pin_is_exempt(self):
-        for pin in ("U4.1", "U5.1", "U6.1", "U7.3", "U7.4"):
+        for pin in ("U4.1", "U5.1", "U7.3", "U7.4"):
             with self.subTest(pin=pin):
                 self.assertIn(pin, circuit_check.SUPPLY_EXEMPT)
                 self.assertTrue(circuit_check.SUPPLY_EXEMPT[pin])
@@ -435,7 +435,6 @@ class CircuitCheckTests(unittest.TestCase):
     # ADC filters.
     def test_adc_filters_require_a_capacitor(self):
         cases = (
-            ("ALS_OUT", "U6", "C11"),
             ("PANEL_I", "U7", "C13"),
         )
         for net, source, cap in cases:

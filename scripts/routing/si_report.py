@@ -162,7 +162,6 @@ for n, a, z in [
     ("RGB_DATA_MCU", pin("RGB_DATA_MCU", "U3"), pin("RGB_DATA_MCU", "U4", "U5")),
     ("RGB_DATA", pin("RGB_DATA", "U4", "U5"), "R12.1"),
     ("RGB_DIN", "R12.2", "D2.4"),
-    ("ALS_OUT", pin("ALS_OUT", "U3"), "U6.2"),
     ("EN", "U3.3", "C6.1"),
     ("+5V", "C12.1", "D2.1"),
     ("+3V3", "C7.1", "U3.2"),

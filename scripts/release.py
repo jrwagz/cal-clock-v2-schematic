@@ -31,7 +31,7 @@ FAB = ROOT / "build" / "fab" / "production"
 # What the preview shows at pad 1 of these parts. The place of pad 1 comes from the board.
 PAD_1 = {
     "C2": "+", "D1": "band", "D2": "pin 1", "D3": "band", "D4": "band", "J5": "pin 1", "U1": "pin 1", "U2": "pin 1",
-    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U6": "pin 1", "U7": "pin 1", "U8": "pin 1",
+    "U3": "pin 1", "U4": "pin 1", "U5": "pin 1", "U7": "pin 1", "U8": "pin 1",
 }  # fmt: skip
 # Not at pad 1. SW2 and SW3 work the same turned by 180.
 FACES = "U3 antenna over the top edge, J1 opening left, J2 opening down, SW1 plunger left"
@@ -125,7 +125,7 @@ def manifest(tag, commit, date, cost=""):
         "| Type | Standard, top side only (JLCPCB takes U3 and D2 in Standard only) |",
         "| Edge Rails/Fiducials | Added by JLCPCB: 5 mm on the top and bottom edges, 100 x 85.5 mm in all |",
         f"| BOM / CPL | `{f}-bom.csv` / `{f}-cpl.csv` |",
-        "| Not placed | J4 (hand-soldered on the bottom), J6 (expansion header, not fitted), R20 (light sensor range, not fitted): in neither file. There is no J3 |",
+        "| Not placed | J4 (hand-soldered on the bottom), J6 (expansion header, not fitted): in neither file. There is no J3 |",
         '| Confirm parts placement | Yes, and tick "Do not confirm automatically": else production starts by itself after 72 hours |',
         "",
         "## Ordering checklist",
@@ -139,7 +139,7 @@ def manifest(tag, commit, date, cost=""):
         "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
         f"- [ ] All {bom_rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         "- [ ] J4 (C30734) is ordered separately from LCSC, one per board.",
-        f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations. Look hardest at C2, D1, D3, D4 and U6: two pads, so a wrong turn still looks well soldered. If J5 is C51940129, compare its pin 1 too: JLCPCB has no drawing of it.",
+        f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations. Look hardest at C2, D1, D3 and D4: two pads, so a wrong turn still looks well soldered. If J5 is C51940129, compare its pin 1 too: JLCPCB has no drawing of it.",
         *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),
         "- [ ] The production file shows the QR code on the white square at the left edge, between SW1 and J1, with the number below it.",
         "- [ ] For a reorder, set the serial number's starting value by hand.",

@@ -39,7 +39,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   excluded.
 - **Pin map** (owner, Dec 28, 2026, for the prototype and for production; **the firmware must use this one**). It came with the layout
   that has the logo below the window, and it lets every panel line run on the front without a via. "Before" is the map of
-  v0.1.0-alpha.10. 19 signals moved. E is unused.
+  v0.1.0-alpha.10. E is unused. GPIO1 and 2 are free and unconnected since the analog light sensor went (owner, Dec 30, 2026).
 
   | Signal | GPIO | Before | Signal | GPIO | Before |
   |---|--:|--:|---|--:|--:|
@@ -47,15 +47,15 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | HUB75 G1 | **10** | 18 | HUB75 OE | **21** | 40 |
   | HUB75 B1 | **18** | 17 | HUB75 CLK | **6** | 10 |
   | HUB75 R2 | **17** | 15 | User button BTN_USER | **4** | 5 |
-  | HUB75 G2 | **11** | 8 | Light sensor ALS_OUT (ADC1) | **2** | 4 |
-  | HUB75 B2 | **16** | 7 | Light sensor range ALS_RANGE | **1** | 6 |
+  | HUB75 G2 | **11** | 8 | Free, on ADC1 | 1, 2 | |
+  | HUB75 B2 | **16** | 7 | Light sensor U8 | on I2C | |
   | HUB75 A | **15** | 14 | Panel current PANEL_I (ADC1) | 9 | 9 |
   | HUB75 B | **12** | 21 | I2C SDA | **42** | 1 |
   | HUB75 C | **7** | 13 | I2C SCL | **41** | 2 |
   | HUB75 D | **13** | 12 | RGB LED data | **5** | 39 |
 
   Also unchanged: USB D- 19, USB D+ 20, BOOT 0, UART TX 43, UART RX 44. On J6, pin 8 is GPIO39 (before: 41) and pin 10 is GPIO40
-  (before: 42). ADC1 works with Wi-Fi on: ALS_OUT is its channel 1 and PANEL_I its channel 8. `gpio-map` in
+  (before: 42). ADC1 works with Wi-Fi on: PANEL_I is its channel 8. `gpio-map` in
   [placement-constraints.yaml](placement-constraints.yaml) holds the map, and `scripts/constraints.py` checks it.
 - **Pin map chosen for production** (owner, Dec 26, 2026): one firmware build runs on prototype and
   production boards. The map is chosen for the production board and stays fixed from the prototype order on;
@@ -63,8 +63,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   [placement-constraints.yaml](placement-constraints.yaml). How firmware knows what is fitted (calculated;
   test on the prototype): without U7 and R19, GPIO9 floats. With the internal pull-up on (45 kΩ typical), wait
   50 ms: about 3.3 V means no sensor; with the sensor the pin stays below 1.7 V, because R19 (10 kΩ) pulls it
-  to U7's output of at most 1.25 V. Then switch the pull-up off. I2C without R6 and R7: switch on the internal
-  pull-ups; no address answers.
+  to U7's output of at most 1.25 V. Then switch the pull-up off. I2C is on both boards, with R6 and R7.
 - **Power-up glitches** (ESP32-S3 datasheet v2.2, Table 2-2): GPIO1 to 17 go low for 60 µs, and GPIO18 low and high. GPIO21 and 38 to 42 have
   no glitch. All are harmless here:
 
@@ -73,7 +72,6 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   | R1, G1, B1, R2, G2, B2, A, B, C, D, LAT, CLK | OE keeps the panel dark: GPIO21 has no such glitch, and R5 holds it high |
   | BTN_USER | Pulls 0.33 mA through R8 |
   | RGB LED data | Low is the idle level of the LED |
-  | ALS_OUT, ALS_RANGE | Only the first reading is lower |
   | PANEL_I | R19 limits the current to 0.33 mA |
 
   SDA (GPIO42) and SCL (GPIO41) have no such glitch.
@@ -93,7 +91,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   With 5.1 kΩ, the rise time at 400 kHz (300 ns) allows only about 69 pF on each line; at 100 kHz (1,000 ns) it allows about 231 pF.
   For the cable, see `layout-notes.md`, "Placement".
 - Native USB on GPIO19/20. Test pads: +5V (TP1), +3V3 (TP2), GND (TP3), HUB_OE_MCU (TP4), and UART pogo
-  pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13), ALS_OUT (TP14),
+  pads TX (TP8), RX (TP9), GND (TP10). For a test fixture or a probe (owner, Dec 25, 2026): EN (TP12), IO0 (TP13)
   and IO9 (TP15), which is the ADC1 pin of the current sensor (channel 8). VBUS_RAW (TP16) and +5V_PANEL (TP17) show the drop across F1 and
   R18 (owner, Dec 28, 2026). The clock has no test pad: probe it at R17, marked CLK.
 
@@ -233,23 +231,13 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   With the expected panel pinout a straight cable reverses polarity and can destroy the panel.
   Alternating wire colours do not indicate polarity. The cable rating is 1.5 A per contact,
   3 A total. F1 at 4 A does not protect the cable.
-- **Two light sensors on the first five boards** (owner, Dec 29, 2026): the I2C sensor U8 is back beside the analog U6, to compare them
-  in the real case. U8 is the Vishay **VEML7700-TT** (C1850416, top view, Extended), address 0x10, on the existing bus with R6 and R7;
-  C15 = 100 nF at its supply. It needs no other GPIO. The first design had this part; U6 replaced it on Dec 23, 2026 to save cost.
-  **Open: which sensor production keeps.** If U8 stays, I2C becomes a production signal, and U8, C15, R6 and R7 must leave the
-  list of `production-pin-map` in [placement-constraints.yaml](placement-constraints.yaml). GPIO41 and 42 stay either way.
-  U8 is 61.0 mm from the RGB LED D2, less than the 65 mm wished for U6: firmware switches D2 off while it reads U8.
-  U8 and C15 add about $2.08 per board at 5 boards, $1.43 at 20 and $1.27 at 50 (model of Dec 29, 2026).
-- Light sensor U6: **Everlight ALS-PT19-315C** phototransistor (C146233, Extended),
-  chosen Dec 23, 2026 to replace the VEML7700. +3V3 to pin 1 (collector); pin 2 drives
-  R16 = 47 kΩ to GND (owner, Dec 25, 2026; was 10 kΩ), filtered by C11 = 100 nF. **R16 sets the range** and is
-  confirmed on the prototype: typical reading 0.71 V at 100 lx, saturates at about 400 lx (white LED light).
-  Keep 10 kΩ and 100 kΩ at hand on the bench; the firmware must know the fitted value.
-  **Switched range** (owner, Dec 25, 2026): the footprint R20, 10 kΩ from ALS_OUT to GPIO1, is not fitted. With it, firmware drives
-  GPIO1 low in daylight, for 8.2 kΩ and about 2,300 lx, and makes it an input without pulls in dim rooms, for 47 kΩ.
-  **First five boards** (owner, Dec 30, 2026): R16 stays 47 kΩ and R20 stays empty. One board tries 470 kΩ (R16) and 10 kΩ (R20)
-  by hand: last part of M11 in the [test plan](prototype-test-plan.md#m11-the-two-light-sensors-side-by-side). It decides the values for production.
-  Uncalibrated: the clock needs relative brightness, not lux. **The light sensor looks out of the top
+- **One light sensor, U8** (owner, Dec 30, 2026): the Vishay **VEML7700-TT** (C1850416, top view, Extended), on I2C at address 0x10,
+  for prototypes and production; C15 = 100 nF at its supply, R6 and R7 are its pull-ups. The analog Everlight ALS-PT19-315C (U6), its
+  resistors R16 and R20, its capacitor C11 and its test pad TP14 are gone. Why: U8 is the better sensor and its price is accepted,
+  GPIO1 and 2 become free, and the board no longer has an ADC pin that can stop a start in medium light.
+  U8 was in the first design, U6 replaced it on Dec 23, 2026 to save cost, and both were on the board from Dec 29, 2026.
+  D2 is 61.0 mm from the light spot of U8, less than the 65 mm wished for a sensor (`leds-off-sensor`): firmware switches D2 off while it reads U8.
+  The clock needs relative brightness, not lux. **U8 looks out of the top
   edge of the case**, through a white shaft (owner, Dec 30, 2026; was a window in the back, Dec 22, 2026), because the clock also hangs
   flat on a wall: ENC-LIGHT-5 in the [case requirements](enclosure-requirements.md#6-light). On the board it is at the top edge, right of U3 seen from
   behind, beside BOOT (owner, Dec 28, 2026). Not behind the diffuser
@@ -298,8 +286,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   the same PR as any schematic part change.
   Headline: **14 budgeted Extended lines** (USER button, button clamps, module, 245, light sensor,
   LDO, USB-C, ESD, fuse, TVS, bulk cap, RGB, HUB75 socket, VH
-  connector). The prototype has 4 more: shunt, amplifier, J5 and U8. The Dec 28, 2026 model, before U8 was added, gives $19.97 per prototype board at 20
-  and $14.93 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $18.80 and $14.05, or about $19.35 and $14.45 with J5. `docs/cost-review.md` ranks what could
+  connector). The prototype has 3 more: shunt, amplifier and J5. The Dec 30, 2026 report gives $21.81 per prototype board at 20
+  and $16.23 at 50, landed, assembled by JLCPCB. Production without the prototype parts: about $1.20 and $0.90 less, or about $0.60 and $0.50 less with J5. `docs/cost-review.md` ranks what could
   still be cut and which items the owner adopted on Dec 23, 2026; adopt no more without approval. No passive forces Extended (0805 Basic
   verified; 10/22 µF Basic in 1206 are C13585/C12891 — the common
   C15850/C45783 are 0805 and do not meet the size standard).
@@ -351,7 +339,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   case-fit tables in `panel-verification.md` pass** on a real panel.
 - Validation gates before PCB spin/layout freeze: driver config,
   current vs brightness (including through the diffuser), panel clock
-  10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), light sensor range (R16, R20), U6 or U8 in production, J5 in production,
+  10 or 20 MHz (`hub75-timing.md`), clock resistor (R17), J5 in production,
   placement/self-glow, mounting holes, Wi-Fi behind panel/antenna,
   IDC pin 8/mating height, diffuser stack, boot blanking, rail droop,
   attach/inrush (bundled supply and laptop port),

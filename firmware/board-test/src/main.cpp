@@ -93,24 +93,18 @@ static float now_mv;  // average over 100 ms, under mux
 static bool now_fresh;
 static double sum_mv;  // for the line per second, under mux
 static int n_mv;
-static float als_mv;  // U6, under mux
 static adc_oneshot_unit_handle_t adc;
-static adc_cali_handle_t cali_i, cali_als[2];
-static constexpr adc_atten_t ALS_ATTEN[2] = {ADC_ATTEN_DB_0, ADC_ATTEN_DB_12};  // the ranges of core.hpp
-
-static esp_err_t adc_range(int pin, adc_atten_t atten) {  // cheap: writes the pin's registers and a table in RAM; the next reading uses it
-    adc_oneshot_chan_cfg_t cfg = {};
-    cfg.atten = atten;
-    cfg.bitwidth = ADC_BITWIDTH_12;
-    return adc_oneshot_config_channel(adc, (adc_channel_t)(pin - 1), &cfg);
-}
+static adc_cali_handle_t cali_i;
 
 static adc_cali_handle_t adc_pin(int pin, adc_atten_t atten) {
     adc_unit_t unit;
     adc_channel_t ch;
     ESP_ERROR_CHECK(adc_oneshot_io_to_channel(pin, &unit, &ch));
     assert(unit == ADC_UNIT_1);  // ADC2 does not work beside Wi-Fi
-    ESP_ERROR_CHECK(adc_range(pin, atten));
+    adc_oneshot_chan_cfg_t cfg = {};
+    cfg.atten = atten;
+    cfg.bitwidth = ADC_BITWIDTH_12;
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc, ch, &cfg));
     adc_cali_curve_fitting_config_t c = {};
     c.unit_id = ADC_UNIT_1;
     c.chan = ch;
@@ -126,25 +120,10 @@ static bool adc_mv(int pin, adc_cali_handle_t cali, int &mv) {
     return adc_oneshot_read(adc, (adc_channel_t)(pin - 1), &raw) == ESP_OK && adc_cali_raw_to_voltage(cali, raw, &mv) == ESP_OK;
 }
 
-static bool als_read(int range, int &raw) {
-    static int set = -1;
-    if (range != set) {
-        if (adc_range(PIN_ALS_OUT, ALS_ATTEN[range]) != ESP_OK) return false;
-        set = range;
-    }
-    return adc_oneshot_read(adc, (adc_channel_t)(PIN_ALS_OUT - 1), &raw) == ESP_OK;
-}
-static float als_volts(int range, int raw) {
-    int mv = 0;
-    adc_cali_raw_to_voltage(cali_als[range], raw, &mv);
-    return mv;
-}
-
 static void guard_task(void *) {
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
     TickType_t t = xTaskGetTickCount();
-    LightMean light;
-    for (uint32_t i = 0;; i++) {
+    for (;;) {
         int mv = 0;
         const bool ok = adc_mv(PIN_PANEL_I, cali_i, mv);
         portENTER_CRITICAL(&mux);
@@ -161,9 +140,7 @@ static void guard_task(void *) {
         now_mv = guard.avg.mean();
         now_fresh = guard.avg.full();
         if (ok) sum_mv += used, n_mv++;
-        als_mv = light.mv;
         portEXIT_CRITICAL(&mux);
-        light.step(i, als_read, als_volts);  // last: the panel is already protected for this ms
         esp_task_wdt_reset();
         vTaskDelayUntil(&t, 1);
     }
@@ -579,7 +556,7 @@ static void apply() {  // bring the hardware to c.want
 
 static void status(uint32_t now, temperature_sensor_handle_t temp) {
     portENTER_CRITICAL(&mux);
-    const float mv = n_mv ? sum_mv / n_mv : 0, als = als_mv;
+    const float mv = n_mv ? sum_mv / n_mv : 0;
     sum_mv = n_mv = 0;
     portEXIT_CRITICAL(&mux);
     float chip = 0;
@@ -592,7 +569,6 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     Shown shown;
     shown.t = now;
     shown.mv = mv;
-    shown.als = als;
     shown.lux = lx;
     shown.chip = chip;
     shown.online = heard;
@@ -633,7 +609,6 @@ extern "C" void app_main(void) {
     const adc_oneshot_unit_init_cfg_t unit = {.unit_id = ADC_UNIT_1, .clk_src = ADC_RTC_CLK_SRC_DEFAULT, .ulp_mode = ADC_ULP_MODE_DISABLE};
     ESP_ERROR_CHECK(adc_oneshot_new_unit(&unit, &adc));
     cali_i = adc_pin(PIN_PANEL_I, ADC_ATTEN_DB_12);
-    for (int r : {0, 1}) cali_als[r] = adc_pin(PIN_ALS_OUT, ALS_ATTEN[r]);
     gpio_set_direction((gpio_num_t)PIN_USER, GPIO_MODE_INPUT);  // R8 pulls it up
     gpio_pullup_en((gpio_num_t)PIN_USER);                      // for a development board without R8
     led_start();

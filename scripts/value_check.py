@@ -44,7 +44,6 @@ UNIT = {
 FOOTPRINTS = {
     "C2913204": "CalClock:ESP32-S3-WROOM-1_Via0.3mm",
     "C5979": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm",
-    "C146233": "CalClock:Everlight_ALS-PT19-315C",
     "C1850416": "CalClock:Vishay_VEML7700-TT_TopView",
     "C460314": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
     "C165948": "CalClock:USB_C_Receptacle_HRO_TYPE-C-31-M-12_EdgeSilk",

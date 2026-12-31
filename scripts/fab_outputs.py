@@ -42,7 +42,7 @@ REPOS = {
 # renders/calclock.step (3dmodels/README.md); J4 is below the board.
 # F1 is the maximum of its datasheet.
 HOTPLATE = {  # stencil paste, place all, then heat once
-    "R1": 0.45, "R3": 0.45, "R12": 0.45, "R14": 0.45, "R16": 0.45, "R17": 0.45, "R18": 0.6, "U6": 0.6, "F1": 0.8, "D1": 1.0, "D3": 1.1, "D5": 1.1,
+    "R1": 0.45, "R3": 0.45, "R12": 0.45, "R14": 0.45, "R17": 0.45, "R18": 0.6, "F1": 0.8, "D1": 1.0, "D3": 1.1, "D5": 1.1,
     "C1": 1.25, "C6": 1.25, "U7": 1.45, "SW2": 1.5, "U1": 1.55, "C3": 1.6, "C4": 1.6, "D2": 1.6, "U2": 1.7,
     "U8": 2.35,
     "U4": 2.75, "U3": 3.1, "J1": 3.25, "SW1": 3.3, "J5": 4.25, "C2": 7.7,
@@ -96,7 +96,7 @@ runpy.run_path(script, run_name="__main__")
 # two swatches of the logo sample, so plot the front silkscreen without it. Other layers stay as the tool makes them.
 # KiCad's library draws outlines 0.12 mm wide, and JLCPCB asks for SILK_LINE. So widen them here, in memory only: on the board,
 # the footprints would no longer match the library. Width 0 means a filled drawing without an outline, which stays.
-# A line that then comes too close to a pad (test pad rings, SW1, U6) goes 0.02 mm away from it.
+# A line that then comes too close to a pad (test pad rings, SW1) goes 0.02 mm away from it.
 # It also ignores a failed refill. So empty the pours first, so that no old copper hides that, and look at each one after.
 SILK_LINE = 0.15  # mm. jlcpcb.com/capabilities/pcb-capabilities, "Legend"
 GERBERS = f"SILK_LINE = {SILK_LINE}" + """
@@ -145,12 +145,12 @@ runpy.run_module("plugins.cli", run_name="__main__")
 """
 BY_HAND = {"J4"}  # in BOM.md, but in neither JLCPCB file
 # Parts that JLCPCB can place turned the wrong way.
-POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8")
+POLARISED = ("C2", "D1", "D2", "D3", "D4", "J1", "J2", "J5", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5", "U7", "U8")
 # {LCSC number: rotation in the placement file minus rotation on the board}. By part number, because two makers draw one
 # package differently. Source: JLCPCB's part preview of Dec 26, 2026; for C1850416 (U8), of Dec 29, 2026.
 # Fabrication Toolkit adds 180 to each SOT-23 and CP_Elec. Its field "FT Rotation Offset" (90 on U1, 180 on C2 and U7) adds the rest.
 TURN = {
-    "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C146233": 0, "C1850416": 0,
+    "C193402": 0, "C22461793": 0, "C84256": 0, "C165948": 0, "C160390": 0, "C110293": 0, "C318884": 0, "C2913204": 0, "C1850416": 0,
     "C5246507": 0, "C157996": 0, "C2059691": 0, "C7519": 270, "C5979": 270, "C460314": 180,
 }  # fmt: skip
 # JLCPCB places a part by the centre of the box around its pads. Fabrication Toolkit gives the footprint's origin for an

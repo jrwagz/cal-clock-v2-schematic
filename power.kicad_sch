@@ -4103,7 +4103,7 @@
 				)
 			)
 		)
-		(property "Note" "Footprint CP_Elec_6.3x7.7 verified vs Honor HV drawing; 7.7mm tall, tallest part; value 470-1000uF from droop"
+		(property "Note" "Footprint CP_Elec_6.3x7.7 verified vs Honor HV drawing; 7.7mm tall (the tallest part is J2 with its plug, 10.5mm); value 470-1000uF from droop"
 			(at 101.6 133.35 0)
 			(hide yes)
 			(show_name no)

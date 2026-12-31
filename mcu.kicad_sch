@@ -2721,7 +2721,7 @@
 		)
 		(uuid "20dde3aa-42b4-4efc-acde-40885a9a784c")
 	)
-	(text "User button=4. RGB LED data=5. Light sensor (ADC1)=2, its range resistor=1. Panel current (ADC1)=9. SDA=42 SCL=41."
+	(text "User button=4. RGB LED data=5. Panel current (ADC1)=9. SDA=42 SCL=41."
 		(exclude_from_sim no)
 		(at 83.82 141.986 0)
 		(effects
@@ -2952,6 +2952,14 @@
 		(uuid "f5c9af59-1d69-4b7e-99ed-d94a02240da3")
 	)
 	(no_connect
+		(at 116.84 71.12)
+		(uuid "5d0b6a0e-6f0c-4b52-9d0e-0c59a1f10001")
+	)
+	(no_connect
+		(at 162.56 78.74)
+		(uuid "5d0b6a0e-6f0c-4b52-9d0e-0c59a1f10002")
+	)
+	(no_connect
 		(at 162.56 96.52)
 		(uuid "762d6f0d-b324-49a3-a9e9-cac9db23eecb")
 	)
@@ -2972,16 +2980,6 @@
 			(type default)
 		)
 		(uuid "008bd371-d1b5-4765-88cd-28911bad664b")
-	)
-	(wire
-		(pts
-			(xy 114.3 71.12) (xy 116.84 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0d529953-8d3e-4502-84c1-d9890fb625ac")
 	)
 	(wire
 		(pts
@@ -3125,16 +3123,6 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 78.74) (xy 165.1 78.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "43861c03-c58c-4080-8bd8-eed2bd4402b1")
-	)
-	(wire
-		(pts
 			(xy 35.56 106.68) (xy 40.64 106.68)
 		)
 		(stroke
@@ -3152,16 +3140,6 @@
 			(type default)
 		)
 		(uuid "4cd11dda-59fa-4396-820d-77c3a76a4cc9")
-	)
-	(wire
-		(pts
-			(xy 259.08 107.95) (xy 264.16 107.95)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "56704217-9330-404c-877a-2aada2012188")
 	)
 	(wire
 		(pts
@@ -3999,28 +3977,6 @@
 			)
 		)
 	)
-	(global_label "ALS_RANGE"
-		(shape bidirectional)
-		(at 114.3 71.12 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "466af6a6-b904-470e-8241-7e7fd9964ba1")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 114.3 71.12 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "PANEL_I"
 		(shape bidirectional)
 		(at 259.08 116.84 180)
@@ -4197,28 +4153,6 @@
 			)
 		)
 	)
-	(global_label "ALS_OUT"
-		(shape bidirectional)
-		(at 259.08 107.95 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "7db6103a-3263-4a24-b6fa-2af7a6a590a3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 259.08 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "+3V3"
 		(shape bidirectional)
 		(at 134.62 170.18 180)
@@ -4385,28 +4319,6 @@
 		(uuid "94f209dc-ccbf-460f-aea7-738181713e91")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 165.1 73.66 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "ALS_OUT"
-		(shape bidirectional)
-		(at 165.1 78.74 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "957e68a2-4d5e-44f8-8193-5cf37ee8368b")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 165.1 78.74 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6523,117 +6435,6 @@
 			(project "calclock"
 				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
 					(reference "#PWR29")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
-		(at 264.16 107.95 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a9a5285e-9bd5-48d4-a7a3-d49ca1b76771")
-		(property "Reference" "TP14"
-			(at 266.446 103.886 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "ALS_OUT"
-			(at 266.446 106.68 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "CalClock:TestPoint_Pad_D1.0mm_WideRing"
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "-"
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "test point"
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Note" ""
-			(at 264.16 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ba47b800-d0a9-4036-86c3-ca790122f99b")
-		)
-		(instances
-			(project "calclock"
-				(path "/1eeebc83-ea94-4fa1-b81e-c89534081530/ff636339-5180-4d9c-9e6b-9c57ec958d67"
-					(reference "TP14")
 					(unit 1)
 				)
 			)

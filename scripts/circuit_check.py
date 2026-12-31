@@ -35,7 +35,7 @@ PULL_RANGE = (Decimal(1000), Decimal(47000))  # ohms
 EN_CAP_RANGE = (Decimal(100_000), Decimal(10_000_000))  # picofarads
 
 # ADC nets: net -> source part. A fitted source needs a fitted capacitor to GND of at least 10nF.
-ADC_FILTERS = {"ALS_OUT": "U6", "PANEL_I": "U7"}
+ADC_FILTERS = {"PANEL_I": "U7"}
 ADC_CAP_MIN = Decimal(10_000)  # picofarads
 
 # Point-to-point nets: exactly two pins each, ignoring power flags.
@@ -78,7 +78,6 @@ SUPPLY = {
 SUPPLY_EXEMPT = {
     "U4.1": "DIR strap",
     "U5.1": "DIR strap",
-    "U6.1": "phototransistor collector",
     "U7.3": "sense input",
     "U7.4": "sense input",
 }

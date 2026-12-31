@@ -76,11 +76,11 @@ The limits above are what our check accepts. This is what really fits (calculate
 | [ ] | Tallest parts above the board | Mated VH plug 10.5, C2 7.7 (datasheets) | At least 1 mm to the case back | Deepen the case | With the first board |
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U | With the first board |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top | With the first board |
-| [ ] | Light sensor window for U6 and U8 | One window for U6 and U8, centred between them at (74.4, 5.5), about 10 x 4.5. U6 at (76.9, 4.9), U8 at (71.95, 6.1) (layout) | Clear view through the case back, for both sensors, not shaded by the STEMMA QT cable, whose plug is 5.7 right of U6's centre (plug outline assumed), nor by the guide tube for BOOT | Move or widen the window | With the first board |
+| [ ] | Light shaft for U8 | Light spot of U8 at (71.95, 6.1) (layout). Inside of the shaft x 65.0 to 79.0, y -8 to 8.9, z 3.2 to 13.9 (calculated); [ENC-LIGHT-4 and -5](docs/enclosure-requirements.md#6-light) | The shade stands on the board all round U8 and touches no part. The shaft clears the plug and the wires of J5 and the guide tube for BOOT. The opening in the top edge is free | Move the shaft, or make it narrower | With the first board |
 | [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back | With the first board |
 | [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT | With the first board |
 | [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length | With the first board |
-| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light sensor window (its edge is 4.2 to the left, the centre of U6 6.7) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down | With the first board |
+| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light shaft (its inside ends 4.6 to the left, the light spot of U8 is 11.7) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down | With the first board |
 | [ ] | J2 plug end to the case bottom wall | 4.1 (assumed case; 8.8 on the four-layer board). The plug ends 2.9 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.1 | Cable bends without straining the crimps | Add more depth at the bottom of the case | With the first board |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further | With the first board |
 | [ ] | USER button tip to the inner wall. The button is centred at y **19.0**, on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger | With the first board |
@@ -127,8 +127,7 @@ do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts 
 | U3, radio module | Antenna end, without the metal can | **Up**, past the board edge | (49.0, 9.3) |
 | U4, buffer | Notch in one short end, or a dot = pin 1 | Notch **right**, pin 1 upper right, at the printed triangle | (50.3, 31.9) |
 | U5, buffer | As U4 | As U4 | (29.7, 26.6) |
-| U6, light sensor | **None on top**: both ends look the same. The mark is on the underside | Collector (+3V3) up, at the closed end of the printed outline. Check it with light: the row ALS_OUT below | (76.9, 4.9) |
-| U8, I2C light sensor (first five boards) | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.6) is the pad row |
+| U8, light sensor | Four leads on one long side; clear body, light spot on top | Leads **down**, pin 1 (SCL) left, at the printed dot | (71.95, 7.6) is the pad row |
 | U7, current amplifier (prototypes) | Three legs on one side, two on the other | Three legs **left**, two right | (21.6, 64.9) |
 | J1, USB-C | Opening | **Left**, at the board edge | (-0.6, 62.7) |
 | J2, panel power | Opening for the plug | **Down**. Pin 1 (GND) is the square pad, left | (28.4, 60.4) is pin 1 |
@@ -140,7 +139,7 @@ do not switch on.** These are the 19 parts that `scripts/fab_outputs.py` counts 
 The other parts work either way round. D5 and D6 do too: they clamp both polarities, whatever band they show.
 
 Sources, the makers' drawings at LCSC: C2 C5246507 p. 7, D1 C193402 p. 1, D2 C22461793 p. 11, D3 and D4 C84256 p. 2, U1 C7519 p. 12,
-U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U6 ALS-PT19-315C p. 2, U8 C1850416 (Vishay 84286 rev 1.8 pp. 1 and 10), U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
+U2 C460314 p. 5, U3 C2913204 p. 29, U4 and U5 C5979 pp. 3 and 10, U8 C1850416 (Vishay 84286 rev 1.8 pp. 1 and 10), U7 C2059691 p. 38, J1 C165948, J2 C157996 p. 1, J5 C160390 p. 2,
 SW1 C110293 p. 2, SW2 and SW3 C318884.
 
 ### Power-up order
@@ -169,19 +168,9 @@ SW1 C110293 p. 2, SW2 and SW3 C318884.
 | [ ] | HUB_CLK | J4.13 | J4.16 | With firmware running, a clean 0 to 5 V square wave; no fixed level before | `hub75-timing.md` |
 | [ ] | RGB_DIN | R12.2 | J4.16 | 0 V until the firmware drives the LED, then 5 V pulses of 0.3 or 0.9 us | R13, U5 |
 | [ ] | I2C_SDA, I2C_SCL | J5.3, J5.4 | J5.1 | 3.3 V idle. **With firmware, U8 answers at address 0x10**, and its register 7 reads 0xC481. Nothing else at 0x10 may be on J5 | R6, R7; U8 turned, or a solder joint |
-| [ ] | ALS_OUT | TP14 | R16.2 | Near 0 V with U6 covered; about 0.71 V at 100 lx with R16 = 47 kohm, 0.23 V with the weakest allowed U6 | U6 turned; R16 value |
 | [ ] | PANEL_I | TP15 | J2.1 | 0 to 30 mV without the panel; 1.05 V, +/-0.07, at 2.1 A | U7, R18, R19 |
 
 The probe pads and grounds are compared with `netlist-check.txt` by `scripts/tests/test_bringup.py`. The expected values are not: recalculate them when a part value changes.
-
-### Which light sensor to keep
-
-Only on boards with U8. Closed case with its window, D2 off while reading, and nothing plugged into J5.
-
-- [ ] Read U6 (TP14 or the ADC) and U8 (lux) together at about 0, 1, 10, 50, 100, 400 and 1,000 lx, beside a lux meter if there is one. U6 saturates at about 400 lx.
-- [ ] Turn the panel from dark to full brightness in a dark room, then D2 on and off. Note how much each sensor changes. U8 is nearer to D2 than U6.
-- [ ] Repeat on all five boards. Compare the spread between boards, and the readings near 0 lx, where the clock dims.
-- [ ] Tell the owner. Keep U6 if its spread and its dark end are good enough: it is much cheaper. Otherwise keep U8, and change `production-pin-map`.
 
 ### The board is dead
 
@@ -244,9 +233,6 @@ Tests, on one prototype:
 
 - [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one paperclip. If it fails: check the BOOT hole and tube.
 - [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
-- [ ] Start in medium light: set the light until TP14 reads 1.4 to 2.0 V (about 200 to 280 lx with R16 = 47 kohm). 20 resets and 20 power-ups all start. Espressif asks that an ADC pin stays
-      out of that range for the first 5 ms ([hardware guide, ADC](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)). If a start fails: tell the owner; a smaller R16 moves the range to brighter light.
-      With 470 kohm the band would be 20 to 28 lx after RESET and 60 to 111 lx at power-up (calculated, Dec 30, 2026).
 
 ## Prototype tests
 
@@ -254,8 +240,8 @@ These need a built board, so they gate the production run, not the first order.
 
 - [ ] Wi-Fi RSSI in the closed case with the panel lit, compared with a bare
       module in the same place.
-- [ ] The light sensor that you keep ([above](#which-light-sensor-to-keep)) against a reference at the front of the clock: at several
-      wall distances, after warm-up, and with D2 on and off (65 mm apart).
+- [ ] The light sensor U8 against a reference at the front of the clock: at several
+      wall distances, after warm-up, and with D2 on and off (61 mm apart).
 - [ ] Panel current: M2. Calibrate GPIO9 (TP15) with resistors on J2 at about 0.5 and 1.9 A: a meter in the panel lead lowers the panel's voltage and changes the current. Expect 0.5 V per A. Then the peak current.
 - [ ] Clock at J4 pin 13 with R17 = 0 ohm: `hub75-timing.md`. Then the clock against the data (`clkphase`, M6), noise and drive strength (M7), and speed (M8).
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
@@ -279,16 +265,16 @@ One order, two buffers: some boards get SN74AHCT245DWR (C94773) in place of the 
 (`hub75-timing.md`). An assembly order has one parts list, so ask the fab how to split it, or solder the
 second buffer type by hand; neither is checked. **By calculation (Dec 30, 2026) the SN74AHCT245 can make a wrong clock edge on this board even at drive 1**, so it is no repair, only a comparison. The board number is the one the fab prints: numbers can have gaps, so copy it. Add a row for each board. On Dec 25, 2026 JLCPCB had 37 of C94773 in stock at $0.68 each ($0.52 at 50).
 
-| Board number | Module MAC | Firmware version | Bring-up result | Buffer | R16 value | Fitted options (R17 value, R20, J5) |
-|---|---|---|---|---|---|---|
-| | | | | | | |
-| | | | | | | |
-| | | | | | | |
-| | | | | | | |
-| | | | | | | |
+| Board number | Module MAC | Firmware version | Bring-up result | Buffer | Fitted options (R17 value, J5) |
+|---|---|---|---|---|---|
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
+| | | | | | |
 
 Loose parts to order together with the boards, not before: Nexperia 74HCT245D,653 (C5979) and SOIC-20 wide
-breakout boards; spare ALS-PT19 (C146233); R16 and R20 spares in 10 kohm (C17414), 47 kohm (C17713), 100 kohm (C149504) and 470 kohm (C17709);
+breakout boards;
 R17 values: 0805 in 10, 22, 33 and 47 ohm; a STEMMA QT cable.
 
 ## Before production
@@ -300,8 +286,8 @@ Check these in the firmware and its written procedures before a production run.
 | [ ] | Watchdog: is it on in the release build, and does a forced hang of the main loop with the panel lit reset the board (`CONFIG_ESP_TASK_WDT_PANIC`)? | Only a warning appears, or the panel stays lit |
 | [ ] | Watchdog feed: is it fed only from the main loop, after the display refresh and the other critical work have advanced? | An interrupt or a timer callback feeds it whatever the program does |
 | [ ] | Brownout detector: is it on in the release build (`CONFIG_ESP_BROWNOUT_DET`), with level 2.84 V or higher (our choice)? | It is off, or the level is lower |
-| [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and do TP14 and TP15 agree with a meter at two voltages? | It reads raw counts |
-| [ ] | ADC range: does the firmware treat clipped readings (PANEL_I near 0 V, ALS_OUT in bright light) as "below" or "above" the range? | A clipped reading is used as a measurement |
+| [ ] | ADC calibration: does the firmware read ADC1 through ESP-IDF's calibration functions, and does TP15 agree with a meter at two voltages? | It reads raw counts |
+| [ ] | ADC range: does the firmware treat clipped readings (PANEL_I near 0 V) as "below" the range? | A clipped reading is used as a measurement |
 | [ ] | Updates over the air: does the partition table have two app slots, each with room for today's image to grow? | Only one app slot, or an image that cannot grow |
 | [ ] | Secure Boot v2: is it on, are images signed, and is it written down who holds the private key? | It is off, images are not signed, or no key holder is recorded |
 | [ ] | Flash encryption: is it on, in release mode? | It is off, or not in release mode |

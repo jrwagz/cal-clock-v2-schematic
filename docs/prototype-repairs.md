@@ -24,7 +24,7 @@
 | **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 1 (0 is no better) and `clkphase` false. 47 ohm in R17, if `J4.13` shows over 1.4 V after its falling edge (M7). 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
 | Dead GPIO, or no Wi-Fi | Low | Wrong at the chip's own pin | Lift the buffer's input leg and wire it to a J6 hole. Or a new U3 | Iron. U3: hard, only without J4 |
 | Current sensor wrong | Spread: sure. Fault: low | Meter on R18 against `TP15` (M2) | Calibrate. R18 open: a new R18. A 0 ohm part (C2988666) gives panel power but no reading, and the test firmware then goes dark | Iron |
-| ALS_OUT unusable | Middle | `TP14` in light and dark | The same in both: turn U6. Weak: another R16. Or use U8 | U6: air. R16: iron |
+| Light sensor U8 silent | Low | T0 does not find address 0x10. Nothing on J5 | Low level at `U8.4` and `U8.1` (M11). Reflow its four leads, or turn it. R6 and R7. A new U8. Without it: a fixed brightness | Iron |
 
 **Cannot be saved:** a board more than about 2 mm off the panel, a panel fed backwards, a wrong place of the antenna, torn shell pads of J1.
 

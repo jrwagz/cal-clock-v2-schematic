@@ -147,7 +147,7 @@ Steps for any edit:
 2. **Branch** in your own worktree, and commit before and after each edit:
    `git worktree add ../my-change -b my-change origin/main`
 3. **Edit**, live or scripted:
-   - *Live:* section 5. Good for "move R20 by 0.1 mm". A moved part does not take its tracks along.
+   - *Live:* section 5. Good for "move R19 by 0.1 mm". A moved part does not take its tracks along.
    - *Scripted:* a short script for KiCad's Python, when the MCP has no tool or the edit must be exact and repeatable. Close KiCad first.
 4. **Refill the zones and save.** The example below does both.
 5. **Undo the noise:** `git checkout calclock.kicad_pro`, unless you meant to change project settings.
@@ -163,7 +163,7 @@ A small scripted edit, saved as `build/edit.py`:
 import pcbnew
 
 board = pcbnew.LoadBoard("calclock.kicad_pcb")
-part = board.FindFootprintByReference("R20")
+part = board.FindFootprintByReference("R19")
 part.Move(pcbnew.VECTOR2I_MM(0, 0.1))
 pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 pcbnew.SaveBoard("calclock.kicad_pcb", board)
@@ -196,7 +196,7 @@ open -n -a "/Applications/KiCad/PCB Editor.app" --env KICAD_CONFIG_HOME="$PWD/bu
 ```
 
 The `perl` line switches on the API in the copied settings only. Then do section 5 from the `mkdir` line on, in this folder.
-Try "Move R20 by 0.1 mm, refill the zones and save", then run `check.py`. To start again, close KiCad and run `git checkout .`
+Try "Move R19 by 0.1 mm, refill the zones and save", then run `check.py`. To start again, close KiCad and run `git checkout .`
 
 ## 8. Traps
 

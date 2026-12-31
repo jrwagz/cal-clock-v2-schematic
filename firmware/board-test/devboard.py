@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 PENV = HERE.parents[1] / "build/pio/penv/bin"
 STATUS = re.compile(
     r"t=(?P<t>\d+) board=\d+ T(?P<mode>\d)(?P<tx>\+burst|\+full)? (?P<state>dark|holds|climbs|lit) level=(?P<level>\d+)/(?P<top>\d+) "
-    r"gpio9=(?P<mv>-?\d+)mV .*?(?P<sim> SIMULATED)? als=.* reset=(?P<reset>\S+)"
+    r"gpio9=(?P<mv>-?\d+)mV .*?(?P<sim> SIMULATED)? lux=.* reset=(?P<reset>\S+)"
 )
 PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P<oe>[\d.]+)% phase=(?P<phase>\w+) drive=(?P<drive>\d)")
 INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+)")
@@ -182,7 +182,7 @@ def check_refusals(b):
 def check_panel(b):
     b.ask("test panel", "SIMULATED PANEL")
     b.ask("allow", "REFUSED")
-    b.wait(" SIMULATED als", 3)
+    b.wait(" SIMULATED lux", 3)
     return "simulated panel on, allow refused with it"
 
 

@@ -258,7 +258,7 @@ def made_up_board():
         "J4": part(20, 20, back=True),
         "J2": part(50, 50, "SIDE_ENTRY"),
         "U3": part(50, 6, keepouts=[antenna]),
-        "U6": part(95, 5),
+        "U8": part(95, 5),
         "D2": part(30, 5),
         "D3": part(20, 60, angle=270.0),
     }

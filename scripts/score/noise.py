@@ -44,8 +44,8 @@ PARALLEL = math.cos(math.radians(45))
 
 # Resistors (ohm) and capacitors from a net or pin to a quiet rail: schematic values
 SHUNT_R = {"EN": 10e3, "BOOT_IO0": 10e3, "BTN_USER": 10e3, "HUB_OE_MCU": 10e3, "I2C_SDA": 5.1e3, "I2C_SCL": 5.1e3, "RGB_DATA_MCU": 10e3, "ALS_OUT": 47e3}
-SHUNT_C = ("C6.1", "C11.1")  # 100 nF or more: it holds its node
-LATER_C = ("C13.1",)  # the same, on boards that have it
+SHUNT_C = ("C6.1",)  # 100 nF or more: it holds its node
+LATER_C = ("C11.1", "C13.1")  # the same, on boards that have it. C11: with the analog light sensor, until v0.1.0-alpha.13
 # Series resistors between two nets (ohm). R17 splits the clock after its buffer. A board without R17 has one net there.
 SERIES = {("R12.1", "R12.2"): 330, ("R17.1", "R17.2"): 0.01}
 

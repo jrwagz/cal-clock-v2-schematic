@@ -23,7 +23,7 @@ CAP_PINS = (
     ("C15", "U8.2", "U8.3"),
 )
 # Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
-NOT_SUPPLY = {"C6": "reset delay", "C11": "light sensor filter", "C13": "current sensor filter"}
+NOT_SUPPLY = {"C6": "reset delay", "C13": "current sensor filter"}
 # 0.2 mm is our clearance: a pad closer than this to the straight line is in the way.
 PAD_CLEARANCE = 0.2
 

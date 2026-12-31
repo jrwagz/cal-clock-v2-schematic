@@ -51,7 +51,6 @@ SCENARIOS = {
     "C4: 10 uF like C3 and C8": (lambda d: fit(d, C4=C_10U), ()),
     "U2: LDL1117-3.3 (other pinout)": (lambda d: fit(d, U2=LDL), ()),
     "U2: AMS1117-3.3, Basic (other pinout)": (lambda d: fit(d, U2=AMS), ()),
-    "Remove U6, R16 and C11 (light sensor)": (lambda d: without(d, "U6", "R16", "C11"), ()),
     "Remove D2, R12, R13, C12 (RGB LED)": (lambda d: without(d, "D2", "R12", "R13", "C12"), ()),
     "Remove D3, D4, R14, R15 (power LEDs)": (lambda d: without(d, "D3", "D4", "R14", "R15"), ()),
     "Remove SW2, SW3 (BOOT, RESET)": (lambda d: without(d, "SW2", "SW3"), ()),

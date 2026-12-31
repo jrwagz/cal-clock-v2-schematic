@@ -16,8 +16,6 @@
 #define PIN_OE 21
 #define PIN_LED 5
 #define PIN_USER 4
-#define PIN_ALS_OUT 2
-#define PIN_ALS_RANGE 1
 #define PIN_PANEL_I 9
 #define PIN_SDA 42
 #define PIN_SCL 41

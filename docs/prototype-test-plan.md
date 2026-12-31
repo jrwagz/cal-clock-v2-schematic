@@ -20,14 +20,14 @@ All points are on the side with the parts, and the board can stay on the panel. 
 
 | Point | Printed | From left, top | Point | Printed | From left, top |
 |---|---|---|---|---|---|
-| `TP1` | +5V (beside "BENCH 5V IN") | 22, 56 | `TP14` | ALS | 81, 6 |
-| `TP2` | 3V3 SENSE ONLY | 58, 74 | `TP15` | IO9 | 24, 26 |
-| `TP3` | GND (beside TP1) | 18, 56 | `TP16` | VBUS | 9, 68 |
-| `TP4` | OE | 60, 22 | `TP17` | +5V PANEL | 48, 64 |
-| `TP8` | TX | 64, 5 | `C1.1` | - (left pad, VBUS) | 12, 68 |
-| `TP9` | RX | 65, 7 | `C1.2` | - (right pad, **ground**) | 14, 68 |
-| `TP10` | GND (beside RX) | 68, 7 | `C2.1` | - (left pad, +5V) | 24, 51 |
-| `TP12` | EN | 13, 11 | `C2.2` | - (right pad, **ground**) | 29, 51 |
+| `TP1` | +5V (beside "BENCH 5V IN") | 22, 56 | `TP15` | IO9 | 24, 26 |
+| `TP2` | 3V3 SENSE ONLY | 58, 74 | `TP16` | VBUS | 9, 68 |
+| `TP3` | GND (beside TP1) | 18, 56 | `TP17` | +5V PANEL | 48, 64 |
+| `TP4` | OE | 60, 22 | `C1.1` | - (left pad, VBUS) | 12, 68 |
+| `TP8` | TX | 64, 5 | `C1.2` | - (right pad, **ground**) | 14, 68 |
+| `TP9` | RX | 65, 7 | `C2.1` | - (left pad, +5V) | 24, 51 |
+| `TP10` | GND (beside RX) | 68, 7 | `C2.2` | - (right pad, **ground**) | 29, 51 |
+| `TP12` | EN | 13, 11 |  | |  |
 | `TP13` | IO0 | 85, 14 |  | |  |
 
 **Never put 5 V on `TP2`** ("3V3 SENSE ONLY"): it destroys the module, also through the 10 ohm resistor.
@@ -65,7 +65,7 @@ All points are on the side with the parts, and the board can stay on the panel. 
 Do this on every board, with nothing plugged in. Wear a wrist strap. Number the five boards and photograph both sides.
 **Measure the resistance table on all five boards before one of them gets power.** One board differs: that board has a fault. All differ in the same way: the design or this table is wrong, so stop.
 
-1. Look at the direction of the 19 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
+1. Look at the direction of the 18 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
    - **C1 first, on each new board:** its two pads have very unequal copper (5.8 and 1.5 mm), so it is the likeliest part to stand up or sit crooked.
    - **The pins of J1:** bridges, dry joints, a part that sits askew. The paste is as wide as the pads, so a slightly shifted print can bridge them.
@@ -163,7 +163,7 @@ Do M7 before M8, because its result sets the drive strength.
 | M8 | 10, 16 or 20 MHz? | Clock speed, type of buffer | all |
 | M9 | Does +3V3 stay up while the radio sends? | Capacitors at U2 and U3 | one |
 | M10 | Does plugging in overload anything, and does the chip always start? | Soft start and a reset chip on the next board; which supply | one |
-| M11 | Which light sensor is better? | U6 or U8 in production | all |
+| M11 | Does the light sensor read right, and does our own light disturb it? | Firmware: brightness, D2 off while reading | all |
 | M12 | What do panel and case cost the Wi-Fi? | Metal, paint and cables near the antenna | one |
 
 ### M1. The supply alone under load
@@ -279,7 +279,7 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 |---|---|---|
 | Panel's back | 70 C | Our choice; look up the panel's own limit |
 | J1, metal shell | 80 C | Highest working temperature of its maker |
-| Air beside U3 | 80 C | Module: 85 C of air. The light sensors and D2 have the same limit |
+| Air beside U3 | 80 C | Module: 85 C of air. The light sensor and D2 have the same limit |
 | Air beside F1 | 64 C | F1 carries less current when it is hot: [F1 table](design-decisions.md#circuit) |
 | U2, tab | 110 C | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150 C |
 | A box of PLA | 50 C | It goes soft near 60 C |
@@ -404,36 +404,18 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
   Expect a normal start or no interruption every time. When +3V3 is gone, EN needs 10 to 18 ms to fall under its reset level, so short gaps may not reset the chip; C2 also bridges the first milliseconds.
   Write down the gap at `TP2`, not the one of the switch. **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat. If it still hangs, tell the owner: reset chip on the next board.
 
-### M11. The two light sensors side by side
+<a id="m11-the-two-light-sensors-side-by-side"></a>
 
-- **Probe:** `TP14` (ALS_OUT) against `R16.2`, meter on 2 or 20 V DC, for U6. U8 has no test point: read lux from the firmware. A phone is not a lux meter; borrow one, or use U8 as the reference.
-- **Firmware:** T8. D2 off. Both sensors behind the same window, room lit by the same lamp.
-- **Expect at U6:** 7 mV per lux: 7 mV at 1 lx, 71 mV at 10, 0.36 V at 50, 0.71 V at 100, and no more change above about 400 lx. These are typical values. **The weakest allowed part gives a third:** 2.3 mV per lux, 0.23 V at 100 lx (5 uA at least, 15 uA typical, no maximum: Everlight data sheet, p. 4; calculated, Dec 30, 2026). Under 0.2 V at 100 lx: check R16 and the direction of U6.
-  The ADC's own error of 10 mV equals 1.4 lx, so U6 is weak below about 10 lx.
-- **One value of U6 is the mean of 25 readings, 4 ms apart. Never 10 ms apart:** a lamp on 50 Hz mains flickers 100 times per second, so all readings would hit the same point of its flicker, up to 32 % wrong (calculated, Dec 30, 2026).
-  The test firmware does this, so a mains lamp is fine. It reads with 0 dB until a reading passes 800 mV, and with 12 dB (error up to 50 mV, about 7 lx) from there until all stay under 600 mV.
+### M11. The light sensor
+
+- **Probe:** U8 has no test point: read lux from the firmware. A phone is not a lux meter; borrow one, or compare the boards with each other.
+- **Firmware:** T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
+- **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V. U8 needs 0.4 V or less (Vishay data sheet rev. 1.8, p. 2);
   U3 promises only 0.34 V, so 0.06 V is left in the worst case (calculated, Dec 30, 2026). **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
-- **Then:** dark room, panel from black to 1.5 A, D2 off and on. Neither sensor should change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
-- **Decides:** U6 is much cheaper. Keep it if, after one correction for all boards, the five boards agree within 25 % from 10 to 400 lx and can tell 1 from 5 lx (our choice). Otherwise U8. The known spread makes this hard to pass: write down also how well they agree after one correction **for each board**.
-- **Outside:** U6 reads the same in light and dark: it is turned (nothing marks it on top). It is near 3.3 V already at 200 lx: a smaller R16.
-- **The window of the case** (one board, once the back is printed; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): even light from all sides, not one lamp, for example a white sheet close behind the clock, lit from both sides. About 100 lx at the sensors.
-  Read `TP14` and the lux of U8 without the back, then with it, nothing else moved. With / without, calculated: plain hole 6 % (U6) and 7 % (U8); white funnel 35 and 62 % (+/-10 points).
-  **Outside, under 25 % with the funnel** (our choice): look for a sensor beside the opening, or a funnel that is not white. The plain hole has no pass value: it is too dark.
-  Then cover the window and switch the panel from black to white (1.5 A, for a minute at most): neither sensor may change by more than 1 lx. If one does, the foot of the shade is not tight.
-- **Optional, the very last test: 470 kohm for dim rooms.** Only after everything else is measured, on one board that has passed everything, **not board 1**. All numbers are calculated (Dec 30, 2026), nothing is measured. On paper only: the guided test cannot do it, because its limits belong to 47 kohm and the test firmware cannot switch GPIO1.
-  1. Adapter off, power off, `TP1` under 1 V, board off the panel. By hand: R16 = **470 kohm** (C17709) in place of 47 kohm, and **10 kohm** (C17414) on the empty R20. Look for bridges.
-  2. Firmware T8, no panel. Dim range: as it is. Bright range: a thin wire from `R20.2` to `R16.2` (ground), put on and taken off without power. It stands for GPIO1 driven low; the test firmware leaves that pin alone. Read U6 in the firmware: a meter at `TP14` reads 4.5 % low in the dim range.
-
-     | U6, typical part (weakest: a third) | Covered | 10 lx | 100 lx |
-     |---|---|---|---|
-     | Dim range | Under 11 mV (1 lx). The data sheet allows 47 mV | 0.71 V | Full, about 3 V |
-     | Bright range, with the wire | About 0 mV | 15 mV | 0.15 V |
-
-  3. Wire off. **20 resets** with the light at U6 between 20 and 28 lx, then **20 power-ups** between 60 and 111 lx. For another U6 than the typical one: set the light for the resets so that `TP14` reads 1.4 to 2.0 V, then take the meter off; use 3 to 4 times that light for the power-ups.
-     Before each power-up `TP1` is under 1 V. All 40 must start. In this band the ESP32-S3 may fail to start (see "Start in medium light" in the [bring-up](../panel-verification.md#bring-up)).
-  4. **It decides the values for the production board.** 470 and 10 kohm only if all 40 start and the covered reading stays under 11 mV, also at 40 C. Otherwise 47 kohm without R20. Write the numbers down and tell the owner.
-  5. **Back:** without power, take off R20, fit R16 = 47 kohm (C17713), look for bridges. At 100 lx U6 reads 0.71 V again (0.23 V at least). Until then mark the board "R16 = 470 k": the limits of the guided test are wrong for it.
+- **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
+- **Decides:** how the firmware turns lux into brightness, and whether it must switch D2 off while it reads: D2 is 61 mm from the light spot, not the 65 mm that we wished for.
+- **Outside:** no lux at all: U8 is turned, or R6 or R7.
 
 ### M12. Wi-Fi signal, bare board against closed clock
 
@@ -474,7 +456,7 @@ The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). T
 - Refuse white over 1.0 A until the serial command "allow". Go dark if GPIO9, averaged over 0.1 s, passes 1.15 A without "allow" or 2.3 A with it, or if the main loop hangs (watchdog).
   Use the larger of the raw and the corrected current, so that a wrong calibration cannot raise the limit.
 - Commands and readings on the serial line (`TP8`, `TP9`, ground `TP10`, 115,200 baud), because USB is in use by the supply. The USER button steps through the modes.
-- One log line per second: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), ALS_OUT in mV, lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
+- One log line per second: time, mode, brightness step, GPIO9 in mV and A (raw and corrected), lux of U8, chip temperature, Wi-Fi signal, reason of the last reset.
 - Start values: 10 MHz, `clkphase` false, drive strength 1, 200 pictures per second asked of the library (60, 200 or 500 by command). Keep the same rate when clocks are compared.
 
 | Mode | What it does | For |
@@ -487,7 +469,7 @@ The firmware is in [`firmware/board-test/`](../firmware/board-test/README.md). T
 | T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
 | T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
 | T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
-| T8 Light sensors | U6 as the mean of 25 readings, 4 ms apart, U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
+| T8 Light sensor | U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
 | T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |
 
 ## 5. Results
@@ -530,7 +512,6 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M10 EN at 0.8 V after +3V3 at 2.8 V, A / B / C | 1 to 3.5 ms | | - | - | - | - |
 | M10 HUB_OE late at plug-in | 0 to 0.4 ms | | - | - | - | - |
 | M10 bad starts after gaps, of 60 | 0 | | - | - | - | - |
-| M11 U6 at 10 / 100 lx | 0.07 / 0.71 V, a third at least | | | | | |
 | M11 U8 at 10 / 100 lx | 10 / 100 lx | | | | | |
 | M12 clock minus bare board: all / front / back | -0.5 / -3 / +2 dB | | - | - | - | - |
 
@@ -545,4 +526,4 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | Slots closed, expect 80 / 74 C | | |
 | Slots open, with the ring, expect 72 / 60 C | | |
 
-**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz, light sensor ______
+**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz
