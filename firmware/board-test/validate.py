@@ -46,6 +46,7 @@ IDLE_MINUTES = 20  # nobody answers while the panel is lit: dark
 WATCH_S = 60  # the firmware makes the panel dark after this silence, for example if this computer falls asleep
 BEAT_S = 15  # a sign of life while we wait
 READINGS = 50  # M12: in each direction
+QUICK_S = 60  # M4: a cold board counts as cold for so long after it got power (our choice)
 FEW = 5  # --redo clears so many results without a question
 
 
@@ -114,7 +115,7 @@ def load_steps(role, path=HERE / "steps.toml"):
                 s = {k: fill(v, words) if words else v for k, v in raw.items()}
                 s["phase"], s["boards"] = phase, s.get("boards", phase.get("boards", "all"))
                 s["ready"], s["print"] = speak(s.get("ready", "")), data["pads"]
-                s["one_meter"] = speak("<METER>")
+                s["one_meter"], s["on"] = speak("<METER>"), speak("<ON>")
                 if " to " in s.get("at", ""):
                     s["at"], s["gnd"] = s["at"].split(" to ")
                 s.setdefault("min", 0.1 if s["how"] == "auto" else 1)
@@ -719,7 +720,7 @@ class Run:
             try:
                 if step["send"]:
                     self.bring(step)
-                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_line", "heat_cap", "u2_closed"):
+                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_line", "heat_cap", "u2_closed", "chip_room", "heat_chip"):
                     self.connect()
                 if step.get("wait") and tries == 1:
                     self.hold(step["wait"], f"{'; '.join(step['send'])} runs")
@@ -778,6 +779,7 @@ class Run:
 
     def judge(self, step, value):
         low, high = POSSIBLE[step["expect"].kind]
+        low = min(low, -high) if step.get("signed") else low
         if any(r.beyond(value) for r in step["stop"]) or not low <= value <= high:
             return "STOP"
         if step.get("half"):
@@ -786,13 +788,48 @@ class Run:
                 return "STOP"
         return "PASS" if step["expect"].has(value, step.get("tolerance", 0)) else "OUTSIDE"
 
+    def chip(self, count, since=0):
+        """Mean of the chip's own temperature in the last `count` lines after line `since` of the log, as it is printed."""
+        found = [float(m[1]) for line in self.b.log[since:] if (m := re.search(r" chip=(-?[\d.]+)C", line))][-count:]
+        if not found:
+            raise self.dev_failed("the lines have no chip=")
+        return statistics.mean(found)
+
+    def do_chip_room(self, step):
+        """What to add to each chip= of this board. Only a board that is as cold as the room can tell."""
+        self.b, wanted = None, Range(step["room"])
+        room = self.number(step, "room", "  The thermometer beside the board, still without power:", wanted, skip=False)
+        if not wanted.has(room):
+            raise self.dev_failed(f"the room must have {wanted.text}")
+        self.word(step, "power", f"  NOW, and be quick: {step['on']}", ("ok",))
+        self.connect()
+        for _ in self.b.lines(2):  # the rest of its start text
+            pass
+        first = len(self.b.log)
+        age = int(self.status(10)[-1]["line"].split("t=")[1].split()[0])
+        if age > QUICK_S:
+            raise self.dev_failed(f"the board has had power for {age} s and is warm already. {step['bad']}")
+        shown = self.chip(10, first)
+        return room + float(step["arg"][0]) - shown, f"room {room:.1f}, chip= {shown:.1f} C", {}
+
+    def do_heat_chip(self, step):
+        """Panel's back minus corrected chip= at a settled point; with two points, the difference between them."""
+        r, out, said = self.file.data["results"], [], []
+        for name in step["arg"]:
+            back, chip = r[name]["rounds"][-1]["back"], r[name]["chip"][-1] + r["chip_room"]["value"]
+            out.append(back - chip)
+            said.append(f"back {back:.0f}, chip {chip:.0f} C")
+        return out[0] - sum(out[1:]), "; ".join(said), {}
+
     def heat(self, step):
         limits = {n: float(v) for n, v in (t.split() for t in step["limits"])}
         names = {"room": "the room", "air": "air 10 mm behind the board", "airF1": "air beside F1", "back": "panel's back", "U2": "U2, tab", "U3": "U3, can", "F1": "F1.2", "J1": "J1, shell"}
         self.person.say(f"  Expected: {', '.join(step['points'])} C. STOP at: {', '.join(step['limits'])} C.")
-        last, rounds = None, []
+        last, rounds, chip = None, [], []  # chip: what the chip says of itself at each reading, not corrected
         while True:
+            begin = len(self.b.log)
             self.hold(10, step["ask"])
+            chip.append(self.chip(60, begin))
             now, limit = {}, None
             for n, text in names.items():
                 now[n] = self.number(step, f"point:{n}", f"  {text}:", Range("5 to 150 C"), skip=False)
@@ -802,14 +839,14 @@ class Run:
                     self.person.say(f"  Limit at {text}. The panel is dark now. {step['bad']} Read the others quickly.")
             rounds.append(now)
             if limit:
-                return self.file.put(step, step["at_limit"], note=f"stopped by a limit: {limit}. " + ", ".join(f"{n} {v:.0f}" for n, v in now.items()), rounds=rounds)
+                return self.file.put(step, step["at_limit"], note=f"stopped by a limit: {limit}. " + ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f", chip= {chip[-1]:.0f}", rounds=rounds, chip=chip)
             self.alive(step)
             if last and all(abs(now[n] - last[n]) <= 1 for n in now):
                 break
             last = now
         wrong = self.beyond(step, now)
-        note = ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f" C after {10 * len(rounds)} min" + (f"; outside: {', '.join(wrong)}" if wrong else "")
-        self.file.put(step, "OUTSIDE" if wrong else "PASS", note=note, rounds=rounds)
+        note = ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + f", chip= {chip[-1]:.0f} C after {10 * len(rounds)} min" + (f"; outside: {', '.join(wrong)}" if wrong else "")
+        self.file.put(step, "OUTSIDE" if wrong else "PASS", note=note, rounds=rounds, chip=chip)
 
     def beyond(self, step, now):
         """The points outside their range."""
@@ -911,7 +948,7 @@ def report(file, bench=None):
     rows = []
     for s in steps:
         g = res.get(s["id"])
-        if g and s["how"] not in ("look", "do") and g["result"] not in ("SKIPPED", "NOT NEEDED") and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
+        if g and s["how"] not in ("look", "do") and g["result"] not in ("SKIPPED", "NOT NEEDED", "LIMIT") and not s["id"].startswith("ohm_J4.") and not (s.get("quiet") and g["result"] == "PASS"):
             rows.append((s["id"], show(s, g) + ("" if g["result"] == "PASS" else f" **{g['result']}**"), s["expect"].text if s["expect"] else ""))
     pins = [(res[s["id"]]["value"], s) for s in steps if s["id"].startswith("ohm_J4.") and s["id"] in res and res[s["id"]]["value"] is not None]
     if pins:

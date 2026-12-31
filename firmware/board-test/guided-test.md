@@ -22,6 +22,8 @@
 | Second board | 179 | 41 | About 3 h 5 min, and 8 hours of heat tests |
 | First board | 255 | 54 | About 6 h 20 min, and 9.5 hours of heat tests |
 
+- **The chip's own temperature sensor (M4, first and second board)** adds 8 steps to this table, 7 of them automatic: about 20 min, and 2 hours of waiting. Every heat reading also stores
+  what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
 - **A known point comes first** in each group of checks that a lead in the air would pass: ground to ground, or 5 V. If it does not read right, nothing after it counts.
 - **PORT** is the 3.3 V serial adapter at TP8 to TP10 (`ls /dev/cu.*`), its supply wire off, with 1 kohm in both data wires. **Board power first, adapter last;

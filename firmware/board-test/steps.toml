@@ -6,7 +6,7 @@
 # how: look (yes or no), meter, scope (a number with its unit), auto (the firmware answers), do (an action), heat (readings until steady)
 # gate: true = protects what follows: every later step stays blocked until this one has passed. `stop` = switch off at once.
 # boards: all (if not given), two = first and second board, first = one board only, bench = supplies and box, no board
-# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge', or repeats another reading
+# quiet: true = a passed reading stays in the file of the board, but not on its page: it only says 'no bridge' or 'done', or repeats another reading
 # known: true = a point whose reading is certain, at the start of a group. A lead that touches nothing cannot pass it. Every protecting step that would pass
 #      with a lead in the air names one in `needs`; prove_validate.py checks that.
 # optional: true = 'skip' means 'not needed here': the board can still be GOOD, and what needs this step is not needed either
@@ -632,6 +632,7 @@ setup = "Unplug supply A. Board off the panel, J2 empty. The J4 socket is NOT so
 
 [[phase.step]]
 id = "load"
+quiet = true
 how = "auto"
 do = "load"
 ready = "Hold BOOT, plug the computer into J1, release BOOT."
@@ -643,6 +644,7 @@ min = 3
 
 [[phase.step]]
 id = "serial"
+quiet = true
 how = "auto"
 do = "serial"
 at = "TP8 to TP10"
@@ -1874,8 +1876,25 @@ boards = "two"
 setup = "Thermocouples with polyimide tape: tab of U2 (U2.2), can of U3, shell of J1, F1.2 (tape UNDER it: it carries +5V), panel's back, air 10 mm behind the board, air beside F1; one more thermometer for the room. Leave this window open: it reads the board, and switches to dark if nobody answers for 20 minutes."
 
 [[phase.step]]
+id = "chip_room"
+how = "auto"
+do = "chip_room"
+arg = ["1"]
+room = "20 to 28 C"
+signed = true
+ready = "<OFF> Cable off J2, board OFF the panel, a thermometer beside it. Leave it so for at least 1 hour, in a room of 20 to 28 C. Do not switch on yet."
+ask = "Correction of the chip's own sensor: room + 1 - mean of the first 10 lines"
+expect = "-10 to 10 C"
+own = "no value is known; more than 10 C means a wrong reading (our choice)"
+bad = "Off for 1 hour, then once more. The same again: tell the owner, the rule for the firmware needs this sensor."
+src = ["plan: **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it. Switch on, mode T0, and take the mean of `chip=` in the first 10 lines. Correction = room + 1 - mean.", "plan: | M4 correction of the chip sensor |"]
+min = 5
+hours = 1
+
+[[phase.step]]
 id = "box_not_pla"
 how = "look"
+ready = "<OFF> Board back onto the panel, cable into J2, thermocouples as at the start of this part. <ON>"
 ask = "The box is NOT made of PLA?"
 bad = "PLA goes soft near 60 C: the closed box is only allowed to 50 C, which every closed test passes. Use another box."
 src = ["plan: | A box of PLA | 50 C |"]
@@ -1931,6 +1950,23 @@ src = ["plan: **Closed box:** the panel's back should reach its stop at 70 C at 
 min = 0
 
 [[phase.step]]
+id = "heat_T2"
+quiet = true
+after_id = "heat_open_0.5"
+needs = ["heat_open_0.5"]
+how = "heat"
+send = "t2 0.5"
+ask = "Still open, 0.5 A, now without Wi-Fi"
+points = ["U2 34", "U3 34", "F1 28", "J1 28"]
+at_limit = "OUTSIDE"
+limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
+bad = "It is far too hot for an open board."
+own = "the point with the least heat; the values are those with Wi-Fi, so U3 may be cooler"
+src = ["plan: Repeat one point with T2, without Wi-Fi", "plan: | Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 |", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |"]
+min = 12
+hours = 1
+
+[[phase.step]]
 id = "heat_F1_{0}"
 each = [["0.5", "t5 0.5", "22 to 37 mV"], ["2.1", "allow; t5 2.1", "82 to 117 mV"]]
 after_id = "heat_open_{0}"
@@ -1943,6 +1979,40 @@ expect = "{2}"
 bad = "Rising: F1 is overloaded. Lower the cap."
 src = ["plan: Check F1 by its voltage too", "plan: 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A"]
 min = 0.5
+
+[[phase.step]]
+id = "heat_chip_{0}"
+each = [["open_0.5", "-10 to 7 C", "7 C", "Open on the table -3 at 0.5 A", "7 C at 0.5 A", "yes"],
+  ["open_1.5", "5 to 11 C", "21 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A", "yes"],
+  ["open_2.1", "9 to 18 C", "29 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A", ""],
+  ["closed_0.5", "-10 to 7 C", "7 C", "Closed box -3 at 0.5 A", "7 C at 0.5 A", "yes"],
+  ["closed_1.0", "1 to 5 C", "14 C", "Closed box -3 at 0.5 A, +3 (1 to 5) at 1.0 A", "7 C at 0.5 A, 14 C at 1.0 A", ""]]
+needs = ["chip_room", "heat_{0}"]
+how = "auto"
+quiet = "{5}"
+do = "heat_chip"
+arg = ["heat_{0}"]
+signed = true
+ask = "Panel's back minus corrected chip reading, {0} A"
+expect = "{1}"
+own = "at 0.5 A only the middle, -3, and the limit are known; -10 is our choice"
+bad = "Under {2} the proposed rule for the firmware still holds. Over it the rule would let the panel's back over 70 C: set its 14 higher, or a sensor on the panel's back at J5."
+src = ["plan: {3}", "plan: **It must stay under 14 x A:** {4}", "plan: | M4 panel's back minus corrected chip:"]
+min = 0
+
+[[phase.step]]
+id = "heat_chip_T2"
+needs = ["chip_room", "heat_T2"]
+how = "auto"
+do = "heat_chip"
+arg = ["heat_T2", "heat_open_0.5"]
+signed = true
+ask = "The same at 0.5 A without Wi-Fi: how much more"
+expect = "0.5 to 5.5 C"
+own = "3 C, give or take 2.5: the chip shows whole degrees, and settled means within 1 C"
+bad = "The chip does not cool without Wi-Fi as calculated: the 14 in the rule for the firmware needs both cases."
+src = ["plan: Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler. **It must stay under 14 x A:** 7 C at 0.5 A"]
+min = 0
 
 [[phase.step]]
 id = "warm_pixels"
@@ -2151,6 +2221,7 @@ min = 4
 
 [[phase.step]]
 id = "wifi_clear"
+quiet = true
 how = "auto"
 do = "wifi"
 arg = ["clear"]
@@ -2195,10 +2266,6 @@ left = [
   ["plan", "**Only board 1 goes onto a panel with power until it has passed step 11.**", "An order between boards: it is in the setup text of the part 'bench'"],
   ["plan", "| Static discharge | Discharge gun", "Not possible at home"],
   ["plan", "| True height of the 1 ns spikes", "Needs a 500 MHz scope; M7 has the table for 100 MHz"],
-  ["plan", "**Chip sensor, corrected once per board,**", "By hand in M4, with a serial terminal in place of validate.py: the firmware prints chip= in every line, but validate.py does not read it"],
-  ["plan", "**Panel's back minus corrected chip reading,**", "The same"],
-  ["plan", "| M4 correction of the chip sensor |", "The same"],
-  ["plan", "| M4 panel's back minus corrected chip:", "The same"],
   ["plan", "| Edge time of U3", "Needs a 500 MHz scope"],
   ["plan", "| Current inside a row", "Needs a current probe; peak_scope and m10_F1 stand in"],
   ["plan", "| Slots of 10 cm2 at bottom and top", "Only if M4 says that the case needs slots: then heat_closed_ again with --redo"],

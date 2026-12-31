@@ -136,6 +136,7 @@ static Reset boot(Reset why) {
         if (c.test == 'c') return last.trip = Trip::CRASH, Reset::CRASH;
         if (c.status_due(now)) {
             Shown s;
+            s.chip = of("chip", 40);
             s.t = now;
             s.mv = g.avg.mean();
             s.lux = c.real_board ? of("lux") : -1;
