@@ -254,7 +254,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - **Probe:** thermocouples with polyimide tape at the wide tab of U2 (`U2.2`), on the metal can of U3, on the shell of J1, and on `F1.2`. **`F1.2` carries +5V: put tape under the thermocouple.**
   Two more hang free in the air: 10 mm behind the board, and beside F1. One on the panel's back.
-  In the closed box two more, only to read, without a limit: flush in the seat of the panel where it carries most, near U3, and at the left keyhole. Write them down at the end of the runs at 0.5 and 1.0 A.
+  In the closed box two more, only to read, without a limit: flush in the seat of the panel where it carries most, near U3, and at the left keyhole. Write them down at the end of the runs at 0.5 and 1.0 A. The program keeps them in the file `boards/board-N.json`, not on the page.
 - **Firmware:** T5, always from low to high load. Settled means: nothing moves by more than 1 C in 10 minutes.
   In a slow box a reading may still be up to 6 C low (calculated): a point that close to its limit gets one more round, `--redo` at once, 20 minutes.
 - **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it.

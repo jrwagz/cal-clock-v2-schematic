@@ -2568,8 +2568,8 @@ min = 12
 
 [[phase.step]]
 id = "heat_seat_{0}"
-each = [["0.5", "yes"], ["1.0", ""]]
-quiet = "{1}"
+each = [["0.5"], ["1.0"]]
+quiet = true
 after_id = "heat_closed_{0}"
 needs = ["heat_closed_{0}"]
 optional = true
