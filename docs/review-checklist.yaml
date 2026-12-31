@@ -1117,7 +1117,7 @@
 - id: ENC-20
   rule: Every control works mechanically in the closed case.
   how: review
-  where: 'Enclosure review: press USER through its plunger and BOOT and RESET with a cut toothpick. Fail: a control that does not click, sticks or has no end stop.'
+  where: 'Enclosure review: press USER through its plunger and BOOT and RESET with a cut toothpick. Fail: a control that does not click or sticks. USER: soft tip, no hard stop (ENC-OPEN-2).'
   stage: bring-up
   reason: A control that fails in the case is lost to the user.
 - id: ENC-22
