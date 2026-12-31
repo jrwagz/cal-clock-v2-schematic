@@ -18,7 +18,7 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board with a program of your own (one pin low for 5, 10, 20, 50, 200 and 2,000 ms).
 - For repairs from evening 1 on: fine soldering iron, flux, hot air, and **a 65 W iron with a wide tip (2.4 mm) for J4, the tab of U2 and the shell of J1.** Leaded solder. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
-- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
+- For M5: the printed box (PETG, not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
 
 ### Loose parts and spares
 
@@ -205,14 +205,14 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 
 - The ranges come from the unknown case. The heat model itself, compared with published measurements of other boards, was up to 30 % too low and 39 % too high in the rise above the air.
   The module is assumed to draw 0.10, 0.15 and 0.20 A on average. The air was calculated for slightly more heat on the board, so it is somewhat too warm.
-- **The straight line** through 0.5 and 1.0 A is, in our model, at most 5 C wrong at 2.1 A (panel's back 5 too high, F1 3 too low).
 - **Thermal camera:** only with the case open, and with matte tape on U2, U3 and F1, because bare metal reads far too cold. Take the picture within 10 s of opening.
 - **Chip sensor:** the 1 C in the correction is what the chip warms itself at once (calculated).
 - **A sensor on our board does not help** in place of one at J5, because the panel is the hot part.
 - **The 14 on a wall:** panel's back minus chip at 2.1 A, room 35 C, from the [table of the rule](heat-tool.md#a-rule-for-the-firmware): shelf with slots 18 C, wall with slots 16, closed on a shelf 12, wall with blocked slots 0. The line is at 29.
-  With the rule the wall with slots settles at 0.61 A: chip and panel's back both 61 C. So a 14 that holds with slots on a shelf also holds on a wall. Measured in M4 are only the open board (13 C at 2.1 A) and the closed box: with slots, 25 C, it is 20 C by calculation.
-- **Settled too early:** with 1 C in 10 minutes, a box that needs an hour for two thirds of its warming (assumed) can still be 6 C low. Begun hot, straight after 2.1 A, it reads too warm at 0.5 A, and the line comes out too flat.
-- **Box with open slots:** the panel's back should reach 70 C at about 1.4 A (1.0 to 1.9). Panel's back minus corrected chip reading with T5: -1 C at 0.5 A, +6 (4 to 8) at 1.0 A, +13 (9 to 16) at 1.5 A.
+  With the rule the wall with slots settles at 0.61 A: chip and panel's back both 61 C. So a 14 that holds with slots on a shelf also holds on a wall. Measured in M4 are the open board (13 C at 2.1 A) and the case at 0.5 A.
+- **Ranges with open slots** (M4, M5) are those of the closed box, moved to the middle value; the wall is a straight line between calculated points.
+- **Settled too early:** with 1 C in 10 minutes, a box that needs an hour for two thirds of its warming (assumed) can still be 6 C low. Begun hot, straight after 2.1 A, it reads too warm at 0.5 A.
+- **Box with open slots, calculated:** the panel's back would reach 70 C at about 1.4 A (1.0 to 1.9). In PETG only the column of 0.5 A is run. Panel's back minus corrected chip reading with T5: -1 C at 0.5 A, +6 (4 to 8) at 1.0 A, +13 (9 to 16) at 1.5 A.
 
 | Middle values | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
 |---|---|---|---|---|
@@ -227,11 +227,11 @@ Why the stops stand where they are:
 | Air beside U3 | Module: 85 C of air. The light sensor and D2 have the same limit |
 | Air beside F1 | F1 carries less current when it is hot: [F1 table](design-decisions.md#circuit) |
 | U2, tab | The chip is then at most 127 C (1.10 W, about 15 C per W from tab to chip, from makers of the same package). Limit 150 C |
-| A box of PLA | It goes soft near 60 C |
+| Panel's back, in the PETG case | Our choice: 8 C under the 68 C at which PETG gives way under load |
 
 ### M5. The empty box
 
-The ring stops the air between the plates at the top and bottom. Without it the plates would be at 65 and 54 C with open slots.
+The ring stops the air between the plates at the top and bottom. With 2.5 and 1.0 W it counts for only about 2 C. Three times the heat, the clock at 1.5 A, would bring the panel plate to 80 C: too hot for PETG.
 
 ### M6. The clock edge
 
@@ -371,14 +371,12 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 
 | Boards 1 and 2 | Board 1 | Board 2 |
 |---|---|---|
-| M4 closed, 0.5 A: air / U2 / U3 / F1 / J1 | | |
-| M4 closed, 1.0 A: air / U2 / U3 / F1 / J1 | | |
-| M4 closed, panel's back at 0.5 / 1.0 A | | |
-| M4 closed, 1.5 A: first limit, after how many minutes | | |
-| M4 closed, 1.5 A by the line: air / panel's back / U2 / U3 / F1 / J1 | | |
-| M4 closed, 2.1 A by the line: the same | | |
+| M4 at 0.5 A, slots open, shelf: air / panel's back / U2 / U3 / F1 / J1 | | |
+| M4 at 0.5 A, slots open, wall: panel's back | | |
+| M4 at 0.5 A, slots closed: air / panel's back / U2 / U3 / F1 / J1 | | |
+| M4 panel's back with open slots, for a room of 35 C (at most 58) | | |
 | M4 correction of the chip sensor | | |
-| M4 panel's back minus corrected chip: closed 0.5 / 1.0 A; open 2.1 A | | |
+| M4 panel's back minus corrected chip: case 0.5 A; open 2.1 A | | |
 | M7 `U5.11`, lines fall | | |
 | M7 `U5.8`, drive 3 / 1: first spike, second spike | | |
 | M7 `J4.13` after its falling edge, T6 | | |

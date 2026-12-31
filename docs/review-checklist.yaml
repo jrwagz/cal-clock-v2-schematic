@@ -1082,7 +1082,7 @@
 - id: ENC-10
   rule: With the worst heat, light and airflow at the same time, every part of the product still works.
   how: review
-  where: 'Enclosure review: run the closed case at the highest room temperature, in the sun it can get, with openings as installed, panel at full current. Fail: a
+  where: 'Enclosure review: run the closed case at the highest room temperature, with openings as installed, panel at its cap of 0.5 A; the instructions forbid direct sun (PETG). Fail: a
     part above its rating or a function that stops.'
   stage: bring-up
   reason: Each stress alone can pass while the sum fails.
@@ -1612,15 +1612,15 @@
   rule: A case around a high-power build lets heat out through vents or airflow.
   how: review
   where: 'Case design, docs/enclosure-requirements.md section 5: slots with 10 cm2 free at the bottom and 9 cm2 at the top (ENC-HEAT-1, -2, -4), for a panel drawing up
-    to 2.1 A at 5 V. Fail: slots missing, smaller or at one end only; or no temperature test (docs/prototype-test-plan.md, M4) that shows J1, F1, U2, U3 and the panel''s back inside
-    their limits at 2.1 A, measured or by the line in M4.'
+    to 0.5 A at 5 V, the cap for a PETG case. Fail: slots missing, smaller or at one end only; or no temperature test (docs/prototype-test-plan.md, M4) that shows J1, F1, U2, U3 and the panel''s back inside
+    their limits at 0.5 A.'
   stage: enclosure
   reason: About 11 W at 2.1 A. By calculation, in a room at 25 C, the air behind the board reaches 70 C in a closed case and 41 C with the slots. F1 allows 64 C, 57 C with a load on J6.
 - id: ESM-21
   rule: Temperatures are tested early in development under real operating conditions.
   how: review
-  where: 'panel-verification.md, Supply tests: F1, J6 and U2 at 2.0 to 2.1 A on the open table, then the case at 2.1 A by the line in docs/prototype-test-plan.md, M4. Never
-    2.1 A in the closed case: the panel''s back reaches its stop first. Fail: the limits written in both, or a test not done.'
+  where: 'panel-verification.md, Supply tests: F1, J6 and U2 at 2.0 to 2.1 A on the open table, then the case at 0.5 A in docs/prototype-test-plan.md, M4. Never
+    more in the closed case: it is PETG. Fail: the limits written in both, or a test not done.'
   stage: bring-up
   reason: Calculated heat estimates are only screening.
 - id: ESM-22
@@ -3602,7 +3602,7 @@
 - id: BAT-15
   rule: The screen layout keeps the lit area and its brightness low, avoiding large white fields.
   how: review
-  where: 'Firmware review of every clock face and web-set colour: estimated panel current stays under the 2.1 A cap at the highest brightness a user can set. Fail:
+  where: 'Firmware review of every clock face and web-set colour: estimated panel current stays under the cap (0.5 A in a PETG case) at the highest brightness a user can set. Fail:
     a face or setting that exceeds the cap or has no limiter.'
   stage: bring-up
   reason: White lit pixels draw the most current.

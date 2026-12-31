@@ -80,7 +80,7 @@ hottest spot of the back 31.7 °C calculated, 32.8 °C seen. Near the chip 48.7 
 The panel's back reaches its limit first. It is hotter than the chip of U3 by an amount that grows with the current, and the chip feels the room and blocked slots.
 
 1. Read U3's own temperature sensor, average over 1 minute, add the correction of this board (M4).
-2. Once a minute: **highest panel current = (70 - chip temperature) / 14 A**, between 0 and 2.1 A. At 63 °C that is 0.5 A, at 70 °C the panel is dark. Dim only a picture that needs more.
+2. Once a minute: **highest panel current = (70 - chip temperature) / 14 A**, between 0 and the cap: **0.5 A in a case of [PETG](enclosure-models.md#petg)**, 2.1 A is the limit of the board. At 63 °C that is 0.5 A, at 70 °C the panel is dark. Dim only a picture that needs more.
 3. **Sensor fails** (no reading, outside 0 to 110 °C, or the same raw value for 30 minutes although Wi-Fi was sending): 0.5 A at most.
 
 | °C at 2.1 A without the rule → with it, usual Wi-Fi | Current with it | Chip | Panel's back, limit 70 | J1, limit 80 | Outside, limit 60, wall side 77 |
@@ -92,6 +92,7 @@ The panel's back reaches its limit first. It is hotter than the chip of U3 by an
 | Flat on a wall, slots blocked, 35 °C | 0.24 A | 120 → 67 | **120** → 57 | **120** → 59 | **101** → 55 |
 
 - **70 °C at the panel and 60 °C outside are our own choice.** An evening picture (0.5 A) is dimmed only flat on a wall with all slots blocked, or by heavy Wi-Fi for hours in a hot room. White with slots at 25 °C gets about half its light.
+- **The table is without the cap of PETG.** With it, the first four lines run at 0.5 A, the last one stays at 0.24 A.
 - **A fixed cap** knows neither room nor slots: 1.0 A is up to 19 °C over a limit; only about 0.5 A holds. **A plain threshold** sees too little: with the chip held at 60 °C, the panel's back reaches 82 °C.
 - **Reserve:** 4 °C in the middle and at the cool end of the case model, 1 °C at its hot end off the wall. A sensor that reads 5 °C too low uses it up.
 - **Not covered:** flat on a wall, all slots blocked, hot end of the model, 35 °C, heavy Wi-Fi: U3 gets 5 °C over its limit even with a dark panel.

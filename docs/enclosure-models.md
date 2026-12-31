@@ -18,7 +18,7 @@ The light shaft is the same at both heights.
 
 From a model of an assumed case. It is within 3 % on average of a published test of a vented plastic box (-13 to +31 %), but 28 to 46 % too cool for short boxes like ours.
 
-In °C at room 25 / 35 °C, for a closed case and for the slots of ENC-HEAT-1. Panel current: 0.5 A is an evening, 1.5 A bright, 2.1 A the firmware's limit.
+In °C at room 25 / 35 °C, for a closed case and for the slots of ENC-HEAT-1. Panel current: **0.5 A is the most in a PETG case.** 1.5 A (bright) and 2.1 A (the limit of the board) are only for comparison.
 
 | °C | Limit | 0.5 A closed | 1.5 A closed | 1.5 A slots | 2.1 A closed | 2.1 A slots |
 |---|---|---|---|---|---|---|
@@ -28,7 +28,7 @@ In °C at room 25 / 35 °C, for a closed case and for the slots of ENC-HEAT-1. P
 | Outside of the case, hottest face | ENC-SAFE-4 | 33 / 43 | 45 / 54 | 42 / 51 | 51 / 60 | 47 / 57 |
 
 - **Hottest plastic:** where it holds the panel, close to the temperature of the panel's back.
-- **No slot area brings the panel's back under its limit** at 1.5 or 2.1 A: ENC-Q-2.
+- **No slot area brings the panel's back under its limit** at 1.5 or 2.1 A.
 - **Flat on a wall, slots in the edges,** room 25 °C: the back wall gets 39 / 54 / 63 °C at 0.5 / 1.5 / 2.1 A, and 10 more in a room of 35 °C. At 2.1 A the panel's back gets 92 °C, and 99 in a room of 35 °C.
   Building materials are usually kept [under 90 °C](https://iaeimagazine.org/2001/2001july/installation-clearance-requirements-for-recessed-luminaries/).
 - **Flat on a wall without slots, or with blocked ones,** the back reaches about 100 °C outside, in a room of 25 °C at 2.1 A. This breaks ENC-SAFE-4.
@@ -44,14 +44,32 @@ J1 at 2.1 A, room 25 °C, with the slots of ENC-HEAT-1:
 
 **Air between panel and board (ENC-Q-8):** the [heater box](prototype-test-plan.md#m5-the-empty-box-with-two-heaters) of test M5 has a ring like the panel's frame, which closes the gap at the top and bottom: about 72 / 60 °C with open slots. If the real gap lets air through, 65 / 54 °C.
 
-**How much current is allowed (ENC-Q-2, ENC-HEAT-6).** The panel's back stays under its limit up to about:
+**How much current would be allowed with ASA.** The panel's back stays under 70 °C up to about:
 
 - **On a shelf, slots:** 1.4 A in a room of 25 °C (range 1.0 to 1.9), 1.1 A at 35 °C. **Closed case:** 1.2 and 0.9 A.
 - **Flat on a wall, slots, 35 °C:** 0.9 A; J1 allows 1.8 A (0.8 at the hot end of the model). J1 is 8 °C warmer there than on a shelf. With the [proposed firmware rule](heat-tool.md#a-rule-for-the-firmware) it is about 0.6 A, and J1 stays at 55 °C.
 
-**Air at F1, J6 and the material (ENC-Q-9):** the model gives 42 to 79 °C closed, and 33 to 51 °C with slots.
+**Air at F1 and J6 (ENC-Q-9):** at 0.5 A 33 °C with slots in a room of 25 °C, up to 51 closed in a room of 35. At 2.1 A up to 79.
 
 **Touch limits (ENC-SAFE-4):** the common limits for plastic are 77 °C up to 10 s, 60 °C up to 1 min and 48 °C for longer.
+
+## PETG
+
+Why ENC-HEAT-7 asks for a cap **and** the heat rule. Temperatures are calculated, for the seat of the panel, as warm as the panel's back (assumed). PETG gives way at 68 °C in a short test under load.
+
+| Seat in °C, room 25 / 35 °C | Shelf | Flat on a wall | Wall, slots blocked, 35 °C |
+|---|---|---|---|
+| Heat rule alone | 62 / 62 | 60 / 61 | 57 |
+| 0.5 A alone | 47 / 56 | 49 / 58 | **66** |
+| Both | 47 / 56 | 49 / 58 | 57 |
+| Neither, 2.1 A | 85 / 93 | 92 / 99 | 120 |
+
+- **Little reserve:** the hot end of the model is about 7 °C higher, so about 65 °C on a wall in a room of 35 °C.
+- **Creep over years is a judgement:** the data sheets have no numbers. Keyholes (0.35 MPa) are fine. A post pressed on the panel loses its pressure, so foam has to keep it. Case screws are the weak place, about 7 MPa under an M3 head: hence wide washers, tightened again.
+- **If M4 shows more than 58 °C:** print only the parts that touch the panel in ASA, which gives way at 93 °C. Or allow less current.
+
+**What a person sees at 0.5 A.** By our estimate this is 15 to 22 % of the panel in full white, about 310 to 450 of its 2,048 pixels (full white 2.3 to 3.3 A, assumed; the current of the black picture is left out).
+Large digits with a line of date fit, at full brightness or close to it, and in one colour about three times as many pixels (assumed). A white background or a bright photo over the whole panel does not fit: it is dimmed to about a fifth of full light.
 
 ## Air slots
 
@@ -98,4 +116,4 @@ A 3D field model of module, board, panel, case and cables. Uncertainty: about 1.
 - **Strong enough:** one M3 breaks at 370 N or more ([maker's table](https://www.nbk1560.com/en/products/technical/23_plasticscrew_tokusei/), second-hand); five times the estimated weight of the clock is 21 N.
 - **What has a clamp (ENC-SAFE-3):** USB, USER and BOOT, but at BOOT it is not enough for a wire in the hand. RESET has only a capacitor.
 - **USB plug (ENC-OPEN-1):** 12.85 x 7.0 mm assumed, from second-hand sources ([1](https://yksi.ai/learn/usb-c-dimensions/), [2](https://github.com/crimpdeq/crimpdeq-case/pull/7)).
-- **Shrinking (ENC-MAKE-4):** 0.5 % of 160 mm would be 0.8 mm, assumed for ASA.
+- **Shrinking (ENC-MAKE-4):** not known for our PETG. Each 0.1 % is 0.16 mm on 160 mm, and the tight seat has 0.3 on each side.

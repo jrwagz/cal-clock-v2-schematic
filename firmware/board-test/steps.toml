@@ -100,16 +100,16 @@ min = 5
 id = "box"
 title = "M5. The empty box with two heaters"
 boards = "bench"
-setup = "Box, two matte plates 11 mm apart. On the back of the panel plate the plastic ring: 160 x 80 outside, 141 x 52 opening, 10.5 high. Panel plate: 10, 10 and 15 ohm side by side at 5.0 V. Board plate: 15 ohm. Not PLA. Do not leave it alone."
+setup = "Box, two matte plates 11 mm apart. On the back of the panel plate the plastic ring: 160 x 80 outside, 141 x 52 opening, 10.5 high. Panel plate: four 10 ohm, two and two in a row, the pairs side by side, at 5.0 V. Board plate: 10 and 15 ohm in a row. Not PLA. The box is PETG: no more heat than this, and switch off over 60 C. Do not leave it alone."
 
 [[phase.step]]
 id = "m5_{0}_{1}"
-each = [["closed", "panel", "73 to 89 C"], ["closed", "board", "68 to 82 C"], ["open", "panel", "67 to 82 C"], ["open", "board", "57 to 70 C"]]
+each = [["closed", "panel", "47 to 56 C"], ["closed", "board", "47 to 56 C"], ["open", "panel", "43 to 54 C"], ["open", "board", "41 to 52 C"]]
 how = "meter"
 ask = "Slots {0}, room near 25 C, drift under 0.2 C in 10 minutes. Middle of the {1} plate, on the side of the gap"
 expect = "{2}"
 bad = "Correct the model of the case before you print the final one."
-src = ["plan: slots closed: panel plate 80 C", "plan: panel plate 80 C (73 to 89), board plate 74 C (68 to 82). Slots open: 72 C (67 to 82) and 60 C (57 to 70)", "plan: 160 x 80 outside, 141 x 52 opening, about 10.5 high"]
+src = ["plan: Panel plate: four 10 ohm, two and two in a row, the pairs side by side: 2.5 W at 5.0 V. Board plate: 10 and 15 ohm in a row, 1.0 W", "plan: panel plate 50 C (47 to 56), board plate 50 C (47 to 56). Slots open: 47 C (43 to 54) and 44 C (41 to 52). **Over 60 C: switch off.**", "plan: 160 x 80 outside, 141 x 52 opening, about 10.5 high"]
 min = 3
 hours = 1
 
@@ -2075,13 +2075,13 @@ src = ["plan: **I2C level at U8:**", "plan: over 0.2 V** (our choice)", "plan: E
 id = "self_light"
 how = "auto"
 do = "self_light"
-ready = "Dark room. The program changes the panel from black to 1.5 A and switches D2 on and off."
+ready = "Dark room. In the closed case at most 1 minute: it is PETG. The program changes the panel from black to 1.5 A and switches D2 on and off."
 at = "U8"
 ask = "U8: largest change by our own light"
 expect = "0 to 1 lx"
 own = "0: none"
 bad = "The clock would dim itself. Window or place of the sensor."
-src = ["plan: dark room, panel from black to 1.5 A, D2 off and on", "plan: by more than 1 lx (our choice)"]
+src = ["plan: dark room, panel from black to 1.5 A, D2 off and on", "plan: by more than 1 lx (our choice)", "plan: In the closed case at most 1 minute at 1.5 A"]
 min = 0.7
 
 [[phase.step]]
@@ -2499,32 +2499,32 @@ hours = 1
 id = "box_not_pla"
 how = "look"
 ready = "<OFF> Board back onto the panel, cable into J2, thermocouples as at the start of this part. <ON>"
-ask = "The box is NOT made of PLA?"
-bad = "PLA goes soft near 60 C: the closed box is only allowed to 50 C, which every closed test passes. Use another box."
-src = ["plan: | A box of PLA | 50 C |"]
+ask = "The case is PETG or ASA, NOT PLA?"
+bad = "PLA goes soft at 55 C. Use another case."
+src = ["plan: The case is PETG, which gives way under load at 68 C"]
 min = 0.1
 
 [[phase.step]]
 id = "heat_{0}_{1}"
-each = [["open", "0.5", "", "", ["U2 34", "U3 34", "F1 28", "J1 28"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["open", "1.5", "allow; ", "heat_open_0.5", ["U2 38", "U3 38", "F1 35", "J1 32"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["open", "2.1", "allow; ", "heat_open_1.5", ["U2 41", "U3 42", "F1 43", "J1 37"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["closed", "0.5", "", "box_not_pla", ["air 39 to 48", "back 44 to 56", "U2 47 to 58", "U3 47 to 57", "F1 42 to 52", "J1 41 to 52"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "0.5 A, then 1.0 A, each until it settles", "If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan.", 1.5],
-  ["closed", "1.0", "", "heat_closed_0.5", ["air 45 to 60", "back 56 to 77", "U2 57 to 74", "U3 56 to 72", "F1 52 to 69", "J1 51 to 67"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "write down current, time and all temperatures, and tell the owner", "0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan. Without this step no lines to 1.5 and 2.1 A.", 1.5],
-  ["closed", "1.5", "allow; ", "heat_closed_1.0", ["air 52 to 71", "back 68 to 95", "U2 67 to 89", "U3 66 to 87", "F1 64 to 86", "J1 62 to 83"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "No limit is raised to finish a table", "1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**", "LIMIT", "This is the bad case, all slots blocked: the slots stay a must.", 0.5]]
+each = [["open", "0.5", "", "", ["U2 34", "U3 34", "F1 28", "J1 28"], "| U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "OUTSIDE", "It is far too hot for an open board.", 1.5, "back 70", "Open on the table"],
+  ["open", "1.5", "allow; ", "heat_open_0.5", ["U2 38", "U3 38", "F1 35", "J1 32"], "| U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "OUTSIDE", "It is far too hot for an open board.", 1.5, "back 70", "Open on the table"],
+  ["open", "2.1", "allow; ", "heat_open_1.5", ["U2 41", "U3 42", "F1 43", "J1 37"], "| U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "OUTSIDE", "It is far too hot for an open board.", 1.5, "back 70", "Open on the table"],
+  ["slots", "0.5", "", "box_not_pla", ["air 30 to 39", "back 41 to 54", "U2 41 to 52", "U3 41 to 51", "F1 36 to 46", "J1 35 to 46"], "| Air behind the board | 33 (30 to 39) | - | **42** (39 to 48) |", "1. Slots open, on a shelf.", "LIMIT", "Outside or a limit: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan.", 1.5, "back 60", "Case closed, slots open, on a shelf. Begin only when the panel's back is within 3 C of the room; otherwise type quit, and go on the next morning"],
+  ["wall", "0.5", "", "heat_slots_0.5", ["back 45 to 56"], "| Air behind the board | 33 (30 to 39) | - | **42** (39 to 48) |", "2. Slots open, the back flat against an upright board, as on a wall.", "LIMIT", "Outside or a limit: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan.", 1, "back 60", "Case closed, slots open, the back flat against an upright board, as on a wall"],
+  ["closed", "0.5", "", "heat_wall_0.5", ["air 39 to 48", "back 44 to 56", "U2 47 to 58", "U3 47 to 57", "F1 42 to 52", "J1 41 to 52"], "| Air behind the board | 33 (30 to 39) | - | **42** (39 to 48) |", "3. Slots closed with tape: the bad case.", "LIMIT", "Outside or a limit: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan. The slots stay a must.", 1, "back 60", "Case closed, all slots closed with tape"]]
 needs = ["{3}"]
 how = "heat"
 send = "{2}t5 {1}"
-ready = "Box {0}. Room near 25 C. Closed at 0.5 A: begin only when the panel's back is within 3 C of the room. Otherwise type quit, and go on the next morning."
-ask = "Box {0}, {1} A"
+ready = "{11}. Room near 25 C."
+ask = "{11}: {1} A"
 points = "{4}"
-at_limit = "{8}"
-limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
-bad = "Stopped by a limit: a result, not a fault. {9}"
-own = "the values are for a room of 25 C; open: only middle values are calculated"
-src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |", "plan: {6}", "plan: {7}", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
+at_limit = "{7}"
+limits = ["{10}", "J1 80", "air 80", "airF1 64", "U2 110"]
+bad = "Stopped by a limit: a result, not a fault. {8}"
+own = "the values are for a room of 25 C; open: only middle values are calculated; on the wall only the panel's back is"
+src = ["plan: {5}", "plan: | Panel's back | 45 (41 to 54) | **49** (45 to 56) | 49 (44 to 56) |", "plan: | U2, tab | 46 (41 to 52) | - | 52 (47 to 58) |", "plan: | U3, can | 45 (41 to 51) | - | 51 (47 to 57) |", "plan: | F1 | 40 (36 to 46) | - | 46 (42 to 52) |", "plan: | J1 | 40 (35 to 46) | - | 46 (41 to 52) |", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | Panel's back, in the PETG case | 60 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |", "plan: {6}", "plan: Settled means: nothing moves by more than 1 C in 10 minutes", "panel: **Set-up for the next three tests (F1, J6, U2). Never over 0.5 A in the closed case:**"]
 min = 12
-hours = "{10}"
+hours = "{9}"
 
 [[phase.step]]
 id = "m13_long"
@@ -2545,30 +2545,15 @@ src = ["plan: - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box
 min = 12
 
 [[phase.step]]
-id = "heat_line_{0}"
-each = [["1.5", ["air 52 to 71", "back 68 to 95", "U2 67 to 89", "U3 66 to 87", "F1 64 to 86", "J1 62 to 83"], "a straight line through both, gives 1.5 and 2.1 A"], ["2.1", ["air 60 to 85", "back 81 to 115", "U2 79 to 107", "U3 78 to 105", "F1 80 to 108", "J1 75 to 102"], "a straight line through both, gives 1.5 and 2.1 A"]]
-needs = ["heat_closed_1.0"]
+id = "heat_petg"
+needs = ["heat_slots_0.5", "heat_wall_0.5"]
 how = "auto"
-do = "heat_line"
-arg = ["{0}"]
-ask = "Closed box at {0} A, calculated with a straight line from 0.5 and 1.0 A: how many points are outside the table"
-points = "{1}"
-expect = "0 to 0"
-own = "0 points; the ranges are those of the table"
-bad = "Hotter: less reserve with blocked slots than calculated, tell the owner. Cooler: look for a loose thermocouple first. The slots stay a must."
-src = ["plan: {2}", "plan: Calculate the rest for each point", "plan: hotter at 1.5 A, reached or calculated", "plan: | Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102"]
-min = 0
-
-[[phase.step]]
-id = "heat_cap"
-needs = ["heat_closed_1.0"]
-how = "auto"
-do = "heat_cap"
-limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
-ask = "Closed box, room at 25 C: the current at which the first limit comes, by the same line"
-expect = "0.8 to 1.6 A"
-bad = "This is the reserve with blocked slots, not the cap. Lower: tell the owner. Higher: look for a loose thermocouple first."
-src = ["plan: The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |", "panel: Expected: panel's back at 1.2 A, 57 °C at 1.3 A, 64 °C at 1.7 A"]
+do = "heat_petg"
+arg = ["heat_slots_0.5", "heat_wall_0.5"]
+ask = "Panel's back with open slots at 0.5 A, counted for a room of 35 C: the hotter one of shelf and wall"
+expect = "under 58 C"
+bad = "Too hot for a case of PETG over the years. Tell the owner: the parts that touch the panel in ASA, or a lower cap."
+src = ["plan: is at most 58 C, counted for a room of 35 C: reading + 0.9 x (35 - room)"]
 min = 0
 
 [[phase.step]]
@@ -2584,7 +2569,7 @@ at_limit = "OUTSIDE"
 limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
 bad = "It is far too hot for an open board."
 own = "the point with the least heat; the values are those with Wi-Fi, so U3 may be cooler"
-src = ["plan: Repeat one point with T2, without Wi-Fi", "plan: | Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 |", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |"]
+src = ["plan: Repeat one point with T2, without Wi-Fi", "plan: | U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 |", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |"]
 min = 12
 hours = 1
 
@@ -2605,10 +2590,11 @@ min = 0.5
 [[phase.step]]
 id = "heat_chip_{0}"
 each = [["open_0.5", "-10 to 7 C", "7 C", "Open on the table -3 at 0.5 A", "7 C at 0.5 A", "yes"],
-  ["open_1.5", "5 to 11 C", "21 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A", "yes"],
-  ["open_2.1", "9 to 18 C", "29 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A", "7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A", ""],
-  ["closed_0.5", "-10 to 7 C", "7 C", "Closed box -3 at 0.5 A", "7 C at 0.5 A", "yes"],
-  ["closed_1.0", "1 to 5 C", "14 C", "Closed box -3 at 0.5 A, +3 (1 to 5) at 1.0 A", "7 C at 0.5 A, 14 C at 1.0 A", ""]]
+  ["open_1.5", "5 to 11 C", "21 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A", "7 C at 0.5 A, 21 C at 1.5 A", "yes"],
+  ["open_2.1", "9 to 18 C", "29 C", "Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A", "7 C at 0.5 A, 21 C at 1.5 A, 29 C at 2.1 A", ""],
+  ["slots_0.5", "-10 to 7 C", "7 C", "In the case at 0.5 A -1 with open slots, -3 with closed ones", "7 C at 0.5 A", "yes"],
+  ["wall_0.5", "-10 to 7 C", "7 C", "In the case at 0.5 A -1 with open slots, -3 with closed ones", "7 C at 0.5 A", "yes"],
+  ["closed_0.5", "-10 to 7 C", "7 C", "In the case at 0.5 A -1 with open slots, -3 with closed ones", "7 C at 0.5 A", "yes"]]
 needs = ["chip_room", "heat_{0}"]
 how = "auto"
 quiet = "{5}"
@@ -2617,7 +2603,7 @@ arg = ["heat_{0}"]
 signed = true
 ask = "Panel's back minus corrected chip reading, {0} A"
 expect = "{1}"
-own = "at 0.5 A only the middle, -3, and the limit are known; -10 is our choice"
+own = "at 0.5 A only the middle, -3 or -1, and the limit are known; -10 is our choice"
 bad = "Under {2} the proposed rule for the firmware still holds. Over it the rule would let the panel's back over 70 C: set its 14 higher, or a sensor on the panel's back at J5."
 src = ["plan: {3}", "plan: **It must stay under 14 x A:** {4}"]
 min = 0
@@ -2641,10 +2627,10 @@ id = "warm_pixels"
 how = "look"
 send = "clock 20; t6"
 wait = 10
-ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, 1 hour of 't5 1.0' from a terminal, then this command again."
-ask = "Can of U3 over 50 C, 20 MHz for 10 minutes: not one wrong pixel?"
+ready = "Case closed. After a break, or if the can of U3 is under 45 C: type quit, 1 hour of 't5 0.5' from a terminal, never more in the PETG case, then this command again."
+ask = "Can of U3 over 45 C, 20 MHz for 10 minutes: not one wrong pixel?"
 bad = "20 MHz does not pass warm."
-src = ["plan: Cold, and again warm after M4", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
+src = ["plan: Cold, and again warm after M4: the case closed for 1 hour at 0.5 A", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
 
 [[phase.step]]
 id = "warm_light"
@@ -2744,7 +2730,7 @@ expect = "30 to 60 C"
 stop = "over 110 C"
 own = "on the table about 41 C, and about 8 C more with a load on pins 11/12"
 bad = "Solder of the tab, or a load on +3V3."
-src = ["panel: U2 temperature. Monitor the SOT-223 case at the grounded tab during all three runs", "panel: below 110 °C", "plan: | Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 |"]
+src = ["panel: U2 temperature. Monitor the SOT-223 case at the grounded tab during all three runs", "panel: below 110 °C", "plan: | Where, open on the table, without the warmth of the panel | 0.5 A | 1.5 A | 2.1 A |"]
 min = 0.5
 
 [[phase.step]]
@@ -2763,13 +2749,13 @@ min = 1
 
 [[phase.step]]
 id = "U2_closed"
-needs = ["heat_line_2.1", "table_U2_none", "table_U2_3V3"]
+needs = ["heat_closed_0.5", "table_U2_none", "table_U2_3V3"]
 how = "auto"
 do = "u2_closed"
-ask = "Tab of U2 at 2.1 A in the closed case with a load on pins 11/12, calculated"
+ask = "Tab of U2 at 0.5 A in the closed case with a load on pins 11/12, calculated"
 expect = "under 110 C"
 bad = "No load on J6 pins 11/12, or a lower cap."
-src = ["panel: Add this to the tab in the closed case at 2.1 A from M4 (91 °C, 79 to 107)", "panel: below 110 °C"]
+src = ["panel: Add this to the tab in the closed case at 0.5 A from M4 (52 °C, 47 to 58;", "panel: below 110 °C"]
 min = 0
 
 [[phase]]
@@ -2833,7 +2819,7 @@ id = "rssi"
 how = "auto"
 read = "rssi_dBm"
 ready = "The clock at its usual place. If you skipped m12_wifi: type the Wi-Fi name and password into the firmware first, README.md."
-send = "t5 1.0"
+send = "t5 0.5"
 ask = "Wi-Fi signal in the closed case, panel lit"
 expect = "-75 to -20 dBm"
 signed = true

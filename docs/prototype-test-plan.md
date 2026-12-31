@@ -17,7 +17,7 @@ The program has the same order, with two exceptions in M8: **it never asks for t
 | Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 10 min | If the other boards may go onto a panel |
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
 | Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it | 1 | 2 h + 1 h 15 min | Soft start, reset chip, buzzer, sensor |
-| 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **The rule for the firmware, and so the current cap** |
+| 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **If the PETG case stands 0.5 A, and the rule for the firmware** |
 | Evening 5 | M12, then in the closed case: Wi-Fi, reach of the service holes, FM radio | 1 | 45 min | Metal, paint and cables near the antenna |
 | Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 50 min | If board 1 was typical |
 | 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
@@ -267,52 +267,59 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 | Air beside U3 | 80 C |
 | Air beside F1 | 64 C |
 | U2, tab | 110 C |
-| A box of PLA | 50 C |
+| Panel's back, in the PETG case | 60 C |
 
 - **Open on the table:** 0.5, 1.5 and 2.1 A, each until it settles.
-- **Closed box, on the next morning, begun cold:** the bad case, as if all slots were blocked. The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6). So:
-  1. 0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop: write down current, time and all temperatures, and tell the owner.
-  2. 1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**
-  3. Calculate the rest for each point: the rise above the room at 0.5 and at 1.0 A, and a straight line through both, gives 1.5 and 2.1 A. Compare them with the table: in the closed box 1.5 A is not reached, and 2.1 A is not run.
+- **In the case never more than 0.5 A.** The case is PETG, which gives way under load at 68 C. At 2.1 A the panel's back would get 85 to 98 C there (calculated).
+  On the next morning, begun cold, the coolest first, each until it settles:
+  1. Slots open, on a shelf.
+  2. Slots open, the back flat against an upright board, as on a wall.
+  3. Slots closed with tape: the bad case.
 
-| Closed box, room 25 C, in C | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
-|---|---|---|---|---|
-| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85) |
-| Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115) |
-| U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107) |
-| U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105) |
-| F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108) |
-| J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102) |
-| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37 |
+  If a limit comes, stop: write down time and all temperatures, and tell the owner.
 
+| Where, in the case at 0.5 A, room 25 C, in C | Slots open, shelf | Slots open, flat on a wall | Slots closed |
+|---|---|---|---|
+| Air behind the board | 33 (30 to 39) | - | **42** (39 to 48) |
+| Panel's back | 45 (41 to 54) | **49** (45 to 56) | 49 (44 to 56) |
+| U2, tab | 46 (41 to 52) | - | 52 (47 to 58) |
+| U3, can | 45 (41 to 51) | - | 51 (47 to 57) |
+| F1 | 40 (36 to 46) | - | 46 (42 to 52) |
+| J1 | 40 (35 to 46) | - | 46 (41 to 52) |
+
+| Where, open on the table, without the warmth of the panel | 0.5 A | 1.5 A | 2.1 A |
+|---|---|---|---|
+| U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37 |
+
+- **The PETG case passes** if the panel's back, with open slots on the shelf and on the wall, is at most 58 C, counted for a room of 35 C: reading + 0.9 x (35 - room). In a room of 25 C that is 49 C.
+  **This is just what we expect on the wall, so it can fail.** Then the owner decides: the parts that touch the panel in ASA, or a lower cap.
+- **Limit of this test:** it proves the case, and the board in it, at the highest load of the clock. The board at 2.1 A is tested on the table only; in a case it stays calculated.
 - Check F1 by its voltage too: `C1.1` against `TP1`, 200 mV range, 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A.
 - **Panel's back minus corrected chip reading,** at every settled point (mean of 60 `chip=`). Expect with T5:
-  Closed box -3 at 0.5 A, +3 (1 to 5) at 1.0 A. Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A.
+  In the case at 0.5 A -1 with open slots, -3 with closed ones. Open on the table -3 at 0.5 A, +8 (5 to 11) at 1.5 A, +13 (9 to 18) at 2.1 A.
   Repeat one point with T2, without Wi-Fi: about 3 C more, because the chip is cooler.
-  **It must stay under 14 x A:** 7 C at 0.5 A, 14 C at 1.0 A, 21 C at 1.5 A, 29 C at 2.1 A. Larger: the [rule for the firmware](heat-tool.md#a-rule-for-the-firmware) would let the panel's back over 70 C.
+  **It must stay under 14 x A:** 7 C at 0.5 A, 21 C at 1.5 A, 29 C at 2.1 A. Larger: the [rule for the firmware](heat-tool.md#a-rule-for-the-firmware) would let the panel's back over 70 C.
   Then set its 14 higher, so that the line lies at least 4 C above every point.
-  **Flat on a wall the 14 holds too, by calculation:** 16 C at 2.1 A, less than the 18 C of the same case on a shelf ([numbers](prototype-test-models.md#m4-temperatures)).
-  Above the range at 1.5 or 2.1 A: measure with open slots too, on a shelf and flat on a wall, before you trust the 14.
-- **Decides the cap:** 2.1 A, or less if the supply that we ship holds less in M3, **but only with that rule in the clock's firmware. Without it: 0.5 A,** also flat on a wall, as long as the slots are open.
-  `heat_cap`, the first limit of the closed box, is no cap: it shows the reserve with blocked slots.
+- **Decides the cap:** for the PETG case the lower of 0.5 A and that [rule](heat-tool.md#a-rule-for-the-firmware), both in the clock's firmware. The board itself stays built for 2.1 A.
+  A brighter clock needs ASA at the panel, and M4 again in that case at its own load.
 - **Slots at bottom and top are a must** ([ENC-HEAT-1](enclosure-requirements.md#5-heat-and-material)). Leaving them out is the owner's decision, and needs a cap without slots, from two boards.
-- **Outside, at 0.5 or 1.0 A in the closed box,** look in this order:
+- **Outside, in the case,** look in this order:
   1. The room: the table is for 25 C. Add (room - 25 C) to every range. All fit now: the owner accepts the step (`--accept`), and the program goes on.
   2. One point alone: press its thermocouple on again, then `--redo`. The panel's back must be hotter than the air behind the board. Still outside: the solder joint of that part.
   3. All points hotter: do not go on. Tell the owner, and repeat M5.
-- **Outside, the lines:** hotter at 1.5 A, reached or calculated: less reserve with blocked slots than expected, tell the owner. Cooler: a loose thermocouple first.
-- **Decides J5 in production:** white bright enough with a line that lies above every point: J5 is not fitted. Too dark: J5 stays, for a temperature sensor on the panel's back.
+- **Decides J5 in production:** every point under the line of the 14: J5 is not fitted. Otherwise J5 stays, for a temperature sensor on the panel's back.
 
 ### M5. The empty box with two heaters
 
-**Does the box cool as calculated?** No board, no firmware. **Do not use PLA for this, and do not leave it alone.**
+**Does the box cool as calculated?** No board, no firmware. **Do not use PLA, do not use more heat than this (the box is PETG), and do not leave it alone.**
 
 - **Build:** the printed box with 10 cm2 of slots in the bottom and in the top, closed with tape. Two matte plates, one the size of the panel (160 x 80) and one of the board (100 x 75), at their places, 11 mm apart.
   **On the back of the panel plate a ring of plastic like the panel's frame:** 160 x 80 outside, 141 x 52 opening, about 10.5 high, so that it ends 0.5 mm before the board plate.
-  Panel plate: 10, 10 and 15 ohm side by side, 6.7 W at 5.0 V. Board plate: 15 ohm, 1.7 W. Spread them over the plate. Measure the voltage: watts = volts x volts / ohms.
+  Panel plate: four 10 ohm, two and two in a row, the pairs side by side: 2.5 W at 5.0 V. Board plate: 10 and 15 ohm in a row, 1.0 W. That is the clock at 0.5 A. Spread them over the plate. Measure the voltage: watts = volts x volts / ohms.
 - **Probe:** a thermocouple in the middle of each plate, on the side of the gap between them. Wait until the drift is under 0.2 C in 10 minutes.
-- **Expect at 25 C:** slots closed: panel plate 80 C (73 to 89), board plate 74 C (68 to 82). Slots open: 72 C (67 to 82) and 60 C (57 to 70).
-- **Outside:** correct the model of the case before you print the final one. Slots gain less than 5 C on the board plate: something blocks the air; change their place, not their size.
+- **Expect at 25 C:** slots closed: panel plate 50 C (47 to 56), board plate 50 C (47 to 56). Slots open: 47 C (43 to 54) and 44 C (41 to 52). **Over 60 C: switch off.**
+- **Outside:** correct the model of the case before you print the final one. Slots gain less than 2 C on the board plate: something blocks the air; change their place, not their size.
+- **Limit of this test:** it proves the cooling at the real load, not at a brighter one. The slots gain only about 6 C: compare both runs as rises above the room.
 
 ### M6. The clock edge against the data
 
@@ -356,7 +363,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **10, 16 or 20 MHz?**
 
 - **Probe:** as M6, then tip 2 on `J4.6` (HUB_G2), ground `J4.4`: the line through the other buffer.
-- **Firmware:** T6 at 10, 16 and a **true** 20 MHz, with the settings from M6 and M7: measure the clock at `J4.13` first. Then look at the picture for 10 minutes: count wrong pixels. Cold, and again warm after M4.
+- **Firmware:** T6 at 10, 16 and a **true** 20 MHz, with the settings from M6 and M7: measure the clock at `J4.13` first. Then look at the picture for 10 minutes: count wrong pixels. Cold, and again warm after M4: the case closed for 1 hour at 0.5 A.
   **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.
 
 | Steady data before and after the rising edge | 10 MHz | 16 MHz | 20 MHz |
@@ -422,7 +429,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V.
   **Outside, over 0.2 V** (our choice): look for a bad ground at U8.
-- **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
+- **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot. In the closed case at most 1 minute at 1.5 A: PETG.
 - **Decides:** how the firmware turns lux into brightness, and whether it must switch D2 off while it reads.
 - **Outside:** no lux at all: U8 is turned, or R6 or R7.
 
@@ -509,7 +516,7 @@ T7 six lines at 1 MHz, panel dark. T8 light sensor, black or white at 1.5 A. T9 
 
 `validate.py --compare` shows all boards side by side. Then fill in, and give it to the owner:
 
-**Decided after M4 on two boards:** cap ______ A (0.5 A without the rule for the firmware), the 14 of that rule ______, supply and cable ______ (over 4.6 V at this cap; price ______), J5 yes / no. Slots: yes (must)
+**Decided after M4 on two boards:** cap ______ A (0.5 A for PETG), the 14 of that rule ______, supply and cable ______ (over 4.6 V at this cap; price ______), J5 yes / no. Slots: yes (must)
 
 **Decided after evening 9:** `clkphase` ______ drive ______ clock ______ MHz, refresh 200 / 500, soft start yes / no, reset chip yes / no, buzzer yes / no, pitch ______ Hz, longest tone ______ s, motion sensor yes / no, `tap` ______, HASL / ENIG
 

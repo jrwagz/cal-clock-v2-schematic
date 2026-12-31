@@ -135,7 +135,9 @@ class Script:
 
     @staticmethod
     def point(step, name):
-        """The middle of the expected range of one thermometer."""
+        """The middle of the expected range of one thermometer. On the wall that would be too hot for PETG."""
+        if (step["id"], name) == ("heat_wall_0.5", "back"):
+            return 48
         wide = {t.split()[0]: t.split()[1:] for t in step["points"]}.get(name, ["30"])
         return (float(wide[0]) + float(wide[-1])) / 2
 
@@ -148,7 +150,7 @@ class Script:
         if lux is not None:
             self.set(lux=lux)
         if step["how"] == "heat":  # the correction is 24 + 1 - 27 = -2; the panel's back is so much hotter than the corrected chip:
-            hotter = {"heat_open_0.5": -3, "heat_open_1.5": 8, "heat_open_2.1": 13, "heat_closed_0.5": -3, "heat_closed_1.0": 3}.get(name, 10)
+            hotter = {"heat_open_0.5": -3, "heat_open_1.5": 8, "heat_open_2.1": 13, "heat_slots_0.5": -1, "heat_wall_0.5": -1, "heat_closed_0.5": -3}.get(name, 10)
             self.set(chip=round(self.point(step, "back") - hotter) + 2)
         if name in (ways := {"m14_flat": (0.02, -0.03, 0.99), "m14_standing": (0.01, -1.01, 0.04), "m14_side": (0.98, 0.02, 0.05)}):
             self.set(**dict(zip(("gx", "gy", "gz"), ways[name], strict=True)))
@@ -386,7 +388,7 @@ def loose_joints(work, fake, good, M=V):
 
 
 def arithmetic(M=V):
-    """M12: which directions are the front and the back. M4: the straight line. By hand."""
+    """M12: which directions are the front and the back. M4: the panel's back in a room of 35 C, U2 in the closed case. By hand."""
     bad, steps = [], {s["id"]: s for s in M.load_steps("first")}
     with tempfile.TemporaryDirectory() as d:
         file = M.File(d, "1")
@@ -396,17 +398,12 @@ def arithmetic(M=V):
         for part, want in (("all", -0.75), ("front", -4), ("back", 2)):
             got = run.do_signal(steps[f"m12_{part}"])[0]
             bad += [f"{part}: {got}, not {want}"] if abs(got - want) > 1e-9 else []
-        cold = {"room": 20, "airF1": 36, "air": 37, "back": 44, "U2": 47, "U3": 46, "F1": 41, "J1": 41}  # the middle values of the plan, in a room of 20 C ...
-        hot = {"room": 30, "airF1": 59, "air": 56, "back": 70, "U2": 69, "U3": 68, "F1": 64, "J1": 63}  # ... and in one of 30 C
-        file.data["results"] = {"heat_closed_0.5": {"rounds": [cold]}, "heat_closed_1.0": {"rounds": [{}, hot]}}
-        for amps, want in (("1.5", "airF1 67, air 60, back 81, U2 76, U3 75, F1 72, J1 70 C"), ("2.1", "airF1 83, air 71, back 100, U2 90, U3 89, F1 88, J1 84 C")):
-            got = run.do_heat_line(steps[f"heat_line_{amps}"])
-            bad += [f"{amps} A: {got}"] if got[:2] != (0, want) else []
-        file.data["results"] |= {"heat_line_2.1": {"kept": {"U2": 90}}, "table_U2_none": {"value": 41}, "table_U2_3V3": {"value": 49}}
-        cap, sum_ = run.do_heat_cap(steps["heat_cap"]), run.do_u2_closed(steps["U2_closed"])[0]
-        bad += [f"cap {cap}, sum {sum_}"] if abs(cap[0] - (1 + 5 / 32)) > 1e-9 or not cap[1].startswith("first: back") or not cap[1].endswith("1.1 A") or sum_ != 98 else []
-        file.data["results"]["heat_closed_1.0"]["rounds"][1] = hot | {"back": 80}
-        bad += ["a hot panel is not seen"] if run.do_heat_line(steps["heat_line_1.5"])[0] != 1 else []
+        shelf, wall, closed = {"room": 20, "back": 40}, {"room": 30, "back": 53}, {"room": 25, "U2": 52}
+        file.data["results"] = {"heat_slots_0.5": {"rounds": [shelf]}, "heat_wall_0.5": {"rounds": [{}, wall]}, "heat_closed_0.5": {"rounds": [{}, closed]}, "table_U2_none": {"value": 41}, "table_U2_3V3": {"value": 49}}
+        petg, sum_ = run.do_heat_petg(steps["heat_petg"]), run.do_u2_closed(steps["U2_closed"])[0]
+        bad += [f"PETG {petg}, sum {sum_}"] if abs(petg[0] - 57.5) > 1e-9 or petg[1] != "heat_slots_0.5 54, heat_wall_0.5 58 C" or sum_ != 60 else []
+        shelf["back"] = 46  # now the shelf is the hotter one: 59.5
+        bad += ["a hot shelf is not seen"] if run.judge(steps["heat_petg"], run.do_heat_petg(steps["heat_petg"])[0]) != "OUTSIDE" else []
     return bad
 
 
@@ -647,9 +644,9 @@ def chip_sensor(M=V):
     for room, ages, words in ((24, range(300, 310), "warm already"), (24, range(52, 62), "warm already"), (17, fresh, "the room must have"), (31, fresh, "the room must have")):
         got = one(room, ages, [27] * 10)[0]
         bad += [f"room {room}, power for {ages[-1]} s: {got}"] if words not in str(got) else []
-    run = M.Run(types.SimpleNamespace(data={"role": "first", "results": {"chip_room": {"value": -2.5}, "heat_closed_1.0": {"rounds": [{"back": 50}, {"back": 65}], "chip": [40, 63.5]},
+    run = M.Run(types.SimpleNamespace(data={"role": "first", "results": {"chip_room": {"value": -2.5}, "heat_closed_0.5": {"rounds": [{"back": 50}, {"back": 65}], "chip": [40, 63.5]},
                                                                           "heat_open_0.5": {"rounds": [{"back": 30}], "chip": [35.5]}, "heat_T2": {"rounds": [{"back": 30}], "chip": [32.5]}}}), None, None, None)  # fmt: skip
-    for name, want in (("closed_1.0", 4), ("open_0.5", -3), ("T2", 3)):
+    for name, want in (("closed_0.5", 4), ("open_0.5", -3), ("T2", 3)):
         got = run.do_heat_chip(steps[f"heat_chip_{name}"])[0]
         bad += [f"heat_chip_{name}: {got}, not {want}"] if got != want else []
     run.b = types.SimpleNamespace(log=["t=1 chip=90C"] * 5 + ["t=2 chip=50C"] * 40 + ["T5 holds", "t=3 chip=-4C", "t=4 chip=44C"] * 30)
@@ -1093,12 +1090,12 @@ def main():
             tell("a planted fault at every step that protects", [f"{n}: {p}" for n, p in got if p] or ["not all"] * (len(got) != len(todo)), f": {len(got)}")
             good, who, lit, folder = one.result()
             weak = pool.submit(session, work, fakes["good"], "first", before=(good, "m3_C_1.0"), bad={("m3_C_1.0", "value"): ["3.8 V"]})
-            hot = pool.submit(session, work, fakes["good"], "second", before=(good, "heat_closed_0.5"), bad={("heat_closed_0.5", "point:back"): ["71 C"]})
+            hot = pool.submit(session, work, fakes["good"], "second", before=(good, "heat_slots_0.5"), bad={("heat_slots_0.5", "point:back"): ["61 C"]})
             roam = pool.submit(signal_faults, work, fakes["good"], good)
             look = pool.submit(eyes, work, fakes["good"], good)
             blind = [pool.submit(after_blind, work, fakes["good"], good, *a) for a in ((Script,), (Leaves,), (Script, BLIND_FAULTS[0]), (Leaves, BLIND_FAULTS[1]))]
             dark = [pool.submit(night, work, fakes["good"], good, M) for M in (V, *map(broken, NIGHT_FAULTS))]
-            state = {n: r["result"] for n, r in good.data["results"].items() if r["result"] != "PASS"}  # closed at 1.5 A: the plan expects the first limit
+            state = {n: r["result"] for n, r in good.data["results"].items() if r["result"] != "PASS"}
             tell("good board, all measurements", ([] if V.verdict(V.load_steps("first"), good)[0] == "GOOD" else [V.report(good)[:1500], *who.said[-6:]]) + (["never lit"] if not lit else []), f": {len(good.data['results'])} steps {state or ''}")
             tell("good board, stopped 8 times", [] if V.verdict(V.load_steps("other"), other)[0] == "GOOD" and not who2.quit_at else [V.report(other)[:1500], *who2.said[-6:]], f": {len(other.data['results'])} steps")
             free = [a[0] for a in who.asked + who2.asked if a[3] and a[1] in ("value", "look") and a[2] is None]
@@ -1139,8 +1136,8 @@ def main():
             f, w, _, _ = weak.result()
             tell("a weak supply is not a bad board", [] if f.result("m3_C_1.0") == "STOP" and V.verdict(V.load_steps("first"), f)[0] != "BAD" and f.result("m3_C_1.2") is None else [str(V.verdict(V.load_steps("first"), f))])
             f, w, _, _ = hot.result()
-            note = f.data["results"].get("heat_closed_0.5", {}).get("note", "")
-            tell("heat stops at the first limit", [] if "stopped by a limit" in note and f.result("heat_closed_1.0") is None and f.result("heat_closed_0.5") == "LIMIT" and V.verdict(V.load_steps("second"), f)[0] == "GOOD" else [note, V.report(f)[:1500]])
+            note = f.data["results"].get("heat_slots_0.5", {}).get("note", "")
+            tell("heat stops at the first limit", [] if "stopped by a limit" in note and f.result("heat_wall_0.5") is None and f.result("heat_slots_0.5") == "LIMIT" and V.verdict(V.load_steps("second"), f)[0] == "GOOD" else [note, V.report(f)[:1500]])
         if "--page" in sys.argv:
             print("\n" + V.report(good))
     finally:

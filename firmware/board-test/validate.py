@@ -683,28 +683,15 @@ class Run:
         part = {"all": range(8), "front": (7, 0, 1), "back": (3, 4, 5)}[step["arg"][0]]
         return statistics.mean(clock[i] - bare[i] for i in part), "", {}
 
-    def do_heat_line(self, step):
-        now = {n: at_0 + slope * float(step["arg"][0]) for n, (at_0, slope) in self.line().items()}
-        wrong = self.beyond(step, now)
-        return len(wrong), ", ".join(f"{n} {v:.0f}" for n, v in now.items()) + " C" + (f"; outside: {', '.join(wrong)}" if wrong else ""), {"kept": now}
-
-    def line(self):
-        """M4: a straight line through the rises above the room at 0.5 and 1.0 A, for a room of 25 C: {point: (C at 0 A, C per A)}."""
-        low, high = (self.file.data["results"][f"heat_closed_{a}"]["rounds"][-1] for a in ("0.5", "1.0"))
-        rise = {n: (low[n] - low["room"], high[n] - high["room"]) for n in low if n != "room"}
-        return {n: (25 + 2 * a - b, 2 * (b - a)) for n, (a, b) in rise.items()}
-
-    def do_heat_cap(self, step):
-        """The current at which each limit comes. With a load on J6, the air beside F1 may only reach 57 C."""
-        line = self.line()
-        amps = lambda n, limit: (limit - line[n][0]) / line[n][1] if line[n][1] > 0 else math.inf  # noqa: E731
-        all_ = {n: amps(n, float(v)) for n, v in (t.split() for t in step["limits"])}
-        first = min(all_, key=all_.get)
-        return min(all_[first], 10), f"first: {first}; with a load on J6 (57 C beside F1): {min(all_[first], amps('airF1', 57)):.1f} A", {}
+    def do_heat_petg(self, step):
+        """M4: the panel's back in the case, counted for a room of 35 C, where a case of PETG has to hold too."""
+        last = {n: self.file.data["results"][n]["rounds"][-1] for n in step["arg"]}
+        hot = {n: r["back"] + 0.9 * (35 - r["room"]) for n, r in last.items()}
+        return max(hot.values()), ", ".join(f"{n} {v:.0f}" for n, v in hot.items()) + " C", {}
 
     def do_u2_closed(self, step):
         r = self.file.data["results"]
-        return r["heat_line_2.1"]["kept"]["U2"] + r["table_U2_3V3"]["value"] - r["table_U2_none"]["value"], "", {}
+        return r["heat_closed_0.5"]["rounds"][-1]["U2"] + r["table_U2_3V3"]["value"] - r["table_U2_none"]["value"], "", {}
 
     # ---- M13 and M14: the buzzer and the motion sensor
 
@@ -871,7 +858,7 @@ class Run:
             try:
                 if step["send"]:
                     self.bring(step)
-                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_line", "heat_cap", "u2_closed", "chip_room", "heat_chip"):
+                elif step["how"] == "auto" and step.get("do") not in ("cc", "load", "hot_shift", "delay_diff", "signal", "heat_petg", "u2_closed", "chip_room", "heat_chip"):
                     self.connect()
                 if step.get("wait") and tries == 1:
                     self.hold(step["wait"], f"{'; '.join(step['send'])} runs")
