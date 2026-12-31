@@ -77,11 +77,11 @@ lines:
       - {what: Body, value: wide SOIC-20, 7.5 mm, level: hard, basis: decision, source: "docs/design-decisions.md, Circuit", why: "Narrow SOP-20 does not fit the pads."}
       - {what: Delay for 10 MHz, value: at most 35 ns at 4.5 V up to 85 C, level: hard, basis: calculated, source: "hub75-timing.md, Board limit: 50 ns half period less 14.9 ns of other errors, with 0 as the unpublished minimum", why: "R/G/B go through U4 and CLK through U5."}
       - {what: Delay as fitted, value: at most 28 ns at 4.5 V up to 85 C, level: wish, basis: calculated, source: "hub75-timing.md, Board limit", why: "Keeps the worst-case clock at 11.6 MHz. We use 10."}
+      - {what: Output edges, value: "maximum transition time in the datasheet at least 15 ns at 4.5 V up to 85 C, as fitted. Less: calculate the noise on this board first", level: hard, basis: calculated, source: "run 53 (fast edges of the SN74AHCT245DWR); Nexperia 74HCT245 p.7", why: "Fast edges can make wrong clock edges. Not a ready substitute for this reason: C55073441, also called 74HCT245D (MDD), 6 ns maximum on its page 9. Its delay is better, 20 ns, and it is cheaper. What is missing is the noise calculation for this board; with a good result it can go back to the list."}
     pads: "SOIC-20W 7.5x12.8 mm, 1.27 mm pitch"
     substitutes:
-      - {part: C55073441, mpn: 74HCT245D (MDD), change: none, checked: datasheet, misses: [], note: "Cheaper. 20 ns maximum to 85 C on its page 9."}
-      - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi. VIH 2.0 V at 4.5 and 5.5 V; A to B delay 28 ns maximum up to 85 C, at 5 V +/-10 percent and 50 pF. Datasheet MC74HCT245A/D Rev. 13, p.3."}
-      - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C."}
+      - {part: C7582, mpn: MC74HCT245ADWR2G, change: none, checked: datasheet, misses: [], note: "onsemi. VIH 2.0 V at 4.5 and 5.5 V; A to B delay 28 ns maximum up to 85 C, at 5 V +/-10 percent and 50 pF. Edges 15 ns maximum. Datasheet MC74HCT245A/D Rev. 13, p.3."}
+      - {part: C2676067, mpn: CD74HCT245M96, change: none, checked: datasheet, misses: [Delay as fitted], note: "TI. 33 ns maximum to 85 C. Edges 15 ns maximum (datasheet SCHS119B)."}
     combine:
       U4: "One 16-bit chip could do the job of U4 and U5, which carry 14 signals. With leads, those come with 0.635 mm pin pitch or less, below the parts standard, and are hard to solder by hand."
       U5: "See U4. The RGB LED already shares it."

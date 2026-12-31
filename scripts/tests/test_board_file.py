@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""Nine decisions held by the text of calclock.kicad_pcb and calclock.kicad_pro. Needs no KiCad.
+"""Ten decisions held by the text of calclock.kicad_pcb and calclock.kicad_pro. Needs no KiCad.
 
 Each function takes the parsed board, or the parsed project dict for usb_class, and returns the rules it breaks.
 """
@@ -27,13 +27,18 @@ DECIDED = {
     "F1": {"C136349", "C163127", "C187596", "C2937379"},  # 4 A
     "U2": {"C460314", "C500795"},  # AP2114HA: the plain AP2114H puts 5 V on GND
     "U3": {"C2913204", "C2913205"},  # 2 MB quad PSRAM: with 8 MB, GPIO35 to 37 are lost
-    "U4": {"C5979", "C55073441", "C7582"},  # 28 ns at most: the TI part is slower. AHCT has faster edges
-    "U5": {"C5979", "C55073441", "C7582"},
+    # 28 ns at most: the TI part is slower. AHCT has faster edges, and so may C55073441 (MDD): 6 ns at most, the fitted part 15.
+    # Nobody has calculated its noise on this board, so it is not in the list, although its delay is shorter.
+    "U4": {"C5979", "C7582"},
+    "U5": {"C5979", "C7582"},
     "U7": {"C2059691", "C192764"},  # 50 V/V, pinout A: A1 has another gain, B2 another pin order
     "R18": {"C188070"},  # 10 mohm: the current limit is calculated from it
 }
 # Smallest drill, mm: the size in use. The pins of a connector with a footprint of our own must still go in.
 DRILL = {"J2": 1.7, "J4": 1.0}
+# What the release notes tell us to order. Decided: HASL with lead, black mask (docs/design-decisions.md, Board, fab, and parts standards).
+FINISH = "HAL SnPb"
+MASK = {"F.Mask": "Black", "B.Mask": "Black"}
 
 
 def board_name(board):
@@ -219,6 +224,16 @@ def core(board):
     return sorted(out)
 
 
+def finish(board):
+    """The surface finish and the colour of the solder mask in the stackup."""
+    stackup = [s for setup in kids(board, "setup") for s in kids(setup, "stackup")]
+    value = lambda node, key: next((k[1] for k in kids(node, key) if len(k) > 1), "missing")
+    found = [value(s, "copper_finish") for s in stackup] or ["missing"]
+    out = [f"finish: {f}, need {FINISH}" for f in found if f != FINISH]
+    colours = {layer[1]: value(layer, "color") for s in stackup for layer in kids(s, "layer") if len(layer) > 1}
+    return out + [f"{name}: {colours.get(name, 'missing')}, need {want}" for name, want in MASK.items() if colours.get(name) != want]
+
+
 MISSING = object()
 
 
@@ -295,7 +310,7 @@ class DesignFiles:
 
 
 class BoardFileTests(unittest.TestCase):
-    def test_real_files_follow_all_nine_rules(self):
+    def test_real_files_follow_all_ten_rules(self):
         self.assertEqual(board_name(DesignFiles.board), [])
         self.assertEqual(part_names(DesignFiles.board), [])
         self.assertEqual(through_hole(DesignFiles.board), [])
@@ -305,6 +320,7 @@ class BoardFileTests(unittest.TestCase):
         self.assertEqual(heat_holes(DesignFiles.board), [])
         self.assertEqual(usb_class(DesignFiles.project), [])
         self.assertEqual(core(DesignFiles.board), [])
+        self.assertEqual(finish(DesignFiles.board), [])
 
 
 class PlantedPartTests(unittest.TestCase):
@@ -317,6 +333,20 @@ class PlantedPartTests(unittest.TestCase):
             mine = [f for f in found if f.startswith(f"{ref}: C1 is not the decided part, {' or '.join(sorted(want))}.")]
             self.assertEqual(len(mine), 1, found)
             self.assertIn("needs the owner's yes, and its data sheet", mine[0])
+
+    def test_finds_the_buffer_without_a_noise_calculation(self):
+        found = decided_parts(sexpr(self.text.replace('"LCSC" "C5979"', '"LCSC" "C55073441"')))
+        self.assertEqual([f.split(" is not")[0] for f in found], ["U4: C55073441", "U5: C55073441"])
+
+    def test_finds_another_finish_or_mask(self):
+        plant = lambda old, new: finish(sexpr(self.text.replace(old, new)))
+        self.assertEqual(plant('(copper_finish "HAL SnPb")', '(copper_finish "ENIG")'), ["finish: ENIG, need HAL SnPb"])
+        self.assertEqual(plant('(copper_finish "HAL SnPb")', ""), ["finish: missing, need HAL SnPb"])
+        self.assertEqual(plant('(color "Black")', '(color "Green")'), ["F.Mask: Green, need Black", "B.Mask: Green, need Black"])
+        front, back = self.text.split('(layer "B.Mask"', 1)
+        one_side = front + '(layer "B.Mask"' + back.replace('(color "Black")', '(color "Green")', 1)
+        self.assertEqual(finish(sexpr(one_side)), ["B.Mask: Green, need Black"])
+        self.assertEqual(len(finish(small_board())), 3)
 
     def test_finds_lost_paste(self):
         self.assertEqual(heat_paste(sexpr(self.text.replace('"F.Paste"', '"F.Mask"'))), ["U3: 0 windows of solder paste under the module, need 9"])
