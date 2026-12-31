@@ -423,6 +423,18 @@ class Twins(unittest.TestCase):
         code, out, text = route(items, PLAIN | {"back_cost": 1, "classes": [self.CLASS | {"twin": twin}]})
         return items, out, code
 
+    def test_large_pad_clearance_for_twins(self):
+        # The pad starts at y=7.35. A straight 0.6 mm track fits, but its twin vias must move.
+        _, out, code = self.hop(True, pad("", 10, 7.85, 0, 20, 1, clearance=1))
+        self.assertEqual((code, len(vias(out, "A"))), (0, 4))
+        self.assertLessEqual(max(y for x, y in vias(out, "A")), 7.35 - 1 - 0.3)
+
+    def test_large_pad_clearance_for_wide_track(self):
+        items = [pad("A", x, 6, x) for x in (2, 18)] + [pad("", 10, 7.85, 0, 4, 1, clearance=1)]
+        code, out, text = route(items, PLAIN | {"classes": [self.CLASS | {"w": 1.4}]})
+        self.assertEqual(code, 0, text)
+        self.assertGreaterEqual(min(from_point((10, 7.35), s) for s in tracks(out, "A", 0)), 1 + 0.7)
+
     def test_two_vias_joined_on_both_layers(self):
         for twin, count in ((False, 2), (True, 4)):
             items, out, code = self.hop(twin)

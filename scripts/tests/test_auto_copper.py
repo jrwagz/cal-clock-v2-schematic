@@ -4,6 +4,7 @@
 They need KiCad's Python. Under another Python, one test runs this file in KiCad's, or skips itself where KiCad is missing.
 """
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,44 @@ else:
     vias = lambda B, net: [xy(t.GetPosition()) for t in B.b.GetTracks() if is_via(t) and t.GetNetname() == net]
 
     class GuardTests(unittest.TestCase):
+        def test_twins_prepares_supply_and_exports_pad_clearance(self):
+            board = made({"F1": ("V", 5, 5)}, [("V", 0.3, [(5, 5), (8, 5)], pcbnew.B_Cu)])
+            board.fp["F1"].FindPadByNumber("1").SetLocalClearance(F(0.6))
+            config, src, dst, items = [Path(TMP.name) / n for n in ("c.json", "in.kicad_pcb", "out.kicad_pcb", "items.json")]
+            group = {"width": 0.2, "groups": [["1"]]}
+            config.write_text(json.dumps({"supplies": {"V": {"width": 0.6, "escape": {"F1": group}}}}))
+            board.save(src)
+            copper.main("twins", str(config), str(src), str(dst))
+            subprocess.run([sys.executable, SCRIPTS / "routing/grid_export.py", dst, items], check=True)
+            exported = json.loads(items.read_text())["items"]
+            self.assertEqual([i.get("clearance") for i in exported if i.get("pad")], [0.6])
+            result = Board(dst)
+            self.assertEqual(sorted(t.GetWidth() for t in result.b.GetTracks()), [F(0.2), F(0.4)])
+
+        def test_zero_fence_drops_pair_guard(self):
+            board = made({"P1": ("P", 5, 5)}, [("P", 0.3, [(5, 5), (15, 5)])])
+            src, dst = (str(Path(TMP.name) / n) for n in ("pair.kicad_pcb", "guard.kicad_pcb"))
+            board.save(src)
+            for length in (10, 0):
+                copper.main("fence", src, dst, str(length), "--pair", "P", "N")
+                result = Board(dst)
+                self.assertEqual(covers(result.b.Zones(), 10, 5), bool(length))
+
+        def test_blocked_escape_restores_ground(self):
+            pads = {"F1": ("V", 5, 5), "S1": ("S", 10, 10), "G1": ("GND", 15, 10)}
+            tracks = [("V", 0.2, [(5, 5), (7, 5)]), ("GND", 0.5, [(5, 5.81), (7, 5.81)]),
+                      ("S", 0.2, [(5, 4.35), (7, 4.35)])]
+            board = made(pads, tracks)
+            copper.reserve(board, {"V": {"by_track": {"F1.1": 0.4}}})
+            widths = {t.GetNetname(): t.GetWidth() for t in board.b.GetTracks()}
+            self.assertEqual((widths["V"], widths["GND"]), (F(0.2), F(0.5)))
+
+        def test_other_via_at_three_tenths(self):
+            board = made({"V1": ("V", 5, 5), "G1": ("GND", 15, 10)})
+            board.via("GND", 10, 5.8)
+            shape = pcbnew.SHAPE_SEGMENT(AT(8, 5), AT(12, 5), F(0.4))
+            self.assertTrue(copper.free(board, shape, pcbnew.F_Cu, "V"))
+
         def test_small_supply_pad_leaves_by_nearest_edge(self):
             board = made({"U1": ("V", 5, 5), "U2": ("GND", 15, 5)})
             board.fp["U1"].FindPadByNumber("1").SetPosition(AT(5, 4))
