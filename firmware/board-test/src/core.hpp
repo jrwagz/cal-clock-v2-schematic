@@ -234,6 +234,7 @@ inline bool stored_ok(const Stored &s) {
     return s.version == 1 && cal_ok(s.cal) && s.board >= 0 && s.board <= 99 && s.chip >= 0 && s.chip < CHIPS && !s.ssid[32] && !s.pass[64];
 }
 
+inline int divider(int mhz) { return 160 / mhz; }  // of the 160 MHz in the chip: 20, 16, 10 or 8
 inline int max_level(int mhz) { return 64 - 2 * (mhz > 10 ? 8 : 4); }  // 64 columns less the pause at the latch (library defaults)
 // setBrightness8() turns 0..255 back into clocks with (max * b) / 255. This is the smallest b that gives `level`.
 inline uint8_t brightness(int level, int max) { return (uint8_t)((level * 255 + max - 1) / max); }
@@ -426,7 +427,7 @@ class Control {
             return ok("Dark. White over 1.0 A is refused");
         }
         if (is(0, "clock")) {
-            if (!whole || (v != 10 && v != 16 && v != 20)) return no("clock 10, 16 or 20");
+            if (!whole || (v != 8 && v != 10 && v != 16 && v != 20)) return no("clock 8, 10, 16 or 20");
             settings(now);
             mhz = (int)v;
             return ok("Dark. Clock set");

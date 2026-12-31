@@ -267,7 +267,7 @@ Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges
 - **Whine:** row and picture rates (4.6 kHz and 287 Hz at 200) can be heard if a part of the panel or the board vibrates with them (calculated; not known if any does).
 - **Smallest brightness:** below level 1 there are only darker colours, and at 200 pictures per second their lowest part is black there: values up to 30 of 255 (calculated; [other rates](../hub75-timing.md#expected-firmware-settings)). The test firmware cannot show them.
   Expect about 5 cd/m2 for white at level 1 (1.6 to 9.6), if the panel has 900 cd/m2 and the diffuser passes 30 %. Both are assumed.
-- **Below 10 MHz** the test firmware has no command. **SN74AHCT245:** the wrong clock edge is calculated, Dec 30, 2026.
+- **8 MHz** (`clock 8`) is only a remedy and a search tool, not a step for good boards: 62.5 ns for half a period. **SN74AHCT245:** the wrong clock edge is calculated, Dec 30, 2026.
 
 ### M9 and M10. Radio dip, plugging in
 
@@ -315,7 +315,7 @@ The log line holds: time, mode, brightness step, GPIO9 in mV and A (raw and corr
 | T3 Black to white | Black for 0.5 s, white for 0.5 s, at the brightness that T2 found. It switches OE, not the picture, so the change takes under 1 us | M3 |
 | T4 Radio at full power | Raw frames of about 1 ms with pauses of 10 ms, or without pauses. No network needed. The radio waits for a free channel, so the bursts jitter, and "without pauses" has short gaps. Can run together with T1, T2, T3 and T5 | M3, M9 |
 | T5 Long run | As T2, plus normal Wi-Fi traffic, for hours. Log also over Wi-Fi | M4 |
-| T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
+| T6 Checkerboard | One-pixel checkerboard, 0.5 A at most: R1 changes at every clock. Clock 8, 10, 16 or a true 20 MHz, `clkphase` false or true, drive strength 0 to 3. The library sets the strength to 3 and, for some panel chips, forces `clkphase`: set both again after its start. By command, or one still picture in which each of the ten data and address lines has its own place, so that an open, joined or swapped line shows | M6, M8, first picture |
 | T7 Six lines | R1, G1, B1, R2, G2, B2 (GPIO8, 10, 18, 17, 11, 16) as plain outputs, 1 MHz, all six by **one** register write for each edge. **OE high** (dark). CLK, LAT, A to D and LED data low. Drive strength 0 to 3 on all panel lines | M7 |
 | T8 Light sensor | U8 with its automatic range. Panel black or white at 1.5 A, D2 off or white, by command | M11 |
 | T9 Signal | Normal Wi-Fi on one access point and a fixed channel. Panel black or white at 0.5 A, by command; it also runs without a panel. Logs the signal strength once per second | M12 |

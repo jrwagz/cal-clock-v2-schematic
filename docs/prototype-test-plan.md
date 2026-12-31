@@ -378,7 +378,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
 - **Decides the clock, after all five boards:** 10 MHz, if all five pass it: it is enough by calculation. The buffers stay.
   16 or 20 MHz only if 10 is not good enough (flicker, dark colours) and all five pass it, cold and warm. One board fails 10 MHz: its solder joints first.
-- **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then a clock below 10 MHz, if the time is the cause: [another build](../hub75-timing.md#expected-firmware-settings).
+- **Outside, wrong pixels at 10 MHz:** first drive 1 and `clkphase` false. Then 47 ohm in R17, if M7 showed over 1.4 V. Then 8 MHz, if the time is the cause: `clock 8`, [a build flag](../hub75-timing.md#expected-firmware-settings) in the clock's own firmware.
   **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1. Against flicker, raise the refresh rate, not the clock.
 
 ### M9. +3V3 while the radio sends

@@ -84,6 +84,10 @@ FAULTS = [  # what is broken, the text, its replacement
     ("T5 has a line every 10 s", "since(now, shown) < STATUS_MS", "since(now, shown) < (mode == 5 ? 10000 : STATUS_MS)"),
     ("the refresh rate starts at 60", "int refresh = 200;", "int refresh = 60;"),
     ("any refresh rate is taken", "if (!whole || (v != 60 && v != 200 && v != 500))", "if (!whole)"),
+    ("8 MHz is refused", "v != 8 && ", ""),
+    ("any clock is taken", "(v != 8 && v != 10 && v != 16 && v != 20)", "false"),
+    ("8 MHz gets the divider of 10", "return 160 / mhz;", "return 160 / (mhz < 10 ? 10 : mhz);"),
+    ("8 MHz gets the long pause at the latch", "(mhz > 10 ? 8 : 4)", "(mhz != 10 ? 8 : 4)"),
     ("the refresh rate does not change", "refresh = (int)v;", ""),
     ("a new refresh rate keeps the level of T2", "settings(now);\n            refresh", "enter(0, now);\n            refresh"),
     ("a new refresh rate leaves the panel as it was", "settings(now);\n            refresh", "refresh"),
@@ -184,6 +188,8 @@ def library():
         for name in STUBS:
             (Path(d) / name).parent.mkdir(exist_ok=True)
             (Path(d) / name).touch()
+        driver = (LIBRARY / "platforms/esp32s3/gdma_lcd_parallel16.cpp").read_text()
+        (Path(d) / "divider.inc").write_text("auto freq = " + driver.split("auto freq = ")[1].split("LCD_CAM.lcd_clock.lcd_clkm_div_num = _div_num;")[0])
         cmd = ["c++", "-std=c++17", "-O1", "-w", "-DNO_GFX", "-I", d, "-I", LIBRARY, "-o", f"{d}/t", FW / "test/test_library.cpp"]
         subprocess.run(cmd, check=True)
         r = subprocess.run([f"{d}/t"], capture_output=True, text=True, timeout=60)
@@ -296,6 +302,7 @@ def program():
         results[f"{name}: for 4 MB flash or more, not octal"] = head[0] == 0xE9 and head[2] <= 3 and head[3] >> 4 == 2
     main_text = (FW / "src/main.cpp").read_text()
     results["U8 and U9 are opened at the addresses of core.hpp, at 100 kHz"] = re.findall(r"scl_speed_hz = (\w+)", main_text) == ["100000"] and re.findall(r"device_address = (\w+);(?:(?!device_address).)*?&(\w+)\)\);", main_text, re.S) == [("U8_ADDRESS", "veml"), ("U9_ADDRESS", "u9")]
+    results["the display library gets the clock that was asked for, and the chip its divider"] = "lcd_div_num = divider(c.mhz);" in main_text and "speed = (HUB75_I2S_CFG::clk_speed)(c.mhz * 1000000);" in main_text
     results["the display library gets the refresh rate that was asked for"] = "speed, 0, c.phase, c.refresh, 8);" in (FW / "src/main.cpp").read_text()
     made = (BUILD / "fw/board/config/sdkconfig.h").read_text()
     results["the main task has 8192 bytes of stack"] = "#define CONFIG_ESP_MAIN_TASK_STACK_SIZE 8192\n" in made
