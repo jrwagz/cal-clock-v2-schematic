@@ -63,7 +63,7 @@ at = "pads"
 all = 15             # assumed
 top = 60             # assumed: nylon
 height = 9.0
-limit = 105          # JST VH: with the rise of its own current
+limit = 85           # JST VH, US datasheet p. 1: with the rise of its own current. JST's global page says 105; the cable C49384153 also ends at 85
 at = "pads"
 [parts.D2]           # RGB LED 5050
 all = 60             # assumed
@@ -74,7 +74,7 @@ at = "pads"
 [parts.U8]           # light sensor, no loss of its own
 all = 100
 top = 100
-height = 3.0
+height = 2.35        # VEML7700-TT, looks up
 limit = 85           # Vishay VEML7700 p. 2
 at = "pads"
 [parts.U9]           # motion sensor, no loss of its own

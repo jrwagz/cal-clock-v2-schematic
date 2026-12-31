@@ -47,7 +47,7 @@ If the inductances of a few cells still cannot belong to real copper, `possible(
 | ESP32-S3 output | 15 / 11 ohm | Datasheet v2.2, table 5-4: 40 mA at 2.64 V, 28 mA at 0.495 V. 11 ohm: [one user](https://esp32.com/viewtopic.php?p=148593), on the older ESP32 |
 | Drive setting | 3, the strongest | [Library source](https://github.com/mrcodetastic/ESP32-HUB75-MatrixPanel-DMA/blob/b0249c8/src/platforms/esp32s3/gdma_lcd_parallel16.cpp) |
 | 74HCT245 output | 25 ohm, 2 ns, 5 V / 16 ohm, 1 ns, 5.5 V | TI's IBIS model of the SN74HCT245; the board has Nexperia's part |
-| 74HCT245 input | 10 / 3.5 pF; 0.8 and 2.0 V | TI SCLS020: 10 pF maximum, and the levels. 3.5 pF is assumed |
+| 74HCT245 input | 10 / 3.5 pF; 0.8 and 2.0 V | Nexperia 74HCT245, rev. 6, table 6: 10 pF typical for a data pin, no maximum given. TI SCLS020: the levels. 3.5 pF is assumed |
 | ESP32-S3 input | 2 pF; 0.825 V from either rail | Datasheet v2.2, table 5-4 |
 | Panel input | 15 / 5 pF; 1.5 and 3.5 V | Assumed, as in `scripts/crosscheck/hub75_ringing.py` |
 | USB | 45 ohm; 0.2 V difference | USB 2.0 full speed |

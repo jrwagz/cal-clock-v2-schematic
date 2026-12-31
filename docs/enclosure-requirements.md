@@ -96,7 +96,7 @@ x and y are the place of the part on the board, z its height.
 | D3 | 5.85 | 73.4 | 1.1 | Red LED, always on |
 | D4 | 61.2 | 73.3 | 1.1 | Red LED, always on, dimmer |
 | U3 | 49.0 | 9.3 | 3.1 | Radio module, x 40 to 58, y -3.5 to 22. Its antenna: y -3.5 to 2.5 |
-| J2 | 28.35 | 60.4 | 10.5 | Power to the panel, 8.5 high without its plug. With it: x 26.4 to 42.2, y 67.6 to 80.9 |
+| J2 | 28.35 | 60.4 | 10.5 | Power to the panel, 8.5 high without its plug. With it: x 26.4 to 42.2, y 67.6 to 80.9 (drawing, from JST's plug). The plug of the cable C49384153 is 16.44 wide by its own drawing: x 26.07 to 42.51 |
 | C2 | 22.2 | 53.2 | 7.7 | Capacitor. Only J2 is higher, also without its plug |
 | J5 | 83.6 | 10.3 | 6.3 | STEMMA QT socket, height with its plug |
 | J6 | 62.13 | 22.7 | 0 | Header, not fitted: 2 x 8 holes, x 62.1 to 79.9 |

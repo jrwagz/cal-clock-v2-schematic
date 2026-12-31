@@ -64,7 +64,7 @@ The assumed case and its stack are in `inside-case` and `part-height`. The talle
 - BOOT (SW2) is above the window, RESET (SW3) in the top left corner. D5, the clamp of USER, is 5.6 mm right of SW1. D6, the clamp of BOOT, is between BOOT and J6. Each has a ground via at its pad.
 - U8 (light sensor) is right of U3. The plug of J5 hides about 20 degrees of its view on the right and U3's can under 4 (calculated; the plug is assumed to be as wide as J5's body).
   Heights: U8 2.35, can 3.1, plug 6.3 mm (`sensor-shade`). C15 is about 4 mm along the copper from U8's supply pin. SCL passes other tracks there on B.Cu for 4.6 mm.
-- **D2 (RGB LED) is closer to U8 than wished** (`leds-off-sensor`). **Firmware must switch D2 off while it reads U8.** From the light spot, D2 is 61.0 mm away, D4 68 and D3 94.
+- **D2 (RGB LED) is closer to U8 than wished** (`leds-off-sensor`). **Firmware must switch D2 off while it reads U8, until test M11 has shown that this is not needed.** From the light spot, D2 is 61.0 mm away, D4 68 and D3 94.
 - D3 (label "5V") is in the bottom left corner, D4 ("3V3") left of H3. U9 (motion sensor) is between U3 and U8, and `U9_NO_COPPER` keeps copper away on the front under it.
 - BZ1 (buzzer) has its sound port towards the bottom edge, 8.75 mm from it, and Q1, D7, R22, R21 and C17 at its right. Four areas (`BZ1_TAB_TOP`, `BZ1_TAB_BOTTOM`, `BZ1_SPOT_LEFT`,
   `BZ1_SPOT_RIGHT`) keep copper away from its bare metal, because the drawings do not say what that is connected to. The track of the coil passes between them.
