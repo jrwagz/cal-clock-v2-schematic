@@ -96,6 +96,14 @@ class PrintedNames(unittest.TestCase):
                 found = wrong(pads, [n for n in names if n[0] != word])
                 self.assertEqual([f.split(" ")[0].rstrip(":") for f in found], [label])
 
+    def test_finds_the_right_name_too_far_away(self):
+        pads, names = read(self.text)
+        _, x, y = pads["TP12", "1"]
+        far = [n for n in names if math.dist(n[1:], (x, y)) > 10]  # room, so that EN stays the nearest name
+        for off, found in ((NEAR - 0.1, False), (NEAR + 0.1, True)):
+            with self.subTest(off=off):
+                self.assertEqual(any(f.startswith("TP12 ") for f in wrong(pads, [*far, ("EN", x + off, y)])), found)
+
 
 if __name__ == "__main__":
     unittest.main()
