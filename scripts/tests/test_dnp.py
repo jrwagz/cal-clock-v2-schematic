@@ -45,6 +45,16 @@ def board_parts(board):
     return drawn_parts(kids(board, "footprint"), lambda f: any("dnp" in a for a in kids(f, "attr")))
 
 
+def missing_in_ranges(text, parts):
+    """The parts of ranges like TP15-TP17 that are not on the board. A line of a change log, which starts with its date, may name old parts."""
+    out = []
+    for line in text.splitlines():
+        if not re.match(r"[|\s*-]*[A-Z][a-z]{2} \d+, \d{4}", line):
+            for kind, a, b in re.findall(r"\b([A-Z]{1,3})(\d+)[-–]\1(\d+)\b", line):
+                out += [f"{kind}{n}" for n in range(int(a), int(b) + 1) if f"{kind}{n}" not in parts]
+    return out
+
+
 class FittedParts(unittest.TestCase):
     maxDiff = None
 
@@ -77,6 +87,13 @@ class FittedParts(unittest.TestCase):
         both_ways = {r.strip() for row in re.findall(r"^\| \d+ \| ([^|]+) \| [^|]*bidirectional", BOM, re.M) for r in row.split(",")}
         turnable = {r for r in bom_md(BOM) if re.fullmatch(r"(BZ|D|J|Q|SW|U)\d+|C2", r)}
         self.assertEqual(sorted(POLARISED), sorted(turnable - both_ways - BY_HAND), "POLARISED in scripts/fab_outputs.py")
+
+    def test_ranges_in_the_documents_name_parts_of_the_board(self):
+        parts = {props(f).get("Reference") for f in kids(BOARD, "footprint")}
+        files = [p for p in ROOT.rglob("*.md") if not {"build", "study"} & set(p.relative_to(ROOT).parts)]
+        self.assertEqual({str(p.relative_to(ROOT)): m for p in files if (m := missing_in_ranges(p.read_text(), parts))}, {})
+        self.assertEqual(missing_in_ranges("Pads TP12-TP17 and TP1–TP4", parts), ["TP14"])
+        self.assertEqual(missing_in_ranges("| Dec 27, 2026 | TP12-TP17 |\n`scale` = 500 x (I2 - I1)", parts), [])
 
     def test_first_line_of_the_netlist_counts_the_lines_below_it(self):
         head, *rest = (ROOT / "netlist-check.txt").read_text().splitlines()
