@@ -161,7 +161,7 @@ def manifest(tag, commit, date, cost=""):
         "Look for messages of JLCPCB every day. Nothing is made until both are confirmed.",
         "",
         "- [ ] The production file shows the edge rails on the top and bottom edges only (100 x 85.5 mm with rails), with a cut-out in the top rail for the antenna of U3, and none on the left and right, where J1 and SW1 stick out. JLCPCB accepts U3, J1 and SW1 past the edge, and the parts closer than 2.5 mm that `NEAR_EDGE` in `scripts/panel_check.py` lists.",
-        "- [ ] The production file shows the window cut out (24.6 x 25 mm), H5, the 5.0 mm hole above J1, as an unplated hole, and the four plated slots of J1.",
+        "- [ ] The production file shows the window cut out (24.6 x 25 mm), H5, the 5.2 mm hole above J1, as an unplated hole, and the four plated slots of J1.",
         "- [ ] The production file shows the QR code on the white square at the left edge, between SW1 and J1, with the number below it.",
         "- [ ] **First confirmation:** the production file is right in the three lines above, and confirmed.",
         "- [ ] **Second confirmation:** the parts placement shows the same directions as the preview before you paid, and is confirmed.",

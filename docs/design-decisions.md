@@ -286,8 +286,8 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - **100 x 75.5 mm, with a window, a fourth screw and a stud hole** (owner, Dec 27, 2026). Until v0.1.0-alpha.9 the board was
   75.5 mm wide with a notch. The numbers are in [placement-constraints.yaml](placement-constraints.yaml).
   - The panel's own 5 V connector stands in a closed window, with 1.5 mm of room on each side (`connector-window`).
-  - H4 is a fourth M3 screw, at the top right (`screw-holes`).
-  - H5 is an unplated 5.0 mm hole for a plastic stud on the panel's back (`stud-hole`). Without it, the board does not lie flat on
+  - H4 is a fourth M3 screw, at the top right (`screw-holes`). The four screw holes are 3.4 mm, H5 is 5.2 mm (owner, Dec 30, 2026; before 3.2 and 5.0).
+  - H5 is an unplated 5.2 mm hole for a plastic stud on the panel's back (`stud-hole`). Without it, the board does not lie flat on
     panels that have the stud.
 - **Logo below the window** (owner, Dec 28, 2026), in the bottom right corner (`logo-corner`), 23.5 x 21.4 mm instead of 36.3 x 33.1. The serial
   number area is at the left edge, between SW1 and J1 (`serial-corner`). The places of the other parts follow from this:

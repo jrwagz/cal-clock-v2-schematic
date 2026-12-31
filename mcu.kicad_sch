@@ -5387,7 +5387,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HUB_OE"
+		(property "Value" "HUB_OE_MCU"
 			(at 266.446 80.01 0)
 			(show_name no)
 			(do_not_autoplace no)

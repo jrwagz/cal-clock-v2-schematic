@@ -246,7 +246,8 @@ pads 0.02 mm narrower for the solder mask, shell pads 0.1 mm larger, 3D model pa
 Changes: renamed, pads renumbered 1–4, four pads trimmed for hole
 clearance, silkscreen trimmed near pads, no-track area added, 3D model path changed, description updated. `CalClock.pretty/TestPoint_Pad_D1.0mm_WideRing.kicad_mod` is adapted from
 `TestPoint_Pad_D1.0mm` in the same library. Changes: renamed, silkscreen ring
-enlarged, description updated. All five are licensed under
+enlarged, description updated. `CalClock.pretty/MountingHole_3.4mm_M3.kicad_mod` is adapted from
+`MountingHole_3.2mm_M3` in the same library. Changes: renamed, hole enlarged from 3.2 to 3.4 mm, description updated. All six are licensed under
 [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
 with the [KiCad libraries exception](https://www.kicad.org/libraries/license/),
 not CERN-OHL-P, and are provided without warranty.

@@ -46,11 +46,11 @@
 <rect id="j1-body" x="-4.3" y="58.27" width="7.3" height="8.94" fill="#bbb" stroke="#777" stroke-width=".35" />
 <rect id="j2-plug" x="26.39" y="67.63" width="15.81" height="13.3" fill="#ddd" stroke="#777" stroke-width=".35" />
 <rect id="sensor-window" x="65" y="-8" width="14" height="16.9" fill="#fff3b0" stroke="#c08a00" stroke-width=".35" />
-<circle id="H1" cx="16.6" cy="6.7" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
-<circle id="H2" cx="16.6" cy="73.3" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
-<circle id="H3" cx="67.1" cy="73.3" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
-<circle id="H4" cx="92.4" cy="6.7" r="1.6" fill="#fff" stroke="#333" stroke-width=".2"/>
-<circle id="H5" cx="6.7" cy="55.5" r="2.5" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H1" cx="16.6" cy="6.7" r="1.7" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H2" cx="16.6" cy="73.3" r="1.7" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H3" cx="67.1" cy="73.3" r="1.7" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H4" cx="92.4" cy="6.7" r="1.7" fill="#fff" stroke="#333" stroke-width=".2"/>
+<circle id="H5" cx="6.7" cy="55.5" r="2.6" fill="#fff" stroke="#333" stroke-width=".2"/>
 <circle id="J1" cx="-0.6" cy="62.74" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
 <circle id="J2" cx="28.35" cy="60.4" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
 <circle id="J5" cx="83.6" cy="10.3" r="0.7" fill="#777" stroke="#333" stroke-width=".2"/>
