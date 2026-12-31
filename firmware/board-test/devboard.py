@@ -262,7 +262,7 @@ def check_watch(b):
 
 def check_t6(b):
     text = []
-    for mhz, phase, drive in ((10, "false", 0), (16, "true", 2), (20, "false", 3), (10, "true", 1)):
+    for mhz, phase, drive in ((8, "false", 1), (10, "false", 0), (16, "true", 2), (20, "false", 3), (10, "true", 1)):
         b.ask(f"clock {mhz}", "Clock set")
         b.ask(f"phase {phase}", "clkphase set")
         b.ask(f"drive {drive}", "strength set")

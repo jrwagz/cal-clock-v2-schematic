@@ -5,7 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern int lcd_div_num;  // 16, 10 or 8 = 10, 16 or 20 MHz
+extern int lcd_div_num;  // 20, 16, 10 or 8 = 8, 10, 16 or 20 MHz
 #ifdef __cplusplus
 }
 #endif

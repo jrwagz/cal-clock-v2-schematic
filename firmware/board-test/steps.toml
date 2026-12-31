@@ -1725,7 +1725,7 @@ how = "look"
 send = "clock {0}; t6"
 wait = 10
 ask = "{0} MHz for 10 minutes: not one wrong or sparkling pixel?"
-bad = "This speed does not pass on this board."
+bad = "This speed does not pass on this board. Wrong pixels at 10 MHz: the remedies are in M8, 'Outside'; `clock 8` is the last one."
 src = ["plan: Then look at the picture for 10 minutes", "time: Run the test images below at 10, 16 and a true 20 MHz"]
 
 [[phase.step]]

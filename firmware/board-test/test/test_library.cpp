@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <vector>
 
 #include "../src/core.hpp"
@@ -53,6 +54,19 @@ struct Bus_Parallel16 {
 #include "ESP32-HUB75-MatrixPanel-I2S-DMA.cpp"
 #include "ESP32-HUB75-MatrixPanel-leddrivers.cpp"
 
+// How it chooses the divider of the 160 MHz: its own lines, cut out by prove.py. First as our build does it (platformio.ini), then without the build flag.
+static int lcd_div_num;
+#define S3_LCD_DIV_NUM lcd_div_num
+static int divider_of(const Bus_Parallel16::config_t &_cfg) {
+#include "divider.inc"
+    return _div_num;
+}
+#undef S3_LCD_DIV_NUM
+static int divider_without_flag(const Bus_Parallel16::config_t &_cfg) {
+#include "divider.inc"
+    return _div_num;
+}
+
 static int fails = 0, checks = 0;
 #define CHECK(x) (checks++, (x) ? 0 : (fails++, printf("FAILED line %d: %s\n", __LINE__, #x)))
 
@@ -94,13 +108,24 @@ static Seen look() {
 }
 
 int main() {
-    for (int mhz : {10, 16, 20}) for (int refresh : {60, 200, 500}) {
-        const auto speed = mhz == 10 ? HUB75_I2S_CFG::HZ_10M : mhz == 16 ? HUB75_I2S_CFG::HZ_16M : HUB75_I2S_CFG::HZ_20M;
+    for (int mhz : {8, 10, 16, 20}) for (int refresh : {60, 200, 500}) {
+        const auto speed = (HUB75_I2S_CFG::clk_speed)(mhz * 1000000);  // as in main.cpp
+        CHECK(speed == (mhz == 8 ? HUB75_I2S_CFG::HZ_8M : mhz == 10 ? HUB75_I2S_CFG::HZ_10M : mhz == 16 ? HUB75_I2S_CFG::HZ_16M : HUB75_I2S_CFG::HZ_20M));
         HUB75_I2S_CFG::i2s_pins pins = {8, 10, 18, 17, 11, 16, 15, 12, 7, 13, -1, 14, -1, 6};
         Panel p(HUB75_I2S_CFG(64, 32, 1, pins, HUB75_I2S_CFG::SHIFTREG, HUB75_I2S_CFG::TYPE138, false, speed, 0, false, refresh, 8));
         CHECK(p.begin());
         CHECK(p.bus().pin_d7 == -1 && p.bus().pin_d12 == -1 && p.bus().pin_wr == 6 && !p.bus().invert_pclk && pin_calls.empty());
+        lcd_div_num = core::divider(mhz);
+        CHECK(divider_of(p.bus()) == (mhz == 8 ? 20 : mhz == 10 ? 16 : mhz == 16 ? 10 : 8));
+        CHECK(divider_without_flag(p.bus()) == (mhz <= 10 ? 16 : mhz == 16 ? 10 : 7));  // so HZ_8M alone gives 10 MHz
         const int max = core::max_level(mhz);
+        CHECK(max == (mhz <= 10 ? 56 : 48));
+        if (refresh == 200) {
+            std::set<long> steps;  // how many different brightnesses are there really?
+            for (int b = 0; b < 256; b++) p.setBrightness8(b), steps.insert(look().oe_open);
+            CHECK((int)steps.size() == max + 1);  // and dark
+            p.setBrightness8(128);
+        }
         // right after begin(): OE pulses at brightness 128, black
         CHECK(look().oe_open > 0);
         double full = 0, before = 0, step = 0;

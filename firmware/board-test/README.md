@@ -36,8 +36,8 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `t9 6`, `t9 6 white` | Wi-Fi signal once per second, only on this channel (1 to 11), with black (works without a panel) or 0.5 A white. First `wifi name` and `wifi pass`. `ap=6/3fa2` = channel and end of the address of the access point: it must stay the same |
 | `allow`, `forbid` | White over 1.0 A. `allow` ends with a restart or when the protection acts |
 | `watch 60` | **Dark if the computer sends no line for 60 s** (1 to 600; `watch 0` = off). Any line counts, so a program repeats `watch 60`. Off after each start, so a person at a terminal can be silent |
-| `clock 10`, `16`, `20`; `phase false`, `true`; `drive 0` to `3` | For T6 and all other pictures. Start values: 10, false, 1 |
-| `refresh 60`, `200`, `500` | Pictures per second that the display library must reach at least. Start value 200, which gives 287 at 10 MHz, 240 at 16 and 300 at 20 (calculated, not measured). **Keep it the same when you compare clocks.** `info` shows the value asked for |
+| `clock 10`, `16`, `20`; `clock 8`; `phase false`, `true`; `drive 0` to `3` | For T6 and all other pictures. Start values: 10, false, 1. 8 MHz is the last remedy for wrong pixels at 10: 62.5 ns instead of 50 before the clock edge |
+| `refresh 60`, `200`, `500` | Pictures per second that the display library must reach at least. Start value 200, which gives 287 at 10 MHz, 240 at 16 and 300 at 20. At 8 MHz the three give 61, 230 and 651 (all calculated, not measured). **Keep it the same when you compare clocks.** `info` shows the value asked for |
 | `chip fm6126a` | Panel chip: `shiftreg` (start value), `fm6124`, `fm6126a`, `icn2038s`, `mbi5124`, `dp3246` |
 | `cal offset 3.5`, `cal scale 1.02`, `board 2` | Stored in the board |
 | `wifi name NAME`, `wifi pass PASSWORD`, `wifi clear` | Stored in the board as plain text: clear it before you give a board away |
@@ -136,7 +136,7 @@ Nothing wired to the pins. About 3 minutes, and 1 more to load; it fills Wi-Fi c
 For a development board load only like this: `./build.sh upload` picks a port by itself. A program that has looked at the pin picture adds `--pins-free`.
 
 It prints PASS or FAIL for each of 17 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
-30 s; T5 with a line per second; `watch`; T6 at 10, 16, 20 MHz with phase and drive; T7; free stack of the program; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
+30 s; T5 with a line per second; `watch`; T6 at 8, 10, 16, 20 MHz with phase and drive; T7; free stack of the program; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.
 
 - GPIO21, GPIO6, GPIO8 and GPIO2 are read back by the chip itself. After each restart it says how OE came through: `held` (we kept it high), `pin-reset` (the pin
   was released, the 10 k resistor holds it) or `LEFT-WITH-DISPLAY` (fault). **A short pulse, or the first moment after power-on, needs the scope: (b).**
@@ -181,7 +181,7 @@ USER button, if wanted: GPIO4 -- button -- GND.
 6. **Broken sensor.** `t2 0.5`, "holds", then a wire from GPIO9 to GND. *Flat high within 0.2 s; the text says "does not rise".* Now it is dark, so take the wire off, `t2 0.5`, "holds", then GPIO9 to 3V3: *"over the limit" or "full scale".*
 7. **Allow.** `t2 1.1`: *refused*. `allow`, `t2 1.5`: *holds just under 1.5 A.*
 8. **Clock phase.** First `test panel`: at 20 MHz the transistor is too slow (simulated), and the real GPIO9 would make it dark. `t6`, scope 1 on GPIO6, scope 2 on GPIO8. *10 MHz and 5 MHz; GPIO8 changes when GPIO6 falls, 48 to 52 ns before
-   it rises* (assumed: at most 2 ns between two pins). **Repeat with GPIO11.** Tell the owner about less than 41 ns. `phase true`, `t6`: *when it rises.* Again with `clock 16` and `20`.
+   it rises* (assumed: at most 2 ns between two pins). **Repeat with GPIO11.** Tell the owner about less than 41 ns. `phase true`, `t6`: *when it rises.* Again with `clock 8`, `16` and `20`.
 9. **Drive.** `t6` with `drive 0`, then `3`, short ground spring on the probe. *Edges on GPIO6 of about 5 ns, then 3 to 4 ns, on a 100 MHz scope.*
 10. **T7.** `t7`, scope on GPIO8 and GPIO16. *Both 1 MHz, edges together, short pauses. GPIO21 flat high.* Then press RESET: it ends `test panel`.
 11. **Button.** Press it. *One mode further for each press.* In T2 wait for "holds" first, or T3 refuses.

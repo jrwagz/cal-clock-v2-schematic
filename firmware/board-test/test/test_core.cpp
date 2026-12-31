@@ -531,7 +531,7 @@ static void button() {
 
 static void commands() {
     Bench b;
-    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
+    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock 5", "clock 9", "clock 12", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
                           "drive 4", "drive -1", "tone 1999", "tone 4001", "tone 2700.5", "tone x", "tone 2700 0", "tone 2700 601", "tone 2700 1 1", "tone on", "tap", "tap 0", "tap 32", "tap 1.5", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
                           "wifi", "wifi pass short", "wifi name 123456789012345678901234567890123", "allow 1", "a b c d e", "test", "t4 loud", "t8 pink"}) {
         b.cmd(s);
@@ -555,6 +555,9 @@ static void commands() {
     b.cmd("phase true");
     b.cmd("drive 0");
     CHECK(b.c.mhz == 20 && b.c.phase && b.c.drive == 0 && max_level(20) == 48);
+    b.cmd("clock 8");
+    CHECK(b.says("Clock set") && b.c.mhz == 8 && b.c.mode == 0 && max_level(8) == 56);
+    for (int mhz : {8, 10, 16, 20}) CHECK(divider(mhz) * mhz == 160);
     b.cmd("test hang");
     CHECK(b.c.test == 'h');
     b.cmd("help");
@@ -784,7 +787,7 @@ static void joint_test() {
 }
 
 static void small() {
-    for (int mhz : {10, 16, 20})
+    for (int mhz : {8, 10, 16, 20})
         for (int l = 0; l <= max_level(mhz); l++) CHECK(max_level(mhz) * brightness(l, max_level(mhz)) / 255 == l);  // as in the library
     CHECK(since(5, 10) == 0 && since(5, 0xfffffff0u) == 21);
     Average a;
