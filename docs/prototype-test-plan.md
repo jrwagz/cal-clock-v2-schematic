@@ -63,6 +63,7 @@ How many spares is not decided: one of each is enough for one repair (our propos
 | J2 cable, crossed | C49384153 | 2, less those you have from panel day | One to use, one to cut (M2) |
 | M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
 | STEMMA QT cable | - | 1 | J5 |
+| Red LEDs, and resistors of 1 kohm, all with legs | - | 2 and 3 | Lamp cable and planted faults: [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) |
 | Resistors 0805 of 10, 22, 33 and 47 ohm | - | 1 of each | R17 (M7) |
 | F1, D1, D5 or D6, U1 | C136349, C193402, C19224, C7519 | Spares | Blown fuse, shorted clamp |
 | J1, U2, U3 | C165948, C460314, C2913204 | Spares | Socket, regulator, module |
@@ -224,7 +225,8 @@ Do M7 before M8, because its result sets the drive strength.
 | M13 | Is the buzzer loud enough, and does it stay cool? | Opening in the case, tone, longest steady current; buzzer in production | all |
 | M14 | Does the motion sensor feel a tap on the case, and only that? | Threshold for a tap, solder on HASL; sensor in production | all |
 
-Three [trials change a board](#trials-that-change-a-board), and two questions wait for [the clock's own firmware](#questions-for-the-clocks-own-firmware). Both come last.
+The [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) needs all five boards as ordered. Three [trials change a board](#trials-that-change-a-board), and two questions wait for
+[the clock's own firmware](#questions-for-the-clocks-own-firmware). All of them come last, in this order.
 
 ### M1. The supply alone under load
 
@@ -529,6 +531,36 @@ White at the cap for 10 minutes on each supply, after M3. Write down the restart
 - **Decides:** threshold of the tap, and whether production gets the sensor. No answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board.
   A bad joint of U9, on a board or in an X-ray picture: ask the owner about ENIG in place of HASL for production.
 
+### Trial of a fast test for a later batch
+
+The tests above take hours per board, too long for 20 boards or more. **Only after all five boards have passed them**, and before the trials that change a board. About 1.5 h of a person's time (estimated), plus 8 hours of waiting.
+
+**The fast test,** about 130 s per board (assumed), J4 soldered, no serial adapter. The computer's USB-C port must give 1.5 A or more. Power off, and `TP1` under 1 V, before J2 or J4 is plugged.
+
+1. **No power, magnifier, 20 s, 21 places.** 17 joints: the tab of U2; pins 1, 10, 19 and 20 of U4 and of U5; both ends of C2, C4, C6 and D7. 4 gaps without solder: `U1.4` to `U1.5`, `U1.5` to `U1.6`, `U5.1` to `U5.2`, `U4.1` to `TP4`.
+2. **Off the panel, lamp cable in J2** (below): both LEDs light. Load; `info` shows U8 and U9; `joints`; D2 lights with `t8 led`; `tone`; USER steps the mode; RESET restarts.
+3. **On the panel with its normal cable, USB plug turned over:** `t2 0.2`, then `t2 0.5` is clearly brighter; `t6 lines` as in [the picture](../firmware/board-test/README.md#commands).
+
+**Lamp cable:** the plug half of the cable cut in M2, its wires apart again. One red LED with 1 kohm from contact 4 (+) to 1, one from 3 (+) to 2. A loose contact of J2 leaves one dark. On the panel it could hide: J4 carries ground too.
+
+| Part | Do | Works if |
+|---|---|---|
+| Time | The fast test on all five boards, with a stopwatch | All five pass, no false alarm, the middle time is 150 s or less |
+| Planted faults | A second person plants them unseen, one at a time, once nothing at all; the tester does step 2 without loading, and judges the drawings. Conditions below | All are found, and "nothing" is called good |
+| Loading | One board, off the panel. Note what `info` shows, erase the chip (`esptool erase-flash`), plug in **without** BOOT, load, then set `board`, `cal` and `chip` again | The port appears, and loading takes 15 s or less (7 s calculated). If not: hold BOOT as before |
+| Long run | After M4, one board open on the table, supply A, USER to T2 (0.5 A), 8 hours, somebody at home | Still lit: after any restart the board stays dark |
+
+**Planted faults. Power off before each one goes in or out. None on the panel, no loading and no BOOT while one is in:** in download mode the chip drives some pins itself.
+
+- **Joined pins:** the legs of a 1 kohm resistor in the holes `J6.6` and `J6.8`. In T0 both pins are inputs, and `joints` only pulls them or drives one low. It must name GPIO38 and GPIO39.
+- **I2C held low:** 1 kohm from SDA (`J5.3`) to ground (`J5.1`), with the STEMMA QT cable. SDA is open drain, and the resistor allows 3.3 mA at most, also on a wrong wire. `info` must show no U8 and no U9; `joints` is then refused.
+- **Loose contact:** pull one contact out of the plug of the lamp cable and put tape over it. The 1 kohm lets only some mA flow. One LED must stay dark.
+- **Wrong picture, on paper:** six drawings of `t6 lines`, 5 s each, some with a box or stripe missing, doubled or exchanged. No tape on a pin of the panel's header: it can tear and stay in J4.
+
+**Calculated:** in a model of the circuit this test finds 315 of 445 single loose joints and bridges, and none of the 283 serious ones is out of its reach. Of the rest, 52 cost only margin (one small capacitor, one clamp). **Assumed:** the seconds, and how well an eye finds a bad joint.
+
+- **Decides:** all four work: the fast test is the one for a later batch, and no jig with needles is built. Time or planted faults fail: propose a plug that reads the panel lines back, in place of the eye. Either way, from 20 boards on: ask JLCPCB for a quote for its flying probe test. It measures small parts that this test cannot see.
+
 ### Trials that change a board
 
 **Only after all five boards have finished everything above.** The times are a person's, and estimated. The guided test does not lead through these trials: do not run it on a changed board.
@@ -669,6 +701,7 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M13 more current with the tone | 62 mA (50 to 82) | | | | | |
 | M13 loudness at 10 cm / closed case at 1 m | about 85 dB / at most 6 dB under the open board | | - | - | - | - |
 | M14 answer at 0x19 / taps felt of 20 | yes / 18 or more | | | | | |
+| Fast test: seconds / false alarms | 150 at most / 0 | | | | | |
 | Trial +5V on GPIO9: largest error after the correction | 0.05 V | - | - | | - | - |
 | Trial 220 uF at C2: failures of 5 / lowest +5V, A, 2.1 A | 0 / over 4.5 V | - | - | - | | - |
 | Trial 33 ohm: `U5.11` before / after, wrong pixels | under 0.8 V, 0 | - | - | - | - | |
@@ -684,4 +717,4 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | Slots closed, expect 80 / 74 C | | |
 | Slots open, with the ring, expect 72 / 60 C | | |
 
-**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, HASL / ENIG
+**Decided:** supply ______ cap ______ A, slots yes / no, `clkphase` ______ drive ______ clock ______ MHz. Production: J5 yes / no, D2 yes / no, +5V on GPIO9 yes / no, C2 ______ uF, soft start yes / no, 33 ohm yes / no, fast test for a batch yes / no, HASL / ENIG
