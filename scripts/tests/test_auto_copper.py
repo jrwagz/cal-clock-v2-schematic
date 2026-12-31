@@ -76,6 +76,16 @@ else:
     vias = lambda B, net: [xy(t.GetPosition()) for t in B.b.GetTracks() if is_via(t) and t.GetNetname() == net]
 
     class GuardTests(unittest.TestCase):
+        def test_small_supply_pad_leaves_by_nearest_edge(self):
+            board = made({"U1": ("V", 5, 5), "U2": ("GND", 15, 5)})
+            board.fp["U1"].FindPadByNumber("1").SetPosition(AT(5, 4))
+            group = {"width": 0.2, "groups": [["1"]]}
+            copper.escape(board, {"V": {"width": 0.6, "escape": {"U1": group, "U3": group}}})
+            with self.assertRaises(ValueError):
+                copper.escape(board, {"V": {"width": 0.6, "escape": {"U2": group}}})
+            track, = board.b.GetTracks()
+            self.assertEqual((track.GetWidth(), xy(track.GetStart())), (F(0.2), (5, 3.1)))
+
         def test_supply_escape_and_back_neck(self):
             pads = {"F1": ("V", 5, 5), "U2": ("V", 15, 5), "C1": ("GND", 5, 5.81)}
             tracks = [("V", 0.2, [(5, 5), (7, 5)]), ("GND", 0.5, [(5, 5.81), (7, 5.81)]),
@@ -108,7 +118,6 @@ else:
                 self.assertTrue(zone.GetIsRuleArea() and zone.IsOnLayer(pcbnew.B_Cu))
                 self.assertFalse(zone.IsOnLayer(pcbnew.F_Cu) or zone.GetDoNotAllowZoneFills())
                 self.assertTrue(zone.GetDoNotAllowTracks() and zone.GetDoNotAllowVias())
-
 
     class FenceTests(unittest.TestCase):
         PADS = {"A1": ("S", 5, 5), "A2": ("S", 15, 5), "A3": ("S", 35, 5), "P1": ("P", 10, 6), "P2": ("P", 10, 14)}

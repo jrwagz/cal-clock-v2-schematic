@@ -186,6 +186,27 @@ def twins(B, config):
             print(f"{net}: no room for a second via at ({x:.1f}, {y:.1f})")
 
 
+def escape(B, supplies):
+    """Lead fine-pitch supply pads out to where a full-width track can reach."""
+    for net, spec in supplies.items():
+        for ref, escape_spec in spec.get("escape", {}).items():
+            if ref not in B.fp:
+                continue
+            fp = B.fp[ref]
+            center = xy(fp.GetPosition())
+            width = escape_spec["width"]
+            for pins in escape_spec["groups"]:
+                pads = [fp.FindPadByNumber(pin) for pin in pins]
+                if not all(p and p.GetNetname() == net for p in pads):
+                    raise ValueError(f"{ref} pins {pins} must be on {net}")
+                points = [xy(p.GetPosition()) for p in pads]
+                start = points[0]
+                axis = max(range(2), key=lambda i: abs(start[i] - center[i]))
+                end = list(start)
+                end[axis] += math.copysign(spec["width"] + 0.3, start[axis] - center[axis])
+                B.track(net, width, [end, *points])
+
+
 def reserve(B, supplies):
     """Protect pad escapes and back tracks that cannot rely on front pours."""
     from copper_paths import PATHS
@@ -283,6 +304,7 @@ def main(what, *args):
     elif what == "twins":
         twins(B, config)
         reserve(B, config["supplies"])
+        escape(B, config["supplies"])
         dst = rest[0]
     elif what == "pours":
         pours(B, config["supplies"])

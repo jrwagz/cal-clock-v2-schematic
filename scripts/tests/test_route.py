@@ -183,6 +183,13 @@ class Options(unittest.TestCase):
             for p in tracks(out, "P1", 0):
                 self.assertGreaterEqual(dist(p, q) - 0.6, 0.5 - 1e-6)
 
+    def test_unconnected_pad_clearance(self):
+        fiducial = pad("", 10, 6, 0, clearance=0.6)
+        code, out, text = route([pad("A", 2, 6, 0), pad("A", 18, 6, 1), fiducial], PLAIN)
+        self.assertEqual(code, 0, text)
+        for t in tracks(out, "A", 0):
+            self.assertGreaterEqual(from_point((10, 6), t), 0.3 + 0.6 + t["w"] / 2 - 1e-6)
+
     def test_first_class_wins(self):
         o = PLAIN | {"classes": [{"nets": "^P1$", "w": 0.5, "c": 0.2}, {"nets": "^P", "w": 0.8, "c": 0.2}]}
         _, out, _ = route([pad("P1", 2, 3, 0), pad("P1", 18, 3, 1), pad("P2", 2, 8, 0), pad("P2", 18, 8, 1)], o)

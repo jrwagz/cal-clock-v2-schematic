@@ -6,7 +6,7 @@
     "+5V_PANEL": { "twin": true, "width": 1.0, "pour": 12.0, "spoke": 1.0 },
     "VBUS_RAW": { "twin": true, "width": 0.8, "pour": 3.0, "by_track": { "J1.A4": 0.4, "J1.B9": 0.4 } },
     "+5V": { "twin": true, "width": 0.5, "pour": 5.0, "back_width": 0.5, "spoke": 0.6 },
-    "+3V3": { "twin": true, "width": 0.6, "with_signals": true, "pour": 3.2, "spoke": 0.8 }
+    "+3V3": { "twin": true, "width": 0.6, "with_signals": true, "escape": { "U9": { "width": 0.2, "groups": [["10", "9"], ["2"]] } }, "pour": 3.2, "spoke": 0.8 }
   },
   "back_cost": 10,
   "via_cost": 150,
