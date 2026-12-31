@@ -43,7 +43,7 @@ Chip markings on the panel's back (does not gate the order, but some marks mean 
 | [ ] | HUB75 header pin 1 position, relative to the inserts | (38.1, 32.7) from the panel's corner = 21.5 right and 26.0 down from H1 (photo). Easier: the middle of its shroud is 22.8 right and 34.9 down from H1 | At most 0.2 mm off in any direction: +/-0.12 across and +/-0.12 down always passes | Move J4, then recheck the logo edge, U4, U5, R17, R12 and J2 | Before the order |
 | [ ] | HUB75 orientation and pinout: key side, R1 at top left seen from behind, pin 8 to GND by continuity | As stated (standard pinout) | Exact match | Stop. Rotate J4 or correct the schematic | Before the order |
 | [ ] | J6 clearance to the panel PCB, frame and components with J4 seated | Unmeasured | Measure the smallest gap before fitting. Short tails and solder joints must clear the panel with assembly tolerances | Leave J6 empty | With the first board |
-| [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (first photo). In two later photos the black plastic is only about 9 x 28, with the same middle | **Bottom edge at y 57.9 or less** (51.2 below H1), so it stays 1.1 clear of the pads of J2, which start at y 59.05 straight below it | Up to y 58.2 it does not touch, with a gap of 0.8: the owner decides on that limit. Beyond: move J2 down, but only 0.15 is free there | Before the order |
+| [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (first photo). In two later photos the black plastic is only about 9 x 28, with the same middle | **Bottom edge at y 57.9 or less** (51.2 below H1), so it stays 1.1 clear of the pads of J2, which start at y 59.05 straight below it | Up to y 58.1 (51.4 below H1) it still fits. Up to 60.1 (53.4): we move J2 down, and the owner decides. Beyond: order one week later. [Details](docs/panel-day.md#out-of-range-what-happens) | Before the order |
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Check both heights against the socket drawing before ordering. Confirm full seating on the first board | Choose another J4 socket | Before the order |
 | [ ] | Frame depth behind the panel PCB | 11.5 to the panel's board (estimate) | **Measure before ordering.** **8.0 to 9.0 from the frame down to the floor of the header's shroud.** J4 is soldered in place on the panel and takes up 1 (step 7b of the test plan) | Below 8.2: thicker spacers at the screws, because the socket may be 8.7 high. Over 9.0: another J4 socket. **This does not hold up the order of the board:** J4 is soldered by hand later. Tick this row as soon as the depth is measured and the socket or the spacers for it are chosen | Before the order |
 | [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws | With the first board |
@@ -80,10 +80,10 @@ The limits above are what our check accepts. This is what really fits (calculate
 | [ ] | Antenna tip above the panel edge and behind the panel PCB | 3.5 above, 13 behind (estimate) | Espressif asks for 15 clear all round, so record the distance; the RSSI test below decides | Raise the antenna, or use the WROOM-1U | With the first board |
 | [ ] | Antenna to the case top wall | 1.5 (assumed case) | No metal nearby; the RSSI test below decides | Raise the case top | With the first board |
 | [ ] | Light shaft for U8 | Light spot of U8 at (71.95, 6.1) (layout). Inside of the shaft x 65.0 to 79.0, y -8 to 8.9, z 3.2 to 13.9 (calculated); [ENC-LIGHT-4 and -5](docs/enclosure-requirements.md#6-light) | The shade stands on the board all round U8 and touches no part. The shaft clears the plug and the wires of J5 and the guide tube for BOOT. The opening in the top edge is free | Move the shaft, or make it narrower | With the first board |
-| [ ] | Paperclip hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.0, with a guide tube behind it | A 0.8 to 1.0 wire, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back | With the first board |
-| [ ] | Paperclip hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT | With the first board |
-| [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends about 1.5 above the button and touches no part | Change the tube length | With the first board |
-| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light shaft (its inside ends 4.6 to the left, the light spot of U8 is 11.7) and the paperclip hole for BOOT, 10.5 to the left | Tape the cable down | With the first board |
+| [ ] | Service hole for BOOT, centred on SW2 | (73.3, 12.2) (layout); hole 2.6, with a guide tube behind it | A round toothpick (2.0 to 2.2) with its point cut off, pushed in straight, meets the button. It clicks after 0.25. Neither the panel's 5 V pigtail nor the STEMMA QT cable crosses the hole | Move the hole, lengthen the tube, or tie the cable back | With the first board |
+| [ ] | Service hole for RESET, centred on SW3 | (5.6, 8.9) (layout); as for BOOT | As for BOOT | As for BOOT | With the first board |
+| [ ] | Wall to button top, for both holes | 10.9 from the inner face of the case back, 13.9 from the outer face (assumed case) | Tube ends 1.0 above the button and touches no part | Change the tube length | With the first board |
+| [ ] | STEMMA QT cable at J5 (prototypes) | J5 at (83.6, 10.3), vertical; mated plug 6.3 above the board (datasheet), so about 5 is left for the bend (assumed case) | Wires bend right or down without strain. They stay away from the antenna (left), the light shaft (its inside ends 4.6 to the left, the light spot of U8 is 11.7) and the service hole for BOOT, 10.5 to the left | Tape the cable down | With the first board |
 | [ ] | J2 plug end to the case bottom wall | 4.1 (assumed case; 8.8 on the four-layer board). The plug ends 2.9 past the board edge. **Decided Dec 25, 2026 (owner): J2 stays, and the case gets about 5 more at the bottom**, so about 9.1 | Cable bends without straining the crimps | Add more depth at the bottom of the case | With the first board |
 | [ ] | USB-C face to the case outside | 4 (assumed case) | The bundled cable's plug seats fully | Recess the wall further | With the first board |
 | [ ] | USER button tip to the inner wall. The button is centred at y **19.0**, on the left side | 1.0; tip 1.7 above the board, travel 0.2 (datasheet, assumed case) | Plunger has free play at rest and a hard stop | Adjust the plunger | With the first board |
@@ -233,14 +233,14 @@ GPIO21, panel OE on this pin map, is only an input then, and R5 holds it high, s
 3. Read the module's MAC with `esptool read-mac` (`read_mac` before version 5).
 4. Write the board number, the MAC, the firmware version and the result in the batch table.
 
-- **Recovery** from any bad firmware: steps 1 and 2. In the closed case, hold BOOT with one paperclip, and unplug and plug USB instead of RESET.
+- **Recovery** from any bad firmware: steps 1 and 2. In the closed case, touch the metal of the USB socket first, hold BOOT with a round toothpick, its point cut off (no wire: static), and unplug and plug USB instead of RESET.
 - USB broken: 3.3 V serial adapter on TP8 (TX), TP9 (RX) and TP10 (GND), then hold BOOT and press RESET. Board power first, adapter last: [the warning](#never-two-5-v-supplies-never-a-live-plug).
 - Only one 5 V supply: see [the warning](#never-two-5-v-supplies-never-a-live-plug).
 - Never burn the eFuse `DIS_DOWNLOAD_MODE`. It removes every way to recover.
 
 Tests, on one prototype:
 
-- [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one paperclip. If it fails: check the BOOT hole and tube.
+- [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one toothpick. If it fails: check the BOOT hole and tube.
 - [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. If it lights, keep to "load first", and do not leave it in this mode.
 
 ## Prototype tests
@@ -256,8 +256,10 @@ These need a built board, so they gate the production run, not the first order.
 - [ ] +3V3 at the radio module during a Wi-Fi burst. Scope across C7, beside U3's supply pin, with a short ground spring, DC coupled, triggered on
       the falling edge, while the firmware sends at full power. Pass: it never goes below 3.0 V, the module's minimum; the dip should stay below about 0.15 V; about 0.03 V is expected (calculated). Swings that do not die out mean that U2 is not stable: M9. The 10 uF capacitor C8 is
       12 mm from the module, so if the dip is larger, solder 10 uF across C7 and measure again. Repeat it with 4.75 V at J1 and the panel lit at the 2.1 A cap.
-- [ ] Static discharge on the clock in its case, contact and air, at the USB shell, the USER button, the paperclip holes and other
-      openings, at the levels that IEC 61000-4-2 asks for in the target market. Fail: damage, or a fault that does not clear by itself or by a restart.
+- [ ] Static discharge on the clock in its case, contact and air, at the levels that IEC 61000-4-2 asks for in the target market. In this order: joint of the
+      light shaft on the side of the antenna, the top slots next to it (x 27 to 31 and x 82), case screws; then USB shell, USER, both service holes, cover of the
+      light shaft, the slot at the buzzer, the other slots. Wi-Fi signal (RSSI) at the same place before the test and after each of the first three. Fail: damage, a signal more than
+      3 dB weaker afterwards (our choice), or a fault that does not clear by itself or by a restart.
 - [ ] Fast +5V ripple at the buffers while the panel shows a changing picture. The slow drop is the 5 V droop test above. Scope at pin 20 of U4 and of U5, ground spring on pin 19 beside it. Write down
       the ripple; never below 4.5 V, and no extra clock edges at J4 pin 13. If it is worse: solder 100 nF across pins 19 and 20.
 - [ ] Radio noise on the cables, before a production order. **Needs a spectrum analyzer.** Without one, an FM radio 3 m away on a weak station, clock on and off, is a hint, not a pass. Wind 5 turns of thin wire on a clip-on ferrite core, close it around the USB cable 10 cm from J1, and connect the wire to a

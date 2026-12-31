@@ -199,7 +199,7 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 - BOOT + RESET, both populated: **XKB TS-1187A-B-A-B** (C318884, Basic,
   5.1×5.1×1.5 mm; pins 1–2 and 3–4 are permanent pairs, press connects
   the pairs). They live on the rear inside the case (decided Dec 22, 2026). BOOT is
-  above the window, between U3 and J5, and RESET is in the top left corner. A paperclip reaches both through the case back: `layout-notes.md`, "Paperclip
+  above the window, between U3 and J5, and RESET is in the top left corner. A toothpick reaches both through the case back: `layout-notes.md`, "Service
   holes". The place between the light sensor and J2 is only a wish since Dec 25, 2026: `boot-reset-place` in
   [placement-constraints.yaml](placement-constraints.yaml).
 - **Clamps on both button lines** (owner, Dec 28, 2026): D5 on BTN_USER and D6 on BOOT_IO0, both Nexperia PESD5V0S1BA (C19224), to
