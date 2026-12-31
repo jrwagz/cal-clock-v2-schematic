@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""How each pad joins the pour of its own net, measured in the filled copper. Used by check.py.
+"""How each pad joins the pour of its own net, measured in the filled copper, and the holes of vias beside pads. Used by check.py.
 
 Usage: KiCad's Python, pad_copper.py calclock.kicad_pcb    prints one line per finding, nothing if all is well
 
@@ -24,6 +24,11 @@ SOLID = {
 # U7_SENSE_P and U7_SENSE_N keep the pours away. Not covered: a pour that touches such a track on its way.
 POUR_FREE = dict.fromkeys(("U7.3", "U7.4"), "current sensor, joins R18 by its own track")
 SMALL = ("_0402_", "_0603_", "_0805_", "_1206_")
+# From the edge of a via's hole to a pad with solder paste, in mm. Nearer, solder can run into the hole and the joint starves.
+# DRC does not see it if both have one net. JLCPCB and PCBWay place a hole within 0.075. Neither says how well the mask is placed;
+# 0.025 is the least by which PCBWay lets the mask opening be larger than the pad (1 mil; it prefers 2). Read on December 31, 2026:
+# jlcpcb.com/capabilities/pcb-capabilities, pcbway.com/capabilities.html. The tolerance of the hole's size is not in it: stay well above.
+HOLE_TO_PASTE = 0.075 + 0.025
 UNEVEN_OK = {"C1"}  # the rule "power path solid" includes it, and its VBUS pour is small
 
 
@@ -44,6 +49,37 @@ def touches(pad, layer, zone):
     pad.TransformShapeToPolygon(shape, layer, F(0.005), F(0.002), pcbnew.ERROR_INSIDE)
     shape.BooleanIntersection(zone.GetFilledPolysList(layer))
     return shape.OutlineCount() > 0
+
+
+def outline(pad, layer):
+    shape = pcbnew.SHAPE_POLY_SET()
+    pad.TransformShapeToPolygon(shape, layer, 0, F(0.0005), pcbnew.ERROR_INSIDE)
+    return shape
+
+
+def holes_beside_paste(b):
+    """The vias too near a pad with paste, whatever the net. A hole that lies wholly in a ground pad of SOLID for heat is there on purpose."""
+    paste, heat, out = [], [], []
+    for f in b.GetFootprints():
+        for pad in f.Pads():
+            who = f"{f.GetReference()}.{pad.GetNumber() or 'paste'}"  # the paste under U3 is in pads without a number
+            if pad.GetNetname() == "GND" and SOLID.get(who, "").endswith(("heat", "ground pad")):
+                heat.append(outline(pad, pcbnew.F_Cu))
+            for layer, copper in ((pcbnew.F_Paste, pcbnew.F_Cu), (pcbnew.B_Paste, pcbnew.B_Cu)):
+                if pad.IsOnLayer(layer):
+                    paste.append((who, b.GetLayerName(copper), outline(pad, copper)))
+    for v in b.GetTracks():
+        if v.GetClass() != "PCB_VIA":
+            continue
+        at, radius = v.GetPosition(), v.GetDrillValue() / 2
+        if any(h.Contains(at) and h.Outline(0).SquaredDistance(at, True) >= radius**2 for h in heat):
+            continue
+        for who, side, shape in paste:
+            gap = T(int(shape.SquaredDistance(at, False) ** 0.5 - radius))
+            if gap < HOLE_TO_PASTE - 0.001:  # the shapes are this exact
+                where = "in" if gap <= 0 else f"{gap:.3f} mm from"
+                out.append(f"the hole of the {v.GetNetname()} via at ({T(at.x):.2f}, {T(at.y):.2f}) is {where} {who} on {side}, needs {HOLE_TO_PASTE:.2f} mm")
+    return out
 
 
 def check(b):
@@ -75,7 +111,7 @@ def check(b):
         if any(s in f.GetFPIDAsString() for s in SMALL) and f.GetReference() not in UNEVEN_OK:
             if len(solid_pads) == 2 and solid_pads[0] != solid_pads[1]:
                 out.add(f"{f.GetReference()} has one solid pad: uneven heat, it can stand up in the oven")
-    return sorted(out) + [f"{who} is not on the board: {missing[who]}" for who in sorted(missing)]
+    return sorted(out) + sorted(holes_beside_paste(b)) + [f"{who} is not on the board: {missing[who]}" for who in sorted(missing)]
 
 
 if __name__ == "__main__":

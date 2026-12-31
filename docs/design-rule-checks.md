@@ -27,6 +27,8 @@ script. Paths and commands are from the repo root.
 - `scripts/copper_paths.py` (PATHS in `check.py`) finds leftover copper, and 5 V and 3.3 V paths that are thinner than their
   current needs (`need_mm`, from IPC-2221 for 1 oz copper) or hang on one via. A new load needs a line in its `PATHS` table
   with its current and width; a path from 0.3 A must not use one via alone.
+- `scripts/pad_copper.py` (COPPER in `check.py`) checks how each pad joins its pour, and that the hole of each via is at least 0.10 mm
+  (`HOLE_TO_PASTE`) from each pad with solder paste, also of its own net, where DRC is silent. A hole may lie wholly in a ground pad that `SOLID` lists for heat.
 - LAYOUT in `scripts/check.py` runs `scripts/score/gate.py` and fails when a layout-score limit for ground or vias, the keys in `gate.BLOCKING`, is missed. The other layout-score limits stay report only in `scripts/score/report.py`.
 - DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
   correct the drawing with the next schematic change.

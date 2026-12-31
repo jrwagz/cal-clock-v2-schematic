@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""Tests of scripts/routing/auto/copper.py on a made-up board of 40 x 30 mm.
+"""Tests of scripts/routing/auto/copper.py, and of the via holes in scripts/pad_copper.py, on a made-up board of 40 x 30 mm.
 
 They need KiCad's Python. Under another Python, one test runs this file in KiCad's, or skips itself where KiCad is missing.
 """
@@ -37,6 +37,7 @@ if pcbnew is None:
 
 else:
     import copper
+    import pad_copper
     from common import Board, is_via, xy
     from pcbnew import FromMM as F
 
@@ -324,6 +325,72 @@ else:
             gaps = [gap(v, x, y) for v in vias(Board(dst), "GND") for _, x, y in pads.values()]
             self.assertGreater(min(gaps), 0.149)
             self.assertLess(min(gaps), 0.5)  # and there are vias beside the pads
+
+    class HolesBesidePasteTests(unittest.TestCase):
+        """The pad is 0.6 mm square at (10, 10), the hole 0.3 mm, so 0.45 from middle to middle is a gap of 0."""
+
+        def found(self, dx, dy=0.0, ref="A1", number="1", net="GND", via_net="GND", turn=0, back=False, paste=True, drill=0.3):
+            B = made({ref: (net, 10, 10), "Z1": (via_net, 30, 25)})
+            pad = B.fp[ref].FindPadByNumber("1")
+            pad.SetNumber(number)
+            if back:
+                B.fp[ref].Flip(AT(10, 10), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+            B.fp[ref].SetOrientationDegrees(turn)
+            if not paste:
+                pad.SetLayerSet(pad.GetLayerSet().RemoveLayer(pcbnew.F_Paste))
+            v = pcbnew.PCB_VIA(B.b)
+            v.SetPosition(AT(10 + dx, 10 + dy)), v.SetDrill(F(drill)), v.SetWidth(F(0.6)), v.SetNet(B.b.FindNet(via_net))
+            B.b.Add(v)
+            return pad_copper.holes_beside_paste(B.b)
+
+        def test_the_limit(self):
+            self.assertEqual(pad_copper.HOLE_TO_PASTE, 0.1)
+            self.assertEqual(self.found(0.55), [])  # exactly 0.10
+            self.assertEqual(self.found(0.548), ["the hole of the GND via at (10.55, 10.00) is 0.098 mm from A1.1 on F.Cu, needs 0.10 mm"])
+            self.assertEqual(len(self.found(0.55, drill=0.32)), 1)  # from the edge of the hole, not from its middle
+            self.assertEqual(self.found(0.3 + 0.18, 0.3 + 0.18), [])  # 0.105 from the corner
+            self.assertIn("is in A1.1", self.found(0)[0])
+
+        def test_the_back(self):
+            self.assertIn("0.050 mm from A1.1 on B.Cu", self.found(0.5, back=True)[0])
+            self.assertEqual(self.found(0.55, back=True), [])
+
+        def test_a_turned_pad(self):
+            self.assertIn("A1.1", self.found(0.62, turn=45)[0])  # its corner is 0.424 from the middle
+            self.assertEqual(self.found(0.68, turn=45), [])
+            self.assertEqual(self.found(0.4, 0.4, turn=45), [])  # 0.116 from its flat side
+
+        def test_another_net(self):
+            self.assertIn("the +5V via", self.found(0.5, via_net="+5V")[0])
+
+        def test_a_pad_without_paste(self):
+            self.assertEqual(self.found(0.5, paste=False), [])
+
+        def test_a_heat_pad(self):
+            for ref, number in ("U2", "2"), ("U3", "41"):
+                self.assertEqual(self.found(0.1, ref=ref, number=number), [])  # the whole hole is in the pad
+                self.assertEqual(len(self.found(0.2, ref=ref, number=number)), 1)  # half in: solder runs out at the edge
+                self.assertEqual(len(self.found(0.5, ref=ref, number=number)), 1)
+            # other pads that must be solid, but not for heat, and the supply pin of the LDO
+            for ref, number, net in ("J1", "A1", "GND"), ("C2", "1", "+5V"), ("U2", "1", "+5V"), ("U2", "3", "GND"):
+                self.assertEqual(len(self.found(0.1, ref=ref, number=number, net=net)), 1)
+
+        def test_the_paste_under_the_radio_module(self):
+            """It is in small pads without number, net or copper, over the pad 41, which has no paste of its own."""
+            for number, count in ("41", 0), ("9", 1):
+                B = made({"U3": ("GND", 10, 10)})
+                pad = B.fp["U3"].FindPadByNumber("1")
+                small = pcbnew.PAD(pad)
+                small.SetNumber(""), small.SetAttribute(pcbnew.PAD_ATTRIB_SMD), small.SetSize(AT(0.4, 0.4)), small.SetPosition(AT(10, 10))
+                small.SetLayerSet(pad.GetLayerSet().RemoveLayer(pcbnew.F_Cu))
+                pad.SetNumber(number), pad.SetLayerSet(pad.GetLayerSet().RemoveLayer(pcbnew.F_Paste))
+                B.fp["U3"].Add(small)
+                v = pcbnew.PCB_VIA(B.b)
+                v.SetPosition(AT(10, 10)), v.SetDrill(F(0.3)), v.SetWidth(F(0.6)), v.SetNet(B.b.FindNet("GND"))
+                B.b.Add(v)
+                found = pad_copper.holes_beside_paste(B.b)
+                self.assertEqual(len(found), count)
+                self.assertTrue(all("U3.paste" in t for t in found))
 
     class PourTests(unittest.TestCase):
         def test_no_pour_at_a_pad_that_carries_heat(self):
