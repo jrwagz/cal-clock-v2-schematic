@@ -416,6 +416,50 @@ class TurnedCapTests(unittest.TestCase):
         self.assertEqual(self.caps(*copper), ["C5", "C12"])
 
 
+class CapacitorWayTests(unittest.TestCase):
+    """C9 with its pin 5 mm to the right. The tests need no other pair."""
+
+    pin = entry("pad", "+5V", "F", (6, 0, 7, 1), name="U4.20")
+
+    def way(self, *copper):
+        with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"), ("C14", "U7.5", "U7.2"))):
+            return parts.capacitor_way(geometry(copper))
+
+    def test_straight_copper(self):
+        ratio, where = self.way(*base_copper(), self.pin, entry("track", "+5V", "F", (1, 0.3, 6, 0.7)))
+        self.assertAlmostEqual(ratio, 1.0, delta=0.05)
+        self.assertEqual(where, "C9 to U4.20")
+
+    def test_detour(self):
+        # Up 9 mm, 5 mm to the right and down again: 23 mm and a bit less at the corners, for 5 mm.
+        detour = [thick_line("+5V", "F", a, b) for a, b in (((0.8, 1), (0.8, 10)), ((0.8, 10), (6.2, 10)), ((6.2, 10), (6.2, 1)))]
+        ratio, where = self.way(*base_copper(), self.pin, *detour)
+        self.assertTrue(4.2 < ratio < 4.8, ratio)
+        self.assertEqual(where, "C9 to U4.20")
+
+    def test_no_way(self):
+        none = None, "C9 has no way to U4.20"
+        self.assertEqual(self.way(*base_copper(), self.pin), none)  # no copper between them
+        self.assertEqual(self.way(*base_copper(), {**self.pin, "net": "+3V3"}), none)
+        self.assertEqual(self.way(*base_copper()), none)  # the capacitor without its chip
+        self.assertEqual(self.way(self.pin), none)  # the chip without its capacitor
+        self.assertEqual(self.way({**self.pin, "name": "U4.1"}), none)
+
+    def test_a_cut_pair_is_not_hidden_by_a_good_one(self):
+        good = [entry("pad", "+3V3", "F", (0, 6, 1, 7), name="C14.1"), entry("pad", "+3V3", "F", (3, 6, 4, 7), name="U7.5"), entry("track", "+3V3", "F", (1, 6.3, 3, 6.7))]
+        self.assertEqual(self.way(*base_copper(), self.pin, *good), (None, "C9 has no way to U4.20"))
+
+    def test_the_worst_pair_counts(self):
+        straight = [entry("pad", "+3V3", "F", (0, 12, 1, 13), name="C14.1"), entry("pad", "+3V3", "F", (3, 12, 4, 13), name="U7.5"), entry("track", "+3V3", "F", (1, 12.3, 3, 12.7))]
+        detour = [thick_line("+5V", "F", a, b) for a, b in (((0.8, 1), (0.8, 10)), ((0.8, 10), (6.2, 10)), ((6.2, 10), (6.2, 1)))]
+        ratio, where = self.way(*base_copper(), self.pin, *detour, *straight)
+        self.assertGreater(ratio, 4)
+        self.assertEqual(where, "C9 to U4.20")
+
+    def test_nothing_to_measure(self):
+        self.assertEqual(self.way(), (None, None))
+
+
 class GroundViaTests(unittest.TestCase):
     def far(self, *copper):
         with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):

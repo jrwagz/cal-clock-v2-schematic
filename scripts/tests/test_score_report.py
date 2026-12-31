@@ -21,6 +21,7 @@ def values(**changes):
         "module_pct": 93.0,
         "edge_mm": 15.0,
         "cap_gnd_mm": 0.3,
+        "cap_way": 1.0,
         "usb_bare_mm": 0.5,
         "usb_vias": 0,
         "clk_bare_mm": 0.5,
@@ -63,6 +64,7 @@ TABLE = (
     ("Ground under the radio module", "module_pct", ("at least", 90), None, "%"),
     ("Longest board edge without a ground via", "edge_mm", None, ("at most", 20), "mm"),
     ("Farthest ground via from a supply capacitor or its chip", "cap_gnd_mm", ("at most", 1), None, "mm"),
+    ("Longest way from a supply capacitor to its pin", "cap_way", ("at most", 2.5), None, "times straight"),
     ("USB without facing ground", "usb_bare_mm", ("at most", 2), None, "mm"),
     ("USB vias", "usb_vias", ("at most", 0), None, ""),
     ("Panel clock without facing ground", "clk_bare_mm", ("at most", 2), None, "mm"),
@@ -92,10 +94,10 @@ class ReportTests(unittest.TestCase):
         self.assertFalse(row("Separate pieces of ground", values(ground_pieces=0))["limit_met"])
         self.assertFalse(row("Separate pieces of ground", values(ground_pieces=2))["limit_met"])
 
-    def test_judge_has_twenty_checks(self):
+    def test_judge_has_all_checks(self):
         checks = report.judge(values())
-        self.assertEqual(len(checks), 20)
-        self.assertEqual(sum(c["limit"] is not None for c in checks), 17)
+        self.assertEqual(len(checks), 21)
+        self.assertEqual(sum(c["limit"] is not None for c in checks), 18)
         self.assertEqual(sum(c["goal"] is not None for c in checks), 5)
         for check in checks:
             self.assertEqual(
@@ -105,7 +107,7 @@ class ReportTests(unittest.TestCase):
 
     def test_every_limit_goal_and_table_cell(self):
         checks = report.judge(values())
-        self.assertEqual(len(TABLE), 20)
+        self.assertEqual(len(TABLE), 21)
         self.assertEqual([c["label"] for c in checks], [row[0] for row in TABLE])
         text = report.markdown(values())
         lines = text.splitlines()
@@ -148,7 +150,7 @@ class ReportTests(unittest.TestCase):
             "| Signals without facing ground | 3.0 % | at most 5 % | at most 1.5 % | goal missed |",
             text,
         )
-        self.assertIn("**17 of 17 limits met, 4 of 5 goals met.**", text)
+        self.assertIn("**18 of 18 limits met, 4 of 5 goals met.**", text)
 
         vals = values(tight_mm=4.0)
         r = row("Longest run with a gap below 0.25 mm", vals)
@@ -178,7 +180,7 @@ class ReportTests(unittest.TestCase):
             "| +5V drop, F1 to J2 | not measured | at most 10 mV |  | **not measured** |",
             text,
         )
-        self.assertIn("**15 of 17 limits met, 4 of 5 goals met.**", text)
+        self.assertIn("**16 of 18 limits met, 4 of 5 goals met.**", text)
 
     def test_limit_missed_is_over_the_limit(self):
         vals = values(plane_pct=80.0, top_y=1.0, ground_pieces=2)
@@ -238,7 +240,7 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values())
         lines = text.splitlines()
         self.assertEqual(lines[0], "### Layout score")
-        self.assertEqual(lines[2], "**17 of 17 limits met, 5 of 5 goals met.**")
+        self.assertEqual(lines[2], "**18 of 18 limits met, 5 of 5 goals met.**")
         self.assertNotIn("Against", text)
         self.assertIn("| Check | Now | Limit | Goal | Result |", text)
         self.assertNotIn("| Check | Now | Limit | Goal | Result | Change |", text)
@@ -253,10 +255,10 @@ class ReportTests(unittest.TestCase):
     def test_summary_with_base_same(self):
         vals = values()
         text = report.markdown(vals, vals, "HEAD")
-        self.assertIn("**17 of 17 limits met, 5 of 5 goals met.** Against HEAD: no change.", text)
+        self.assertIn("**18 of 18 limits met, 5 of 5 goals met.** Against HEAD: no change.", text)
         self.assertIn("| Check | Now | Limit | Goal | Result | Change |", text)
         self.assertIn("| Board fact | Now | Base |", text)
-        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 20)
+        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 21)
 
     def test_summary_with_better_and_worse(self):
         now = values(plane_pct=93.0, cut_mm=5.0)
@@ -490,6 +492,7 @@ class ReportTests(unittest.TestCase):
             tight_nets=["C", "D"],
             edge_at=[23.2, 78.0],
             cap_gnd_at="J1.A12",
+            cap_way_at="C12 to D2.1",
             bare_mm=bare,
         )
         text = report.markdown(vals)
@@ -498,6 +501,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("tight run C and D", where)
         self.assertIn("edge without a via ends at 23.2, 78 mm", where)
         self.assertIn("farthest ground via at J1.A12", where)
+        self.assertIn("supply capacitor: C12 to D2.1", where)
         self.assertIn("N1 10.0 mm", where)
         self.assertIn("N5 6.0 mm", where)
         self.assertNotIn("N6", where)
@@ -686,26 +690,27 @@ class ReportTests(unittest.TestCase):
         got = report.rank(values())
         self.assertEqual(
             got,
-            {"valid": True, "goals_met": 5, "limits_used_pct": 29, "board_cm2": 57.0},
+            {"valid": True, "goals_met": 5, "limits_used_pct": 30, "board_cm2": 57.0},
         )
         self.assertEqual(set(got), {"valid", "goals_met", "limits_used_pct", "board_cm2"})
 
     def test_rank_each_measured_limit_counts(self):
         cases = (
             ("bare_pct", 2.0, 31),
-            ("cut_mm", 6.0, 30),
-            ("plane_pct", 92.0, 30),
-            ("module_pct", 92.0, 30),
+            ("cut_mm", 6.0, 31),
+            ("plane_pct", 92.0, 31),
+            ("module_pct", 92.0, 31),
             ("cap_gnd_mm", 0.5, 31),
-            ("usb_bare_mm", 1.0, 31),
-            ("clk_bare_mm", 1.0, 31),
+            ("cap_way", 2.0, 33),
+            ("usb_bare_mm", 1.0, 32),
+            ("clk_bare_mm", 1.0, 32),
             ("clk_vias", 1, 37),
             ("GND J2 to J1", 4.0, 31),
-            ("+5V F1 to J2", 6.0, 30),
-            ("+3V3 U2 to U3", 27.5, 31),
-            ("noise_pct", 13.5, 30),
-            ("noise_clock_fast_pct", 12.4, 30),
-            ("noise_latch_fast_pct", 15.3, 30),
+            ("+5V F1 to J2", 6.0, 31),
+            ("+3V3 U2 to U3", 27.5, 32),
+            ("noise_pct", 13.5, 31),
+            ("noise_clock_fast_pct", 12.4, 31),
+            ("noise_latch_fast_pct", 15.3, 31),
         )
         for key, value, expected in cases:
             with self.subTest(key=key):
@@ -718,7 +723,7 @@ class ReportTests(unittest.TestCase):
             with self.subTest(key=key):
                 got = report.rank(values(**{key: value}))
                 self.assertFalse(got["valid"])
-                self.assertEqual(got["limits_used_pct"], 29)
+                self.assertEqual(got["limits_used_pct"], 30)
         self.assertEqual(report.rank(values(top_y=9.0)), report.rank(values()))
 
     def test_rank_missed_limit_and_on_limit(self):
@@ -735,12 +740,12 @@ class ReportTests(unittest.TestCase):
         got = report.rank(values(tight_mm=4.0))
         self.assertEqual(
             got,
-            {"valid": True, "goals_met": 4, "limits_used_pct": 29, "board_cm2": 57.0},
+            {"valid": True, "goals_met": 4, "limits_used_pct": 30, "board_cm2": 57.0},
         )
         got = report.rank(values(bare_pct=3.0))
         self.assertEqual(
             got,
-            {"valid": True, "goals_met": 4, "limits_used_pct": 32, "board_cm2": 57.0},
+            {"valid": True, "goals_met": 4, "limits_used_pct": 33, "board_cm2": 57.0},
         )
 
     def test_rank_missing_value(self):
@@ -755,7 +760,7 @@ class ReportTests(unittest.TestCase):
         del vals["usb_vias"]
         self.assertEqual(
             report.rank(vals),
-            {"valid": False, "goals_met": 5, "limits_used_pct": 29, "board_cm2": 57.0},
+            {"valid": False, "goals_met": 5, "limits_used_pct": 30, "board_cm2": 57.0},
         )
         self.assertEqual(
             report.rank({}),
@@ -779,13 +784,13 @@ class ReportTests(unittest.TestCase):
     def test_rank_board_not_square(self):
         self.assertEqual(
             report.rank(values(board_mm=[80.0, 60.7])),
-            {"valid": True, "goals_met": 5, "limits_used_pct": 29, "board_cm2": 48.6},
+            {"valid": True, "goals_met": 5, "limits_used_pct": 30, "board_cm2": 48.6},
         )
 
     def test_rank_missing_board_size(self):
         vals = values()
         del vals["board_mm"]
-        expected = {"valid": True, "goals_met": 5, "limits_used_pct": 29, "board_cm2": None}
+        expected = {"valid": True, "goals_met": 5, "limits_used_pct": 30, "board_cm2": None}
         self.assertEqual(report.rank(vals), expected)
         self.assertEqual(report.rank(values(board_mm=None)), expected)
 
