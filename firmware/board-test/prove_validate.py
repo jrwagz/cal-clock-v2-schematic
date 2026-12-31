@@ -4,7 +4,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""Prove validate.py without hardware, in two to three minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
+"""Prove validate.py without hardware, in about four minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
 
 1. A good board (role first) and one that is stopped again and again (role other) end as GOOD.
 2. One planted fault at EVERY step that protects something: the run must end there, with the right verdict, and the panel must stay dark.
@@ -311,6 +311,7 @@ def answers(M=V):
         (["skip"], "SKIPPED", None),
         (["open", "yes"], "STOP", "ohm_F1"),
         (["open", "yes"], "STOP", "ohm_TP4"),
+        (["open", "yes"], "STOP", "leg_U4.1"),
         (["open"], "PASS", "ohm_TP1"),  # its STOP is "under 100 ohm"
     ):
         with tempfile.TemporaryDirectory() as d:
@@ -578,6 +579,30 @@ def starts(work, fake, good, M=V):
         ((s := session(work, fake, "other", before=(good, name), quit_at=[(steps[steps.index(name) + 1], k) for k in ("setup", "ready", "look", "value")], who=who, world=world, M=M))[0].data["results"].get(name), s[1])
         for name, who, world in (("quiet", Replugs, {"late": 1000, "leak": 10}), ("amps_4", Resets, {}))]  # fmt: skip
     return ([] if late and late["result"] == "PASS" and sum(a[1] == "again" for a in who.asked) == 1 else [f"power off and on before 'again': {late}"]) + ([] if alone and alone["result"] == "STOP" and "Start after power-on" in alone["note"] else [f"a start by itself: {alone}"])
+
+
+class Turns(Script):
+    """The board runs already. The power goes off and on at the steps that turn the plug over or feel the cable at J2, and nowhere else."""
+
+    def power_cycle(self):
+        pass
+
+    def ask(self, step, kind, prompt, timeout=None, beat=None):
+        if kind == "ready" and step["id"] in ("turned", "load_turned", "J2_inner"):
+            if not self.process:
+                self.open_board()
+            super().power_cycle()
+        return super().ask(step, kind, prompt, timeout, beat)
+
+
+def turns(work, fake, good, M=V):
+    """The start text after `turned`, `load_turned` and `J2_inner` is no fault, also if it comes late."""
+    bad = []
+    for since, until, wanted in (("turned", "d2", ("turned", "load_turned", "serial", "identity", "joints")), ("J2_inner", "black_look", ("J2_inner", "idle_T0", "idle_T1"))):
+        for late in (0, 1000):
+            f, who, _, _ = session(work, fake, "other", before=(good, since), world={"late": late}, quit_at=[(until, "look")], who=Turns, M=M)
+            bad += [f"{n}, start {late} ms late: {f.result(n)}, {who.said[-3:]}" for n in wanted if f.result(n) != "PASS"]
+    return bad
 
 
 def quieter(M=V):
@@ -1006,6 +1031,7 @@ WATCH_FAULTS = [
 ]
 
 
+TURN_FAULTS = [("the start after a turned plug is a fault", 'if self.power and "Start after power-on" in line:', "if False:")]
 START_FAULTS = [("power off and on before 'again' is a fault", "self.power = self.power or not self.now", "pass")]
 ORDER_FAULTS = [("the order of the blind test is known", "random.shuffle(order)", "order.sort()")]
 PART_FAULTS = [
@@ -1059,6 +1085,7 @@ def main():
             quiet = [pool.submit(silence, work, fakes["good"], other, M) for M in (V, *map(broken, WATCH_FAULTS))]
             slips = [pool.submit(strangers, work, fakes["good"], other, M) for M in (V, *map(broken, STRANGER_FAULTS))]
             begun = [pool.submit(starts, work, fakes["good"], other, M) for M in (V, *map(broken, START_FAULTS))]
+            turned = [pool.submit(turns, work, fakes["good"], other, M) for M in (V, *map(broken, TURN_FAULTS))]
             late = pool.submit(session, work, fakes["good"], "first", world={"late": 1000})
             parts = [pool.submit(new_parts, work, fakes, other, M) for M in (V, *map(broken, PART_FAULTS))]
             stranger = pool.submit(session, work, fakes["good"], "other", before=(other, "idle_T0"), mac=9)
@@ -1093,6 +1120,8 @@ def main():
             tell("a slow person, a computer that sleeps, a cut wire", silent)
             begun, *starters = [b.result() for b in begun]
             tell("power off and on before 'again', a start by itself", begun)
+            turned, *turners = [t.result() for t in turned]
+            tell("power off and on at turned, load_turned and J2_inner", turned)
             f, w, _, _ = late.result()
             tell("good board, every start text comes late", [] if V.verdict(V.load_steps("first"), f)[0] == "GOOD" else [V.report(f)[:1500], *w.said[-6:]])
             fitted, *parts = [p.result() for p in parts]
@@ -1100,7 +1129,7 @@ def main():
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
             missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
-            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS, parts + mutants + slips + blind + dark + starters, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
+            slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS + TURN_FAULTS, parts + mutants + slips + blind + dark + starters + turners, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
                 print(*(f"{f[0]}: {p}" for f, p in slow), sep="\n")
