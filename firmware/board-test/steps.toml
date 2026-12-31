@@ -1348,7 +1348,7 @@ min = 0.3
 
 [[phase.step]]
 id = "warm_{0}"
-each = [["0.5", "t2 0.5", "over 4.8 V", "| 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5"], ["1.0", "t2 1.0", "over 4.75 V", "| 12 | T2 at 1.0 A, then type \"allow\" and 1.5 A, 5 minutes each. Type \"allow\" again after each restart. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3"], ["1.5", "allow; t2 1.5", "over 4.65 V", "| 12 | T2 at 1.0 A, then type \"allow\" and 1.5 A, 5 minutes each. Type \"allow\" again after each restart. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3"]]
+each = [["0.5", "t2 0.5", "over 4.8 V", "| 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5"], ["1.0", "t2 1.0", "over 4.75 V", "| 12 | T2 at 1.0 A, then type \"allow\" and 1.5 A, 5 minutes each. Type \"allow\" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3"], ["1.5", "allow; t2 1.5", "over 4.65 V", "| 12 | T2 at 1.0 A, then type \"allow\" and 1.5 A, 5 minutes each. Type \"allow\" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3"]]
 how = "meter"
 send = "{1}"
 wait = 5
@@ -1398,7 +1398,7 @@ stop = "over 2.3 A"
 gate = true
 own = "1.6: some panels do not reach 2.1 A, and then T2 says so; 2.3 A: the protection of the firmware"
 bad = "The protection of the firmware did not act."
-src = ["plan: Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3", "plan: | 2.1 A | 1.05 V | 55 to 81 % | 2.6 to 3.8 A, 1.3 to 1.9 V at `R19.1`"]
+src = ["plan: 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3", "plan: | 2.1 A | 1.05 V | 55 to 81 % | 2.6 to 3.8 A, 1.3 to 1.9 V at `R19.1`"]
 
 [[phase.step]]
 id = "share_2.1"

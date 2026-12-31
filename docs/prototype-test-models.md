@@ -66,6 +66,9 @@ The tests of the plan take hours per board, too long for 20 boards or more. **On
 2. **Off the panel, lamp cable in J2** (below): both LEDs light. Load; `info` shows U8 and U9; `joints`; D2 lights with `t8 led`; `tone`; USER steps the mode; RESET restarts.
 3. **On the panel with its normal cable, USB plug turned over:** `t2 0.2`, then `t2 0.5` is clearly brighter; `t6 lines` as in [the picture](../firmware/board-test/README.md#commands).
 
+**The one exception to "supply A for every lit mode"** of the [firmware's README](../firmware/board-test/README.md#load-it): in step 3 a computer port of 1.5 A or more may light the panel, with 0.5 A at most (`t2 0.2`, `t2 0.5`, `t6 lines`) and the radio off. Nothing brighter, and never `allow`.
+Calculated from the plan's numbers: 0.5 A for the panel and 0.10 A for the module (assumed, M4) are about 0.6 A. Even a radio peak of 0.35 A (M3) in place of the 0.10 A would give 0.85 A.
+
 **Lamp cable:** the plug half of the cable cut in M2, its wires apart again. One red LED with 1 kohm from contact 4 (+) to 1, one from 3 (+) to 2. A loose contact of J2 leaves one dark. On the panel it could hide: J4 carries ground too.
 
 | Part | Do | Works if |

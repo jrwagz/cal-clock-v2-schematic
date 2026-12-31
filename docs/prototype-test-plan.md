@@ -148,7 +148,7 @@ Now do the first half of M2, with resistors instead of the panel.
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4 or U5 |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V** |
-| 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. Go to 2.1 A only after M2 | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
+| 12 | T2 at 1.0 A, then type "allow" and 1.5 A, 5 minutes each. Type "allow" again after each restart. 2.1 A comes first in the second half of M2, after its first half (resistors, GPIO9 true) has passed | `TP1` over 4.75 V, then over 4.65 V, with supply A | **`TP1` under 4.5 V, or a restart:** go back one step, then do M3 |
 
 **Step 7e, the panel's CLK input.** Calculated, never tried. The clock board is not connected. The panel stays alone on supply A, now without the 10 ohm resistor: step 7d showed no hot part. Change wires only without power.
 
@@ -194,7 +194,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Expect less than 0.04 A of change.
   **Outside:** average more readings; if it stays, set the cap lower by that amount.
-- **Second half, panel on, mode T2:** tip 2 on `J4.15` (HUB_OE), ground on `J4.16`, 5 ms per division. The share of time that it is **low** is the lit share. Peak = average / lit share.
+- **Second half, panel on, mode T2:** only after the first half has passed. White at 2.1 A comes here for the first time. Tip 2 on `J4.15` (HUB_OE), ground on `J4.16`, 5 ms per division. The share of time that it is **low** is the lit share. Peak = average / lit share.
 - **See the peak itself:** tip 1 on `R19.1`, ground clip on `TP3`. 0.5 V and 2 us per division, 20 MHz limit on. 0.5 V per ampere here too. Only when the lit share is over half; below that, calculate the peak.
 
 | White at | Average, `TP15` | Lit share | Peak |
@@ -319,7 +319,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - `U5.8`: the height, up or down, whichever is larger. **Only the first spike shrinks with the drive strength.**
 - **The worst case is not in T7:** also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope.
   **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e found a TTL input.
-- **Decides:** the lowest drive strength that still passes M8. Expect 1.
+- **Decides:** drive strength 1 if it passes M8. 0 is no better, because the second spike stays. Higher only if 1 fails M8 for slow edges.
 - **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
   The **first** spike at `U5.8` does not get smaller from 3 to 1: the noise does not come from U3's outputs; keep the strength that gives the best M8.
 
@@ -391,7 +391,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **No lux meter: skip these steps** (all but the covered sensor). Light that was set by U8 itself proves nothing.
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V.
-  **Outside, over 0.2 V** (our choice): look for a bad ground at U8, or unplug the board at J5.
+  **Outside, over 0.2 V** (our choice): look for a bad ground at U8.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
 - **Decides:** how the firmware turns lux into brightness, and whether it must switch D2 off while it reads.
 - **Outside:** no lux at all: U8 is turned, or R6 or R7.
