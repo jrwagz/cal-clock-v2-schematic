@@ -4,7 +4,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""Prove validate.py without hardware, in about four minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
+"""Prove validate.py without hardware, in about seven minutes. Needs a C++ compiler. (steps.toml against the documents: scripts/tests/.)
 
 1. A good board (role first) and one that is stopped again and again (role other) end as GOOD.
 2. One planted fault at EVERY step that protects something: the run must end there, with the right verdict, and the panel must stay dark.
@@ -38,7 +38,7 @@ sys.path.insert(0, str(HERE))
 import devboard  # noqa: E402
 import validate as V  # noqa: E402
 
-SPEED = 20.0
+SPEED = 12.0  # times real time: at 20 a short pause of a busy computer looked like a silent board, or hid a tone of 1 s
 V.READINGS = 2  # in each direction, instead of 50
 AP, PASSWORD = "Test net", "secret-word"
 CORE = (HERE / "src/core.hpp").read_text()
@@ -478,16 +478,40 @@ def new_parts(work, fakes, good, M=V):
 
 
 def long_tone(M=V):
-    """M13: the 10 minutes end at the limit of BZ1, and the panel is dark and silent then. Without a board."""
+    """M13: the 10 minutes end at the limit of BZ1, and the panel is dark and silent then. That is never a PASS. Without a board."""
     bad, step = [], next(s for s in M.load_steps("first") if s["id"] == "m13_long")
-    for hot, want, sent in ((["48 C", "52 C"], 7, ["tone 2700 600", "tone off"]), (["80 C"], 35, ["tone 2700 600", "dark"]), (["70 C", "81 C"], 36, ["tone 2700 600", "dark"])):
-        did, answers = [], ["45 C", *hot]
-        run = M.Run(types.SimpleNamespace(data={"role": "first"}), None, None, types.SimpleNamespace(second=1, say=lambda text: None, ask=lambda *a: answers.pop(0) if answers else "20 C"))
+    tone = "tone 2700 600"
+    for cold, hot, want, sent in (("45 C", ["48 C", "52 C"], ("PASS", 7), [tone, tone, "tone off"]), ("45 C", ["47 C", "48 C"], ("PASS", 3), [tone, tone, "tone off"]),
+                                  ("70 C", ["80 C"], ("OUTSIDE", 10), [tone, "dark"]), ("45 C", ["70 C", "81 C"], ("OUTSIDE", 36), [tone, tone, "dark"])):  # fmt: skip
+        did, answers, got = [], [cold, *hot], []
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}, put=lambda step, result, value, *a, got=got, **k: got.append((result, value))), None, None, types.SimpleNamespace(second=1, say=lambda text: None, ask=lambda *a: answers.pop(0) if answers else "20 C"))
         run.b = types.SimpleNamespace(ask=lambda text, pattern: did.append(text))
         run.dark, run.hold = lambda: did.append("dark"), lambda minutes, what: did.append(minutes)
-        got = run.do_long_tone(step)[0]
+        run.measure(step)
         times, orders = [d for d in did if isinstance(d, int)], [d for d in did if isinstance(d, str)]
-        bad += [f"{hot}: {got}, {did}"] if got != want or orders != sent or times != [5] * len(hot) or answers else []
+        bad += [f"{hot}: {got}, {did}"] if got != [want] or orders != sent or times != [5] * len(hot) or answers else []
+    return bad
+
+
+def tones(M=V):
+    """M13: silence is measured in silence, and a tone while it sounds, also with a slow person. Without a board."""
+    bad, steps = [], {s["id"]: s for s in M.load_steps("first")}
+    for name, slow, want in (("m13_current", False, "PASS"), ("m13_current", True, None), ("m13_1m", False, "PASS"), ("m13_1m", True, None), ("m13_Q1_low", True, None), ("m13_Q1_top", True, "PASS")):
+        sound, got = [True], []  # a tone of the step before
+
+        def ask(step, kind, *a, sound=sound, slow=slow):
+            if slow and kind in ("value", "sounding"):
+                sound[0] = False
+            return {"m13_1m": "66 dB", "m13_Q1_low": "0.1 V", "m13_Q1_top": "4.1 V"}.get(step["id"]) or ("162 mA" if sound[0] or kind == "sounding" else "100 mA")
+
+        run = M.Run(types.SimpleNamespace(data={"role": "first"}, put=lambda step, result, *a, got=got, **k: got.append(result)), None, None, types.SimpleNamespace(say=lambda text: None, ask=ask))
+        run.command = lambda text, sound=sound: sound.__setitem__(0, text != "tone off")
+        run.sounds = lambda sound=sound: (2.7, 50) if sound[0] else (0, 0)
+        try:
+            run.measure(steps[name])
+        except Exception as e:
+            got += [None] if "had ended" in str(e) else [repr(e)]
+        bad += [f"{name}, slow {slow}: {got}"] if got != [want] else []
     return bad
 
 
@@ -992,6 +1016,12 @@ TOOL_FAULTS = [
     ("lines from before count", "self.b.log[since:]", "self.b.log"),
     ("less than nothing is a STOP", 'low = min(low, -high) if step.get("signed") else low', "pass"),
     ("the long tone goes on over the limit of BZ1", "if hot >= limit:", "if False:"),
+    ("a tone that was cut off can pass", '{"result": "OUTSIDE"}', "{}"),
+    ("the last reading comes after the tone", 'for part in (1, 2):\n            self.b.ask(f"tone {hz} {seconds}", "Tone of")', 'self.b.ask(f"tone {hz} {seconds}", "Tone of")\n        for part in (1, 2):\n            pass'),
+    ("silence is measured during an old tone", 'self.command("tone off")  # the one', "pass  # the one"),
+    ("a reading after the end of the tone counts", "if self.sounds() == (0, 0):  # a slow", "if False:  # a slow"),
+    ("nobody looks if a tone still sounds at the scope", "if any(int(c.split()[2]) > 1 for", "if any(False for"),
+    ("a tone of 1 s must still sound", "if any(int(c.split()[2]) > 1 for", "if any(True for"),
     ("an answer that is only lost counts as a fault", "        except Silent:\n            pass", "        except Silent as e:\n            raise self.dev.Failed(str(e)) from None"),
     ("a wrong answer gets a second try", "(self.dev.Failed if heard else Silent)", "Silent"),
     ("one wrong answer is forgotten with the next line", "heard |= not", "heard = not"),
@@ -1068,7 +1098,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("silence and tones with a slow person", tones()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -1128,7 +1158,7 @@ def main():
             tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or tones(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
             slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS + TURN_FAULTS, parts + mutants + slips + blind + dark + starters + turners, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
