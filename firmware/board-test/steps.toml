@@ -1838,6 +1838,28 @@ src = ["panel: Fast +5V ripple at the buffers while the panel shows", "panel: ne
 min = 2
 
 [[phase.step]]
+id = "m9_dark"
+quiet = true
+how = "scope"
+send = "t0"
+at = "C7.1 to C7.2"
+ask = "AC, 10 mV per division, at 20 us AND at 200 us per division: height of a regular wave (none: 0 mV)"
+expect = "0 to 10 mV"
+own = "0: no wave"
+bad = "As m9_swings."
+src = ["plan: no regular wave over 10 mV peak to peak (our choice)", "plan: AC, 10 mV per division, at 20 us **and** at 200 us per division"]
+min = 1.5
+
+[[phase.step]]
+id = "m9_lit"
+how = "look"
+send = "t2 0.5"
+at = "C7.1"
+ask = "The same two looks, panel lit: no regular wave over 10 mV?"
+bad = "Not in m9_dark, and 'refresh 500' (after 'quit') changes it: the panel's rhythm, no fault. Otherwise as m9_swings."
+src = ["plan: **A wave in T2 only,** which `refresh 500` changes: the panel's rhythm"]
+
+[[phase.step]]
 id = "m9_low"
 how = "scope"
 send = "allow; t2 1.5; t4"
@@ -2671,6 +2693,19 @@ expect = "2 to 28 ns"
 own = "as delay_U5"
 src = ["plan: Delay of the buffer: tip 1 on `U5.8`, ground `U5.10`; tip 2 on `J4.13`, ground `J4.16`. About 12 ns, 28 ns at most (data sheet)"]
 min = 1.5
+
+[[phase.step]]
+id = "m9_warm"
+boards = "first"
+quiet = true
+how = "scope"
+send = "t0"
+at = "C7.1 to C7.2"
+ask = "Still warm: as m9_dark, both looks"
+expect = "0 to 10 mV"
+own = "as m9_dark"
+bad = "As m9_swings."
+src = ["plan: T0 again right after the closed box of M4", "plan: no regular wave over 10 mV peak to peak"]
 
 [[phase.step]]
 id = "hot_amps"

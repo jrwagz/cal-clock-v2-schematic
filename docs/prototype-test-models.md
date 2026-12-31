@@ -271,7 +271,9 @@ Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges
 
 ### M9 and M10. Radio dip, plugging in
 
-- **M9:** our model cannot prove that U2 is stable.
+- **M9:** U2 is not proved stable. Its data sheet promises it from 4.7 uF, also ceramic (p. 1), without a largest capacitance or an ESR; we have about 28 uF.
+  Models fitted to its load step (p. 24) keep 25 to 39 degrees of margin (calculated, Dec 31, 2026), but the loop inside U2 is not known.
+  If the electrolytic helps: C7190 (47 uF tantalum, polarised) as C4, a proposal that needs the owner's yes.
 - **M10, does the chip always start:** calculated, Dec 30, 2026, from the ESP32-S3 data sheet v2.2 (p. 30 and 65) and the values of R3 and C6. The data sheet asks for 0.05 ms at least between +3V3 and EN, and a rise of over 5 ms may miss that.
   Espressif then advises a reset chip for 3.0 V ([hardware guide](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)).
 - **M10, short gaps:** when +3V3 is gone, EN needs 10 to 18 ms to fall under its reset level, so short gaps may not reset the chip; C2 also bridges the first milliseconds.

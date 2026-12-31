@@ -386,9 +386,10 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **Does +3V3 stay up while the radio sends?**
 
 - **Probe:** tip on `C7.1`, ground spring on `C7.2` (2 mm). DC with offset, or AC and the meter for the DC value; 50 mV and 20 us per division, trigger on the falling edge, 20 MHz limit on.
-- **Firmware:** T4 with T2 at 1.5 A.
-- **Expect:** 3.25 to 3.35 V at rest. A dip of about 30 mV, up to 130 mV in the worst case tried. Then at most a few swings at 20 to 75 kHz.
-- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **Swings that do not die out:** first look at both ends of C4, C8 and C17 with the magnifier, and compare `TP2` against `D4.1` in uF with the other boards: one loose joint does this too. All good: U2 is not stable with C4 and C8.
+- **Firmware:** first T0, then T2 at 0.5 A: AC, 10 mV per division, at 20 us **and** at 200 us per division. Then T4 with T2 at 1.5 A. T0 again right after the closed box of M4: warm, the margin is smallest.
+- **Expect without radio:** no regular wave over 10 mV peak to peak (our choice), at 3 to 75 kHz.
+- **Expect:** 3.25 to 3.35 V at rest. A dip of about 30 mV, up to 130 mV in the worst case tried. Then at most a few swings at 20 to 75 kHz, which die out.
+- **Outside:** ever below 3.0 V (module's minimum): 10 uF on top of C7, and measure again. Dip over 150 mV: the same. **A wave in T2 only,** which `refresh 500` changes: the panel's rhythm, no fault. **Swings that do not die out** start at 20 to 75 kHz and grow to 20 mV or far more at 3 to 6 kHz (calculated): first look at both ends of C4, C8 and C17 with the magnifier, and compare `TP2` against `D4.1` in uF with the other boards: one loose joint does this too. All good: U2 is not stable with C4 and C8.
   Solder a 47 to 100 uF electrolytic (not ceramic) across C4 as a trial, and tell the designer.
 - **Decides:** the capacitors at U2 and U3.
 
