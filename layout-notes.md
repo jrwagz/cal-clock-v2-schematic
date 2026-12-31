@@ -24,7 +24,7 @@ so the board sits parallel to the panel. It is soldered by hand and not in the p
 `board-corner`, `board-far-corner`, `connector-window` (owner, Dec 27, 2026).
 
 - The board fits behind the panel. Its left edge reaches past the panel so that USB-C meets the side wall of the case.
-- The panel's 5 V connector and plug stand in the window (`edge-off-5v-connector`, `edge-off-5v-margin`: both met). Its position is a photo value, so
+- The panel's 5 V connector and plug stand in the window (`edge-off-5v-connector` is the hard limit, `edge-off-5v-margin` the wish). Its position is a photo value, so
   **measure the panel before ordering boards**. The fab's router leaves the inner corners slightly round.
 - H1 to H4 match threads in the panel frame (`screw-holes`). Near H4 there is only ground copper. H5 goes around a plastic stud of the frame (`stud-hole`), 1.9 mm from J1.
 
@@ -45,7 +45,7 @@ The assumed case and its stack are in `inside-case` and `part-height`. The talle
 **Power**
 
 - J1 is on the left edge, then U1, F1, R18 and J2 in a row, with D1 and C2 above F1. U2 is below the screw H1, between RESET and U5.
-- J2's plug points down. Its pins are straight below the shroud of the panel's header, 1.25 mm from it (`tails-off-shroud`). The plug ends past the board edge,
+- J2's plug points down. Its pins are straight below the shroud of the panel's header (`tails-off-shroud`). The plug ends past the board edge,
   so the case gets about 5 mm more there (owner, Dec 25, 2026; `j2-plug-room`).
 - **J2's pins are GND, GND, +5V, +5V.** The mated plug hides that label, so GND and +5V stand again between the leads. This is the board's own pinout:
   verify the crossed C49384153 and the panel against it ([rows](panel-verification.md#panel-fit)).
