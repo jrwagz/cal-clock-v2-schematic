@@ -1001,6 +1001,7 @@ how = "meter"
 at = "J4.{0} to TP3"
 ask = "The same at ground pin {0}, also in the contact of the socket"
 expect = "0 to 0.5 ohm"
+known = true
 quiet = true
 gate = true
 own = "as known_J4"
@@ -2406,6 +2407,7 @@ hours = 1
 [[phase.step]]
 id = "m14_slams_{0}"
 each = [["shelf", "on a shelf"], ["wall", "flat on a wall"]]
+quiet = true
 boards = "first"
 needs = ["m14_taps"]
 how = "auto"
