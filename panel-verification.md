@@ -9,7 +9,7 @@ panel model must be measured; another brand or revision restarts the check.
 
 **Do not connect J2 until both polarity checks pass (#119).** Use a crossed C49384153.
 With the expected panel pinout, a straight cable reverses polarity and can destroy the panel.
-**Latch toward you, openings up, count from the left** at both plugs: otherwise a good cable looks wrong and a wrong one good.
+**Latch toward you, openings up, count from the left** at both plugs: otherwise a good cable looks wrong and a wrong one good (latch side and contact 1 of J2: JST's drawing, VH catalogue p. 3, side entry).
 The alternating wire colours do not show polarity. The cable rating is 1.5 A per contact,
 3 A total. Keep the 2.1 A firmware cap. The 4 A fuse F1 does not protect this cable.
 
@@ -37,17 +37,17 @@ Chip markings on the panel's back (does not gate the order, but some marks mean 
 
 | Done | Measure | Assumed value (source) | Acceptable | If out of range | When |
 |---|---|---|---|---|---|
-| [ ] | HUB75 header pin 1 position, relative to the inserts | (38.1, 32.7) from the panel's corner = 21.5 right and 26.0 down from H1 (photo). Easier: the middle of its shroud is 22.8 right and 34.9 down from H1 | +/-0.2 mm | Move J4, then recheck the logo edge, U4, U5, R17, R12 and J2 | Before the order |
+| [ ] | HUB75 header pin 1 position, relative to the inserts | (38.1, 32.7) from the panel's corner = 21.5 right and 26.0 down from H1 (photo). Easier: the middle of its shroud is 22.8 right and 34.9 down from H1 | At most 0.2 mm off in any direction: +/-0.12 across and +/-0.12 down always passes | Move J4, then recheck the logo edge, U4, U5, R17, R12 and J2 | Before the order |
 | [ ] | HUB75 orientation and pinout: key side, R1 at top left seen from behind, pin 8 to GND by continuity | As stated (standard pinout) | Exact match | Stop. Rotate J4 or correct the schematic | Before the order |
 | [ ] | J6 clearance to the panel PCB, frame and components with J4 seated | Unmeasured | Measure the smallest gap before fitting. Short tails and solder joints must clear the panel with assembly tolerances | Leave J6 empty | With the first board |
-| [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (first photo). In two later photos the black plastic is only about 9 x 28, with the same middle | **Bottom edge at y 58.3 or less**, so it stays clear of the J2 pin tails, which start at y 59 straight below it | Move J2 down | Before the order |
+| [ ] | Header shroud outline | x 32.9-45.9, y 25.4-57.8 (first photo). In two later photos the black plastic is only about 9 x 28, with the same middle | **Bottom edge at y 57.9 or less** (51.2 below H1), so it stays 1.1 clear of the pads of J2, which start at y 59.05 straight below it | Up to y 58.2 it does not touch, with a gap of 0.8: the owner decides on that limit. Beyond: move J2 down, but only 0.15 is free there | Before the order |
 | [ ] | Shroud height and pin height above the panel PCB | Not known | Selected socket seats fully | Choose another J4 socket | Before the order |
 | [ ] | Frame depth behind the panel PCB | 11.5 to the panel's board (estimate) | **8.0 to 9.0 from the frame down to the floor of the header's shroud.** J4 is soldered in place on the panel and takes up 1 (step 7b of the test plan) | Below 8.2: thicker spacers at the screws, because the socket may be 8.7 high. Over 9.0: another J4 socket. **This does not hold up the order of the board:** J4 is soldered by hand later | Before the order |
 | [ ] | Board-to-frame gap with J4 seated, at all pin tails and at the solder under the USB shell tabs (the tabs end inside the board) | 0.5 (assumed) | Nothing touches the frame | Taller socket, or spacers at the screws | With the first board |
 | [ ] | Frame opening, left / top / right / bottom | x 9.4-150.6, y 14-66 (photo) | J2 and J4 tails at least 1.4 mm inside: bottom 63.15 or more | Move J2 or J4 so no tail is over the frame | Before the order |
-| [ ] | Four screw insert centres, H1 to H4 | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (92.4, 6.7) (photo) | +/-0.1 mm for the 3.2 mm holes. H4 is new: measure it from H1 too, 75.8 to the right | Move or enlarge the holes and check nearby parts | Before the order |
+| [ ] | Four screw insert centres, H1 to H4 | (16.6, 6.7) (16.6, 73.3) (67.1, 73.3) (92.4, 6.7) (photo) | Less than 0.1 mm off in any direction, measured from H1, for the 3.2 mm holes: +/-0.07 across and +/-0.07 down always passes. H4 is new: 75.8 to the right of H1 | Move or enlarge the holes and check nearby parts | Before the order |
 | [ ] | Insert thread, usable depth, and height relative to the frame | M3; depth and height not known | M3, flush with the frame | Screw length = usable thread depth + 1 (board 1.6 and spacer 0.5, less about 1 of reserve). A longer one presses into the LED board. Otherwise change the hole size or the spacers | Before the order |
-| [ ] | Studs or pins that stand above the frame, under the board (x -4 to 96, y 2.5 to 78): position, diameter and height | One at (6.7, 55.5), about 3 high and 2.5 to 3.4 thick. **Seen only in photos.** The side photo shows one like it on the opposite side of the panel | Inside the 5.0 mm hole H5 with room all round; no other one higher than the board-to-frame gap | Move H5, or cut the stud flush. Otherwise the board does not sit flat and J4 does not seat | Before the order |
+| [ ] | Studs or pins that stand above the frame, under the board (x -4 to 96, y 2.5 to 78): position, diameter and height | One at (6.7, 55.5), about 3 high and 2.5 to 3.4 thick. **Seen only in photos.** The side photo shows one like it on the opposite side of the panel | Less than 0.1 mm off in any direction: +/-0.07 across and +/-0.07 down always passes. At most 3.4 thick, in the 5.0 mm hole H5; no other one higher than the board-to-frame gap | Up to 0.3 left or down the stud still fits ([real clearance](#real-clearance-at-the-stud-the-screws-and-j4)): the owner decides on a wider limit. Otherwise move H5, or cut the stud flush if the owner agrees. A stud under the board keeps it from lying flat, and J4 does not seat | Before the order |
 | [ ] | Tallest panel part under the board. Look at the capacitor cans near (51, 26), (28, 42), (69, 55) and (89.4, 28.1) | Heights not known; positions from the photo. The last one is partly under the board's strip above and right of the window, where there is only ground copper within 7 | At least 1 mm below the lowest pin tail or solder on the board's back (our choice) | Taller socket and spacers | Before the order |
 | [ ] | Screws for the four holes: type and head size | M3 pan, button or socket head; not chosen | Head 5.7 wide or less. **No metal washer, no flanged or hex head, not the panel's own magnetic screws.** At H2 (bottom left) a 7 mm washer reaches over +5V copper; only solder mask is between them | Other screws, or a nylon washer | Before the order |
 | [ ] | Panel 5 V connector outline, with its plug fitted | x 67.4-89, y 30-52 (photo) | Inside x 66.4 to 90.0, y 29.0 to 53.0: at least 0.5 to the window (x 65.9 to 90.5, y 28.5 to 53.5). The gap is 1.5 on all four sides if the photo is right, so **an error of 1 mm still fits, more does not** | Move or enlarge the window | Before the order |
@@ -57,6 +57,15 @@ Chip markings on the panel's back (does not gate the order, but some marks mean 
 | [ ] | Pigtail pin order, by continuity | J2 pins 1–4 = GND, GND, +5V, +5V | Latch toward you, openings up, count from the left at both plugs. Confirm J2 to panel continuity 1→4, 2→3, 3→2, 4→1 | Re-pin the housing or correct the schematic | Before the order |
 | [ ] | Panel size and PCB edges | 160 x 80 (product page) | +/-0.5 mm; antenna still fully above the board's top edge (y 2.5), not the panel's | Update the outline, window and case | Before the order |
 | [ ] | Panel depth | 14.5 (product page) | Total stack fits 43 mm case depth; 42.1 used now | Deepen the case | Before the order |
+
+### Real clearance at the stud, the screws and J4
+
+The limits above are what our check accepts. This is what really fits (calculated Dec 30, 2026, in mm). JLCPCB's
+[capabilities page](https://jlcpcb.com/capabilities/pcb-capabilities), read that day, gives +0.13/-0.08 for the hole size and +/-0.075 for its place; it has no own value for round holes without plating.
+
+- **Stud:** (5.0 - 3.4) / 2 = 0.8 all round. Less 0.23 play at the screws (hole 3.33, M3 screw 2.87), 0.04 for a small hole, 0.08 for its place: **0.45 is left.** 0.3 left and 0.3 down together are 0.42, so they fit.
+- **Screws:** (3.2 - 3.0) / 2 = 0.1 at each hole, so a distance between two may be 0.2 off. With the worst hole (3.12, 0.075 off) and the thickest screw (2.98) nothing is left. So we move the holes instead.
+- **J4:** its pins are 0.64 x 0.40 ([drawing](https://www.lcsc.com/datasheet/C30734.pdf)), 0.75 across the corners, in 1.0 holes: 0.12 all round. With 0.1 at the screws about 0.2, no more than the check accepts. A small hole (0.92) leaves 0.08 instead of 0.12. How far the contacts give way on the panel's header is not known.
 
 ## Case fit
 
