@@ -14,12 +14,16 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 - **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
 - Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Ten thermocouples of type K, eleven for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
-- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a tile. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
+- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a **ceramic tile**. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
+- **An ESP32-S3 development board that may be lost:** supply C could put 9 V on it (M1). Not the one that switches the gaps in M10.
+- For M13 and M14: a USB-C plug and socket on one small board, 3 A, that passes CC1 and CC2, with its + opened for the meter. Two wires for 3 A with clips, for M2.
 - **Optional, for M9:** an adjustable supply, 5 V and 3 A, with a USB-C plug or a cut USB cable for J1. Without it stays open if +3V3 holds with only 4.75 V at J1 and full current.
 - For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board with a program of your own (one pin low for 5, 10, 20, 50, 200 and 2,000 ms).
+- **Safety glasses,** from the first power on.
 - For repairs from evening 1 on: fine soldering iron, flux, hot air, and **a 65 W iron with a wide tip (2.4 mm) for J4, the tab of U2 and the shell of J1.** Leaded solder. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
-- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. Also a magnifier, a wrist strap, polyimide tape and a thermometer for the room.
+- For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. For M11 one lamp, always the same. Also a magnifier, a wrist strap, polyimide tape, black tape and a thermometer for the room.
+- **If you do not have it:** a USB hub with its own supply, a bench supply with a current limit, an FM radio (M12), tweezers, a wire stripper, a clamp for the USB cable, desoldering wick, a piece of perfboard to practise J4 on. Only for hard repairs: a microscope, a scalpel, a fine file, a plate that preheats the board to 80 C.
 
 ### Loose parts and spares
 
@@ -33,13 +37,18 @@ How many spares is not decided: one of each is enough for one repair (our propos
 | M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
 | STEMMA QT cable | - | 1 | J5 |
 | Red LEDs, and resistors of 1 kohm, all with legs | - | 2 and 3 | Lamp cable and planted faults: [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) |
-| Resistors 0805 of 10, 22, 33 and 47 ohm | - | 1 of each | R17 (M7) |
+| Resistors 0805 of 10, 22 and 33 ohm | - | 1 of each | R17 (M7) |
+| Resistor 0805 of 47 ohm | - | 1, or one per board if [panel day](panel-day.md) finds a buffer with HCT, AHCT, ACT or LS in its name | R17 (M7, step 9) |
+| 0 ohm, 0805 | C17477 | 1 | Back into R17 after a trial |
+| Clip-on ferrite for the USB cable | - | 1 | Only if the FM radio hears the clock (M12) |
+| Jumper wires, female to female | - | 16 | Panel header with other pins |
 | F1, D1, D5 or D6, U1 | C136349, C193402, C19224, C7519 | Spares | Blown fuse, shorted clamp |
 | J1, U2, U3 | C165948, C460314, C2913204 | Spares | Socket, regulator, module |
 | U4 or U5 | C5979 | Spare | Also for a test on the bench, with a SOIC-20 wide breakout board |
 | U8, U9 | C1850416, C189624 | Spares | Silent sensor |
 | BZ1, Q1, D7 | C49246948, C2150, C81598 | Spares | Silent buzzer |
-| C2, D2 to D4, U7 | C5246507, C22461793, C84256, C2059691 | Spares | Part that was turned |
+| C2 | C5246507 | 2 | One turned or damaged, one for the [trial on board 4](#trial-smaller-c2) |
+| D2 to D4, U7 | C22461793, C84256, C2059691 | Spares | Part that was turned |
 | 10 uF, 1206 | C13585 | 2 | Across C7 (M9) and C16 (M14) |
 | Thin insulated wire, 30 AWG, rated at least 5 V | - | 1 m | U1 jumpers and signal repairs |
 | Straight male pin header, 2 x 8, 2.54 mm pitch, rated at least 5 V and 1 A per pin | - | 1 | Bench wiring in the J4 holes |
@@ -223,6 +232,7 @@ For [the page at the bench](thermal-camera.md). Calculated on Dec 31, 2026 with 
 - **M1:** the table counts the cable.
 - **M2, `TP15` and GPIO9** (calculated, Dec 31, 2026): the ranges hold the errors of U7 and R18 (root of the sum of squares). The test firmware uses the wide range of the ADC, which is good to 50 mV only (ESP32-S3 v2.2, p. 66). The correction takes most of it away.
 - **M2, hot, with radio** (calculated, Dec 30, 2026): the data sheet promises also these 50 mV only at 25 C with Wi-Fi off (same page).
+- **M2, R18 in mohm** (calculated, Jan 1, 2027): an [ordinary meter](https://toolboom.com/en/digital-multimeter-uni-t-ut139c/) is good to 0.7 % and 3 digits of 0.1 mV, that is 2.5 % at 17 mV, and to 2 % at 1.7 A in its 10 A range. With the 1.2 % of R18 up to 6 %. Two better meters: 9.7 to 10.3 mohm.
 - **M2, lit share:** the panel is dimmed by its OE line. In each short slot (6.4 us at 10 MHz) the LEDs are lit for a part of the time. So the **peak stays the same at every brightness**, and only the average changes.
   The peak is one of the least known numbers of all.
 - **M2, `R19.1`** is U7's output before its filter, and replaces a current probe. U7 needs about 3 us to follow (its bandwidth is 105 to 350 kHz, depending on the version, data sheet), so it works only when the lit share is over half.

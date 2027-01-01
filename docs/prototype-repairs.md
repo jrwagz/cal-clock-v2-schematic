@@ -1,7 +1,7 @@
 # Prototype repairs
 
 Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothing has been tried on a real board. Likelihood is an estimate. Before power, check for a short between `TP1` and `TP2`. If shorted, leave power off.
-**After hot work at U2, U4 or U5** also repeat the [beep test](prototype-test-plan.md#1-before-power) "5 V beside a pin of U3" (`--redo near_5V` in the guided test): `TP1` to `TP2` does not show such a bridge.
+**After hot work at U2, U4 or U5** also repeat the [beep test](prototype-test-plan.md#1-before-power) "5 V beside a pin of U3" (`--redo near_5V` in the guided test): `TP1` to `TP2` does not show such a bridge. After U4 also leg `U4.16` against `U4.17` (`--redo pairs`).
 
 - Switch off first, and obey the [six rules](prototype-test-plan.md#six-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
@@ -42,7 +42,7 @@ Then both halves of the line. **No beep: solder that end again.** Both beep: loo
 | G1 | `U3.18`, `U4.9` | `U4.11`, `J4.2` | B | `U3.20`, `U4.7` | `U4.13`, `J4.10` |
 | B1 | `U3.11`, `U5.3` | `U5.17`, `J4.3` | C | `U3.7`, `U5.7` | `U5.13`, `J4.11` |
 | R2 | `U3.10`, `U5.4` | `U5.16`, `J4.5` | D | `U3.21`, `U4.6` | `U4.14`, `J4.12` |
-| G2 | `U3.19`, `U4.8` | `U4.12`, `J4.6` | CLK | `U3.6`, `U5.8` | `U5.12`, `J4.13`, through R17 (0 ohm): its two joints too |
+| G2 | `U3.19`, `U4.8` | `U4.12`, `J4.6` | CLK | `U3.6`, `U5.8` | `U5.12`, `J4.13`, through R17: its two joints too. With 47 ohm in R17 measure in ohm: 47 may not beep |
 | B2 | `U3.9`, `U5.5` | `U5.15`, `J4.7` | LAT | `U3.22`, `U4.5` | `U4.15`, `J4.14` |
 
 **One dead output, bench only.** On the fitted N8R2 with J6 empty, GPIO36 (`J6.2`) is free for any **one** of these inputs. Never use it on octal PSRAM modules. Leave `U4.4` (OE) on GPIO21 with R5.
