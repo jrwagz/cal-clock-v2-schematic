@@ -128,6 +128,7 @@ def load_steps(role, path=HERE / "steps.toml"):
                 s["send"] = [c.strip() for c in s.get("send", "").split(";") if c.strip()]
                 s["lit"] = bool(phase.get("panel")) and any(re.match(r"t[2356]|t8.*white", c) for c in s["send"]) or s.get("do") == "self_light" or s.get("arg") == ["clock"]
                 s["expect"] = Range(s["expect"]) if "expect" in s else None
+                s["close"] = Range(s["close"]) if "close" in s else None
                 s["stop"] = [Range(t) for t in s["stop"].split(", ")] if "stop" in s else []
                 place = next((i + 1 for i, o in enumerate(steps) if o["id"] == s.get("after_id")), len(steps))
                 steps.insert(place, s)
@@ -199,7 +200,7 @@ def blockers(step, steps, file, bench=None):
                 break
             if s.get("gate") and file.result(s["id"]) not in OK:
                 out.append(s["id"])
-    for key, good in (("needs", OK), ("after", (*OK, "OUTSIDE"))):
+    for key, good in (("needs", OK), ("after", (*OK, "OUTSIDE", "TOO CLOSE"))):
         for name in step[key]:
             where = bench if name.startswith("bench:") else file
             if (where.result(name.removeprefix("bench:")) if where else None) not in good:
@@ -946,6 +947,8 @@ class Run:
             rest = [v for f in others(self.folder, self.file.data["board"]) if isinstance(v := f.data["results"].get(step["id"], {}).get("value"), float)]
             if rest and value < statistics.median(rest) / 2:
                 return "STOP"
+        if step.get("close") and step["close"].has(value):
+            return "TOO CLOSE"
         return "PASS" if step["expect"].has(value, step.get("tolerance", 0)) else "OUTSIDE"
 
     def chip(self, count, since=0):
@@ -1038,6 +1041,8 @@ class Run:
                     return say(f"\n!! STOP at {step['id']}. SWITCH OFF and unplug everything. {got['note']}\n   {step.get('bad', '')}\n   After the repair: --redo {step['id']}")
                 if got["result"] == "OUTSIDE":
                     say(f"  Outside the expected range. {step.get('bad', '')}")
+                if got["result"] == "TOO CLOSE":
+                    say(f"  Too close to call ({step['close'].text}): this reading decides nothing. {step.get('bad', '')}")
                 if got["result"] in ("OUTSIDE", "SKIPPED") and step.get("gate"):
                     say(f"  {step['id']} protects later steps: all steps with power stay blocked. --redo {step['id']}" + (f", or the owner: --accept {step['id']} --why '...'" if got["result"] == "OUTSIDE" else ""))
             waiting = [s["id"] for s in self.steps if not self.file.result(s["id"])]
@@ -1069,7 +1074,7 @@ def verdict(steps, file):
             r[s["id"]] = "NOT NEEDED"
             hot.add(s["id"])
     open_ = [n for n, v in r.items() if v in (None, "SKIPPED")]
-    outside = [n for n, v in r.items() if v in ("OUTSIDE", "ACCEPTED")]
+    outside = [n for n, v in r.items() if v in ("OUTSIDE", "TOO CLOSE", "ACCEPTED")]
     unsure = [n for n, v in r.items() if v == "UNSURE"]
     outside += unsure
     if open_:
@@ -1089,7 +1094,7 @@ def report(file, bench=None):
     steps, res, d = load_steps(file.data["role"]), file.data["results"], file.data
     word, why = verdict(steps, file)
     out = [f"# Board {d['board']}: {word}", "", f"{why[0].upper()}{why[1:]} Module {d['mac'] or 'not read'}, role {d['role']}, {max((r['time'] for r in res.values()), default='no date')[:10]}.", ""]
-    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Not sure: look again", ("UNSURE",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
+    for title, kinds in (("Failed", ("STOP",)), ("Outside the expected range", ("OUTSIDE",)), ("Too close to call: this reading decides nothing", ("TOO CLOSE",)), ("Accepted by the owner", ("ACCEPTED",)), ("Not sure: look again", ("UNSURE",)), ("Stopped by a temperature limit: a result, not a fault", ("LIMIT",))):
         rows = [s for s in steps if file.result(s["id"]) in kinds]
         if rows:
             out += [f"**{title}**", ""]
@@ -1135,6 +1140,8 @@ def differs(step, values):
     """Do the boards differ, although all may pass? Over a quarter of the expected range, or over 25 % where the range has one end."""
     numbers = [math.inf if v == "open" else v for v in values]
     low, high, r = min(numbers), max(numbers), step["expect"]
+    if "differ" in step:  # a fixed step, as far as the boards may be apart
+        return high - low >= step["differ"] - 1e-9
     if math.isinf(high):
         return not math.isinf(low)
     limit = (r.high - r.low) / 4 if math.isfinite(r.high - r.low) else abs(statistics.median(numbers)) / 4
@@ -1217,7 +1224,7 @@ def main():
         if name and (name not in steps or not file.result(name)):
             sys.exit(f"'{name}' has no result for this board")
     if a.accept:
-        if file.result(a.accept) != "OUTSIDE" or not a.why:
+        if file.result(a.accept) not in ("OUTSIDE", "TOO CLOSE") or not a.why:
             sys.exit("Only a value outside the expected range can be accepted, never a STOP or a skipped step, and --why must say why.")
         file.data["results"][a.accept] |= {"result": "ACCEPTED", "note": f"{file.data['results'][a.accept]['note']} accepted: {a.why}".strip()}
         file.save()
