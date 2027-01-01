@@ -402,6 +402,22 @@ function stops(n, [button, clamp, chip]) {
   const [a, b, c] = [button + ".", clamp, chip].map((name) => Object.values(groups).filter((g) => g.some((it) => it.pad && (name.endsWith(".") ? it.name.startsWith(name) : it.name == name))));
   return b.length == 1 && c.length == 1 && new Set([...a, ...b, ...c]).size == a.length + 2 ? [a, b[0], c[0]] : null;
 }
+// Where copper of net n comes too near to these cells: for a track on each layer, and for a via. Adds to `wall`.
+function keepOff(n, its, wall = [0, 1, 2].map(() => new Uint8Array(N))) {
+  const all = new Set(its),
+    half = cls(n).w / 2,
+    gap = cls(n).c + G / 2; // as to another net: the check of the clamps joins copper that is 0.1 mm apart
+  for (const c of all) {
+    const r = all.has((c + N) % (2 * N)) ? 0.3 : half; // on both layers: a via
+    for (const [l, ds] of [[c >= N ? 1 : 0, disc(r + half + gap)], [2, disc(r + 0.3 + gap)]])
+      for (const [i, j] of ds) {
+        const x = (c % NX) + i,
+          y = (((c % N) / NX) | 0) + j;
+        if (x >= 0 && y >= 0 && x < NX && y < NY) wall[l][y * NX + x] = 1;
+      }
+  }
+  return wall;
+}
 // A*: grow one tree per net until every cluster is joined. pf prices overlaps. With `pair`, join only these two lots of pads.
 // With `stop`, from stops(): the button's pads to the clamp first, then the chip from the clamp's pad alone, then the rest.
 function route(n, m, pf, pair, stop) {
@@ -410,10 +426,11 @@ function route(n, m, pf, pair, stop) {
   let gs = (pair ?? Object.values(groups)).map(cells);
   gs.sort((a, b) => b.size - a.size);
   const lots = [];
-  let wall = null; // the cells beside the button's side. The way to the chip may not come there, so it can start only at the clamp's pad
+  let wall = null; // first the cells beside the chip's pad, then those beside the button's side: so the two meet only at the clamp's pad
   if (stop) {
     const [button, clamp, chip] = stop;
     gs = [clamp, ...button].map(cells);
+    wall = keepOff(n, cells(chip));
     lots.push([cells(chip)], Object.values(groups).filter((g) => !stop.flat(2).includes(g[0])).map(cells));
   }
   const tree = new Set(gs.shift());
@@ -444,19 +461,9 @@ function route(n, m, pf, pair, stop) {
       wall = null;
       if (lots.length) {
         const pad = cells(stop[1]);
-        wall = [0, 1, 2].map(() => new Uint8Array(N)); // for a track on each layer, and for a via
-        const half = cls(n).w / 2,
-          gap = cls(n).c + G / 2; // as to another net: the check of the clamps joins copper that is 0.1 mm apart
-        for (const c of tree) {
-          if (pad.has(c)) continue;
-          const r = tree.has((c + N) % (2 * N)) ? 0.3 : half; // on both layers: a via
-          for (const [l, ds] of [[c >= N ? 1 : 0, disc(r + half + gap)], [2, disc(r + 0.3 + gap)]])
-            for (const [i, j] of ds) {
-              const x = (c % NX) + i,
-                y = (((c % N) / NX) | 0) + j;
-              if (x >= 0 && y >= 0 && x < NX && y < NY) wall[l][y * NX + x] = 1;
-            }
-        }
+        wall = keepOff(n, [...tree].filter((c) => !pad.has(c)));
+        // Another pad that the button's side touches or nearly touches belongs to it
+        for (const s of lots[0]) if ([...s].some((c) => wall[(c / N) | 0][c % N])) keepOff(n, s, wall);
       }
       continue;
     }

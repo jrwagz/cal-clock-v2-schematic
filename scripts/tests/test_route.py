@@ -793,6 +793,15 @@ class ThroughTests(unittest.TestCase):
         self.assertTrue(any(max(math.dist(s[e], (7, 3)) for e in "ab") < 1.5 for s in tracks(out, "B")), out)
         self.assertLess(length(tracks(out, "B")), 29, out)  # no piece of the way is there twice
 
+    def test_the_button_side_does_not_lead_over_the_chip_or_another_pad(self):
+        """Their copper joins the net too. R is long: the button's track touches one end, and the way to the chip would cross it."""
+        for name, move, more in (
+            ("chip", {"S.1": (3, 3), "S.2": (6.3, 6.1), "D.1": (18, 2.2), "U.5": (9, 3.4), "R.2": (3, 10)}, {}),
+            ("chip between the contacts", {"S.1": (3, 6), "S.2": (9, 6), "D.1": (17, 6), "U.5": (6, 6), "R.2": (3, 10)}, {}),
+            ("R", {"S.1": (2, 3), "S.2": (3.5, 3), "D.1": (12, 3), "U.5": (2, 8), "R.2": (7, 6.1)}, {"R": {"w": 3, "h": 6}}),
+        ):
+            self.assertEqual(self.ways(self.items(move, **more))[:3], (0, True, False), name)
+
     def test_the_way_to_the_chip_keeps_off_the_button_side(self):
         """Further than 1 mm from the clamp the two sides keep 0.2 mm apart, vias too, also if the chip lies behind the button."""
         for clamp, back in (((3, 6), 8), ((3, 3), 8), ((3, 9), 0.5), ((3, 6), 0.5), ((3, 2), 0.5), ((9, 9), 0.5), ((9, 2), 0.5), ((4, 11), 0.5)):
