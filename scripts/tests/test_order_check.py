@@ -384,6 +384,12 @@ class ReferenceTests(unittest.TestCase):
             self.assertIn(name, row)
             self.assertIn("oes on the first five boards if", row)
 
+    def test_substitutes_have_the_package_of_the_fitted_part(self):
+        jlc = fab_outputs.jlc_names((order_check.ROOT / "cost" / "parts.yaml").read_text())
+        packages = order_check.packages(jlc)
+        for fitted, (other, _) in order_check.SUBSTITUTES.items():
+            self.assertEqual(packages.get(other), jlc[fitted][1], other)
+
     def test_constraints(self):
         board, window, logo, holes = order_check.constraints((order_check.ROOT / "docs" / "placement-constraints.yaml").read_text())
         self.assertEqual([window[2] - window[0] < board[2] - board[0], len(logo), len(holes)], [True, 4, 5])

@@ -225,6 +225,11 @@ def constraints(text):
     return *([c + SHEET for c in b] for b in boxes), holes
 
 
+def packages(jlc):
+    """{part number: JLCPCB's package}, also of the approved substitutes. jlc: what jlc_names() returns"""
+    return {c: n[1] for c, n in jlc.items()} | {other: jlc[c][1] for c, (other, _) in SUBSTITUTES.items() if c in jlc}
+
+
 def reference():
     """Everything that check() compares the files with."""
     parts = schematic_parts()
@@ -236,7 +241,7 @@ def reference():
         "pads": {f: footprint(f) for f in {p[1] for p in parts.values()}},
         "drawings": {c: d["pads"] for c, d in json.loads(DRAWINGS.read_text())["parts"].items()},
         "names": {c: n[0] for c, n in jlc.items()} | dict(SUBSTITUTES.values()),
-        "packages": {c: n[1] for c, n in jlc.items()} | {other: jlc[c][1] for c, (other, _) in SUBSTITUTES.items() if c in jlc},
+        "packages": packages(jlc),
         "board": board, "window": window, "logo": logo, "holes": holes,
     }  # fmt: skip
 
