@@ -891,6 +891,7 @@ if (O.near.times && !left && !open.size) {
 // A clamp on a side branch is no help: the spark has passed it. Where that came out, the net finds a new way: from the button to the
 // clamp's pad, and only from there to the chip (`through`). The other nets move out of its way.
 if (O.through.length && !left && !open.size) {
+  const stay = O.near.pairs.map(([, pin]) => rest.find((n) => nets[n].some((it) => it.name == pin))); // they keep their short ways to the capacitors
   for (const rule of O.through) {
     const n = rest.find((n) => nets[n].some((it) => it.name == rule[1])),
       stop = n && stops(n, rule);
@@ -912,7 +913,7 @@ if (O.through.length && !left && !open.size) {
       for (let it = 0; it < 30 && !failed.size; it++) {
         const over = rest.filter((m) => conflicts(m, P[m], true));
         if (!over.length) break;
-        for (const m of over.sort((a, b) => (a == n) - (b == n))) again(m); // this net last, so that the others move first
+        for (const m of over.sort((a, b) => (a == n) - (b == n))) if (!stay.includes(m)) again(m); // this net last, so that the others move first
         pf *= 1.4;
       }
       const now = clean() ? total() : Infinity;

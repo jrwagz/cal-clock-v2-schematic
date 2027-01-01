@@ -840,6 +840,8 @@ class ThroughTests(unittest.TestCase):
             code, whole, past, out = self.ways(items)
             self.assertEqual((top(before, "B"), top(before, "E")), (True, False))
             self.assertEqual((code, whole, past, top(out, "B"), top(out, "E")), (0, True, False, not moves, moves), y)
+            stays = self.ways(items, self.RULE | {"near": {"pairs": [["E", "E.8"]], "times": 99}})[3]  # a net with a short way to its capacitor
+            self.assertEqual(tracks(stays, "E"), tracks(before, "E"))
 
     def test_the_cheapest_way_for_all_nets_stays(self):
         """The router tries several starting prices. The last of them gives 49 mm of track here, and another one 38 mm."""
