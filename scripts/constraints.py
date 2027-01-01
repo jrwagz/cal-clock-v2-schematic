@@ -33,6 +33,7 @@ from types import SimpleNamespace
 
 import yaml
 from shapely.geometry import Point, Polygon, box
+from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -458,6 +459,23 @@ def test_pads(v, f):
     return all(have[n] >= k for n, k in v["pads_per_net"].items()), ", ".join(f"{n} {have[n]}" for n in v["pads_per_net"])
 
 
+def probe_off_5v(v, f):
+    """From each test pad to the nearest 5 V pad that a tip on the same side can touch. A pin through the board counts on both."""
+    pads = [(e, unary_union([Polygon(p[0], p[1:]) for p in e["polys"]])) for e in f.geo["copper"] if e["kind"] == "pad"]
+    live = [(e, s) for e, s in pads if e["net"] in v["nets_5v"]]
+    if gone := sorted(set(v["nets_5v"]) - {e["net"] for e, _ in live}):
+        raise ValueError(f"no pad on {', '.join(gone)}")  # renamed? Then its pads would not count
+    gaps = {}
+    for e, s in pads:
+        if e["name"].startswith("TP") and e["net"] not in v["nets_5v"] + v["exempt"]:
+            near = [(round(s.distance(t), 3), o["name"]) for o, t in live if o["hole"] or o["layer"] == e["layer"]]
+            gap, name = min(near, default=(math.inf, "nothing"))
+            gaps[f"{e['name'].split('.')[0]} (to {name})"] = gap
+    good, text = smallest(gaps, v["gap_mm"])
+    low = sorted((g, n) for n, g in gaps.items() if g < v["gap_mm"])
+    return good, text if good else ", ".join(f"{g:g} at {n}" for g, n in low)
+
+
 def fiducials(v, f):
     marks = sorted(r for r, p in f.parts.items() if p.footprint == v["footprint"] and not p.back)
     if len(marks) != v["count"]:
@@ -620,6 +638,7 @@ CHECKS = {
     "serial-clear": keepout("SERIAL_RESERVE"),
     "serial-corner": serial_corner,
     "test-pads": test_pads,
+    "probe-off-5v": probe_off_5v,
     "fiducials": fiducials,
     "one-3v3-pad": one_3v3_pad,
     "no-clock-pad": no_clock_pad,

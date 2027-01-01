@@ -118,6 +118,11 @@ class DriftTests(unittest.TestCase):
         self.assertEqual(float(re.search(r"^SCREW_KEEPOUT = ([\d.]+)", text, re.M)[1]), VALUES["screw-keepout"]["router_radius_mm"])
         self.assertEqual(ast.literal_eval(re.search(r"^SCREWS = (.*)", text, re.M)[1]), con.SCREWS)
 
+    def test_floorplan_keeps_test_pads_off_5_V(self):
+        text = (con.ROOT / "scripts" / "routing" / "floorplan.py").read_text()
+        gap, live, exempt = (ast.literal_eval(re.search(rf"^{n} = (.*)", text, re.M)[1]) for n in ("PROBE_GAP", "PROBE_5V", "PROBE_EXEMPT"))
+        self.assertEqual({"gap_mm": gap, "nets_5v": list(live), "exempt": list(exempt)}, VALUES["probe-off-5v"])
+
     def test_prototype_parts_match_bom(self):
         text = (con.ROOT / "BOM.md").read_text()
         section = text.split("## Prototype only", 1)[1].split("\n## ", 1)[0]
@@ -210,6 +215,7 @@ LIMITS = {
     "serial-clear": {"layers": ["F.Cu"], "bans": ["tracks", "vias", "pads", "footprints"]},
     "serial-corner": {"box": [70, 20, 82, 33], "tolerance_mm": 0.05},
     "test-pads": {"pads_per_net": {"+5V": 1, "GND": 2}},
+    "probe-off-5v": {"gap_mm": 2.5, "nets_5v": ["+5V"], "exempt": ["GND"]},
     "fiducials": {"count": 3, "footprint": "Fiducial_1mm_Mask2mm", "clear_mm": 2.0, "edge_mm": 4.35, "spread_pct": 60, "off_line_mm": 20},
     "one-3v3-pad": {"net": "+3V3", "pads": 1},
     "no-clock-pad": {"nets": ["HUB_CLK", "HUB_CLK_MCU"]},
@@ -284,7 +290,7 @@ J1 is 0.40 mm past the left board edge, need 0.3
 SW1 is 0.09 mm past the left board edge, need 0.09
 U3 is 5.90 mm past the top board edge, need 6.0
 board edge is 1.50 mm from the panel 5 V connector, need inf"""
-    pads = [("TP1", "+5V"), ("TP2", "+3V3"), ("TP3", "GND"), ("TP10", "GND"), ("R1", "HUB_CLK"), ("J9", "SDA"), ("R9", "SDA")]
+    pads = [("TP2", "+3V3"), ("TP3", "GND"), ("TP10", "GND"), ("R1", "HUB_CLK"), ("J9", "SDA"), ("R9", "SDA")]
     geo = {
         "layers": ["F", "B"],
         "outline": corners(0, 0, 100, 80),
@@ -293,7 +299,8 @@ board edge is 1.50 mm from the panel 5 V connector, need inf"""
         "module": [40, -4, 60, 20],
         "names": [],
         "copper": [pin("J4.1", 20, 20), pin("J4.2", 22, 20), pin("J4.15", 20, 34)]
-        + [copper("pad", net, "F", 60 + i, 60, 60.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
+        + [copper("pad", "+5V", "F", 58, 60, 58.5, 60.5, name="TP1.1")]  # exactly 2.5 from TP2
+        + [copper("pad", net, "F", 61 + i, 60, 61.5 + i, 60.5, name=ref + ".1") for i, (ref, net) in enumerate(pads)]
         + [copper("pad", "", "F", x - 1.6, y - 1.6, x + 1.6, y + 1.6, name=h + ".") for h, (x, y) in ((h, parts[h].at) for h in con.SCREWS)]
         + [copper("pad", "", "F", x - 0.5, y - 0.5, x + 0.5, y + 0.5, name=r + ".") for r, (x, y) in fiducial_at.items()]
         + [copper("pad", "", "F", 7.5, 47.5, 12.5, 52.5, name="H5."), copper("zone", "GND", "B", 13, 40, 20, 60)]  # exactly 0.5 from the hole
@@ -539,6 +546,17 @@ CASES = [
     ("test-pads", "ok", add("pad", "GND", "F", 1, 1, 2, 2, name="TP11.1")),
     ("test-pads", "BROKEN", drop_copper("TP1.1")),
     ("test-pads", "BROKEN", drop_copper("TP10.1")),
+    ("probe-off-5v", "BROKEN", add("pad", "EN", "F", 55.1, 60, 55.6, 60.5, name="TP12.1")),  # 2.4 from TP1
+    ("probe-off-5v", "ok", add("pad", "EN", "F", 54.9, 60, 55.4, 60.5, name="TP12.1")),  # 2.6
+    ("probe-off-5v", "BROKEN", add("pad", "", "F", 55.1, 60, 55.6, 60.5, name="TP12.1")),  # no net is no excuse
+    ("probe-off-5v", "ok", add("pad", "GND", "F", 57, 60, 57.5, 60.5, name="TP12.1")),
+    ("probe-off-5v", "ok", add("pad", "+5V", "F", 57, 60, 57.5, 60.5, name="TP12.1")),
+    ("probe-off-5v", "ok", add("pad", "EN", "F", 57, 60, 57.5, 60.5, name="R9.1")),  # no test pad
+    ("probe-off-5v", "ok", add("track", "+5V", "F", 61.6, 60, 61.8, 60.5)),  # under the mask
+    ("probe-off-5v", "ok", add("pad", "+5V", "B", 61, 60, 61.5, 60.5, name="J9.1")),  # on the other side
+    ("probe-off-5v", "BROKEN", lambda f: f.geo["copper"].append(pin("J9.1", 63.9, 60.2) | {"net": "+5V"})),  # a pin: 1.9 from TP2
+    ("probe-off-5v", "NOT MEASURED", lambda f: next(e for e in f.geo["copper"] if e["name"] == "TP1.1").update(net="+5V_OLD")),
+    ("probe-off-5v", "NOT MEASURED", drop_copper("TP1.1")),
     ("fiducials", "ok", lambda f: None),
     ("fiducials", "BROKEN", lambda f: f.parts.pop("FID3")),
     ("fiducials", "BROKEN", part("FID4", footprint="Fiducial_1mm_Mask2mm", at=(50, 40))),
@@ -634,6 +652,12 @@ class CheckTests(unittest.TestCase):
 
     def test_the_made_up_board_keeps_everything(self):
         self.assertEqual(self.results(), dict.fromkeys(LIMITS, "ok") | {"look": "by eye"})
+
+    def test_every_pad_too_close_to_5_V_is_named(self):
+        f = made_up_board()
+        add("pad", "EN", "F", 55.1, 60, 55.6, 60.5, name="TP12.1")(f)
+        add("pad", "OE", "F", 59.4, 60, 59.9, 60.5, name="TP4.1")(f)
+        self.assertEqual(con.probe_off_5v(LIMITS["probe-off-5v"], f), (False, "0.9 at TP4 (to TP1.1), 2.4 at TP12 (to TP1.1)"))
 
     def test_cases(self):
         for i, (name, want, change) in enumerate(CASES):
