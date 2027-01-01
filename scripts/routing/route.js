@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CERN-OHL-P-2.0
 // Stage 3a: two-layer grid router with negotiated congestion (PathFinder).
 // Usage (normally via run.py): node route.js items.json tracks.json [options.json]
+// Never call process.exit() here: now and then it waits forever for a compiler thread of Node (nodejs/node#67596).
+// Set process.exitCode and let the script run to its end.
 const fs = require("fs");
 const [, , inp, out, optFile] = process.argv;
 // auto/README.md explains each option. `nets`, `first`, `a` and `b` are regular expressions.
@@ -39,7 +41,8 @@ const given = optFile ? JSON.parse(fs.readFileSync(optFile)) : FOUR_LAYER;
 const unknown = Object.keys(given).filter((k) => !(k in PLAIN));
 if (unknown.length) {
   console.log("Unknown option: " + unknown.join(", "));
-  process.exit(2);
+  process.exitCode = 2;
+  return;
 }
 const O = { ...PLAIN, ...given };
 const TWIN = 0.35; // the two vias of a `twin` class stand this far from the middle, in a free circle
@@ -827,5 +830,5 @@ console.log("segs", segs.length, "vias", segs.filter((s) => s.via).length);
 if (left) for (const n of rest) if (conflicts(n, P[n], false)) open.add(n);
 if (open.size) {
   console.log("ROUTING INCOMPLETE: " + [...open].join(", "));
-  process.exit(1);
+  process.exitCode = 1;
 }
