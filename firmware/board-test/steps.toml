@@ -1014,6 +1014,7 @@ min = 0.4
 
 [[phase.step]]
 id = "J4_OE"
+quiet = true
 needs = ["known_J4"]
 how = "meter"
 at = "J4.15 to U4.16"
@@ -1094,6 +1095,7 @@ setup = "Board off the panel. <OFF> Supply A in J1, NEVER a computer. You need t
 
 [[phase.step]]
 id = "J2_wires"
+quiet = true
 how = "meter"
 show = ["TP17", "TP3"]
 ready = "Power off, adapter off. The plug of the cut cable into J2, its four cut wires apart, nothing else on them. Meter on ohm, subtract the leads. Two of the wires belong to TP17 (+), the two others to TP3 (-): mark them."
@@ -1189,6 +1191,7 @@ min = 0.5
 
 [[phase.step]]
 id = "R18_4"
+quiet = true
 how = "meter"
 flows = "amps_4"
 send = "t0"
