@@ -170,6 +170,7 @@ def _build_net(geometry, net):
 
     return {
         "ids": ids_by_layer,
+        "unions": unions,
         "graph": graph,
         "bbox": (ix0, iy0, ix1, iy1, offx, offy),
     }

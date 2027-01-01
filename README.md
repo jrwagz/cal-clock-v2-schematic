@@ -13,6 +13,9 @@ ERC, DRC and panel checks: 0 findings, and none waived in
 `known-violations.txt`. See the NETLIST section of `uv run scripts/check.py` for the
 net and pin counts and the comparison with `netlist-check.txt`.
 
+A static spark can reach the processor before a protection diode can help.
+The [layout check](docs/design-rule-checks.md#static-discharge) flags long branches to the diodes and long paths back to ground.
+
 ## Claude Code setup
 
 Rules for every coding agent are in [`AGENTS.md`](AGENTS.md); design decisions are in

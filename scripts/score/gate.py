@@ -8,7 +8,7 @@
 #   "scipy==1.15.3; python_version < '3.11'", "scipy==1.17.1; python_version >= '3.11'",
 # ]
 # ///
-"""Fail when the layout breaks a ground or via limit of the layout score.
+"""Report long discharge paths and missed ground or via limits.
 
 Usage:
   uv run scripts/score/gate.py BOARD
@@ -108,7 +108,9 @@ def main(argv=None):
             geometry = json.load(f)
         values = measure(geometry)
 
-    for line in limit_findings(values):
+    import clamps
+
+    for line in [*limit_findings(values), *clamps.findings(geometry)]:
         print(line)
 
 
