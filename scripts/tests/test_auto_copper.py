@@ -79,15 +79,6 @@ else:
     vias = lambda B, net: [xy(t.GetPosition()) for t in B.b.GetTracks() if is_via(t) and t.GetNetname() == net]
 
     class GuardTests(unittest.TestCase):
-        def test_sensor_pads_are_optional_only_without_the_whole_pair(self):
-            def missing(*parts):
-                board = made({r: ("GND", 5 + i, 5) for i, r in enumerate(parts)})
-                return [line.split()[0] for line in pad_copper.check(board.b) if line.startswith("U7.")]
-
-            self.assertEqual(missing("R1"), [])
-            self.assertEqual(missing("C14"), ["U7.3", "U7.4"])
-            self.assertEqual(missing("U7"), ["U7.3", "U7.4"])
-
         def test_twins_prepares_supply_and_exports_pad_clearance(self):
             board = made({"F1": ("V", 5, 5)}, [("V", 0.3, [(5, 5), (8, 5)], pcbnew.B_Cu)])
             board.fp["F1"].FindPadByNumber("1").SetLocalClearance(F(0.6))

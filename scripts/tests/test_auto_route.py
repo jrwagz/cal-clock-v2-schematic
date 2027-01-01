@@ -206,9 +206,19 @@ FAB CHECK FAILED"""
                 for m in checks.values():
                     m.return_value = []
                 bad = auto.judge(board)
+                checks["copper"].return_value = [
+                    "copper: U7.3 is not on the board: sensor",
+                    "copper: U7.4 is not on the board: sensor",
+                    "copper: U7.3 touches the pour",
+                    "copper: D1.1 is not on the board: power",
+                ]
+                for refs, count in [(("R1",), 2), (("U7",), 4), (("C14",), 4), (("U7", "C14"), 4)]:
+                    footprints = "".join(f'(footprint "part" (property "Reference" "{ref}"))' for ref in refs)
+                    board.write_text(f"(kicad_pcb {footprints})")
+                    self.assertEqual(auto.judge(board)[0]["COPPER"], count, refs)
             self.assertEqual(bad[0]["FAB"], 1)
-            self.assertEqual(bad[1], 1)
-            self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 90)))
+            self.assertEqual(bad[1:], (1, 0, 20))
+            self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 2, 90)))
 
 
 class RankTests(unittest.TestCase):
@@ -221,20 +231,22 @@ class RankTests(unittest.TestCase):
                 self.assertEqual(auto.ranking_goals({**exact, key: at}), 4)
                 self.assertEqual(auto.ranking_goals({**exact, key: None}), 4)
         near = auto.ranking_goals(dict(exact, bare_pct=1.54))
-        self.assertLess(auto.rank(({}, near, 28)), auto.rank(({}, 5, 30)))
-        self.assertGreater(auto.rank(({"SCORE": 1}, near, 28)), auto.rank(({}, 4, 30)))
+        self.assertGreater(auto.rank(({}, near, 4, 28)), auto.rank(({}, 5, 5, 30)))
+        self.assertGreater(auto.rank(({}, 5, 3, 29)), auto.rank(({}, 5, 5, 30)))
+        self.assertLess(auto.rank(({}, 5, 3, 31)), auto.rank(({}, 4, 4, 30)))
+        self.assertGreater(auto.rank(({"SCORE": 1}, near, 4, 28)), auto.rank(({}, 4, 4, 30)))
 
     def test_order(self):
         best_first = [
-            ({"DRC": 0, "PATHS": 0}, 2, 90),
-            ({"DRC": 0, "PATHS": 1}, 5, 10),
-            ({"DRC": 0, "PATHS": 3}, 5, 10),
-            ({"DRC": 1, "PATHS": 1}, 5, 10),
+            ({"DRC": 0, "PATHS": 0}, 2, 2, 90),
+            ({"DRC": 0, "PATHS": 1}, 5, 5, 10),
+            ({"DRC": 0, "PATHS": 3}, 5, 5, 10),
+            ({"DRC": 1, "PATHS": 1}, 5, 5, 10),
         ]
         self.assertEqual(sorted(reversed(best_first), key=auto.rank), best_first)
         none = {"DRC": 0}
-        self.assertEqual(sorted([(none, 3, None), (none, 3, 48), (none, 3, 39), (none, 4, 99)], key=auto.rank)[0], (none, 4, 99))
-        self.assertEqual(sorted([(none, 3, None), (none, 3, 48), (none, 3, 39)], key=auto.rank), [(none, 3, 39), (none, 3, 48), (none, 3, None)])
+        self.assertEqual(sorted([(none, 3, 3, None), (none, 3, 3, 48), (none, 3, 3, 39), (none, 4, 4, 99)], key=auto.rank)[0], (none, 4, 4, 99))
+        self.assertEqual(sorted([(none, 3, 3, None), (none, 3, 3, 48), (none, 3, 3, 39)], key=auto.rank), [(none, 3, 3, 39), (none, 3, 3, 48), (none, 3, 3, None)])
 
 
 if __name__ == "__main__":

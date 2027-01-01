@@ -518,6 +518,10 @@ class GroundViaTests(unittest.TestCase):
                 pads = [entry("pad", "GND", "F", (6, 3, 7, 4), name=f"J2.{i}") for i in pins]
                 return parts.ground_via(geometry(copper + pads))
             self.assertEqual(measure(1, 2), [4.5, "J2.1"])
+            # C2 serves R18 but its return is on J2. Both ground pads survive loss of R18.
+            shunt = copper.pop(1)
+            self.assertIsNone(measure(1, 2))
+            copper.insert(1, shunt)
             self.assertEqual(measure(3, 4), [4.5, "J2.3"])
             self.assertIsNone(measure(3))
 

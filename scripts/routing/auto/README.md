@@ -42,7 +42,7 @@ and a price for a panel line above a supply track on the back, so that it crosse
 The price is for each step, not for the longest gap: that would need a search that remembers its way.
 
 The router first chooses the fewest failed checks, then the fewest findings. Next it takes the most
-ranking points, then the smallest share of the limits. The [layout score](../../score/) still shows
+ranking points, then the most goals actually met, then the smallest share of the limits. The [layout score](../../score/) still shows
 which goals each board actually met. All limits stay in force.
 
 A small miss used to cost a whole goal. Now each goal earns one ranking point if the board meets it
@@ -58,7 +58,11 @@ allow for small differences in how we measure the copper and calculate noise.
 | Worst noise with fast edges | 6 percentage points (10% of the 60% goal) |
 
 For example, 1.54% without ground still misses the 1.50% goal. Both earn a point.
-A test checks that 1.70% loses the point and that a failed limit still comes first.
+At 1.70% the point is lost. Each try shows both counts. A test gives two boards five points each.
+The board meeting five goals beats one meeting three even when it uses one percentage point more of the limits.
+
+For boards without both U7 and C14, the router alone ignores the two missing sensor pins.
+The full design check still reports them.
 
 ## The board file
 

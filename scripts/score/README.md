@@ -20,9 +20,9 @@ The report now follows each USB wire from the socket through the protection chip
 It adds the gaps in the ground under both sections and shows the worse wire. The board still reads
 0.00 mm. A test with gaps of 1.5 and 1 mm on one wire reads 2.5 mm and fails the 2 mm limit.
 
-Some boards leave out the current sensor U7 and its capacitor C14. The ground and pad checks used
+Some boards leave out the current sensor U7 and its capacitor C14. The router and ground check used
 to ask for the missing sensor pins. The score skips a pair only when both parts are absent.
-Leaving out just one still fails. The tests try both mistakes.
+Leaving out just one still fails. The tests try both mistakes. The full design check still requires the sensor pins.
 
 The old score started at the fuse. It missed a narrow stretch of copper between the USB socket J1
 and the fuse F1. At 2.5 A the board loses about 10.6 mV there. We allow about 10% more, rounded
@@ -41,7 +41,7 @@ to 11.91 mV. This calculation excludes the cable, socket contacts and fuse.
 4. Only if that is equal too, price and board size decide. The price is not part of
    this script.
 
-The [automatic router](../routing/auto/README.md) gives small misses the same weight as a hit when choosing a route. The report keeps the exact count.
+The [automatic router](../routing/auto/README.md) gives small misses the same weight as a hit when choosing a route. Actual goals met break a tie in points.
 
 Each rank has these keys:
 
