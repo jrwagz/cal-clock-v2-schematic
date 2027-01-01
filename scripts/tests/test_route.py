@@ -597,14 +597,22 @@ class ApartTests(unittest.TestCase):
             near, count = self.dives(out)
             self.assertEqual(count > 1 and near < 2 - 1e-6, close, (near, count))
 
-    def test_on_any_board(self):
-        for seed in range(6):
+    def test_the_corner_of_the_board_is_free(self):
+        """A net that has no dive yet may begin anywhere, so also near the first cell of the grid."""
+        code, _, text = route([pad("A", 1, 1, 0, layers=(1,)), pad("A", 5, 1, 1, layers=(1,))], PLAIN | {"apart": 2.0, "rounds": 3})
+        self.assertEqual(code, 0, text)
+
+    def test_on_boards_with_many_walls(self):
+        """Six pads on both layers among walls 1 to 2 mm apart. Nets that find no way there are not the point."""
+        for seed in (3, 7, 20, 31, 72):  # without the rule, or with a part of it only, dives come too close on these
             r = random.Random(seed)
-            walls = [wall(x, y, x + r.uniform(0.3, 2), y + r.uniform(0.3, 3), (0,)) for x, y in ((r.uniform(1, 18), r.uniform(1, 9)) for _ in range(14))]
-            items = [*walls, *(pad(n, r.uniform(1, 19), r.uniform(1, 11), c, 0.4, 0.4) for n in "ABC" for c in range(4))]
-            _, out, _ = route(items, self.SHORT | {"apart": 2.0, "rounds": 12}, board=f"seed {seed}")
-            for n in "ABC":
-                self.assertGreaterEqual(self.dives(out, n)[0] or 9, 2 - 1e-6, (seed, n))
+            u, xs = r.uniform, [1.0]
+            while xs[-1] < 8.5:
+                xs.append(xs[-1] + u(0.9, 2.2))
+            items = [wall(x, u(0, 3), x + 0.3, u(4, 8), (r.choice((0, 0, 1)),)) for x in xs]
+            items += [pad("A", u(0.9, 9.1), u(0.9, 7.1), k, 0.4, 0.4, (r.choice((0, 1)),)) for k in range(6)]
+            _, out, _ = route(items, self.SHORT | {"apart": 2.0, "rounds": 3}, size=(10, 8), board=f"seed {seed}")
+            self.assertGreaterEqual(self.dives(out)[0] or 9, 2 - 1e-6, seed)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not here")
