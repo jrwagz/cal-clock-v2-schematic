@@ -56,14 +56,11 @@ Board 1 alone answers them, up to M4.
 | `TP1` | +5V (beside "BENCH 5V IN") | 22, 56 | `TP15` | IO9 | 24, 26 |
 | `TP2` | 3V3 SENSE ONLY | 58, 74 | `TP16` | VBUS | 9, 68 |
 | `TP3` | GND (beside TP1) | 18, 56 | `TP17` | +5V PANEL | 48, 64 |
-| `TP4` | OE | 60, 22 | `C1.1` | - (left pad, VBUS) | 12, 68 |
+| `TP4` | OE | 56, 22 | `C1.1` | - (left pad, VBUS) | 12, 68 |
 | `TP8` | TX | 64, 5 | `C1.2` | - (right pad, **ground**) | 14, 68 |
 | `TP9` | RX | 65, 7 | `C2.1` | - (left pad, +5V) | 24, 51 |
 | `TP10` | GND (beside RX) | 68, 7 | `C2.2` | - (right pad, **ground**) | 29, 51 |
-| `TP12` | EN | 13, 11 |  | |  |
-| `TP13` | IO0 | 85, 14 | `R5.2` | - (left end of R5, OE) | 63, 24 |
-
-**OE with power on: measure at `R5.2`, never at `TP4`.** Both are the same line, but `TP4` is 0.9 mm from a 5 V leg of U4, and a slip there can destroy the module. `R5.2` is 2.5 mm from any 5 V. Touch the solder, not the top of the part, and bend the J2 cable aside if it is in the way.
+| `TP12` | EN | 13, 11 | `TP13` | IO0 | 85, 14 |
 
 `U5.8` is pin 8 of part U5. Red lead or probe tip on the first point, black lead or ground clip on "ground". All points, also J4's pins, are on the side with the parts; the board can stay on the panel.
 
@@ -82,7 +79,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
    - Solder bridges at U3, U4, U5 and U8.
    - **U9:** flat and straight. Its joints are under it: only M14 tests them.
    - **Small parts that no later step misses:** both ends of C2 to C10, C12 to C17, D1, D5, D6 and D7, the wide tab of U2, legs 2 and 5 of U1 (the middle ones), and the four feet of J1.
-     Then the meter on beep: `C9.2` (right end of C9) and `U1.2` (middle leg of U1 toward J1) against `TP3`. **Both must beep:** each reaches ground through one via only. In ohm: under 1 ohm with the leads, an open via over 100 ohm (calculated). One is silent: solder a thin wire from it to the nearest ground, and measure again.
+     Then the meter on beep: `U1.2` (middle leg of U1 toward J1) against `TP3`. **It must beep:** it reaches ground through one via only. In ohm: under 1 ohm with the leads, an open via over 100 ohm (calculated). Silent: solder a thin wire from it to the nearest ground, and measure again.
 3. Measure these resistances. Subtract what the leads show when they touch. **First a known point:** `TP10` against `TP3`, both ground, under 0.5 ohm. A lead that touches nothing looks like a good board.
 
 | From | To | Expect | Stop if |
@@ -108,7 +105,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
 
    **Then the meter on beep: these neighbours must not beep.** With power, each such bridge does damage. First `J4.4` against `TP3`, both ground: it beeps.
    - **5 V beside a pin of U3:** `TP1` against `U5.2`, `U3.13`, `U3.14`, `U3.16`, `R8.2` and `TP15`.
-     `U3.16` is the second pin from the left in U3's bottom row, `R8.2` the lower end of R8. **Again after hot work at U2, U4 or U5,** before power: after U4 also `TP4`, after U5 also `U5.3` to `U5.9`.
+     `U3.16` is the second pin from the left in U3's bottom row, `R8.2` the lower end of R8. **Again after hot work at U2, U4 or U5,** before power: after U5 also `U5.3` to `U5.9`.
    - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`. And `TP8` against `R22.1`.
 
    **Capacitance, on all five boards:** a trial of the method. A reading outside is no fault of the board alone: compare the five.
@@ -132,7 +129,7 @@ Do M1 first: no board gets power from an unknown supply.
 |---|---|---|---|
 | 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait. **D4 dark:** step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
 | 2 | RESET still held: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned, or a bridge joins 5 V to a pin of U3: power off, and the beep test of section 1 again before you replace U2. Under 3.2 V: short on +3V3 |
-| 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `R5.2` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
+| 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
 | 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
 | 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the two: 1.3 to 2.0 V (says "3 A"). The other near 0 V | Both 0 V: solder of J1 |
 | 4b | Unplug supply A, turn the plug over, plug it in again | D3 and D4 light again | Dark: R1, R2, or pin A5 or B5 of J1 |
@@ -141,7 +138,7 @@ Do M1 first: no board gets power from an unknown supply.
 | 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
 | 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: `u9=none` = the joints of U9. Reflow it now, before J4 is soldered.** The same if `joints` names GPIO1 alone: a U9 that does not answer can hold that line low. The guided test finds it only in M14 |
-| 7 | `R5.2` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
+| 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
 | 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
@@ -160,7 +157,7 @@ Now do the first half of M2, with resistors instead of the panel.
 | 7e | **Only if the panel's input buffer is an `MW245BC`, `MW245B` or `SM245TS`, has no readable mark, or is a `245` that the table does not name** ([table](../hub75-timing.md#panel-limit)): does its CLK input switch at a TTL level? See below. **HCT, AHCT, ACT or LS in the name: no measurement, 47 ohm in R17** | First about 5 V, then under 1 V: CMOS, R17 stays 0 ohm | **Second reading over 4 V: TTL.** 47 ohm in R17, by hand, before the board goes on the panel. **1 to 4 V:** not decided. Do not fit the board, tell the owner |
 | 8 | Board still **off** the panel. **Without power, push the cable into the panel, mark the outer wire on the side of the +5V print, beep the free plug as in 8b, pull it out.** Then the cable on J2 only, power on. At the free end: red lead on the marked wire, black at the other end of the plug | About 5 V, plus on the marked wire. Do not hold the plug beside the print: mirror image | **Minus sign: stop.** This cable would destroy the panel. Power off again |
 | 8b | Power off, `TP1` under 1 V, the cable stays in J2. Meter on beep at the free end: the two contacts of each half against each other | Both beep: each half is one net on the board | No beep: a joint of J2 (step 8, each cable and panel: [the panel's plug](prototype-test-models.md#first-power)) is loose, and the other contact would be overloaded |
-| 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** ([why](prototype-test-models.md#first-power)). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5, and OE at `R5.2` |
+| 9 | Power off. Board onto the panel, then the cable, over the side with the parts. Supply A, mode T0 | Panel dark. **One weak flash in the moment of plugging in is normal** ([why](prototype-test-models.md#first-power)). GPIO9 reads under 0.3 A (our choice) | **Light that stays, a second flash, a flash when you press RESET, or more than 0.5 A:** check R5, and OE at `TP4` |
 | 10 | Mode T1, black | Dark, under 0.5 A (our choice; the idle current is not known) | **Lit rows:** wrong driver setting or pin map |
 | 10b | T2 at 0.2 A in red, in green and in blue. Then `t6 lines` (0.5 A at most) | Each colour fills the panel. All boxes and stripes are where [the picture](../firmware/board-test/README.md#commands) has them | **One missing or at a wrong place:** that line is open, joined or swapped at J4, U4, U5 or U3. [Find the joint](prototype-repairs.md#one-colour-or-line-is-missing) before you go on |
 | 11 | Mode T2, white, 0.5 A for 5 minutes. Feel J2, F1 and U2 for a short moment | Even white. `TP1` against `TP3` over 4.8 V with supply A | **Smell, a part too hot to touch, or `TP1` under 4.5 V.** With a [thermal camera](thermal-camera.md): look first, then feel |

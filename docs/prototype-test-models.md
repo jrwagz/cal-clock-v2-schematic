@@ -64,7 +64,7 @@ The tests of the plan take hours per board, too long for 20 boards or more. **On
 
 **The fast test,** about 130 s per board (assumed), J4 soldered, no serial adapter. The computer's USB-C port must give 1.5 A or more. Power off, and `TP1` under 1 V, before J2 or J4 is plugged.
 
-1. **No power, magnifier, 20 s, 21 places.** 17 joints: the tab of U2; pins 1, 10, 19 and 20 of U4 and of U5; both ends of C2, C4, C6 and D7. 4 gaps without solder: `U1.4` to `U1.5`, `U1.5` to `U1.6`, `U5.1` to `U5.2`, `U4.1` to `TP4`.
+1. **No power, magnifier, 20 s, 20 places.** 17 joints: the tab of U2; pins 1, 10, 19 and 20 of U4 and of U5; both ends of C2, C4, C6 and D7. 3 gaps without solder: `U1.4` to `U1.5`, `U1.5` to `U1.6`, `U5.1` to `U5.2`.
 2. **Off the panel, lamp cable in J2** (below): both LEDs light. Load; `info` shows U8 and U9; `joints`; D2 lights with `t8 led`; `tone`; USER steps the mode; RESET restarts.
 3. **On the panel with its normal cable, USB plug turned over:** `t2 0.2`, then `t2 0.5` is clearly brighter; `t6 lines` as in [the picture](../firmware/board-test/README.md#commands).
 
@@ -174,7 +174,7 @@ Supplies and noise were calculated with a circuit simulator and the chip makers'
 - **Small parts:** without one of them the board passes everything there, and is weaker against noise, heat, static discharge or a pull at the cable.
 - **From leg to leg:** a buffer with a loose supply, ground, direction or enable leg lives on stray current. It passes every test with power, and fails later, or drives 5 V into U3.
 - **Beep test** (calculated): 5 V bridged to a pin of U3 would lift +3V3 to 4.3 V, and the module stands 3.6 V. A bridge is under 1 ohm and beeps. A good board does not: between `TP1` and these points are only 10 kohm or more, or a diode of about 0.6 V inside a chip.
-  The same holds for an open via at `C9.2` or `U1.2`: only a capacitor or diodes are left. Two joined outputs of U4 or U5 would push 85 mA against each other, more than twice what they stand.
+  The same holds for an open via at `U1.2`: only diodes are left. Two joined outputs of U4 or U5 would push 85 mA against each other, more than twice what they stand.
   `TP8` joined to `R22.1`: 0.2 A would flow in BZ1 all the time.
 - **Capacitance:** nobody knows if a meter is steady here, because the chips load the rails.
 - **Panel, diode test:** it comes first because it also shows that the leads touch. Capacitance: other chips on the panel disturb the reading.
