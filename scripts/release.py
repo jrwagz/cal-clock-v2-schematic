@@ -45,6 +45,7 @@ BUZZER = (
     "BZ1 (C49246948) has no 3D model in your preview. Please place it with its plus lead at the top right, beside the + on the board, "
     "and with its sound port to the bottom edge of the board."
 )
+XRAY = "Please X-ray U9 on all five boards and send us the pictures."
 
 
 def stamp(tag):
@@ -84,6 +85,7 @@ def manifest(tag, commit, date, cost=""):
     layers = len(re.findall(r'(?m)^\t\t\(\d+ "[^"]+\.Cu" ', board))
     mask = get(r'\(layer "F\.Mask"\s*\(type "[^"]*"\)\s*\(color "([^"]+)"')
     silk = get(r'\(layer "F\.SilkS"\s*\(type "[^"]*"\)\s*\(color "([^"]+)"')
+    finish = get(r'copper_finish .([^)]+).[)]').replace("HAL SnPb", "HASL (with lead)")
     status = gates()
     # Only these rows hold up an order: the others need a built board (owner, Dec 30, 2026). Any sign but an x is an open row.
     rows = re.findall(r"(?m)^\| \[(.*?)\] .*\| Before the order \|$", (ROOT / "panel-verification.md").read_text())
@@ -98,6 +100,7 @@ def manifest(tag, commit, date, cost=""):
         f"# CalClock V2 {tag}",
         "",
         f'**DO NOT ORDER YET: rows marked "Before the order" are open: {todo} of {len(rows)}.**' if blocked else f'All {len(rows)} rows marked "Before the order" are ticked.',
+        "Counted on the day of this release. Today's count is in `panel-verification.md` on `main`.",
         "",
         f"- Commit: {commit}",
         f"- Commit date: {date}",
@@ -115,13 +118,15 @@ def manifest(tag, commit, date, cost=""):
         "|---|---|",
         f"| Gerber file | `{f}-gerbers.zip` |",
         f"| Quantity | {BOARDS} |",
+        "| Different design / delivery format | 1 / Single PCB |",
         "| Base material | FR-4. Our files fix no grade: take what the form sets, and write down its name and Tg |",
         f"| Layers | {layers} |",
         f"| Thickness | {get(r'[(]thickness ([0-9.]+)[)]')} mm |",
-        f"| Surface finish | {get(r'copper_finish .([^)]+).[)]').replace('HAL SnPb', 'HASL (with lead)')} |",
+        f"| Surface finish | {finish} |",
         f"| Solder mask / silkscreen | {mask} / {silk} |",
         "| Copper | 1 oz |",
         "| Via covering | Tented |",
+        "| Gold fingers / castellated holes | No / No |",
         "| Mark on PCB | 2D barcode (Serial Number): 2D barcode & Number, QR code, 10*10mm, Specify Position |",
         '| Confirm production file | Yes, and tick "Do not confirm automatically": else production starts by itself after 48 hours |',
         "| Build time | The one without extra cost: our price estimate assumes it (`cost/README.md`) |",
@@ -137,7 +142,7 @@ def manifest(tag, commit, date, cost=""):
         "| Not placed | J4 (hand-soldered on the bottom), J6 (expansion header, not fitted): in neither file. There is no J3 |",
         '| Confirm parts placement | Yes, and tick "Do not confirm automatically": else production starts by itself after 72 hours |',
         "| Board cleaning | No: BZ1 must not be washed (`BOM.md`) |",
-        "| X-ray inspection | Yes, for U9: JLCPCB asks for it (`BOM.md`) |",
+        "| X-ray inspection | Yes, for U9 on all five boards: JLCPCB asks for it (`BOM.md`) |",
         "| Removal of the edge rails | Our files do not fix it: take what the form sets. The PCB remark protects U3 if JLCPCB removes them |",
         "",
         "## Ordering checklist",
@@ -148,13 +153,15 @@ def manifest(tag, commit, date, cost=""):
         '- [ ] Somebody who has not seen the board\'s history has reviewed this version ("Fresh blind review" in `docs/board-changes.md`), and no important finding is open.',
         "- [ ] The Gerber preview shows this version on the front silkscreen.",
         f'- [ ] This text is in the PCB remark field of the order: "{REMARK}"',
-        "- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`, reports no stock shortage. Substitutes: `BOM.md`.",
+        f"- [ ] `uv run scripts/cost_report.py --refresh-parts`, then `uv run scripts/cost_report.py`: no line \"JLCPCB assembles: ... but {BOARDS} boards need\". A shortage at more boards does not count. J5 needs 6 pieces (JLCPCB adds one), U3 needs 5. Look up their spares C51940129 and C2913201 by hand on `https://jlcpcb.com/parts`. Something is sold out: \"Substitutes\" in `BOM.md`.",
+        f"- [ ] First `git checkout {tag}`, then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` passes with the three files that you upload. With a spare for J5 or U3 it names the spare, and the order page shows the new number.",
         f"- [ ] All {bom_rows} BOM rows are ticked, with no message about the CPL or repeated part numbers. **JLCPCB does not place an unticked row.**",
         f"- [ ] In the preview, seen from the front: {faces(parts)}. Only the preview proves the rotations. Look hardest at C2, D1, D3, D4 and D7: two pads, so a wrong turn still looks well soldered. If J5 is C51940129, compare its pin 1 too: JLCPCB has no drawing of it. If U3 is C2913201, compare its pin 1 too: that number is not in `TURN` of `scripts/fab_outputs.py`, so its rotation is not confirmed.",
-        f'- [ ] The preview shows no model of BZ1, only a placeholder. This text is in the assembly remark of the order: "{BUZZER}"',
+        f'- [ ] The preview shows no model of BZ1, only a placeholder. This text is in the assembly remark of the order: "{BUZZER} {XRAY}"',
         *([f"- [ ] Rotation not confirmed for {', '.join(turns)}: compare pin 1 on `https://jlcpcb.com/partdetail/<part number>` with the board before the order, then add it to `TURN` in `scripts/fab_outputs.py`."] if turns else []),
         "- [ ] For a reorder, set the serial number's starting value by hand.",
         "- [ ] The loose parts are ordered from LCSC on the same day, J4 (C30734) first, one per board: \"Loose parts and spares\" in `docs/prototype-test-plan.md`.",
+        f"- [ ] **Last look in the cart,** again after every step back: {BOARDS} boards, {BOARDS} assembled, Standard, top side, {finish}, all {bom_rows} rows ticked, both confirmations on, each with \"Do not confirm automatically\".",
         "",
         "### After you pay: production waits for two confirmations",
         "",

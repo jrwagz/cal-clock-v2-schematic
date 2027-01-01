@@ -86,7 +86,13 @@ JLCPCB file and pays no feeder fee: order it separately from LCSC.
 For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. The owner has already approved two
 for the first five boards, only if the fitted part is sold out at the order: C51940129 for J5 (Dec 30, 2026) and C2913201 for U3 (Jan 1, 2027). Nothing is bought ahead.
 **These two need no PR on the day.** In a copy of the order's own `bom.csv`, the coordinator changes the number and the name (`XY-BM04B-SRSS-TB` or
-`ESP32-S3-WROOM-1-N8R8`). Then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` must pass with that copy, and only then is it uploaded.
+`ESP32-S3-WROOM-1-N8R8`), in a text editor, never in Excel. The package stays as it is. Then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` must pass with that copy, and only then is it uploaded.
+
+**Any other part is sold out on the order day, or a spare too: do not pay, and tell the coordinator the same day.**
+
+- **U8, U9 or BZ1:** the order waits for the part. No board is ordered without one of them (owner, Jan 1, 2027).
+- **U7 and every other part:** the owner decides on the day. The table below has the candidates, for U7 the C192764; for the parts that are not in it, `cost/requirements.yaml`. None is approved yet.
+
 JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
 "Listing" means that only JLCPCB's catalogue data was: read the datasheet first.
 
@@ -97,7 +103,7 @@ JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "
 | U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings. Leave J6 GPIO35–37 open and verify memory operation |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
-| U8 | C1850416, 2,401 (Dec 29, 2026) | None with these pads | | | If it is out of stock, leave U8 empty and fit it by hand later. Without it the firmware cannot follow the light in the room. The side-view VEML7700-TR (C504893) has other pads |
+| U8 | C1850416, 2,401 (Dec 29, 2026) | None with these pads | | | **Sold out at the order of the first five boards: the order waits** (owner, Jan 1, 2027). Without it the firmware cannot follow the light in the room. The side-view VEML7700-TR (C504893) has other pads |
 | U9 | C189624, 19,447 (Dec 30, 2026) | ST LIS2DH12TR, C110926 | 179 (Dec 30, 2026) | Datasheet | Same main pins, other registers, so other firmware |
 | BZ1 | C49246948, 21,547 (Dec 30, 2026) | Jiangsu Huaneng MLT-8530, C94599 | 74,654 (Dec 30, 2026) | Datasheet | Same size, coil, pitch, polarity and rotation, and our pads fit its pattern. Only up to 70 C, not 85 C |
 | U2 | C460314, 3,893 | Diodes AP7361C-33E-13, C500795 | 1,086 | Fitted until Dec 23, 2026 | $0.73 dearer |

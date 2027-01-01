@@ -69,7 +69,7 @@ are not priced, so compare the saving per board with the work on one board.
 - One new part costs its price, a feeder fee, its joints, and duty on all of that.
 - A change of mask, finish or layers can also move PCBA, by switching the order between Economic
   and Standard assembly. The report then says which one it used. A part with `standard_only` keeps the
-  order in Standard whatever the board is: today U3 and D2.
+  order in Standard whatever the board is: today U3, D2 and U9.
 - The table has one row for each quantity that `pricing.yaml` prices: 5, 10, 15, 20, 25, 30, 50, 75
   and 100 boards. Read a new row as the whole order at that quantity, per board; compare its bracketed
   change with the same row only, because fixed fees move the price per board between quantities.
