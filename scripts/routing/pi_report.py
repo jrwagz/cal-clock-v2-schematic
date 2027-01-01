@@ -139,6 +139,7 @@ if any(r == "J2.1" and n in ("+5V", "+5V_PANEL") for r, n, *_ in d.get("pads", [
 # name: (net, source pads, [(sink pads, amps), ...]). Edit currents here.
 CASES = {
     "VBUS J1 to F1": ("VBUS_RAW", ["J1.A4", "J1.A9"], [(["F1.1"], 2.55)]),
+    "VBUS J1 to F1 at 2.5 A": ("VBUS_RAW", ["J1.A4", "J1.A9"], [(["F1.1"], 2.5)]),
     "+5V F1 to J2": ("+5V", ["F1.2"], [(PANEL, 2.5)]),
     "+5V panel plus LDO": ("+5V", ["F1.2"], [(PANEL, 2.05), (["U2.1"], 0.5)]),
     "+5V bench feed at TP1": ("+5V", ["F1.2"], [(["TP1.1"], 1.0)]),

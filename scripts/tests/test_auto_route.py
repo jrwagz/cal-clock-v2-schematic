@@ -200,28 +200,53 @@ FAB CHECK FAILED"""
     def test_the_judge_counts_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             board = Path(tmp) / "calclock.kicad_pcb"
-            (Path(tmp) / "score.json").write_text(json.dumps({"checks": [], "rank": {"now": {"goals_met": 5, "limits_used_pct": 20}}}))
+            (Path(tmp) / "score.json").write_text(json.dumps({"now": {"bare_pct": 1.54}, "checks": [], "rank": {"now": {"goals_met": 0, "limits_used_pct": 20}}}))
             quiet = {n: mock.DEFAULT for n in ("drc", "panel", "pads", "copper", "paths", "layout")}
             with mock.patch.multiple(auto.gate, **quiet) as checks, mock.patch.object(auto, "run", return_value=(0, "")), mock.patch.object(auto, "fab", return_value=["a slit"]):
                 for m in checks.values():
                     m.return_value = []
                 bad = auto.judge(board)
+                checks["copper"].return_value = [
+                    "copper: U7.3 is not on the board: sensor",
+                    "copper: U7.4 is not on the board: sensor",
+                    "copper: U7.3 touches the pour",
+                    "copper: D1.1 is not on the board: power",
+                ]
+                for refs, count in [(("R1",), 2), (("U7",), 4), (("C14",), 4), (("U7", "C14"), 4)]:
+                    footprints = "".join(f'(footprint "part" (property "Reference" "{ref}"))' for ref in refs)
+                    board.write_text(f"(kicad_pcb {footprints})")
+                    self.assertEqual(auto.judge(board)[0]["COPPER"], count, refs)
             self.assertEqual(bad[0]["FAB"], 1)
-            self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 90)))
+            self.assertEqual(bad[1:], (1, 0, 20))
+            self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 2, 90)))
 
 
 class RankTests(unittest.TestCase):
+    def test_small_misses_do_not_break_a_tie(self):
+        exact = dict(bare_pct=1.5, cut_mm=7, tight_mm=3, edge_mm=20, noise_fast_pct=60)
+        for key, floor in zip(exact, (0.2, 1, 0.5, 1, 6)):
+            with self.subTest(key=key):
+                at = exact[key] + floor
+                self.assertEqual(auto.ranking_goals({**exact, key: at - 0.01}), 5)
+                self.assertEqual(auto.ranking_goals({**exact, key: at}), 4)
+                self.assertEqual(auto.ranking_goals({**exact, key: None}), 4)
+        near = auto.ranking_goals(dict(exact, bare_pct=1.54))
+        self.assertGreater(auto.rank(({}, near, 4, 28)), auto.rank(({}, 5, 5, 30)))
+        self.assertGreater(auto.rank(({}, 5, 3, 29)), auto.rank(({}, 5, 5, 30)))
+        self.assertLess(auto.rank(({}, 5, 3, 31)), auto.rank(({}, 4, 4, 30)))
+        self.assertGreater(auto.rank(({"SCORE": 1}, near, 4, 28)), auto.rank(({}, 4, 4, 30)))
+
     def test_order(self):
         best_first = [
-            ({"DRC": 0, "PATHS": 0}, 2, 90),
-            ({"DRC": 0, "PATHS": 1}, 5, 10),
-            ({"DRC": 0, "PATHS": 3}, 5, 10),
-            ({"DRC": 1, "PATHS": 1}, 5, 10),
+            ({"DRC": 0, "PATHS": 0}, 2, 2, 90),
+            ({"DRC": 0, "PATHS": 1}, 5, 5, 10),
+            ({"DRC": 0, "PATHS": 3}, 5, 5, 10),
+            ({"DRC": 1, "PATHS": 1}, 5, 5, 10),
         ]
         self.assertEqual(sorted(reversed(best_first), key=auto.rank), best_first)
         none = {"DRC": 0}
-        self.assertEqual(sorted([(none, 3, None), (none, 3, 48), (none, 3, 39), (none, 4, 99)], key=auto.rank)[0], (none, 4, 99))
-        self.assertEqual(sorted([(none, 3, None), (none, 3, 48), (none, 3, 39)], key=auto.rank), [(none, 3, 39), (none, 3, 48), (none, 3, None)])
+        self.assertEqual(sorted([(none, 3, 3, None), (none, 3, 3, 48), (none, 3, 3, 39), (none, 4, 4, 99)], key=auto.rank)[0], (none, 4, 4, 99))
+        self.assertEqual(sorted([(none, 3, 3, None), (none, 3, 3, 48), (none, 3, 3, 39)], key=auto.rank), [(none, 3, 3, 39), (none, 3, 3, 48), (none, 3, 3, None)])
 
 
 if __name__ == "__main__":
