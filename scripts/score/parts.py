@@ -364,8 +364,14 @@ def ground_via(geometry):
             pads.setdefault(e["name"], []).append(e)
     # --base may compare against the reversed J2 pinout before issue 119.
     old_j2 = {"J2.3", "J2.4"} <= pads.keys() and not {"J2.1", "J2.2"} & pads.keys()
-    far = [0.0, None]
-    for cap, _, *pins in CAP_PINS:
+    fitted = {e["name"].split(".")[0] for e in geometry["copper"] if e["kind"] == "pad"}
+    far = None
+    for cap, pin, *pins in CAP_PINS:
+        chip = pin.split(".")[0]
+        if cap not in fitted and chip not in fitted:
+            continue
+        if cap not in fitted or chip not in fitted:
+            return None
         if cap == "C2" and old_j2:
             pins = ["J2.3"]
         for name in ([n for n in pads if n.startswith(f"{cap}.")] or [cap]) + pins:
@@ -373,7 +379,9 @@ def ground_via(geometry):
                 vias = MultiPoint([h["at"] for h in ground if e and h["hole"] and h["layer"] == e["layer"]])
                 if vias.is_empty:
                     return None
-                far = max(far, [round(entry_shape(e).distance(vias), 2), name], key=lambda f: f[0])
+                distance = round(entry_shape(e).distance(vias), 2)
+                if far is None or distance > far[0]:
+                    far = [distance, name]
     return far
 
 

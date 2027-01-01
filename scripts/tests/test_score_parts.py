@@ -499,13 +499,29 @@ class GroundViaTests(unittest.TestCase):
         near = [entry("via", "GND", "B", (1.2, 3.2, 1.8, 3.8), at=[1.5, 3.5]), *via("+5V", 1.5, 3.5), entry("pad", "GND", "F", (1, 3, 2, 4), name="R1.2")]
         self.assertEqual(self.far(*near, *via("GND", 3, 3.5), *via("GND", 7.8, 3.5)), [2.0, "C9.2"])
 
+    def test_skip_only_a_wholly_absent_pair(self):
+        pairs = (("C9", "U4.20", "U4.10"), ("C14", "U7.5", "U7.2"))
+        pads = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"),
+                *via("GND", 1.5, 3.5), *via("GND", 7.8, 3.5)]
+        with mock.patch.object(parts, "CAP_PINS", pairs):
+            self.assertEqual(parts.ground_via(geometry(pads)), [0.8, "U4.10"])
+            for name in ("C14.1", "U7.5"):
+                lone = entry("pad", "+5V", "F", (8, 1, 9, 2), name=name)
+                self.assertIsNone(parts.ground_via(geometry([*pads, lone])))
+            self.assertIsNone(parts.ground_via(geometry([])))
+
     def test_j2_return_on_current_and_historical_boards(self):
         with mock.patch.object(parts, "CAP_PINS", (("C2", "R18.1", "J2.1"),)):
-            copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"), *via("GND", 1.5, 3.5)]
+            copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"),
+                      entry("pad", "+5V", "F", (2, 1, 3, 2), name="R18.1"), *via("GND", 1.5, 3.5)]
             def measure(*pins):
                 pads = [entry("pad", "GND", "F", (6, 3, 7, 4), name=f"J2.{i}") for i in pins]
                 return parts.ground_via(geometry(copper + pads))
             self.assertEqual(measure(1, 2), [4.5, "J2.1"])
+            # C2 serves R18 but its return is on J2. Both ground pads survive loss of R18.
+            shunt = copper.pop(1)
+            self.assertIsNone(measure(1, 2))
+            copper.insert(1, shunt)
             self.assertEqual(measure(3, 4), [4.5, "J2.3"])
             self.assertIsNone(measure(3))
 

@@ -55,6 +55,7 @@ CHECKS = (
     {"label": "Panel clock without facing ground", "key": "clk_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
     {"label": "Panel clock vias", "key": "clk_vias", "limit": ("at most", 1), "goal": None, "unit": ""},
     {"label": "Ground drop, J2 to J1", "key": "GND J2 to J1", "limit": ("at most", 10), "goal": None, "unit": "mV"},
+    {"label": "Input drop, J1 to F1 at 2.5 A", "key": "VBUS J1 to F1 at 2.5 A", "limit": ("at most", 11.5), "goal": None, "unit": "mV"},
     {"label": "+5V drop, F1 to J2", "key": "+5V F1 to J2", "limit": ("at most", 10), "goal": None, "unit": "mV"},
     {"label": "+3V3 drop, U2 to U3", "key": "+3V3 U2 to U3", "limit": ("at most", 35), "goal": None, "unit": "mV"},
     {"label": "Topmost copper, y (antenna)", "key": "top_y", "limit": ("at least", 3), "goal": None, "unit": "mm"},
@@ -64,7 +65,7 @@ CHECKS = (
     {"label": "Latch crosstalk, fast edges", "key": "noise_latch_fast_pct", "limit": ("at most", 100), "goal": None, "unit": "%", "step": 1},
 )
 BY_LABEL = {c["label"]: c for c in CHECKS}
-DROP_CASES = ("GND J2 to J1", "+5V F1 to J2", "+3V3 U2 to U3")
+DROP_CASES = ("GND J2 to J1", "VBUS J1 to F1 at 2.5 A", "+5V F1 to J2", "+3V3 U2 to U3")
 FACTS = (
     ("Copper layers", "layers"),
     ("Board size", "board_mm"),
@@ -83,7 +84,7 @@ FOOTER = (
 
 
 def drops(text):
-    """The three voltage-drop cases in mV from pi_report.py, None if a line is missing."""
+    """The four voltage-drop cases in mV from pi_report.py, None if a line is missing."""
     out = {name: None for name in DROP_CASES}
     for line in text.splitlines():
         if "|" not in line or " mV" not in line:

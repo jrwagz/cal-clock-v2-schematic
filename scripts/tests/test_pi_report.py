@@ -48,6 +48,15 @@ class SplitPath(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
+    def test_input_drop_uses_both_usb_pads_and_the_requested_load(self):
+        code = """
+import json, sys
+sys.path.insert(0, sys.argv[2])
+from pi_report import CASES
+print(json.dumps(CASES["VBUS J1 to F1 at 2.5 A"]))
+"""
+        self.assertEqual(json.loads(self.run_report(strip(None), code)), ["VBUS_RAW", ["J1.A4", "J1.A9"], [[["F1.1"], 2.5]]])
+
     def test_header_cases_require_paired_supplies(self):
         code = """
 import json, sys

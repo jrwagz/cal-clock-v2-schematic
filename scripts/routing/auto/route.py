@@ -30,9 +30,11 @@ sys.path.insert(0, str(ROUTING.parent))
 import check as gate  # noqa: E402
 import fab_outputs  # noqa: E402
 from check import KPY, run  # noqa: E402
+from sexpr import kids, props, sexpr  # noqa: E402
 
 sys.path.insert(0, str(ROUTING.parent / "score"))
 from parts import CAP_PINS  # noqa: E402
+from report import CHECKS  # noqa: E402
 
 AT_ONCE = 3  # boards: each is one busy core while it is routed, and three while it is judged
 NOT_A_PAIR = ("failed_diff_pairs", "partial_diff_pairs", "single_ended_diff_pairs", "uncoupled_diff_pairs", "member_incomplete_pairs")
@@ -169,8 +171,25 @@ def fab(board):
     return [f"{rule}: {line.strip()}" for rule, lines in rows for line in lines.splitlines()] or ([text] if code else [])
 
 
+# For choosing a route only. The report still shows every missed goal.
+GOAL_FLOORS = {"bare_pct": 0.2, "cut_mm": 1, "tight_mm": 0.5, "edge_mm": 1, "noise_fast_pct": 6}
+
+
+def ranking_goals(values):
+    """Count a near miss as a tie. All five goals are upper bounds."""
+    points = 0
+    for spec in CHECKS:
+        if spec["goal"] is None:
+            continue
+        key = spec["key"]
+        value = values.get(key)
+        if value is not None and value < spec["goal"][1] + GOAL_FLOORS[key]:
+            points += 1
+    return points
+
+
 def judge(board):
-    """({check: number of findings}, goals met, share of the limits in %), by the checks of this repository."""
+    """({check: number of findings}, ranking points, goals met, share of the limits in %), by the checks of this repository."""
     folder = board.parent
     project(folder, board.stem)
     shutil.copy(ROOT / "fp-lib-table", folder)
@@ -189,6 +208,12 @@ def judge(board):
         found = dict(zip(jobs, pool.map(lambda f: f(), jobs.values())))
         code, text = run("uv", "run", "-q", ROUTING.parent / "constraints.py", board, check=False)
         score.result()
+    # Only the router compares production boards without the sensor.
+    missing = ("copper: U7.3 is not on the board:", "copper: U7.4 is not on the board:")
+    if any(line.startswith(missing) for line in found["COPPER"]):
+        refs = {props(f)["Reference"] for f in kids(sexpr(board.read_text()), "footprint")}
+        if refs.isdisjoint({"U7", "C14"}):
+            found["COPPER"] = [line for line in found["COPPER"] if not line.startswith(missing)]
     found["CONSTRAINTS"] = [l for l in text.splitlines() if l.startswith("BROKEN")] or ([text] if code else [])
     s = json.loads((folder / "score.json").read_text())
     found["SCORE"] = [f"{c['label']}: {c['value']}" for c in s["checks"] if c["limit_met"] is False]
@@ -196,13 +221,13 @@ def judge(board):
     lines += [f"goal {'met   ' if c['goal_met'] else 'missed'} {c['label']}: {c['value']}" for c in s["checks"] if c["goal"] is not None]
     (folder / "judge.txt").write_text("\n".join(lines) + "\n")
     now = s["rank"]["now"]
-    return {k: len(v) for k, v in found.items()}, now["goals_met"], now["limits_used_pct"]
+    return {k: len(v) for k, v in found.items()}, ranking_goals(s["now"]), now["goals_met"], now["limits_used_pct"]
 
 
 def rank(result):
-    """Smaller is better: failed checks, findings, goals missed, share of the limits (None while nets are open)."""
-    found, goals, used = result
-    return sum(map(bool, found.values())), sum(found.values()), -goals, 999 if used is None else used
+    """Smaller is better: failed checks, findings, negative points and goals, share of the limits (None while nets are open)."""
+    found, points, goals, used = result
+    return sum(map(bool, found.values())), sum(found.values()), -points, -goals, 999 if used is None else used
 
 
 def main():
@@ -226,9 +251,9 @@ def main():
     fab_outputs.tool("Fabrication-Toolkit")  # here, so that the boards do not download it at the same time
     with ThreadPoolExecutor(AT_ONCE) as pool:
         results = list(pool.map(one, range(len(config["tries"]))))
-    for i, (found, goals, used) in enumerate(results):
+    for i, (found, points, goals, used) in enumerate(results):
         bad = ", ".join(f"{k} {n}" for k, n in found.items() if n)
-        print(f"try {i}: {'FAIL ' + bad if bad else f'all {len(found)} checks pass'}, {goals} goals, {used} % of the limits")
+        print(f"try {i}: {'FAIL ' + bad if bad else f'all {len(found)} checks pass'}, {points} ranking points, {goals} goals met, {used} % of the limits")
     best = min(range(len(results)), key=lambda i: rank(results[i]))
     shutil.copy(out / str(best) / "calclock.kicad_pcb", out)
     project(out, "calclock")
