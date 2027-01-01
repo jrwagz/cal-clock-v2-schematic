@@ -111,6 +111,7 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
 | `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py` | off |
+| `through` | Rules of a button, the pad of its clamp against static sparks and the pin of the processor, as `["SW2", "D6.1", "U3.27"]`. Where the clamp stands on a side branch of more than 0.5 mm, a spark has passed it before it works. After `near`, such a net finds a new way: first from the button to the clamp's pad, and only from there to the processor. Other nets move out of its way, but not those with a pair in `near`. The router tries this four times, from pushing nobody to taking no heed of others, and keeps the result with the lowest price for all nets together. If no try leaves every net a way, the old way stays. `route.py` fills in the rules from `BUTTONS` in `scripts/score/parts.py` if the board file says `true` | none |
 
 If nets still have no way after the last round, it writes what it has, names them in `ROUTING INCOMPLETE: ...` and exits 1.
 
@@ -167,6 +168,19 @@ pad of `VIA_PADS` (limit 2), then the goals of the selected board. Bold is what 
 
 On production and E the signals had taken the room at U5.19 in all tries. On alpha.13 and B the early vias brought the front
 copper of the boards with more goals to 77.9 %, just below the limit of 78 %. So neither order is enough alone.
+
+**The clamps at the buttons**, on the same four placements. The branch is how far the clamp D6 of BOOT stands beside the way from
+the button to the processor (limit 1 mm), on the selected board.
+
+| Placement | Branch without `through`, mm | With it | Goals without and with |
+|---|---|---|---|
+| alpha.13 | 0 | not moved | 5, 5 |
+| Production | 3.69 | 0 | 5, 5 |
+| E | 6.46 | 0 | 5, 5 |
+| B | 6.56 | 0 | 4, 4 |
+
+The same rule from the start of the routing gave every net another way, and production, E and B met one or two goals less. So
+it is a last step. Of its starting prices, pushing nobody alone cost E and production a goal.
 
 **With the settings before these:**
 

@@ -33,7 +33,7 @@ from check import KPY, run  # noqa: E402
 from sexpr import kids, props, sexpr  # noqa: E402
 
 sys.path.insert(0, str(ROUTING.parent / "score"))
-from parts import CAP_PINS  # noqa: E402
+from parts import BUTTONS, CAP_PINS  # noqa: E402
 from report import CHECKS  # noqa: E402
 
 AT_ONCE = 3  # boards: each is one busy core while it is routed, and three while it is judged
@@ -71,6 +71,8 @@ def options(config, change):
     wide = [{"nets": f"^{re.escape(n)}$", "w": v["width"], "c": s["track"]["c"], "twin": v.get("twin", False)} for n, v in supplies(config, True).items()]
     if "near" in s:  # each supply capacitor and the pin it serves, as the score lists them
         s["near"] = {"pairs": [[cap, pin] for cap, pin, *_ in CAP_PINS]} | s["near"]
+    if s.get("through"):  # each button, the pad of its clamp and the pin of the processor, as the check of the clamps lists them
+        s["through"] = [[button, f"{clamp}.1", chip] for button, clamp, chip in BUTTONS]
     return s | {"noise": config["signals"]["noise"] + change.get("noise", []), "classes": wide + s["classes"]}
 
 

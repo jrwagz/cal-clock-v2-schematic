@@ -24,6 +24,7 @@ const PLAIN = {
   near: { pairs: [], times: 0 },
   longest: 0,
   apart: 0,
+  through: [],
 };
 // Without a file: the four-layer board that critical.py was drawn for. Keep the widths and clearances
 // in step with the net classes in calclock.kicad_pro and with calclock.kicad_dru, which DRC enforces.
@@ -393,12 +394,45 @@ function cells(its) {
     }
   return s;
 }
+// The pads that a discharge meets one after the other, for a rule of `through`: [the button's, the clamp's, the chip's], each a lot
+// of pads that copper joins. Null if one is missing or if copper joins two of them already.
+function stops(n, [button, clamp, chip]) {
+  const groups = {};
+  for (const it of nets[n]) (groups[it.cl] ??= []).push(it);
+  const [a, b, c] = [button + ".", clamp, chip].map((name) => Object.values(groups).filter((g) => g.some((it) => it.pad && (name.endsWith(".") ? it.name.startsWith(name) : it.name == name))));
+  return b.length == 1 && c.length == 1 && new Set([...a, ...b, ...c]).size == a.length + 2 ? [a, b[0], c[0]] : null;
+}
+// Where copper of net n comes too near to these cells: for a track on each layer, and for a via. Adds to `wall`.
+function keepOff(n, its, wall = [0, 1, 2].map(() => new Uint8Array(N))) {
+  const all = new Set(its),
+    half = cls(n).w / 2,
+    gap = cls(n).c + G / 2; // as to another net: the check of the clamps joins copper that is 0.1 mm apart
+  for (const c of all) {
+    const r = all.has((c + N) % (2 * N)) ? 0.3 : half; // on both layers: a via
+    for (const [l, ds] of [[c >= N ? 1 : 0, disc(r + half + gap)], [2, disc(r + 0.3 + gap)]])
+      for (const [i, j] of ds) {
+        const x = (c % NX) + i,
+          y = (((c % N) / NX) | 0) + j;
+        if (x >= 0 && y >= 0 && x < NX && y < NY) wall[l][y * NX + x] = 1;
+      }
+  }
+  return wall;
+}
 // A*: grow one tree per net until every cluster is joined. pf prices overlaps. With `pair`, join only these two lots of pads.
-function route(n, m, pf, pair) {
+// With `stop`, from stops(): the button's pads to the clamp first, then the chip from the clamp's pad alone, then the rest.
+function route(n, m, pf, pair, stop) {
   const groups = {};
   for (const it of nets[n]) (groups[it.cl] ??= []).push(it);
   let gs = (pair ?? Object.values(groups)).map(cells);
   gs.sort((a, b) => b.size - a.size);
+  const lots = [];
+  let wall = null; // first the cells beside the chip's pad, then those beside the button's side: so the two meet only at the clamp's pad
+  if (stop) {
+    const [button, clamp, chip] = stop;
+    gs = [clamp, ...button].map(cells);
+    wall = keepOff(n, cells(chip));
+    lots.push([cells(chip)], Object.values(groups).filter((g) => !stop.flat(2).includes(g[0])).map(cells));
+  }
   const tree = new Set(gs.shift());
   const path = [];
   const dived = new Map(); // `dive` of the cells on the back that this net has already
@@ -421,7 +455,18 @@ function route(n, m, pf, pair) {
   };
   let tries = 0;
   stepGen++;
-  while (gs.length) {
+  while (gs.length || lots.length) {
+    if (!gs.length) {
+      gs = lots.shift();
+      wall = null;
+      if (lots.length) {
+        const pad = cells(stop[1]);
+        wall = keepOff(n, [...tree].filter((c) => !pad.has(c)));
+        // Another pad that the button's side touches or nearly touches belongs to it
+        for (const s of lots[0]) if ([...s].some((c) => wall[(c / N) | 0][c % N])) keepOff(n, s, wall);
+      }
+      continue;
+    }
     gen++;
     const H = new Heap();
     const tgt = new Map();
@@ -488,7 +533,7 @@ function route(n, m, pf, pair) {
         if (nx < 0 || ny < 0 || nx >= NX || ny >= NY) continue;
         const kk = ny * NX + nx,
           cc = l * N + kk;
-        if (cl[cc] == gen || m.T[l][kk] || (l && far(dive[c], kk))) continue;
+        if (cl[cc] == gen || m.T[l][kk] || wall?.[l][kk] || (l && far(dive[c], kk))) continue;
         if (stepAt[cc] != stepGen) {
           stepAt[cc] = stepGen;
           step[cc] = S0[l][kk] * (l ? back : 1) + hist[l][kk] + surcharge(pay[l], own, l, kk);
@@ -503,7 +548,7 @@ function route(n, m, pf, pair) {
           H.push(ng + h(kk), cc);
         }
       }
-      if (!m.V[k] && !m.T[1 - l][k] && !noVia[k] && (l || !joins(k, rose[c], k))) {
+      if (!m.V[k] && !m.T[1 - l][k] && !wall?.[2][k] && !noVia[k] && (l || !joins(k, rose[c], k))) {
         const cc = (1 - l) * N + k;
         if (cl[cc] != gen) {
           const ng = g[c] + VC * via * (1 + histV[k]) * (1 + pf * occV[k]);
@@ -518,14 +563,14 @@ function route(n, m, pf, pair) {
         }
       }
     }
-    if (end < 0) return { path, fail: gs.length };
+    if (end < 0) return { path, fail: gs.length + lots.flat().length };
     const p = [];
     for (let c = end; c >= 0; c = from[c]) p.push(c);
     const vias = p.filter((c, i) => i && c >= N != p[i - 1] >= N).map((c) => c % N);
     const apart = (a, b) => Math.hypot((a % NX) - (b % NX), ((a / NX) | 0) - ((b / NX) | 0)) * G;
     const close = vias.reverse().find((v, i) => vias.slice(0, i).some((u) => u != v && apart(u, v) < apartMin - 1e-6));
     if (close !== undefined) {
-      if (++tries > 20) return { path, fail: gs.length };
+      if (++tries > 20) return { path, fail: gs.length + lots.flat().length };
       noVia[close] = 1;
       for (const [i, j] of disc((more * tries) / 5)) noVia[Math.min(N - 1, Math.max(0, close + j * NX + i))] = 1; // twins need more room: the next cell is no better
       continue; // search this branch again
@@ -658,9 +703,10 @@ const t0 = Date.now();
 for (const n in { ...fixedTracks, ...drilled }) near(n, null, 1);
 const first = [...new Set(O.first.flatMap((r) => todo.filter((n) => new RegExp(r).test(n))))];
 const failed = new Set(); // nets with a pad that no way reaches
+const led = new Map(); // nets that go over their clamp, with what stops() says
 function lay(n, m, pf) {
   near(n, null, -1); // a net does not pay for its own tracks
-  const r = route(n, m, pf);
+  const r = route(n, m, pf, null, led.get(n));
   near(n, null, 1);
   near(n, r.path, 1);
   r.fail ? failed.add(n) : failed.delete(n);
@@ -746,12 +792,12 @@ function price(n) {
 const put = (to) => {
   for (const n of rest) if (P[n] !== to[n]) occ(n, P[n], -1), near(n, P[n], -1), (P[n] = to[n]), occ(n, P[n], 1), near(n, P[n], 1);
 };
+const total = () => rest.reduce((sum, n) => sum + price(n), 0);
+// Ask all nets: only the thinner of two sees that they are too close.
+const clean = () => !failed.size && !rest.some((m) => conflicts(m, P[m], false));
 // Repair: the first way without overlaps is often a poor one, because early nets took the room and nobody asks for it back.
 // Each net on the back in turn may push the others aside, and they look for new ways. Keep that only if all together get cheaper.
 if (O.repair && !left && !open.size) {
-  const total = () => rest.reduce((sum, n) => sum + price(n), 0);
-  // Ask all nets: only the thinner of two sees that they are too close.
-  const clean = () => !failed.size && !rest.some((m) => conflicts(m, P[m], false));
   put(best);
   let cost = total();
   const first = cost;
@@ -847,6 +893,43 @@ if (O.near.times && !left && !open.size) {
     console.log(`near: ${part} to ${pin}, straight ${line.toFixed(1)}, ${before.toFixed(1)} to ${after.toFixed(1)}${good ? "" : `, not kept: ${[...over, ...failed].join(",")}`}`);
     if (good) best = { ...P };
     else failed.clear();
+  }
+}
+// A clamp on a side branch is no help: the spark has passed it. Where that came out, the net finds a new way: from the button to the
+// clamp's pad, and only from there to the chip (`through`). The other nets move out of its way.
+if (O.through.length && !left && !open.size) {
+  const stay = O.near.pairs.map(([, pin]) => rest.find((n) => nets[n].some((it) => it.name == pin))); // they keep their short ways to the capacitors
+  for (const rule of O.through) {
+    const n = rest.find((n) => nets[n].some((it) => it.name == rule[1])),
+      stop = n && stops(n, rule);
+    if (!stop) continue;
+    put(best);
+    // From the ways between the three: how far the clamp is from the way between the other two.
+    const branch = () => Math.max(...stop[0].map((a) => (way(n, P[n], [a, stop[1]]) + way(n, P[n], [stop[1], stop[2]]) - way(n, P[n], [a, stop[2]])) / 2));
+    const before = branch();
+    if (before <= 0.5) continue; // the check of the clamps allows 1 mm
+    led.set(n, stop);
+    // From a way that pushes nobody aside to one that takes no heed of others. The cheapest for all nets together stays.
+    let good = null,
+      cost = Infinity;
+    for (const start of [1e4, 50, 5, 0.5]) {
+      put(best);
+      for (const f of [hist[0], hist[1], histV]) f.fill(0);
+      pf = start;
+      again(n);
+      for (let it = 0; it < 30 && !failed.size; it++) {
+        const over = rest.filter((m) => conflicts(m, P[m], true));
+        if (!over.length) break;
+        for (const m of over.sort((a, b) => (a == n) - (b == n))) if (!stay.includes(m)) again(m); // this net last, so that the others move first
+        pf *= 1.4;
+      }
+      const now = clean() ? total() : Infinity;
+      if (now < cost) (cost = now), (good = { ...P });
+      failed.clear();
+    }
+    console.log(`through: ${rule.join(" ")}, the clamp was ${before.toFixed(1)} mm beside the way${good ? "" : ", not kept: no way for all nets"}`);
+    if (good) best = good;
+    else led.delete(n);
   }
 }
 for (const n of rest) emit(n, best[n]);
