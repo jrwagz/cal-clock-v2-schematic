@@ -15,6 +15,7 @@ struct Bench {
     Control c;
     Guard g;
     float idle = 0.12f, full = 3.0f;  // A at 100 % width, white
+    float sparse = 0;                 // part of the full white that "t6 clock" and "t6 three" draw
     float forced = -1;                // mV, for a broken sensor
     bool adc = true, main_runs = true;
     uint32_t now = 0xffffff00u - 5000;  // passes the wrap of the ms counter
@@ -23,12 +24,12 @@ struct Bench {
     int max_jump = 0, last_level = 0, min_gap = 1 << 30;
     uint32_t last_step = 0;
     Trip trip = Trip::NONE;
-    char said[900] = "";
+    char said[960] = "";
 
     Bench() { c.start(Reset::POWER, Last{}, now); }
     float amps() const {
         if (!c.want.lit) return idle;
-        const float share = c.want.pic == Pic::CHECKER ? 0.5f : c.want.pic == Pic::LINES ? 0.31f : c.want.pic >= Pic::RED ? 0.33f : c.want.pic == Pic::WHITE ? 1.f : 0.f;
+        const float share = c.want.pic == Pic::CHECKER ? 0.5f : c.want.pic == Pic::LINES ? 0.31f : c.want.pic >= Pic::CLOCK ? sparse : c.want.pic >= Pic::RED ? 0.33f : c.want.pic == Pic::WHITE ? 1.f : 0.f;
         return idle + full * share * c.want.level / 64;
     }
     void ms() {
@@ -459,6 +460,47 @@ static void ten_lines() {
     printf("t6 lines: every fault in the ten lines changes at least %d of 2048 LEDs\n", least);
 }
 
+// "t6 clock" and "t6 three". Few LEDs are lit, and "GPIO9 does not rise" stays as strict as for white.
+static void clock_pictures() {
+    int lit[2] = {}, rows = 0;
+    for (int y = 0; y < 32; y++)
+        for (int x = 0; x < 64; x++) {
+            lit[0] += face_lit(Pic::CLOCK, x, y), lit[1] += face_lit(Pic::THREE, x, y);
+            CHECK(x < 5 || x >= 59 ? !face_lit(Pic::THREE, x, y) : x >= 41 || face_lit(Pic::THREE, x, y) == face_lit(Pic::THREE, x + 18, y));
+        }
+    for (int x = 5; x < 23; x++) rows += face_lit(Pic::THREE, x, 27) && !face_lit(Pic::THREE, x, 26) && !face_lit(Pic::THREE, x, 28);
+    CHECK(rows == 17);  // the thin line, one LED high
+    // the crossbar and both holes of the large 8, and the same strokes in the clock's 8: 2 LEDs wide
+    CHECK(face_lit(Pic::THREE, 13, 6) && face_lit(Pic::THREE, 13, 7) && !face_lit(Pic::THREE, 13, 3) && !face_lit(Pic::THREE, 13, 10));
+    CHECK(face_lit(Pic::CLOCK, 55, 6) && face_lit(Pic::CLOCK, 55, 7) && !face_lit(Pic::CLOCK, 55, 3) && !face_lit(Pic::CLOCK, 55, 10));
+    const float part[] = {1, 1 / 3.f, 1 / 3.f, 1 / 3.f, 0.45f};
+    const char *names[] = {"", " red", " green", " blue", " amber"};
+    for (int pic = 0; pic < 2; pic++)
+        for (int ink = 0; ink < 5; ink++)
+            for (float full : {2.0f, 2.7f, 3.5f}) {  // A, panels of different kinds
+                Bench b;
+                char line[20];
+                b.full = full;
+                b.sparse = part[ink] * lit[pic] / 2048;
+                snprintf(line, sizeof line, "t6 %s%s", pic ? "three" : "clock", names[ink]);
+                b.cmd(line);
+                CHECK(b.c.mode == 6 && b.c.want.pic == (pic ? Pic::THREE : Pic::CLOCK) && b.c.want.ink == ink && std::fabs(b.c.want.share - b.sparse) < 0.001f);
+                b.run(15000);
+                CHECK(b.trip == Trip::NONE && b.c.holding && b.peak <= 0.505f);  // no false alarm, and the limit of T6
+                CHECK(ink ? b.c.want.level == BRIGHT_LEVEL - 1 && b.says("coloured") : b.c.want.level > max_level(10) / 2);
+                b.forced = 0;
+                b.run(200);
+                CHECK((b.trip == Trip::STUCK_LOW) == !ink);  // a white one still needs a sensor that works
+            }
+    Bench s;  // on a development board the simulated current is that of the picture
+    s.idle = s.full = 0;
+    s.cmd("test panel");
+    s.cmd("t6 clock");
+    s.run(15000);
+    CHECK(s.trip == Trip::NONE && s.c.holding && std::fabs(sim_mv(s.c.want, 0) / MV_PER_A - 0.1f - 2.7f * lit[0] / 2048 * s.c.want.level / 64) < 0.001f);
+    printf("lit: t6 clock %d, t6 three %d of 2048 LEDs\n", lit[0], lit[1]);
+}
+
 static void signal_mode() {
     Bench b;
     b.idle = b.full = 0;  // no panel
@@ -531,7 +573,7 @@ static void button() {
 
 static void commands() {
     Bench b;
-    for (const char *s : {"t9", "t6 line", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock 5", "clock 9", "clock 12", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
+    for (const char *s : {"t9", "t6 line", "t6 clock pink", "t6 clock red 1", "t6 three 1", "t6 lines red", "t6 red", "t7 clock", "t7 lines", "t6 lines 1", "t2x", "t22", "t2 abc", "t2 nan", "t2 inf", "t2 -1", "t2 0x1", "t2 1e0", "t2 0.5 pink", "t2 0.5 red 3", "t0 1", "clock 15", "clock 10.5", "clock 5", "clock 9", "clock 12", "clock", "refresh", "refresh 100", "refresh 0", "refresh 200.5",
                           "drive 4", "drive -1", "tone 1999", "tone 4001", "tone 2700.5", "tone x", "tone 2700 0", "tone 2700 601", "tone 2700 1 1", "tone on", "tap", "tap 0", "tap 32", "tap 1.5", "phase 2", "chip x", "cal offset 101", "cal scale 0.79", "cal scale 1.26", "cal scale nan", "cal", "cal x 1", "board 0", "board 100",
                           "wifi", "wifi pass short", "wifi name 123456789012345678901234567890123", "allow 1", "a b c d e", "test", "t4 loud", "t8 pink"}) {
         b.cmd(s);
@@ -807,7 +849,7 @@ static void small() {
 }
 
 int main() {
-    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), signal_mode(), start(), button(), commands(), buzzer(), motion(), joint_test(), small();
+    climb(), allow(), too_much(), sensor(), hang(), t3(), other_modes(), set_up_again(), full_radio(), simulated(), watch(), lines(), ten_lines(), clock_pictures(), signal_mode(), start(), button(), commands(), buzzer(), motion(), joint_test(), small();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

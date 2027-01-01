@@ -10,7 +10,7 @@
 
 namespace core {
 
-constexpr const char *VERSION = "1.5";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.6";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -168,14 +168,58 @@ struct Ear {
 // ---- What the main loop wants from the hardware
 enum class Tx : uint8_t { OFF, BURST, FULL };
 enum class Sim : uint8_t { OFF, PANEL, STUCK };  // "test panel", "test stuck"
-enum class Pic : uint8_t { NONE, BLACK, WHITE, RED, GREEN, BLUE, CHECKER, LINES };
+enum class Pic : uint8_t { NONE, BLACK, WHITE, RED, GREEN, BLUE, CHECKER, LINES, CLOCK, THREE };
 // "t6 lines": each data line (R1 G1 B1 R2 G2 B2 = 0 to 5) has its own box, and each address line (A to D) its own white stripes,
 // so that any open, joined or swapped line changes the picture. row = 0 to 15, in both halves.
 inline bool line_lit(int line, int row, int x) { return x < 36 ? x / 6 == line : row >> (x - 36) / 7 & 1; }
 
+// "t6 clock": a fixed clock face. "t6 three": a large digit, small letters and a thin line, three times side by side, 18 LEDs (45 mm) apart.
+struct Glyph {
+    char c;
+    uint8_t row[7];  // 5 wide, bit 4 = left
+};
+constexpr Glyph FONT[] = {
+    {'0', {14, 17, 17, 17, 17, 17, 14}}, {'1', {4, 12, 4, 4, 4, 4, 14}},      {'2', {14, 17, 1, 2, 4, 8, 31}},     {'3', {14, 17, 1, 6, 1, 17, 14}},
+    {'8', {14, 17, 17, 14, 17, 17, 14}}, {':', {0, 4, 4, 0, 4, 4, 0}},        {'A', {14, 17, 17, 31, 17, 17, 17}}, {'D', {30, 17, 17, 17, 17, 17, 30}},
+    {'E', {31, 16, 16, 30, 16, 16, 31}}, {'N', {17, 25, 21, 19, 17, 17, 17}}, {'P', {30, 17, 17, 30, 16, 16, 16}}, {'S', {15, 16, 16, 14, 1, 1, 30}},
+    {'W', {17, 17, 17, 21, 21, 21, 10}}, {'Y', {17, 17, 10, 4, 4, 4, 4}},
+};
+inline bool text_lit(const char *s, int size, int x, int y) {  // x, y from the left top corner of the text; size 2: strokes 2 LEDs wide
+    if (x < 0 || y < 0 || y >= 7 * size || x >= (int)strlen(s) * 6 * size) return false;
+    const int column = x / size % 6;  // the sixth is the gap
+    for (const Glyph &g : FONT)
+        if (g.c == s[x / size / 6]) return column < 5 && g.row[y / size] >> (4 - column) & 1;
+    return false;
+}
+inline bool face_lit(Pic pic, int x, int y) {
+    if (pic == Pic::CLOCK) return text_lit("10:28", 2, x - 3, y) || text_lit("WEDNESDAY", 1, x - 5, y - 16) || text_lit("SEP 30", 1, x - 14, y - 24);
+    if (x < 5 || x >= 59) return false;
+    x = (x - 5) % 18;
+    return text_lit("8", 2, x - 4, y) || text_lit("WED", 1, x, y - 16) || (y == 27 && x < 17);
+}
+struct Ink {
+    const char *name;
+    uint8_t rgb[3];
+    float share;  // of the current of white
+};
+// Amber: chosen by calculation, never seen on a panel. The library makes 36 % of the full green from 170.
+constexpr Ink INKS[] = {{"white", {255, 255, 255}, 1}, {"red", {255, 0, 0}, 1 / 3.f}, {"green", {0, 255, 0}, 1 / 3.f}, {"blue", {0, 0, 255}, 1 / 3.f}, {"amber", {255, 170, 0}, 0.45f}};
+inline float face_share(Pic pic, const Ink &ink) {  // of the current of a white panel
+    int lit = 0;
+    for (int i = 0; i < 2048; i++) lit += face_lit(pic, i % 64, i / 64);
+    return ink.share * lit / 2048;
+}
+template <class P> void draw_face(P &panel, Pic pic, const Ink &ink) {
+    for (int y = 0; y < 32; y++)
+        for (int x = 0; x < 64; x++)
+            if (face_lit(pic, x, y)) panel.drawPixelRGB888(x, y, ink.rgb[0], ink.rgb[1], ink.rgb[2]);
+}
+
 struct Want {
     uint32_t epoch = 0;   // changes when the panel must be stopped and set up again
     Pic pic = Pic::NONE;  // NONE: panel lines still
+    int ink = 0;          // colour of CLOCK and THREE: place in INKS
+    float share = 0;      // their part of the current of a white panel
     bool lit = false;     // OE belongs to the display. false: OE high
     bool six = false;     // T7
     bool led = false;     // D2
@@ -196,7 +240,7 @@ struct Want {
 inline float sim_mv(const Want &w, float real) {
     if (w.sim == Sim::OFF) return real;
     if (w.sim == Sim::STUCK) return 0;
-    const float share = !w.lit || w.pic <= Pic::BLACK ? 0 : w.pic == Pic::WHITE ? 1 : w.pic == Pic::CHECKER ? 0.5f : 0.33f;
+    const float share = !w.lit || w.pic <= Pic::BLACK ? 0 : w.pic == Pic::WHITE ? 1 : w.pic == Pic::CHECKER ? 0.5f : w.pic >= Pic::CLOCK ? w.share : 0.33f;
     return std::fmax(real, (0.1f + 2.7f * share * w.level / 64) * MV_PER_A);
 }
 
@@ -271,7 +315,7 @@ class Control {
     int watch_s = 0;          // "watch": dark after this silence; 0 = off
     char ask = 0;             // 'i' info, 'p' pins, 'j' joints: the main loop measures and answers
     float target = 0;
-    char say[900] = "";
+    char say[960] = "";
 
     // Always dark in T0, whatever the reason and whatever ran before
     void start(Reset why, const Last &last, uint32_t now) {
@@ -328,7 +372,7 @@ class Control {
         before = a;
         const char *why = nullptr;
         if (a + biggest > target) why = "set current reached";  // one more step would pass it
-        else if (want.level >= top) why = mode == 1 ? "black picture, open as far as T1 goes" : "FULL BRIGHTNESS, set current not reached";
+        else if (want.level >= top) why = mode == 1 ? "black picture, open as far as T1 goes" : top < max_level(mhz) ? "a coloured clock picture goes no further" : "FULL BRIGHTNESS, set current not reached";
         if (!why) {
             want.level++;
             want.changed = now;
@@ -622,6 +666,20 @@ class Control {
             else want.pic = Pic::BLACK, want.lit = true;  // black never asks GPIO9 for a rise, so no panel is needed
             return;
         }
+        if (m == 6 && (is(1, "clock") || is(1, "three"))) {
+            int ink = 0;
+            if (n > 2)
+                for (ink = 4; ink >= 0 && !is(2, INKS[ink].name);) ink--;
+            if (n > 3 || ink < 0) return no("t6 clock or t6 three, then white, red, green, blue or amber");
+            const Pic pic = is(1, "clock") ? Pic::CLOCK : Pic::THREE;
+            go(6, now);
+            climb(pic, T6_MAX_A);
+            want.ink = ink;
+            want.share = face_share(pic, INKS[ink]);
+            // So few LEDs in one colour do not draw the 40 mA that the guard wants to see from BRIGHT_LEVEL on
+            if (ink) top = BRIGHT_LEVEL - 1;
+            return;
+        }
         const bool lines = m == 6 && is(1, "lines");
         if (n > 1 + lines) return no("this mode takes no such words");
         go(m, now);
@@ -647,7 +705,7 @@ class Control {
     void help() {
         snprintf(say, sizeof say,
                  "t0 or off: dark | t1 black | t2 [A] [white|red|green|blue] | t3 black/white at the level of t2\r\n"
-                 "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines | t7 six lines, dark\r\n"
+                 "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines|clock|three [COLOUR] | t7 six lines, dark\r\n"
                  "t8 [black|white] [led] light sensor | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: white over 1.0 A\r\n"
                  "clock 10|16|20 | refresh 60|200|500 | phase false|true | drive 0-3 | chip NAME\r\n"
                  "stored: cal offset MV | cal scale X | board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
