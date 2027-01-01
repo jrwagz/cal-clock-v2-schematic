@@ -1,8 +1,8 @@
 # Cross-checks and tool trials
 
-Second opinions on the PI/SI numbers, from issue #12. FYPA was rerun on Dec 30, 2026 for the copper of
-v0.1.0-alpha.13. The figures of atlc and ngspice are from Dec 29, 2026, on v0.1.0-alpha.12. They stay valid: alpha.13 changed copper only
-on I2C_SDA, I2C_SCL, ALS_OUT, +3V3 and GND, near the light sensors and J5. The USB pair, the stackup and every HUB75 track are the same. **None of
+Second opinions on the PI/SI numbers, from issue #12. FYPA and kicad-happy were rerun on Jan 1, 2027 for
+v0.1.0-alpha.14. No FYPA figure moved. The figures of atlc and ngspice are from Dec 29, 2026, on v0.1.0-alpha.12. They stay valid: the USB
+pair, the stackup and every HUB75 track are still the same. **None of
 these is a pass/fail gate**, and none runs in CI. Prototype measurements decide.
 
 ```sh
@@ -24,7 +24,7 @@ copper change.
 | FYPA, DC drop | 15.2 mV against 16.6 mV from `pi_report.py` (-8%) | Keep |
 | atlc, USB pair | 116.6 ohm against 112.6 (limit 5 apart) | Keep |
 | ngspice, HUB75 | Rev A needs no series resistors; R17 stays 0 ohm | Keep |
-| kicad-happy | No blocker; three points ERC and DRC do not cover | Keep. Installed locally, not in CI; run it again before the fab order |
+| kicad-happy | No blocker | Keep. Installed locally, not in CI; run it again before the fab order if the board changes |
 | InteractiveHtmlBom | `renders/ibom.html` | Keep |
 | Fabrication Toolkit | Parts, numbers and quantities match `BOM.md` | Keep |
 | padne | Not run | Drop, FYPA covers it |
@@ -126,31 +126,26 @@ same pads, so both are run.
 
 ## Design review: kicad-happy
 
-**Run on Dec 23, 2026 on the four-layer board, and not repeated.** Places, vias and planes below are of that board.
-Ran v3.0.3 from a copy, with outputs outside the repository, in 3 seconds.
+**Run on Jan 1, 2027 on v0.1.0-alpha.14.** v3.0.3, on a copy, with outputs outside the tracked files, in a few seconds.
 Everything above "info" is in `results/kicad-happy.txt`.
 
 | Finding | Verdict |
 |---|---|
-| No fiducials on the board | True then. The board has three since Dec 28, 2026 |
-| D1 (TVS) 18 mm from J1 | **True, new.** D1 is behind F1 on purpose, and U1 also clamps VBUS at the connector. No change |
-| Signal vias with no GND via within 1 mm | **True, new, low risk.** Median 1.3 mm, worst 5.0 mm (HUB_B_MCU). HUB_CLK and USB have no vias |
-| U4 to C9 far apart | True, known: see `layout-notes.md` |
-| U6 to C11, U1 to C1 far apart | True, harmless: C11 now filters the light sensor voltage, and U1 is a clamp rather than a load |
-| C4, D2, SW2, SW3, U6 near the board edge | True, harmless: `panel_check.py` already holds these gaps |
+| 21 signals with gaps in the ground below, HUB_CLK among them | False: the tool takes one sample each 1 to 2 mm, and counts the hole in the ground around a track's own pin at J4 or J6 as a gap. `score/report.py` measures the copper: HUB_CLK 0.0 mm, all signals 0.9 % |
+| U1 to C1 far apart | True, harmless: U1 is a clamp rather than a load |
+| D5 far from J4 | False: D5 is the clamp of the USER button, not of J4 |
 | SW1 over the board edge | Intended: side-push switch |
 | VBUS capacitance only 0.1 uF | False: C2 and C3 are behind F1 |
-| 38% ground fill on the top layer | False: L2 and L3 are the ground planes |
-| HUB_CLK 8.5 mm from J2 | False: J2 carries only power, over solid ground |
-| 9% test-point coverage | Not useful: the test points were chosen by hand |
+| 50% ground fill on the front | False: the ground plane is the back |
+| 10% test-point coverage | Not useful: the test points were chosen by hand |
 | No datasheets folder | About the tool, not the board |
 
-No high-severity finding needs a fix. Its SPICE checks confirm only R3/C6. It
-estimates U2 at 66 C at 40 C ambient. The EMC score is a rough risk guide.
+No high-severity finding needs a fix. It estimates U2 at 68 C at 40 C ambient. The EMC score is a rough risk guide.
+The run of Dec 23, 2026 on the four-layer board is in the git history.
 
 ## Assembly files
 
-`fab_outputs.py` found 53 fitted parts, 30 part numbers and 52 placed parts. J4 is
+`fab_outputs.py` found 58 fitted parts, 32 part numbers and 57 placed parts. J4 is
 the one difference, and it is hand-soldered.
 
 `renders/ibom.html` lists one row per part number, in assembly order:
@@ -160,9 +155,9 @@ the one difference, and it is hand-soldered.
    and J4 are not fitted.
 2. **Hand:** J1's four shell legs, J2, then J4 with the board screwed to the panel.
 
-- `fab_outputs.py` leaves the 13 bare test pads out of `bom.csv`.
+- `fab_outputs.py` leaves the 12 bare test pads out of `bom.csv`.
 - The toolkit applies its own rotation fixes. Check every part's rotation in
-  JLCPCB's preview, above all U1 to U8, J5, D1, D2 and C2.
+  JLCPCB's preview, above all U1 to U9, J5, D1, D2, D7, Q1, BZ1 and C2.
 - Fabrication Toolkit was chosen because it has a command line.
 - Before ordering: upload the zip to [JLCDFM](https://jlcdfm.com) for a second
   opinion.
