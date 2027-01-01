@@ -599,7 +599,7 @@ class JoinedViaTests(unittest.TestCase):
         self.assertEqual(self.count(*two, entry("pad", "+5V", "F", (0, 0, 1, 1), name="D1.2")), (0, "D1.2"))
 
     def test_the_pads(self):
-        self.assertEqual(parts.VIA_PADS, ("C2.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19"))
+        self.assertEqual(parts.VIA_PADS, ("C2.2", "C9.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19"))
         nets = (Path(__file__).resolve().parents[2] / "netlist-check.txt").read_text()
         ground = re.search(r"(?m)^GND\b.*(?:\n[ \t]+.*)*", nets)[0]
         for name in parts.VIA_PADS:

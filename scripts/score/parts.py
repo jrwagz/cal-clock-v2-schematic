@@ -27,8 +27,9 @@ CAP_PINS = (
 # Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
 NOT_SUPPLY = {"C6": "reset delay", "C13": "current sensor filter"}
 # Ground pads where one cracked via must not cut the ground: without it the bulk capacitor or the clamp does nothing, or
-# a buffer loses its ground or its enable pin.
-VIA_PADS = ("C2.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19")
+# a buffer loses its ground or its enable pin. C9 is the supply
+# capacitor of the buffer U4, and without ground it does nothing.
+VIA_PADS = ("C2.2", "C9.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19")
 # The buttons with a clamp against static sparks: (button, clamp, pin of the processor). clamps.py checks the way, the router leads it.
 BUTTONS = (("SW1", "D5", "U3.4"), ("SW2", "D6", "U3.27"))
 # 0.2 mm is our clearance: a pad closer than this to the straight line is in the way.

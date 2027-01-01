@@ -30,7 +30,7 @@ script. Paths and commands are from the repo root.
 - `scripts/pad_copper.py` (COPPER in `check.py`) checks how each pad joins its pour, and that the hole of each via is at least 0.10 mm
   (`HOLE_TO_PASTE`) from each pad with solder paste, also of its own net, where DRC is silent. A hole may lie wholly in a ground pad that `SOLID` lists for heat.
 - LAYOUT in `scripts/check.py` runs `scripts/score/gate.py` and fails when a layout-score limit for ground or vias, the keys in `gate.BLOCKING`, is missed. The other layout-score limits stay report only in `scripts/score/report.py`.
-  A ground via counts only if copper on the side of the pad joins it to the pad. C2, D1, U4 and U5 need two such vias at each ground pad in `VIA_PADS` (`scripts/score/parts.py`), so that one cracked via does not cut them off.
+  A ground via counts only if copper on the side of the pad joins it to the pad. C2, C9, D1, U4 and U5 need two such vias at each ground pad in `VIA_PADS` (`scripts/score/parts.py`), so that one cracked via does not cut them off.
 - DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
   correct the drawing with the next schematic change.
 - `scripts/circuit_check.py` (CIRCUIT in `check.py`) checks the `PULLS`, `PULL_RANGE`, `EN_CAP_RANGE`,
