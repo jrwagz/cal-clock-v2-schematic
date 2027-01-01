@@ -83,6 +83,24 @@ b.Remove(twin)
 print("\n".join(copper_paths.supply(b)))
 b.Add(twin)
 
+# score/gate.py: C2 keeps one ground via. The others stand where they were, but no copper joins them to the pad.
+x, y = pad("C2", "2")
+stubs = [t for t in b.GetTracks() if t.GetClass() == "PCB_TRACK" and fp["C2"].FindPadByNumber("2").HitTest(t.GetStart())]
+kept = stubs[0].GetEnd()
+for t in stubs[1:]:
+    b.Delete(t)
+for t in b.GetTracks():  # the via beside the kept one touches it
+    if t.GetClass() == "PCB_VIA" and 0 < (t.GetPosition() - kept).EuclideanNorm() < F(0.65):
+        t.Move(V(-0.2, 0))
+bare = pcbnew.ZONE(b)
+bare.SetIsRuleArea(True)
+bare.SetLayer(pcbnew.F_Cu)
+bare.SetDoNotAllowZoneFills(True)
+for ban in (bare.SetDoNotAllowTracks, bare.SetDoNotAllowVias, bare.SetDoNotAllowPads, bare.SetDoNotAllowFootprints):
+    ban(False)
+bare.AddPolygon(pcbnew.VECTOR_VECTOR2I([V(x + dx, y + dy) for dx, dy in ((-2.2, -1.8), (2.2, -1.8), (2.2, 1.8), (-2.2, 1.8))]))
+b.Add(bare)
+
 # via ring, via hole spacing; also the logo keepout
 via(123, 106, d=0.5)
 via(123, 106.5)
