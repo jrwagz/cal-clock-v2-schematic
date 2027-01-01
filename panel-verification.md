@@ -149,8 +149,8 @@ The other parts work either way round, also D5 and D6: they clamp both polaritie
 | [ ] | +3V3 | TP2 | D4.1 | D4 lit. 3.25 to 3.35 V with RESET held | U2, or a short on +3V3: U2 then gives only about 50 mA |
 | [ ] | EN | TP12 | SW3.3 | 3.3 V; 0 V with RESET pressed; 2.5 V about 14 ms after release | R3, C6, SW3 |
 | [ ] | BOOT_IO0 | TP13 | SW2.4 | 3.3 V; 0 V with BOOT pressed | R4, SW2 |
-| [ ] | HUB_OE_MCU | TP4 | U4.10 | 3.3 V from power-up until the firmware starts, also in download mode | R5; a short beside U4.4 |
-| [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while TP4 is high | U4 solder and supply |
+| [ ] | HUB_OE_MCU | R5.2 | U4.10 | 3.3 V from power-up until the firmware starts, also in download mode. **Not at TP4**: a 5 V leg of U4 is 0.9 mm beside it | R5; a short beside U4.4 |
+| [ ] | HUB_OE | J4.15 | J4.16 | About 5 V while R5.2 is high | U4 solder and supply |
 | [ ] | UART_TX | TP8 | TP10 | 3.3 V idle; boot text after RESET, at 115200 baud | U3 solder |
 | [ ] | UART_RX | TP9 | TP10 | 3.3 V, from the chip's own pull-up | U3 solder |
 | [ ] | USB_DP | U3.14 | TP3 | The computer finds a "USB JTAG/serial" device. Only if it does not: about 3 V here. **Not at U1**: its 5 V pin is 0.35 mm beside the data pins | Hold BOOT while plugging in. Then U1, J1, the cable |
@@ -195,7 +195,7 @@ One board is enough. Expected values are calculated.
 - [ ] U2 temperature. Monitor the SOT-223 case at the grounded tab during all three runs, and note how much the load on pins 11/12 adds (about 8 °C). Add this to the tab in the closed case at 2.1 A from M4 (91 °C, 79 to 107). Require a stable reading and a sum
       below 110 °C. Write down the voltage across U2. Stop on excess temperature or voltage failure.
       The chip is then at most 119 °C with 1.2 V, 121 °C with 1.53 V and 127 °C with 2.2 V across U2 (5.5 V at J1) at 0.50 A; its limit is 150 °C. That is [an estimate](docs/heat-tool.md#reading-the-result), not a guaranteed bound.
-- [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts, except for one weak flash of under 1 ms at power-up (0.4 ms at most by calculation, Dec 30, 2026). At a reset it stays fully dark. Any other light: check R5 and TP4 with a scope (M10).
+- [ ] Dark start: with the panel fitted, 20 power-ups and 20 resets. The panel stays dark until the firmware starts, except for one weak flash of under 1 ms at power-up (0.4 ms at most by calculation, Dec 30, 2026). At a reset it stays fully dark. Any other light: check R5, and R5.2 with a scope (M10).
 
 ## Programming
 
@@ -214,7 +214,7 @@ Load the firmware **before J4 is soldered and before the board goes on a panel**
 Tests, on one prototype:
 
 - [ ] Recovery in the closed case: load a firmware that switches USB off, then recover with one toothpick. If it fails: check the BOOT hole and tube.
-- [ ] Panel in download mode: it stays dark, and TP4 reads 3.3 V. Note the 5 V current. Then RESET without BOOT. If it lights, keep to "load first", and do not leave it in this mode.
+- [ ] Panel in download mode: it stays dark, and R5.2 reads 3.3 V. Note the 5 V current. Then RESET without BOOT. If it lights, keep to "load first", and do not leave it in this mode.
 
 ## Prototype tests
 

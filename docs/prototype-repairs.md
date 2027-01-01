@@ -1,6 +1,7 @@
 # Prototype repairs
 
 Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothing has been tried on a real board. Likelihood is an estimate. Before power, check for a short between `TP1` and `TP2`. If shorted, leave power off.
+**After hot work at U2, U4 or U5** also repeat the [beep test](prototype-test-plan.md#1-before-power) "5 V beside a pin of U3" (`--redo near_5V` in the guided test): `TP1` to `TP2` does not show such a bridge.
 
 - Switch off first, and obey the [six rules](prototype-test-plan.md#six-rules-that-protect-the-board). Steps and M numbers are those of the [test plan](prototype-test-plan.md).
 - Places are x and y in mm from the panel's top left corner, board seen from the side with the parts, antenna up.
@@ -19,7 +20,7 @@ Dimensions and KiCad checks are for the board at `708ca34` (Dec 31, 2026). Nothi
 | D4 dark | Low | `TP2` reads 3.3 V | Check R15 and D4 before replacing U2 | Iron |
 | U2 hot, dead or not stable | Hot: middle. Otherwise low | `U2.2` over 110 C (M4); `TP2`; M9 | Slots open? Less current. 47 uF electrolytic across C4. New U2, or a 3.3 V module: in (20.05, 17.6), ground (13.75, 15.3), out (20.05, 13.0) | Iron; U2 off: air |
 | **Chip does not start** on some supplies | Middle | `TP12` against `TP2` (M10). `TP13` low: D6 or SW2 | Reset chip TLV803S in place of C6: ground (28.0, 9.1), reset (28.0, 11.2), supply by wire to `C8.1` (28.1, 6.0) | Iron |
-| Panel not dark at start | Low. One weak 0.4 ms flash is normal | `TP4` low: check R5. Only `J4.15` low: check U4 | Repair R5 (10 kohm at 60.4, 26.05). Before replacing U4, power off and check continuity from `TP4` to the **leg** of `U4.4`. Resolder if open | Iron. U4 needs air |
+| Panel not dark at start | Low. One weak 0.4 ms flash is normal | `R5.2` low: check R5. Only `J4.15` low: check U4 | Repair R5 (10 kohm at 60.4, 26.05). Before replacing U4, power off and check continuity from `TP4` to the **leg** of `U4.4`. Resolder if open | Iron. U4 needs air |
 | Buffers too slow | Low at 10 MHz, middle above | G1 and G2 fail first (M8) | Stay at 10 MHz. Not enough: 8 MHz, `clock 8` in the test firmware, 62.5 ns instead of 50 before the clock edge. [The clock's own firmware](../hub75-timing.md#expected-firmware-settings) needs a build flag. **Not the SN74AHCT245:** on this board its fast edges can make a wrong clock edge even at drive 1 (calculated, Dec 30, 2026) | - |
 | **Noise gives false clocks** | Middle: rough model | Wrong pixels at 10 MHz too, fewer with one colour; M7 | Drive strength 1 (0 is no better) and `clkphase` false. 47 ohm in R17, if `J4.13` shows over 1.4 V after its falling edge (M7). 100 nF across pins 19 and 20 of U4 and U5. Last: 33 ohm in six lines, see proof 2 | Iron, microscope |
 | Dead GPIO or no Wi-Fi | Low | Wrong at U3 itself | For one buffer input see below. **Never lift OE**. Otherwise replace U3 with J4 removed | Iron. U3 hard |
