@@ -39,6 +39,7 @@ BLOCKING = (
     "ground_pieces",
     "module_pct",
     "cap_gnd_mm",
+    "cap_gnd_vias",
     "cap_way",
     "usb_bare_mm",
     "usb_vias",
@@ -71,7 +72,7 @@ def limit_findings(values):
     return out
 
 
-def measure(geometry, measure_fn=None, ground_via=None, capacitor_way=None):
+def measure(geometry, measure_fn=None, ground_via=None, capacitor_way=None, ground_vias=None):
     """The score values gate.py needs, from the board geometry."""
     if measure_fn is None:
         import metrics
@@ -85,8 +86,13 @@ def measure(geometry, measure_fn=None, ground_via=None, capacitor_way=None):
         import parts
 
         capacitor_way = parts.capacitor_way
+    if ground_vias is None:
+        import parts
+
+        ground_vias = parts.ground_vias
     values = measure_fn(geometry)
-    values["cap_gnd_mm"] = (ground_via(geometry) or (None, None))[0]
+    values["cap_gnd_mm"], values["cap_gnd_mm_at"] = ground_via(geometry) or (None, None)
+    values["cap_gnd_vias"], values["cap_gnd_vias_at"] = ground_vias(geometry)
     values["cap_way"], values["cap_way_at"] = capacitor_way(geometry)
     return values
 

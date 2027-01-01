@@ -252,7 +252,7 @@ def rules():
         solid = run(KPY, HERE / "break_board.py", board)[1]
         # pcbnew rewrites the project file when it saves the board.
         shutil.copy(ROOT / "calclock.kicad_pro", tmp)
-        text = "\n".join([solid + empty] + drc(board, parity=False) + panel(board) + pads(board) + copper(board) + paths(board))
+        text = "\n".join([solid + empty] + drc(board, parity=False) + panel(board) + pads(board) + copper(board) + paths(board) + layout(board))
 
         for l in re.findall(r"rule 'screw head'.*?Track \[\+3V3\] on (\S+),", text):  # one break on each layer
             text += f"\nscrew head {l}"
@@ -312,6 +312,7 @@ def rules():
         "panel: C8: end-on",
         "panel: SW1 is",
         "pin tail is over",
+        "layout: Fewest joined ground vias at C2, D1, U4 and U5: 1 (C2.2), need at least 2",
     ]
     dead += [w for w in others if w not in text]
     summary = f"RULES: {len(names) + len(others)} tested, {len(dead)} dead"

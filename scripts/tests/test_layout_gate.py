@@ -25,6 +25,7 @@ TODAY = {
     "ground_pieces": 1,
     "module_pct": 94.0,
     "cap_gnd_mm": 0.6,
+    "cap_gnd_vias": 5,
     "cap_way": 2.08,
     "usb_bare_mm": 0.0,
     "usb_vias": 0,
@@ -40,6 +41,7 @@ BLOCKING = (
     ("ground_pieces", "Separate pieces of ground", ("exactly", 1)),
     ("module_pct", "Ground under the radio module", ("at least", 90)),
     ("cap_gnd_mm", "Farthest ground via from a supply capacitor or its chip", ("at most", 1)),
+    ("cap_gnd_vias", "Fewest joined ground vias at C2, D1, U4 and U5", ("at least", 2)),
     ("cap_way", "Longest way from a supply capacitor to its pin", ("at most", 2.5)),
     ("usb_bare_mm", "USB without facing ground", ("at most", 2)),
     ("usb_vias", "USB vias", ("at most", 0)),
@@ -187,10 +189,11 @@ class MeasureTests(unittest.TestCase):
             measure_fn=lambda geometry: values(),
             ground_via=lambda geometry: [1.4, "J1.A12"],
             capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
+            ground_vias=lambda geometry: (5, "U5.10"),
         )
         self.assertEqual(
             gate.limit_findings(got),
-            ["layout: Farthest ground via from a supply capacitor or its chip: 1.4, need at most 1"],
+            ["layout: Farthest ground via from a supply capacitor or its chip: 1.4 (J1.A12), need at most 1"],
         )
 
     def test_missing_ground_pad_or_via_is_a_finding(self):
@@ -199,11 +202,24 @@ class MeasureTests(unittest.TestCase):
             measure_fn=lambda geometry: values(),
             ground_via=lambda geometry: None,
             capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
+            ground_vias=lambda geometry: (5, "U5.10"),
         )
         self.assertEqual(
             gate.limit_findings(got),
             ["layout: Farthest ground via from a supply capacitor or its chip: not measured"],
         )
+
+    def test_the_ground_vias_say_where(self):
+        lost = [None, "C2.2 has no joined ground via"]
+        for near, count, want in (
+            ([0.6, "U2.2"], (1, "C2.2, U4.10"), ["layout: Fewest joined ground vias at C2, D1, U4 and U5: 1 (C2.2, U4.10), need at least 2"]),
+            ([0.6, "U2.2"], (2, "C2.2"), []),
+            ([0.6, "U2.2"], (None, None), ["layout: Fewest joined ground vias at C2, D1, U4 and U5: not measured"]),
+            (lost, (5, "U5.10"), ["layout: Farthest ground via from a supply capacitor or its chip: C2.2 has no joined ground via"]),
+        ):
+            with self.subTest(near=near, count=count):
+                got = gate.measure({}, lambda g: values(), lambda g: near, lambda g: (2.08, "C12 to D2.1"), lambda g: count)
+                self.assertEqual(gate.limit_findings(got), want)
 
     def test_capacitor_way_says_where(self):
         for way, want in (
@@ -212,7 +228,7 @@ class MeasureTests(unittest.TestCase):
             ((None, None), "not measured"),
         ):
             with self.subTest(way):
-                got = gate.measure({}, measure_fn=lambda g: values(), ground_via=lambda g: [0.6, "C1"], capacitor_way=lambda g: way)
+                got = gate.measure({}, measure_fn=lambda g: values(), ground_via=lambda g: [0.6, "C1"], capacitor_way=lambda g: way, ground_vias=lambda g: (5, "U5.10"))
                 self.assertEqual(gate.limit_findings(got), [f"layout: Longest way from a supply capacitor to its pin: {want}"])
 
     def test_missing_net_is_a_finding(self):
@@ -222,6 +238,7 @@ class MeasureTests(unittest.TestCase):
             measure_fn=lambda geometry: missing,
             ground_via=lambda geometry: [0.6, "C1"],
             capacitor_way=lambda geometry: (2.08, "C12 to D2.1"),
+            ground_vias=lambda geometry: (5, "U5.10"),
         )
         self.assertEqual(
             gate.limit_findings(got),

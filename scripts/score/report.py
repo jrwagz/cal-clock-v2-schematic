@@ -48,6 +48,7 @@ CHECKS = (
     {"label": "Longest board edge without a ground via", "key": "edge_mm", "limit": None, "goal": ("at most", 20), "unit": "mm"},
     # 1.0 mm is a proposal: Espressif's layout guide says "close" and gives no number.
     {"label": "Farthest ground via from a supply capacitor or its chip", "key": "cap_gnd_mm", "limit": ("at most", 1), "goal": None, "unit": "mm"},
+    {"label": "Fewest joined ground vias at C2, D1, U4 and U5", "key": "cap_gnd_vias", "limit": ("at least", 2), "goal": None, "unit": ""},
     # 2.5 is a choice: the board's worst is 2.1 (C12). A length in mm does not work: C2 stands 14 mm from its pin.
     {"label": "Longest way from a supply capacitor to its pin", "key": "cap_way", "limit": ("at most", 2.5), "goal": None, "unit": "times straight"},
     {"label": "USB without facing ground", "key": "usb_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},
@@ -258,7 +259,10 @@ def _where(values):
     if values.get("edge_at"):
         parts.append("edge without a via ends at {:g}, {:g} mm".format(*values["edge_at"]))
     if values.get("cap_gnd_at"):
-        parts.append(f"farthest ground via at {values['cap_gnd_at']}")
+        at = values["cap_gnd_at"]
+        parts.append(f"farthest ground via at {at}" if values.get("cap_gnd_mm") is not None else at)
+    if values.get("cap_gnd_vias_at"):
+        parts.append(f"fewest ground vias at {values['cap_gnd_vias_at']}")
     if values.get("cap_way_at"):
         parts.append(f"supply capacitor: {values['cap_way_at']}")
     bare = values.get("bare_mm") or {}
@@ -468,6 +472,7 @@ def measure_board(board, work_dir):
     values["cap_way"], values["cap_way_at"] = parts.capacitor_way(geometry, values["cap_paths"])
     values["distances"] = distances.measure_all(geometry)
     values["cap_gnd_mm"], values["cap_gnd_at"] = parts.ground_via(geometry) or (None, None)
+    values["cap_gnd_vias"], values["cap_gnd_vias_at"] = parts.ground_vias(geometry)
     places = parts.name_places(geometry)
     values["name_far"] = places["name_far"]
     values["names_off"] = places["names_off"]
