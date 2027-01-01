@@ -26,6 +26,9 @@ CAP_PINS = (
 )
 # Every other capacitor on the board, and why it is not above. A unit test finds one that is in neither list.
 NOT_SUPPLY = {"C6": "reset delay", "C13": "current sensor filter"}
+# Ground pads where one cracked via must not cut the ground: without it the bulk capacitor or the clamp does nothing, or
+# a buffer loses its ground or its enable pin.
+VIA_PADS = ("C2.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19")
 # 0.2 mm is our clearance: a pad closer than this to the straight line is in the way.
 PAD_CLEARANCE = 0.2
 
@@ -350,19 +353,55 @@ def turned_caps(geometry):
     return result
 
 
-def ground_via(geometry):
-    """[mm, pad]: the ground pad of CAP_PINS that is farthest from a ground via. None if a pad has no via or is missing.
+def _joined_vias(geometry):
+    """{ground pad: [[mm to each ground via that copper joins to it], one list for each layer of the pad]}, nearest first.
 
-    From the pad's edge to the middle of the via, in a straight line. A plated ground hole counts as a via.
+    Only copper on the layer of the pad joins: a via on its own scrap of copper beside the pad is not in the list, and
+    neither is one that meets the pad's ground on the other side of the board only. A plated ground hole counts as a via.
+    From the pad's edge to the middle of the via, in a straight line.
     """
-    from metrics import entry_shape
-    from shapely.geometry import MultiPoint
+    from metrics import entry_shape, polygon_parts
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
 
-    ground = [e for e in geometry["copper"] if e["net"] == "GND"]
+    layers = {}
+    for e in geometry["copper"]:
+        if e["net"] == "GND":
+            # 0.005 mm closes the rounding between shapes that touch. The smallest gap on a board is far larger.
+            layers.setdefault(e["layer"], []).append((e, entry_shape(e).buffer(0.005)))
     pads = {}
-    for e in ground:
-        if e["kind"] == "pad":
-            pads.setdefault(e["name"], []).append(e)
+    for items in layers.values():
+        pieces = polygon_parts(unary_union([shape for _, shape in items]))
+        holes = {tuple(e["at"]): shape for e, shape in items if e["hole"]}  # by place: two vias in one hole are one
+        for e, shape in items:
+            if e["kind"] == "pad":
+                own = [p for p in pieces if p.intersects(shape)]
+                joined = [at for at, hole in holes.items() if any(p.intersects(hole) for p in own)]
+                pad = entry_shape(e)
+                pads.setdefault(e["name"], []).append(sorted(round(pad.distance(Point(at)), 2) for at in joined))
+    return pads
+
+
+def ground_vias(geometry):
+    """(number, pads): the fewest ground vias that copper joins to a pad of VIA_PADS, and each pad with that number.
+
+    Parts that are not on the board are skipped. A pad that is missing or not on ground has 0. (None, None) without any part.
+    """
+    fitted = {e["name"].split(".")[0] for e in geometry["copper"] if e["kind"] == "pad"}
+    pads = _joined_vias(geometry)
+    count = {n: min(map(len, pads.get(n) or [[]])) for n in VIA_PADS if n.split(".")[0] in fitted}
+    if not count:
+        return None, None
+    fewest = min(count.values())
+    return fewest, ", ".join(n for n in count if count[n] == fewest)
+
+
+def ground_via(geometry):
+    """[mm, pad]: the ground pad of CAP_PINS that is farthest from the nearest ground via that copper joins to it.
+
+    [None, reason] if a pad has no such via, None if a pad is missing.
+    """
+    pads = _joined_vias(geometry)
     # --base may compare against the reversed J2 pinout before issue 119.
     old_j2 = {"J2.3", "J2.4"} <= pads.keys() and not {"J2.1", "J2.2"} & pads.keys()
     fitted = {e["name"].split(".")[0] for e in geometry["copper"] if e["kind"] == "pad"}
@@ -376,13 +415,13 @@ def ground_via(geometry):
         if cap == "C2" and old_j2:
             pins = ["J2.3"]
         for name in ([n for n in pads if n.startswith(f"{cap}.")] or [cap]) + pins:
-            for e in pads.get(name) or [None]:
-                vias = MultiPoint([h["at"] for h in ground if e and h["hole"] and h["layer"] == e["layer"]])
-                if vias.is_empty:
-                    return None
-                distance = round(entry_shape(e).distance(vias), 2)
-                if far is None or distance > far[0]:
-                    far = [distance, name]
+            if name not in pads:
+                return None
+            for vias in pads[name]:
+                if not vias:
+                    return [None, f"{name} has no joined ground via"]
+                if far is None or vias[0] > far[0]:
+                    far = [vias[0], name]
     return far
 
 

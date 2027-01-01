@@ -547,6 +547,89 @@ class LongestTests(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not here")
+class ApartTests(unittest.TestCase):
+    """Two dives of one net keep so much ground between them that they are two slots and not one: `apart`."""
+
+    SHORT = PLAIN | {"back_cost": 20, "via_factor": [{"nets": ".*", "factor": 0.1}]}  # rather two vias more than a longer way on the back
+
+    def dives(self, out, net="A"):
+        """The smallest distance between two stretches on the back, and how many there are."""
+        lots = []
+        for s in tracks(out, net, 1):
+            touch = [lot for lot in lots if any(dist(s, t) < 0.01 for t in lot)]
+            lots = [lot for lot in lots if lot not in touch] + [[s, *(t for lot in touch for t in lot)]]
+        return min((dist(s, t) for i, a in enumerate(lots) for b in lots[:i] for s in a for t in b), default=None), len(lots)
+
+    def hop(self, gap, more=(), **options):
+        """Two walls on the front, `gap` apart, between two pads."""
+        items = [pad("A", 3, 6, 0), pad("A", 17, 6, 1), wall(8, 0, 8.4, 12, (0,)), wall(8.4 + gap, 0, 8.8 + gap, 12, (0,)), *more]
+        code, out, text = route(items, self.SHORT | options)
+        self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+        return self.dives(out)
+
+    def test_two_walls_close_together_are_one_dive(self):
+        near, count = self.hop(2.0)
+        self.assertEqual(count, 2)
+        self.assertLess(near, 2)
+        self.assertEqual(self.hop(2.0, apart=2.0), (None, 1))
+
+    def test_two_walls_far_apart_stay_two_dives(self):
+        """And they come as close as the rule allows: 2.8 mm between the walls leave just 2.0 mm between the vias."""
+        near, count = self.hop(2.8, apart=2.0)
+        self.assertEqual(count, 2)
+        self.assertGreaterEqual(near, 2 - 1e-6)
+        self.assertLess(near, 2.05)
+
+    def test_two_vias_side_by_side_need_more(self):
+        """Two lanes on the back with a bridge on the front between them: there the pairs of vias face each other."""
+        items = [pad("A", 8, 10, 0, layers=(1,)), pad("A", 12, 10, 1, layers=(1,)), wall(9.95, 0, 10.05, 12, (1,)), wall(0, 7, 20, 12, (0,))]
+        twin = {"classes": [{"nets": "^A$", "w": 0.6, "c": 0.2, "twin": True}]}
+        for apart, close in ((0, True), (2.0, False)):
+            code, out, text = route(items, self.SHORT | twin | {"apart": apart, "back_cost": 1})
+            self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+            near, count = self.dives(out)
+            self.assertEqual((count, near < 2 - 1e-6), (2, close), near)
+
+    def test_a_later_branch_keeps_away_too(self):
+        """The third pad hangs on a dive of its own, beside the one that the net has already."""
+        items = [pad("A", 7, 4, 0), pad("A", 10, 4, 1), wall(8.3, 0, 8.7, 12, (0,)), wall(8.7, 5, 20, 5.4, (0,)), pad("A", 10, 7, 2)]
+        for apart, close in ((0, True), (2.0, False)):
+            code, out, text = route(items, self.SHORT | {"apart": apart})
+            self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+            near, count = self.dives(out)
+            self.assertEqual(count > 1 and near < 2 - 1e-6, close, (near, count))
+
+    def test_the_third_dive_keeps_away_from_the_first(self):
+        """One way with three dives: to the right under a wall, down under the next one, and back to the left beside the first dive."""
+        front = [wall(4.8, 0, 5.2, 12, (0,)), wall(0, 3.6, 20, 4, (0,))]
+        back = [wall(0, 0, 20, 2.6, (1,)), wall(0, 3.4, 11, 4, (1,)), wall(7, 2.6, 11, 12, (1,)), wall(13, 2.6, 20, 12, (1,))]  # room at the three crossings only
+        items = [pad("A", 2, 3, 0), pad("A", 2, 5, 1), *front, *back]
+        for apart, close in ((0, True), (2.0, False)):
+            code, out, text = route(items, self.SHORT | {"apart": apart})
+            self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+            near, count = self.dives(out)
+            self.assertEqual((count, near < 2 - 1e-6), (3, close), near)
+
+    def test_the_corner_of_the_board_is_free(self):
+        """A net that has no dive yet may begin anywhere, so also near the first cell of the grid."""
+        code, _, text = route([pad("A", 1, 1, 0, layers=(1,)), pad("A", 5, 1, 1, layers=(1,))], PLAIN | {"apart": 2.0, "rounds": 3})
+        self.assertEqual(code, 0, text)
+
+    def test_on_boards_with_many_walls(self):
+        """Six pads on both layers among walls 1 to 2 mm apart. Nets that find no way there are not the point."""
+        # Without the rule, or with a part of it only, dives come too close on these. The last two need the whole way back.
+        for seed in (3, 7, 20, 31, 72, 125 * 7919 + 5, 160 * 7919 + 5):
+            r = random.Random(seed)
+            u, xs = r.uniform, [1.0]
+            while xs[-1] < 8.5:
+                xs.append(xs[-1] + u(0.9, 2.2))
+            items = [wall(x, u(0, 3), x + 0.3, u(4, 8), (r.choice((0, 0, 1)),)) for x in xs]
+            items += [pad("A", u(0.9, 9.1), u(0.9, 7.1), k, 0.4, 0.4, (r.choice((0, 1)),)) for k in range(6)]
+            _, out, _ = route(items, self.SHORT | {"apart": 2.0, "rounds": 3}, size=(10, 8), board=f"seed {seed}")
+            self.assertGreaterEqual(self.dives(out)[0] or 9, 2 - 1e-6, seed)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
 class GrowTests(unittest.TestCase):
     """M starts and ends 0.3 mm beside A. C is 2.4 mm further on."""
 

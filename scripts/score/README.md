@@ -52,7 +52,8 @@ Each rank has these keys:
   measure, as a whole number in %. For an "at most" limit above zero it is
   `100 * value / limit`; for an "at least" limit in % it is
   `100 * (100 - value) / (100 - limit)`. Pass-or-fail limits (exactly one ground
-  piece, at most zero USB vias, and the topmost copper distance) are not in the
+  piece, at most zero USB vias, at least two joined ground vias, and the topmost copper
+  distance) are not in the
   average. A lower `limits_used_pct` is better, and it is `null` if one of the 16
   values is missing.
 - `board_cm2`: the board area in cm², rounded to 0.1, or `null` if the board size is
@@ -67,7 +68,8 @@ Each rank has these keys:
 | Separate pieces of ground | Number of ground pieces with a pad or via; islands can float or connect poorly. |
 | Ground under the radio module | Ground share under the module; the radio needs a solid reference. |
 | Longest board edge without a ground via | Longest stretch of the outline without a ground via or plated ground hole within 5 mm. Counted only where both outer layers have ground within 2 mm. The ends of the two grounds can radiate there. The goal of 20 mm is a proposal. |
-| Farthest ground via from a supply capacitor or its chip | From the edge of a ground pad to the middle of the nearest ground via, in a straight line. Worst of all pads in `CAP_PINS`. A long way adds inductance to the supply loop. The limit of 1.0 mm is a proposal: Espressif says "close" and gives no number. |
+| Farthest ground via from a supply capacitor or its chip | From the edge of a ground pad to the middle of the nearest ground via, in a straight line. Only a via counts that a pour, a track or the pad itself joins to the pad on the same side of the board; one beside the pad on its own scrap of copper does not. Worst of all pads in `CAP_PINS`. A long way adds inductance to the supply loop. The limit of 1.0 mm is a proposal: Espressif says "close" and gives no number. |
+| Fewest joined ground vias at C2, D1, U4 and U5 | How many ground vias copper on the same side joins to the pad, at any distance. The fewest of all pads in `VIA_PADS`. With one via, a single crack takes the ground away: the bulk capacitor C2 or the clamp D1 then does nothing, or a buffer loses its ground (pin 10) or its enable pin (pin 19). Nothing else shows that before the board misbehaves. The limit of 2 means that the ground survives one crack. A part that is not on the board is skipped. It does not say how near the second via is. |
 | Longest way from a supply capacitor to its pin | The shortest way along the copper, as a multiple of the straight way, both from pad edge to pad edge. Worst of all pairs in `CAP_PINS`; a pair without any way fails too. A detour makes the capacitor useless at high frequency, and DRC does not see it. The limit of 2.5 is a choice: our worst is 2.1. |
 | USB without facing ground | USB pair length with no facing ground; the pair needs a close return path. |
 | USB vias | Vias on the USB pair; each one is an impedance step and a stub. |

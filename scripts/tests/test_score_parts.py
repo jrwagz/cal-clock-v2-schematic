@@ -487,9 +487,11 @@ class CapacitorWayTests(unittest.TestCase):
 
 
 class GroundViaTests(unittest.TestCase):
+    pour = entry("zone", "GND", "F", (0.5, 3.2, 9, 3.8))  # joins the two pads and every via between them
+
     def far(self, *copper):
         with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
-            return parts.ground_via(geometry([*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), *copper]))
+            return parts.ground_via(geometry([*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), self.pour, *copper]))
 
     def test_farthest_pad_from_its_edge_to_the_middle_of_the_nearest_via(self):
         self.assertEqual(self.far(*via("GND", 1.5, 3.5), *via("GND", 7.8, 3.5)), [0.8, "U4.10"])
@@ -501,7 +503,7 @@ class GroundViaTests(unittest.TestCase):
 
     def test_skip_only_a_wholly_absent_pair(self):
         pairs = (("C9", "U4.20", "U4.10"), ("C14", "U7.5", "U7.2"))
-        pads = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"),
+        pads = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), self.pour,
                 *via("GND", 1.5, 3.5), *via("GND", 7.8, 3.5)]
         with mock.patch.object(parts, "CAP_PINS", pairs):
             self.assertEqual(parts.ground_via(geometry(pads)), [0.8, "U4.10"])
@@ -513,7 +515,7 @@ class GroundViaTests(unittest.TestCase):
     def test_j2_return_on_current_and_historical_boards(self):
         with mock.patch.object(parts, "CAP_PINS", (("C2", "R18.1", "J2.1"),)):
             copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"),
-                      entry("pad", "+5V", "F", (2, 1, 3, 2), name="R18.1"), *via("GND", 1.5, 3.5)]
+                      entry("pad", "+5V", "F", (2, 1, 3, 2), name="R18.1"), *via("GND", 1.5, 3.5), self.pour]
             def measure(*pins):
                 pads = [entry("pad", "GND", "F", (6, 3, 7, 4), name=f"J2.{i}") for i in pins]
                 return parts.ground_via(geometry(copper + pads))
@@ -526,11 +528,82 @@ class GroundViaTests(unittest.TestCase):
             self.assertIsNone(measure(3))
 
     def test_nothing_to_measure(self):
-        self.assertIsNone(self.far())  # no via
+        self.assertEqual(self.far(), [None, "C9.2 has no joined ground via"])
         for lost in ("C9.2", "U4.10"):
-            copper = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), *via("GND", 1.5, 3.5)]
+            copper = [*base_copper(), entry("pad", "GND", "F", (6, 3, 7, 4), name="U4.10"), *via("GND", 1.5, 3.5), self.pour]
             with mock.patch.object(parts, "CAP_PINS", (("C9", "U4.20", "U4.10"),)):
                 self.assertIsNone(parts.ground_via(geometry([e for e in copper if e["name"] != lost])))
+
+
+class JoinedViaTests(unittest.TestCase):
+    """C2.2 is 2 x 2 mm at (4, 4). Each case adds copper and vias round it."""
+
+    pad = entry("pad", "GND", "F", (4, 4, 6, 6), name="C2.2")
+    track = entry("track", "GND", "F", (5.8, 4.8, 8, 5.2))  # from the pad to (8, 5)
+    scrap = entry("zone", "GND", "F", (6.6, 1.6, 7.4, 2.4))  # round (7, 2), joined to nothing
+
+    def count(self, *copper):
+        return parts.ground_vias(geometry(copper))
+
+    def near(self, *copper):
+        with mock.patch.object(parts, "CAP_PINS", (("C2", "R18.1"),)):
+            return parts.ground_via(geometry([self.pad, entry("pad", "+5V", "F", (0, 0, 1, 1), name="R18.1"), *copper]))
+
+    def test_a_track_a_pour_or_the_pad_itself_joins(self):
+        pour = entry("zone", "GND", "F", (5.5, 4, 8, 6))
+        self.assertEqual(self.count(self.pad, self.track, *via("GND", 8, 5)), (1, "C2.2"))
+        self.assertEqual(self.count(self.pad, pour, *via("GND", 7, 5)), (1, "C2.2"))
+        self.assertEqual(self.count(self.pad, *via("GND", 6.2, 5)), (1, "C2.2"))  # half in the pad
+        self.assertEqual(self.near(self.track, *via("GND", 8, 5)), [2.0, "C2.2"])
+
+    def test_a_via_on_its_own_scrap_does_not_count(self):
+        # (7, 2) is 2.24 from the pad, (9.5, 5) is 3.5: the nearer one must not hide the farther one.
+        far = entry("track", "GND", "F", (5.8, 4.8, 9.5, 5.2))
+        self.assertEqual(self.count(self.pad, self.scrap, *via("GND", 7, 2)), (0, "C2.2"))
+        self.assertEqual(self.near(self.scrap, *via("GND", 7, 2)), [None, "C2.2 has no joined ground via"])
+        self.assertEqual(self.near(self.scrap, *via("GND", 7, 2), far, *via("GND", 9.5, 5)), [3.5, "C2.2"])
+        self.assertEqual(self.count(self.pad, self.scrap, *via("GND", 7, 2), far, *via("GND", 9.5, 5)), (1, "C2.2"))
+
+    def test_a_via_joined_on_the_back_only_does_not_count(self):
+        back = entry("zone", "GND", "B", (0, 0, 10, 10))
+        joined = (self.track, *via("GND", 8, 5))
+        self.assertEqual(self.count(self.pad, back, self.scrap, *via("GND", 7, 2)), (0, "C2.2"))
+        self.assertEqual(self.count(self.pad, back, *joined, self.scrap, *via("GND", 7, 2)), (1, "C2.2"))
+
+    def test_the_gap_of_the_board_rules_does_not_join(self):
+        # 0.2 mm is our clearance.
+        self.assertEqual(self.count(self.pad, *via("GND", 6.5, 5)), (0, "C2.2"))
+
+    def test_other_nets_do_not_count(self):
+        self.assertEqual(self.count(self.pad, self.track, *via("+5V", 8, 5)), (0, "C2.2"))
+
+    def test_two_vias_in_one_hole_are_one(self):
+        self.assertEqual(self.count(self.pad, self.track, *via("GND", 8, 5), *via("GND", 8, 5)), (1, "C2.2"))
+        self.assertEqual(self.count(self.pad, self.track, *via("GND", 8, 5), *via("GND", 7, 5)), (2, "C2.2"))
+
+    def test_the_pad_with_the_fewest_and_all_that_share_it(self):
+        pads = [entry("pad", "GND", "F", (x, 8, x + 1, 9), name=n) for x, n in ((0, "D1.2"), (3, "U4.10"), (6, "U4.19"))]
+        two = (self.track, *via("GND", 8, 5), *via("GND", 7, 5))
+        one = [via("GND", x, 8.5) for x in (0.5, 3.5, 6.5)]
+        self.assertEqual(self.count(self.pad, *two, *pads, *one[0], *one[1], *one[2]), (1, "D1.2, U4.10, U4.19"))
+        self.assertEqual(self.count(self.pad, *two, *pads, *one[0], *one[1]), (0, "U4.19"))
+
+    def test_a_part_that_is_missing_is_no_finding(self):
+        two = (self.pad, self.track, *via("GND", 8, 5), *via("GND", 7, 5))
+        self.assertEqual(self.count(*two), (2, "C2.2"))  # no D1, U4 and U5 here
+        self.assertEqual(self.count(entry("pad", "GND", "F", (0, 0, 1, 1), name="R1.2")), (None, None))
+
+    def test_a_part_that_lost_its_ground_pad_has_none(self):
+        two = (self.pad, self.track, *via("GND", 8, 5), *via("GND", 7, 5))
+        self.assertEqual(self.count(*two, entry("pad", "+5V", "F", (0, 0, 1, 1), name="D1.1")), (0, "D1.2"))
+        self.assertEqual(self.count(*two, entry("pad", "+5V", "F", (0, 0, 1, 1), name="D1.2")), (0, "D1.2"))
+
+    def test_the_pads(self):
+        self.assertEqual(parts.VIA_PADS, ("C2.2", "D1.2", "U4.10", "U4.19", "U5.10", "U5.19"))
+        nets = (Path(__file__).resolve().parents[2] / "netlist-check.txt").read_text()
+        ground = re.search(r"(?m)^GND\b.*(?:\n[ \t]+.*)*", nets)[0]
+        for name in parts.VIA_PADS:
+            self.assertRegex(ground, rf"(?<![\w.]){re.escape(name)}(?![\w.])")
 
 
 class NamePlaceTests(unittest.TestCase):
