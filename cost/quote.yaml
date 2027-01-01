@@ -1,18 +1,17 @@
 # Prices that JLCPCB's order page showed in the last test order, before shipping and duty, without J4.
 # version: the VERSION whose release files were uploaded. A test order of other files has null and does not count.
-# null since Dec 30, 2026: these prices were read with the files of the released v0.1.0-alpha.13. The board has other parts now (U6 is gone,
-# BZ1 and U9 are new), so no version may use them. After a test order with the new files, put its version here.
-version: null
-files: release package of pull request 178, commit acb51321 (v0.1.0-alpha.13)
-read: 2026-12-30
-baking: 7.94  # D2, per order; JLCPCB adds it when the order is saved to the cart. Read at 100 boards today; at 5, 20 and 50 earlier, the same
-boards:
-  5: {pcb: 3.05, pcba: 136.51}
-  10: {pcb: 6.05, pcba: 175.46}
-  15: {pcb: 17.45, pcba: 219.40}
-  20: {pcb: 21.55, pcba: 263.43}
-  25: {pcb: 25.65, pcba: 304.25}
-  30: {pcb: 29.75, pcba: 330.00}
-  50: {pcb: 63.45, pcba: 470.95}
-  75: {pcb: 81.25, pcba: 658.51}
-  100: {pcb: 98.95, pcba: 786.96}
+# Set it to null when the parts or the board change after the test order: then no version may use these prices.
+version: 0.1.0-alpha.14
+files: release package of pull request 266, commit c068a38
+read: 2027-01-01
+baking: 7.94  # D2, per order; JLCPCB adds it when the order is saved to the cart. Read at 5 boards today; at 20, 50 and 100 earlier, the same
+boards:  # pcba holds the X-ray inspection of U9
+  5: {pcb: 3.05, pcba: 152.71}
+  10: {pcb: 6.05, pcba: 204.10}
+  15: {pcb: 17.45, pcba: 248.72}
+  20: {pcb: 21.55, pcba: 301.61}
+  25: {pcb: 25.65, pcba: 351.30}
+  30: {pcb: 29.75, pcba: 382.55}
+  50: {pcb: 63.45, pcba: 555.35}
+  75: {pcb: 81.25, pcba: 759.61}
+  100: {pcb: 98.95, pcba: 910.86}
