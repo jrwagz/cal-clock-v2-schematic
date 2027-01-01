@@ -30,7 +30,7 @@ script. Paths and commands are from the repo root.
 - `scripts/pad_copper.py` (COPPER in `check.py`) checks how each pad joins its pour, and that the hole of each via is at least 0.10 mm
   (`HOLE_TO_PASTE`) from each pad with solder paste, also of its own net, where DRC is silent. A hole may lie wholly in a ground pad that `SOLID` lists for heat.
 - LAYOUT in `scripts/check.py` runs `scripts/score/gate.py` and fails when a layout-score limit for ground or vias, the keys in `gate.BLOCKING`, is missed. The other layout-score limits stay report only in `scripts/score/report.py`.
-  A ground via counts only if copper on the side of the pad joins it to the pad. C2, D1, U4 and U5 need two such vias at each ground pad in `VIA_PADS` (`scripts/score/parts.py`), so that one cracked via does not cut them off.
+  A ground via counts only if copper on the side of the pad joins it to the pad. C2, C9, D1, U4 and U5 need two such vias at each ground pad in `VIA_PADS` (`scripts/score/parts.py`), so that one cracked via does not cut them off.
 - DRAWING in `scripts/drawing_check.py` reports every schematic wire drawn through a symbol body. It never fails;
   correct the drawing with the next schematic change.
 - `scripts/circuit_check.py` (CIRCUIT in `check.py`) checks the `PULLS`, `PULL_RANGE`, `EN_CAP_RANGE`,
@@ -46,6 +46,7 @@ script. Paths and commands are from the repo root.
   mask webs. It also compares the copper on each layer with `COPPER_SHARE`, to find a missing pour: measure again after a deliberate change of the pours. `scripts/release.py` runs it. Read the limits in its header again on the live pages before an order.
   It also checks that the order files are present and not empty, each plated hole lies in copper, each solder hole is open in the mask, and no paste lies under the mask.
 - `scripts/order_check.py` reads the finished zip, `bom.csv` and `positions.csv` as the factory does, without the board file, and compares nets, holes, pads, paste, parts and rotations with the schematic. `scripts/fab_outputs.py` runs it at its end, so each release does too.
+  It stops at a list that JLCPCB would not read in full: a part number in two rows, a package that is not JLCPCB's own (Excel turns 0805 into 805), or other columns. Change a list only in a text editor.
   It compares rotations with JLCPCB's own part drawings in `scripts/jlc_pads.json`. After a new part number, run `uv run scripts/order_check.py --add-drawings`. An approved substitute also needs a line in its `SUBSTITUTES`.
   Only JLCPCB's order preview can decide these: the turn of C2, D1, D3, D4 and D7 (two pads, so a wrong turn still looks well soldered), the four plated slots of J1, and pin 1 of J5 if its substitute C51940129 is fitted (JLCPCB has no drawing of it). Look at pin 1 of U3 too if its substitute C2913201 is fitted: it fits JLCPCB's drawing, but it is not in `TURN` of `scripts/fab_outputs.py`.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC

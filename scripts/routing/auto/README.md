@@ -35,7 +35,7 @@ Before signal routing, back tracks on each supply get at least the smallest widt
 The front pours carry the higher currents. Check the finished paths because individual branches can need more width.
 
 The check of the layout wants two ground vias that copper joins to each pad of `VIA_PADS` (`scripts/score/parts.py`): the
-large capacitor, the clamp and the two drivers. Step 2 gives each pad one. The second one comes after the signals and before the
+large capacitor, the clamp, the two drivers and the supply capacitor C9 of one of them. Step 2 gives each pad one. The second one comes after the signals and before the
 pours, so no signal has to move for it. If the signals have taken its room, the tries fail this check. If even the best board
 does, a second round of tries starts at step 1 with both vias in step 2. Its boards get the numbers after those of the first
 round, and the best of all is kept. A second round doubles the time.

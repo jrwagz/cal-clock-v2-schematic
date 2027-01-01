@@ -48,7 +48,7 @@ CHECKS = (
     {"label": "Longest board edge without a ground via", "key": "edge_mm", "limit": None, "goal": ("at most", 20), "unit": "mm"},
     # 1.0 mm is a proposal: Espressif's layout guide says "close" and gives no number.
     {"label": "Farthest ground via from a supply capacitor or its chip", "key": "cap_gnd_mm", "limit": ("at most", 1), "goal": None, "unit": "mm"},
-    {"label": "Fewest joined ground vias at C2, D1, U4 and U5", "key": "cap_gnd_vias", "limit": ("at least", 2), "goal": None, "unit": ""},
+    {"label": "Fewest joined ground vias at C2, C9, D1, U4 and U5", "key": "cap_gnd_vias", "limit": ("at least", 2), "goal": None, "unit": ""},
     # 2.5 is a choice: the board's worst is 2.1 (C12). A length in mm does not work: C2 stands 14 mm from its pin.
     {"label": "Longest way from a supply capacitor to its pin", "key": "cap_way", "limit": ("at most", 2.5), "goal": None, "unit": "times straight"},
     {"label": "USB without facing ground", "key": "usb_bare_mm", "limit": ("at most", 2), "goal": None, "unit": "mm"},

@@ -66,7 +66,7 @@ TABLE = (
     ("Ground under the radio module", "module_pct", ("at least", 90), None, "%"),
     ("Longest board edge without a ground via", "edge_mm", None, ("at most", 20), "mm"),
     ("Farthest ground via from a supply capacitor or its chip", "cap_gnd_mm", ("at most", 1), None, "mm"),
-    ("Fewest joined ground vias at C2, D1, U4 and U5", "cap_gnd_vias", ("at least", 2), None, ""),
+    ("Fewest joined ground vias at C2, C9, D1, U4 and U5", "cap_gnd_vias", ("at least", 2), None, ""),
     ("Longest way from a supply capacitor to its pin", "cap_way", ("at most", 2.5), None, "times straight"),
     ("USB without facing ground", "usb_bare_mm", ("at most", 2), None, "mm"),
     ("USB vias", "usb_vias", ("at most", 0), None, ""),

@@ -16,7 +16,7 @@ KiCad sheet mm, as in fab_check.py. It compares the files with, all read at each
   *.kicad_sch                        the parts: part number, footprint, fitted or not
   KiCad's library, CalClock.pretty   the pads. Needs KiCad's footprints: set KICAD_FOOTPRINTS if they are not found
   docs/placement-constraints.yaml    outline, window, screw holes, and the logo area, where loose copper is allowed
-  cost/parts.yaml                    JLCPCB's name for each part number
+  cost/parts.yaml                    JLCPCB's name and package for each part number
 Only scripts/jlc_pads.json is a stored copy: the pads of each part number as JLCPCB draws them.
 
 Nets: copper that touches on one layer is one piece. A plated hole joins the pieces at its wall. An unplated hole and the
@@ -50,13 +50,18 @@ LIBRARIES = (os.environ.get("KICAD_FOOTPRINTS"), "/Applications/KiCad/KiCad.app/
 LAYERS = {"gtl": "F.Cu", "gbl": "B.Cu", "gts": "F.Mask", "gbs": "B.Mask", "gtp": "F.Paste", "gbp": "B.Paste",
           "gto": "F.Silkscreen", "gbo": "B.Silkscreen", "gm1": "Edge.Cuts"}  # fmt: skip
 SHEET = 40  # KiCad sheet position = panel position + 40 (placement-constraints.yaml)
-# The owner's approved substitutes, only if the fitted part is sold out (BOM.md): {fitted: (substitute, JLCPCB's name)}
+# The owner's approved substitutes, only if the fitted part is sold out (BOM.md): {fitted: (substitute, JLCPCB's name)}.
+# JLCPCB writes the same package for both (its part pages, Jan 1, 2027)
 SUBSTITUTES = {"C160390": ("C51940129", "XY-BM04B-SRSS-TB"), "C2913204": ("C2913201", "ESP32-S3-WROOM-1-N8R8")}
 # Pads that JLCPCB's drawing numbers in another way than our footprint: {part number: {its number: ours}}
 RENUMBER = {
     "C460314": {"4": "2"},  # U2: the tab
     "C110293": {"2": "3", "3": "2", "5": "4"},  # SW1: 1, 2, 3 along the row; ours has the middle pad last
 }
+# The columns of the two lists: {name: None for text, or what reads its number}
+BOM_COLUMNS = {"Comment": None, "Designator": None, "Footprint": None, "LCSC Part #": None, "Quantity": int}
+CPL_COLUMNS = {"Designator": None, "Mid X": float, "Mid Y": float, "Rotation": float, "Layer": None}
+AGAIN = "Take the list of the release again. Change it only in a text editor, never in Excel"
 TOUCH = 0.002  # mm. Circles are drawn as polygons
 SOLDER_HOLE = 0.5  # mm. Smaller holes in a pad are heat holes
 SHOW = 12  # findings of one kind that are printed
@@ -67,6 +72,36 @@ def at(x, y):
 
 
 # ---- the order files
+
+
+def read_list(path, columns):
+    """The rows of the parts list or the placement list. Stops with a clear message if the file is no such list."""
+    stop = lambda where, what: sys.exit(f"ORDER CHECK FAILED: {path}{where}: {what}. {AGAIN}")
+    try:
+        rows = csv.DictReader(io.StringIO(Path(path).read_text(encoding="utf-8-sig")))
+        if rows.fieldnames != list(columns):
+            stop("", f"the first line must be {','.join(columns)}")
+        out = []
+        for row in rows:
+            if list(row) != list(columns) or not all(row.values()):
+                stop(f", line {rows.line_num}", f"needs {len(columns)} values, none of them empty")
+            for name, number in columns.items():
+                try:
+                    number and number(row[name])
+                except ValueError:
+                    stop(f", line {rows.line_num}", f"{name} is {row[name]!r}, not a number")
+            out.append(row)
+    except (UnicodeDecodeError, csv.Error):
+        stop("", "this is not a text file with a list")
+    return out or stop("", "the list is empty")
+
+
+def read_zip(path):
+    """{file name: text}"""
+    if not zipfile.is_zipfile(path):
+        sys.exit(f"ORDER CHECK FAILED: {path} is not a zip file. Give the three files of the release in this order: GERBERS.zip BOM.csv CPL.csv")
+    with zipfile.ZipFile(path) as z:
+        return {n: z.read(n).decode() for n in z.namelist()}
 
 
 def gerber(text):
@@ -190,16 +225,23 @@ def constraints(text):
     return *([c + SHEET for c in b] for b in boxes), holes
 
 
+def packages(jlc):
+    """{part number: JLCPCB's package}, also of the approved substitutes. jlc: what jlc_names() returns"""
+    return {c: n[1] for c, n in jlc.items()} | {other: jlc[c][1] for c, (other, _) in SUBSTITUTES.items() if c in jlc}
+
+
 def reference():
     """Everything that check() compares the files with."""
     parts = schematic_parts()
     board, window, logo, holes = constraints((ROOT / "docs" / "placement-constraints.yaml").read_text())
+    jlc = jlc_names((ROOT / "cost" / "parts.yaml").read_text())
     return {
         "parts": parts,
         "net": netlist((ROOT / "netlist-check.txt").read_text()),
         "pads": {f: footprint(f) for f in {p[1] for p in parts.values()}},
         "drawings": {c: d["pads"] for c, d in json.loads(DRAWINGS.read_text())["parts"].items()},
-        "names": {c: n[0] for c, n in jlc_names((ROOT / "cost" / "parts.yaml").read_text()).items()} | dict(SUBSTITUTES.values()),
+        "names": {c: n[0] for c, n in jlc.items()} | dict(SUBSTITUTES.values()),
+        "packages": packages(jlc),
         "board": board, "window": window, "logo": logo, "holes": holes,
     }  # fmt: skip
 
@@ -477,12 +519,17 @@ def check(layers, plated, unplated, bom, cpl, ref):
 
     # The two lists.
     number = {}
+    for c, n in Counter(row["LCSC Part #"] for row in bom).items():
+        if n > 1:
+            say("parts list", f"{c} is in {n} rows: JLCPCB unticks them and leaves the parts off. {AGAIN}")
     for row in bom:
         c, refs = row["LCSC Part #"], split(row["Designator"])
         if int(row["Quantity"]) != len(refs):
             say("parts list", f"{c}: quantity {row['Quantity']}, but the row names {len(refs)} parts")
         if c in ref["names"] and row["Comment"] != ref["names"][c]:
             say("parts list", f"{c} is {ref['names'][c]} at JLCPCB, the row says {row['Comment']}")
+        if row["Footprint"] != (want := ref["packages"].get(c, row["Footprint"])):  # an unknown number is a finding below
+            say("parts list", f"{c}: the package is {want} at JLCPCB, the row says {row['Footprint']}: JLCPCB unticks it and leaves the part off. {AGAIN}: it turns 0805 into 805")
         for r in sorted(refs):
             if r in number:
                 say("parts list", f"{r} is in two rows")
@@ -539,9 +586,7 @@ def main():
         return add_drawings()
     if len(sys.argv) != 4:
         raise SystemExit(__doc__)
-    with zipfile.ZipFile(sys.argv[1]) as z:
-        text = {n: z.read(n).decode() for n in z.namelist()}
-    bom, cpl = (list(csv.DictReader(io.StringIO(Path(p).read_text(encoding="utf-8-sig")))) for p in sys.argv[2:])
+    text, bom, cpl = read_zip(sys.argv[1]), read_list(sys.argv[2], BOM_COLUMNS), read_list(sys.argv[3], CPL_COLUMNS)
     files, bad = sort_files(text)
     out, notes = [("files", b) for b in bad], []
     ref = reference()
