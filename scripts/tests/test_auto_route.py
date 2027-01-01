@@ -76,6 +76,12 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual((near["times"], len(near["pairs"])), (2.5, len(auto.CAP_PINS)))
         self.assertIn(["C4", "U2.3"], near["pairs"])
 
+    def test_through_takes_the_clamps_of_the_check(self):
+        config = {"signals": {"noise": [], "classes": []}, "supplies": {}}
+        self.assertEqual(auto.options(config, {"through": True})["through"], [["SW1", "D5.1", "U3.4"], ["SW2", "D6.1", "U3.27"]])
+        self.assertNotIn("through", auto.options(config, {}))
+        self.assertTrue(all(len(auto.options(CONFIG, change)["through"]) == 2 for change in CONFIG["tries"]))
+
     def test_supply_with_the_signals(self):
         """route.js gets its width, as the first class, and the outside tool leaves it alone, so signals get fences and room before it."""
         signals = {"noise": [], "track": {"w": 0.2, "c": 0.2}, "classes": [{"nets": ".*", "w": 0.3, "c": 0.3}]}

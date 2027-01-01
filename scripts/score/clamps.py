@@ -4,13 +4,12 @@
 import math
 
 from metrics import entry_shape
-from parts import _build_net, _pad_cells
+from parts import BUTTONS, _build_net, _pad_cells
 from scipy.sparse.csgraph import dijkstra
 from shapely import get_parts, prepare
 
 # Each millimetre adds about 14 V in the example in USBLC6-2 section 2.2.
 LIMIT = 1.0
-BUTTONS = (("SW1", "D5", "U3.4"), ("SW2", "D6", "U3.27"))
 USB = (("J1.A7", "J1.B7", "U1.1", "U1.6", "U3.13"),
        ("J1.A6", "J1.B6", "U1.3", "U1.4", "U3.14"))
 

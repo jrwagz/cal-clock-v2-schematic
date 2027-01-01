@@ -733,5 +733,142 @@ class NearTests(unittest.TestCase):
         self.assertEqual(out, route(items, PLAIN)[1])
 
 
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class ThroughTests(unittest.TestCase):
+    """Button S with two pads, its clamp D, the chip U and a resistor R on net B. A spark at S has to meet D before it can reach U."""
+
+    PADS = {"S.1": (6, 3), "S.2": (6, 9), "D.1": (3, 6), "U.5": (17, 6), "R.2": (12, 3)}
+    RULE = {"through": [["X", "Y.1", "Z.1"], ["S", "D.1", "U.5"]]}  # X is not on this board
+
+    def items(self, move={}, **more):
+        return [pad("B", *p, i, name=n, **more.get(n[0], {})) for i, (n, p) in enumerate((self.PADS | move).items())]
+
+    def side(self, out, pad, clamp, layer=0):
+        """The bits of copper that still join the pad if all within 1 mm of the clamp is cut away."""
+        left, found = self.cut(out, clamp, 1), []
+        ends = lambda s: [(round(x, 2), round(y, 2), l) for x, y in ([s["via"]] if "via" in s else [s["a"], s["b"]]) for l in ((0, 1) if "via" in s else (s["l"],))]
+        reached = {(round(pad[0] + i / 10, 2), round(pad[1] + j / 10, 2), layer) for i in range(-3, 4) for j in range(-3, 4)}
+        while more := [s for s in left if s not in found and reached & set(ends(s))]:
+            found += more
+            reached |= {e for s in more for e in ends(s)}
+        return found
+
+    def cut(self, out, clamp, room):
+        """The tracks in bits of 0.1 mm, and the vias, without those within `room` of the clamp."""
+        bits = []
+        for s in out:
+            if "via" in s:
+                bits += [s] if math.dist(s["via"], clamp) > room else []
+                continue
+            n = max(1, round(max(abs(s["a"][k] - s["b"][k]) for k in (0, 1)) * 10))
+            dots = [[s["a"][k] + (s["b"][k] - s["a"][k]) * i / n for k in (0, 1)] for i in range(n + 1)]
+            bits += [s | {"a": a, "b": b} for a, b in zip(dots, dots[1:]) if min(math.dist(a, clamp), math.dist(b, clamp)) > room]
+        return bits
+
+    def past(self, items, out, room=1):
+        """Does copper still join a pad of the button to the chip if all tracks within `room` of the clamp are cut away?"""
+        at = {i["name"]: [sum(c) / 4 for c in zip(*i["poly"])] for i in items if i.get("name")}
+        bits = self.cut(out, at["D.1"], room)
+        return any(not unjoined([i for i in items if i.get("name") in (button, "U.5", "R.2")], bits) for button in ("S.1", "S.2"))
+
+    def ways(self, items, options=None):
+        """(exit code, all pads joined?, does a way from the button to the chip lead past the clamp?, the tracks)"""
+        code, out, text = route(items, PLAIN | (self.RULE if options is None else options))
+        return code, not unjoined(items, out), self.past(items, out), out
+
+    def test_the_way_leads_over_the_clamp(self):
+        self.assertEqual(self.ways(self.items(), {})[:3], (0, True, True))  # shorter: the clamp on a side branch
+        self.assertEqual(self.ways(self.items())[:3], (0, True, False))
+
+    def test_wherever_the_clamp_stands(self):
+        for clamp in (3, 2), (3, 10), (6, 6), (10, 6), (10, 10), (18, 9), (17, 3):
+            move = {"D.1": clamp}
+            self.assertEqual(self.ways(self.items(move))[:3], (0, True, False), clamp)
+
+    def test_a_pad_near_the_button_joins_last(self):
+        """R stands beside the button. It gets a short branch there and no way of its own to the chip."""
+        move = {"R.2": (8, 3)}
+        code, whole, past, out = self.ways(self.items(move))
+        self.assertEqual((code, whole, past), (0, True, False))
+        self.assertTrue(any(max(math.dist(s[e], (7, 3)) for e in "ab") < 1.5 for s in tracks(out, "B")), out)
+        self.assertLess(length(tracks(out, "B")), 29, out)  # no piece of the way is there twice
+
+    def test_the_way_to_the_chip_keeps_off_the_button_side(self):
+        """Further than 1 mm from the clamp the two sides keep 0.2 mm apart, vias too, also if the chip lies behind the button."""
+        for clamp, back in (((3, 6), 8), ((3, 3), 8), ((3, 9), 0.5), ((3, 6), 0.5), ((3, 2), 0.5), ((9, 9), 0.5), ((9, 2), 0.5), ((4, 11), 0.5)):
+            items = [i for i in self.items({"D.1": clamp, "S.2": (6, 5)}) if i["name"] != "R.2"]
+            self.apart(items, clamp, back)
+        # The chip is on the back, and the back is open only above the clamp: the via would like to stand beside the button's track
+        items = self.items({"S.1": (3, 2), "S.2": (3, 3), "D.1": (3, 6), "U.5": (17, 2)}, U={"layers": (1,)})[:4]
+        self.apart([*items, wall(0, 0, 2.4, 12, (0,)), wall(4, 3.9, 20, 12, (0,)), wall(0, 5.5, 20, 12, (1,))], (3, 6), 1, (17, 2), 1)
+
+    def apart(self, items, clamp, back, chip=(17, 6), layer=0):
+        code, whole, past, out = self.ways(items, self.RULE | {"back_cost": back, "via_factor": [{"nets": "B", "factor": 0.05}]})
+        self.assertEqual((code, whole, past), (0, True, False))
+        chip = self.side(out, chip, clamp, layer)
+        self.assertTrue(chip)
+        other = [s for s in self.cut(out, clamp, 1) if s not in chip]
+        for a in chip:
+            for b in other:
+                if "via" in a or "via" in b or a["l"] == b["l"]:
+                    ends = [(s["via"], s["via"]) if "via" in s else (s["a"], s["b"]) for s in (a, b)]
+                    wide = sum(0.3 if "via" in s else s["w"] / 2 for s in (a, b))
+                    self.assertGreater(min(math.dist(p, q) for p in ends[0] for q in ends[1]) - wide, 0.14, (clamp, a, b))
+
+    def test_the_other_layer_is_no_way_past_it(self):
+        """All pads on both layers, and the back as cheap as the front."""
+        both = {k: {"layers": (0, 1)} for k in "SDUR"}
+        self.assertEqual(self.ways(self.items(**both), self.RULE | {"back_cost": 1, "via_factor": [{"nets": "B", "factor": 0.01}]})[:3], (0, True, False))
+
+    def test_the_old_way_stays_if_there_is_no_other(self):
+        """Walls leave the clamp one narrow way, and the button's track takes it."""
+        walls = [wall(0, 0, 4.6, 12, (1,)), wall(0, 4.2, 4.6, 5.0), wall(0, 7.0, 4.6, 7.8), wall(3.9, 5.0, 4.6, 5.75), wall(3.9, 6.25, 4.6, 7.0)]
+        items = [*self.items(), *walls]
+        code, out, text = route(items, PLAIN | self.RULE)
+        self.assertIn("not kept: ", text)
+        self.assertEqual((code, out), (0, route(items, PLAIN)[1]))
+
+    def test_a_net_moves_if_that_is_cheaper_for_all(self):
+        """A wall has two gaps, each for one track. B goes through the upper one, so E has the lower one. Over its clamp, B is
+        shorter through the lower one. It gets it only if E is about as short through the upper one."""
+        walls = [wall(0, 0, 20, 12, (1,)), *(wall(9.5, a, 10.5, b) for a, b in ((0, 1.75), (2.25, 8.75), (9.25, 12)))]
+        pads = self.items({"S.1": (6, 2), "S.2": (4, 2), "D.1": (3, 10), "R.2": (7, 2)})
+        top = lambda out, net: any(min(s["a"][1], s["b"][1]) < 2.5 and max(s["a"][0], s["b"][0]) > 9.5 for s in tracks(out, net))
+        for y, moves in ((5.5, True), (8.2, False)):
+            items = [*pads, *walls, pad("E", 8, y, 7), pad("E", 12, y, 8)]
+            before = route(items, PLAIN)[1]
+            code, whole, past, out = self.ways(items)
+            self.assertEqual((top(before, "B"), top(before, "E")), (True, False))
+            self.assertEqual((code, whole, past, top(out, "B"), top(out, "E")), (0, True, False, not moves, moves), y)
+
+    def test_the_cheapest_way_for_all_nets_stays(self):
+        """The router tries several starting prices. The last of them gives 49 mm of track here, and another one 38 mm."""
+        gaps = [0, 3.36, 3.86, 6.27, 6.77, 8.8, 9.3, 12]
+        items = [*self.items({"S.1": (6, 2), "S.2": (4, 2), "D.1": (3, 10), "R.2": (7, 2)}), wall(0, 0, 20, 12, (1,))]
+        items += [wall(9.5, a, 10.5, b) for a, b in zip(gaps[::2], gaps[1::2])]
+        items += [pad("E", 8, 7, 7), pad("E", 12, 9, 8), pad("F", 8, 9.4, 9), pad("F", 12, 7.9, 10)]
+        code, whole, past, out = self.ways(items)
+        self.assertEqual((code, whole, past), (0, True, False))
+        self.assertLess(sum(length(tracks(out, n)) for n in "BEF"), 42)
+
+    def test_a_clamp_that_is_on_the_way_changes_nothing(self):
+        items = self.items({"D.1": (9, 3), "S.2": (4, 3), "R.2": (12, 9)})
+        code, out, text = route(items, PLAIN | self.RULE)
+        self.assertEqual((code, out), (0, route(items, PLAIN)[1]))
+        self.assertNotIn("through: ", text)
+
+    def test_other_nets_and_boards_without_the_parts_stay(self):
+        items = [pad("E", 2, 1, 1), pad("E", 18, 11, 2), *self.items()]
+        for left_out in "S", "D", "U":
+            some = [i for i in items if i["net"] == "E" or not i["name"].startswith(left_out)]
+            self.assertEqual(route(some, PLAIN | self.RULE)[:2], route(some, PLAIN)[:2], left_out)
+
+    def test_copper_that_joins_them_already_stays(self):
+        items = self.items()
+        for i in items:
+            i["cl"] = 0 if i["name"] in ("S.1", "U.5") else i["cl"]
+        self.assertEqual(route(items, PLAIN | self.RULE)[:2], route(items, PLAIN)[:2])
+
+
 if __name__ == "__main__":
     unittest.main()
