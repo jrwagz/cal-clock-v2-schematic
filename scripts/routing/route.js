@@ -23,6 +23,7 @@ const PLAIN = {
   repair: 0,
   near: { pairs: [], times: 0 },
   longest: 0,
+  apart: 0,
 };
 // Without a file: the four-layer board that critical.py was drawn for. Keep the widths and clearances
 // in step with the net classes in calclock.kicad_pro and with calclock.kicad_dru, which DRC enforces.
@@ -315,7 +316,8 @@ const g = new Float32Array(2 * N),
   from = new Int32Array(2 * N),
   st = new Uint32Array(2 * N),
   cl = new Uint32Array(2 * N),
-  dive = new Int32Array(2 * N); // where the way to this cell of the back left the front, for `longest`
+  dive = new Int32Array(2 * N), // where the way to this cell of the back left the front, for `longest`
+  rose = new Int32Array(2 * N); // where the way to this cell last came back to the front, or -1, for `apart`
 const step = new Float64Array(2 * N), // price of a step to this cell, for the net of this stepGen
   stepAt = new Uint32Array(2 * N);
 let gen = 0,
@@ -406,6 +408,17 @@ function route(n, m, pf, pair) {
     own = ownPads(n);
   const apartMin = O.own_via + 2 * more;
   const noVia = new Uint8Array(N); // too near to another via of this net: `own_via`
+  // `apart`: round each dive that this net has already, its `dive`. No other dive may come there: -2 where two of them are near.
+  const room = O.apart && O.apart + 2 * more,
+    taken = room && new Int32Array(N).fill(-1);
+  const near2 = (a, b) => Math.hypot((a % NX) - (b % NX), ((a / NX) | 0) - ((b / NX) | 0)) * G < room - 1e-6;
+  const joins = (from_, up, k) => {
+    if (!room) return false;
+    if (taken[k] != -1 && taken[k] != from_) return true;
+    // Back along the way from the last rise: all of each dive, and from its start on to the rise of the dive before it.
+    for (let c = up; c >= 0; c = rose[c]) for (c += N; c >= N; c = from[c]) if (near2(c - N, k)) return true;
+    return false;
+  };
   let tries = 0;
   stepGen++;
   while (gs.length) {
@@ -437,6 +450,7 @@ function route(n, m, pf, pair) {
       g[c] = 0;
       from[c] = -1;
       dive[c] = dived.get(c) ?? c % N;
+      rose[c] = -1;
       st[c] = gen;
       H.push(h(c % N), c);
     }
@@ -480,15 +494,16 @@ function route(n, m, pf, pair) {
           step[cc] = S0[l][kk] * (l ? back : 1) + hist[l][kk] + surcharge(pay[l], own, l, kk);
         }
         const ng = g[c] + (d & 1 ? 1.414 : 1) * step[cc] * (1 + pf * occT[l][kk]) + turn * 1.5;
-        if (st[cc] != gen || ng < g[cc] - 1e-4) {
+        if ((st[cc] != gen || ng < g[cc] - 1e-4) && !(l && joins(dive[c], rose[c], kk))) {
           st[cc] = gen;
           g[cc] = ng;
           from[cc] = c;
           dive[cc] = dive[c];
+          rose[cc] = rose[c];
           H.push(ng + h(kk), cc);
         }
       }
-      if (!m.V[k] && !m.T[1 - l][k] && !noVia[k]) {
+      if (!m.V[k] && !m.T[1 - l][k] && !noVia[k] && (l || !joins(k, rose[c], k))) {
         const cc = (1 - l) * N + k;
         if (cl[cc] != gen) {
           const ng = g[c] + VC * via * (1 + histV[k]) * (1 + pf * occV[k]);
@@ -497,6 +512,7 @@ function route(n, m, pf, pair) {
             g[cc] = ng;
             from[cc] = c;
             dive[cc] = k;
+            rose[cc] = l ? k : rose[c];
             H.push(ng + h(k), cc);
           }
         }
@@ -521,6 +537,15 @@ function route(n, m, pf, pair) {
         if ((i || j) && x >= 0 && y >= 0 && x < NX && y < NY) noVia[y * NX + x] = 1;
       }
     for (const c of p) tree.add(c), c >= N && dived.set(c, dive[c]);
+    if (room)
+      for (const c of p)
+        if (c >= N)
+          for (const [i, j] of disc(room)) {
+            const x = (c % NX) + i,
+              y = (((c - N) / NX) | 0) + j,
+              k = y * NX + x;
+            if (x >= 0 && y >= 0 && x < NX && y < NY) taken[k] = taken[k] == -1 || taken[k] == dive[c] ? dive[c] : -2;
+          }
     path.push(p);
     const gi = tgt.get(end);
     gs[gi].forEach((c) => tree.add(c));

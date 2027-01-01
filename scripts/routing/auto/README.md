@@ -101,6 +101,7 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch. If set, `noise` does not count inside own pads | 0 |
 | `own_via` | Smallest distance between two vias of one net, in mm | 0.58 |
 | `longest` | How far a track may go on the back from where it left the front, in mm, with its branches. A net that then has no way is reported as open. It keeps the slots in the ground of the back short | 0: no limit |
+| `apart` | Smallest distance between two dives of one net to the back, in mm from middle to middle. For a `twin` net 0.7 mm more. The score counts two slots in the ground as one if less than 1.0 mm of ground lies between them, and a slot reaches 0.5 mm from the middle of a via (copper 0.3, clearance of the pour 0.2): so 2.0 | 0: no limit |
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
 | `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py` | off |
@@ -130,20 +131,23 @@ We take only tracks and vias from its files, because it also changes drawings: i
 ## What it reached
 
 **With these settings**, on version 0.1.0-alpha.13 (calculated, nothing measured). The production board is the same
-placement without the prototype parts. All six pass the checks of `route.py`, but for one:
-see below the table.
+placement without the prototype parts. On E and B, two other placements of the production board, the buzzer group, D2 and
+C12 stand elsewhere. Each row has the three tries, at a +3V3 price on the back of 6, 7 and 8. The selected one is bold.
 
-| Placement | +3V3 price on the back | Goals, limits | No facing ground, % (goal 1.5) | Ground cut, mm (7) | Noise, % (60) |
+| Placement | `apart` | Goals of 5 | No facing ground, % (goal 1.5) | Ground cut, mm (7) | Noise, % (60) |
 |---|---|---|---|---|---|
-| Production | 6 | 3/5, 30% | 1.67 | 7.51 | 29.0 |
-| **Production, selected** | 7 | 4/5, 29% | 1.21 | 7.56 | 28.4 |
-| Production | 8 | 3/5, 28% | 1.90 | 6.21 | 23.1 |
-| alpha.13 | 6 | 2/5, 31% | 1.78 | 7.51 | 62.0 |
-| **alpha.13, selected** | 7 | 4/5, 29% | 1.49 | 7.51 | 16.0 |
-| alpha.13 | 8 | 4/5, 28% | 1.21 | 7.31 | 19.2 |
+| alpha.13 | 0 | 2, **4**, 4 | 1.78, **1.49**, 1.21 | 7.51, **7.51**, 7.31 | 62, **16**, 19 |
+| alpha.13 | 2.0 | 2, 3, **5** | 1.78, 1.68, **1.36** | 7.51, 7.51, **6.77** | 62, 17, **19** |
+| Production | 0 | 3, **4**, 3 | 1.67, **1.21**, 1.90 | 7.51, **7.56**, 6.21 | 29, **28**, 23 |
+| Production | 2.0 | 2, 3, **5** | 1.52, 1.64, **1.24** | 7.51, 7.51, **6.21** | 41, 28, **28** |
+| E | 0 | 4, **4**, 4 | 1.08, **1.13**, 1.27 | 7.81, **7.81**, 7.56 | 40, **29**, 43 |
+| E | 2.0 | 5, **5**, 4 | 1.18, **1.22**, 1.67 | 6.21, **6.21**, 6.53 | 40, **31**, 42 |
+| B | 0 | **3**, 3, 3 | **1.79**, 1.57, 2.23 | **7.56**, 7.81, 7.56 | **56**, 51, 52 |
+| B | 2.0 | 3, **4**, 3 | 1.91, **2.21**, 2.32 | 8.66, **6.73**, 8.72 | 47, **31**, 42 |
 
-The alpha.13 board at price 8 fails `fab_check.py`: its front copper is just under the limit of 78%. So the board at price 7 wins.
-The ground cut misses its goal on both selected boards.
+All selected boards pass the checks of `route.py`, but for the LED distance wish on alpha.13. On E and B, +3V3 dived twice
+beside U9, 0.8 or 1.4 mm apart, in all tries without `apart`. On the other two placements it did not, so there the better
+result can be chance: of their six tries, two gained a goal or more and three lost one.
 
 **With the settings before these:**
 
