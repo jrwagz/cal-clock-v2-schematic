@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: CERN-OHL-P-2.0
-"""Unit tests for score/gate.py and the LAYOUT job of check.py. They need no KiCad."""
+"""Unit tests for score/gate.py and the LAYOUT job of check.py. Only PlantedFaultTests needs KiCad."""
 
 import io
+import math
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -41,7 +45,7 @@ BLOCKING = (
     ("ground_pieces", "Separate pieces of ground", ("exactly", 1)),
     ("module_pct", "Ground under the radio module", ("at least", 90)),
     ("cap_gnd_mm", "Farthest ground via from a supply capacitor or its chip", ("at most", 1)),
-    ("cap_gnd_vias", "Fewest joined ground vias at C2, D1, U4 and U5", ("at least", 2)),
+    ("cap_gnd_vias", "Fewest joined ground vias at C2, C9, D1, U4 and U5", ("at least", 2)),
     ("cap_way", "Longest way from a supply capacitor to its pin", ("at most", 2.5)),
     ("usb_bare_mm", "USB without facing ground", ("at most", 2)),
     ("usb_vias", "USB vias", ("at most", 0)),
@@ -212,9 +216,9 @@ class MeasureTests(unittest.TestCase):
     def test_the_ground_vias_say_where(self):
         lost = [None, "C2.2 has no joined ground via"]
         for near, count, want in (
-            ([0.6, "U2.2"], (1, "C2.2, U4.10"), ["layout: Fewest joined ground vias at C2, D1, U4 and U5: 1 (C2.2, U4.10), need at least 2"]),
+            ([0.6, "U2.2"], (1, "C2.2, U4.10"), ["layout: Fewest joined ground vias at C2, C9, D1, U4 and U5: 1 (C2.2, U4.10), need at least 2"]),
             ([0.6, "U2.2"], (2, "C2.2"), []),
-            ([0.6, "U2.2"], (None, None), ["layout: Fewest joined ground vias at C2, D1, U4 and U5: not measured"]),
+            ([0.6, "U2.2"], (None, None), ["layout: Fewest joined ground vias at C2, C9, D1, U4 and U5: not measured"]),
             (lost, (5, "U5.10"), ["layout: Farthest ground via from a supply capacitor or its chip: C2.2 has no joined ground via"]),
         ):
             with self.subTest(near=near, count=count):
@@ -326,6 +330,31 @@ class LayoutJobTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 check.layout(board)
         run.assert_called_once_with("uv", "run", "-q", check.HERE / "score" / "gate.py", board)
+
+
+class PlantedFaultTests(unittest.TestCase):
+    """The board of this repository with one of the two ground vias at C9.2 removed."""
+
+    def test_one_via_less_at_c9_is_a_finding(self):
+        try:
+            subprocess.run([check.KPY, "-c", "import pcbnew"], check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("KiCad's Python is not here")
+        source = SCRIPTS.parent / "calclock.kicad_pcb"
+        text = source.read_text()
+        foot = next(f for f in re.findall(r"(?ms)^\t\(footprint .*?^\t\)", text) if '"Reference" "C9"' in f)
+        middle = [float(v) for v in re.search(r"(?m)^\t\t\(at (\S+) ([^\s)]+)", foot).groups()]
+        vias = [v for v in re.findall(r"(?ms)^\t\(via\n.*?^\t\)\n", text) if '(net "GND")' in v]
+        vias = [v for v in vias if math.dist(middle, map(float, re.search(r"\(at (\S+) ([^\s)]+)", v).groups())) < 2]
+        self.assertEqual(len(vias), 2, "ground vias within 2 mm of C9")
+        for via in vias:
+            with self.subTest(via), tempfile.TemporaryDirectory() as tmp:
+                board = Path(tmp) / source.name
+                for kind in (".kicad_pro", ".kicad_dru"):
+                    shutil.copy(source.with_suffix(kind), tmp)
+                board.write_text(text.replace(via, ""))
+                want = ["layout: Fewest joined ground vias at C2, C9, D1, U4 and U5: 1 (C9.2), need at least 2"]
+                self.assertEqual(check.layout(board), want)
 
 
 if __name__ == "__main__":

@@ -313,7 +313,7 @@ def rules():
         "panel: C8: end-on",
         "panel: SW1 is",
         "pin tail is over",
-        "layout: Fewest joined ground vias at C2, D1, U4 and U5: 1 (C2.2), need at least 2",
+        "layout: Fewest joined ground vias at C2, C9, D1, U4 and U5: 1 (C2.2), need at least 2",
     ]
     dead += [w for w in others if w not in text]
     summary = f"RULES: {len(names) + len(others)} tested, {len(dead)} dead"
