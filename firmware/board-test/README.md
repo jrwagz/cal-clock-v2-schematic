@@ -132,7 +132,7 @@ Its texts still say "GPIO9" and "GPIO2". It protects nothing real: each line sta
 |---|---|
 | (a) 14 of the 17: start, refusals, T2, T3, T4, `t4 full`, T5, `watch`, T6, T7, stack, storage, hang, crash | `matrixportal`, no panel. T2 holds level 5, storage is tried with the board number. One check more: `allow` and `forbid` |
 | (a) simulated panel, tone, sensor stuck at 0; and all 17 again | `matrixportal_bench` |
-| (b) 1 power-on | `matrixportal`, no panel, scope on contact 15 of the panel connector, ground on 16. Buzzer line: our own board only |
+| (b) 1 power-on | `matrixportal`, no panel, scope on contact 15 of the panel connector, its ground clip on the GND terminal, also in the rows below: only contact 4 of the connector is ground on this board, 8 and 16 end at the open E jumper. Buzzer line: our own board only |
 | (b) 2 to 7: T2, T3, hang, crash, broken sensor, allow | `matrixportal_bench` with the circuit. Hang and crash also with `matrixportal` at contact 15 |
 | (b) 8 clock phase | `matrixportal`, contacts 13 (CLK) and 1 (R1), then 6 (G2). Its buffers are in between, so 48 to 52 ns does not count, only which edge |
 | (b) 9 drive | **Not here:** the buffers hide the edges. Our own board, or a DevKitC-1 |
