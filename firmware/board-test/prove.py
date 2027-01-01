@@ -3,15 +3,17 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Everything that can be proved without a board, in about 40 seconds. Run build.sh first: it fetches the library and makes the program.
+"""Everything that can be proved without a board, in about 3 minutes. Run build.sh first, for all three programs: it fetches the library and makes them.
 
 1. The tests of src/core.hpp, then again with one safety rule broken at a time: each time a test must fail.
 2. The library's own drawing code, with a simulated panel behind it.
 3. The pins in pins.h against the board file. In 1 also the I2C addresses, from the wiring of U9 and BOM.md.
 4. The finished program: OE goes high first in the bootloader, in a crash and in a software restart; it fits every quad-flash module.
 5. devboard.py against a simulated development board: it must pass a good one and fail faulty ones.
+6. The same for the two programs for the Adafruit Matrix Portal S3, if build.sh has made them, and that no script takes one program for another.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -166,17 +168,42 @@ BOARD_FAULTS = [  # a faulty development board, and the check of devboard.py tha
     ("lit in T7", "T7", "if (m == 7) want.six = true;", "if (m == 7) want.six = want.lit = true, want.level = 9;"),
 ]  # fmt: skip
 
+PORTAL_TEST = (FW / "test/test_portal.cpp").read_text()
+PORTAL_FAULTS = [  # one fault in the rules for the Matrix Portal S3; test_portal.cpp must fail
+    ("the start text does not say that nothing measures", '"\\r\\n" NO_SENSOR ". Level 1', '"\\r\\nLevel 1'),
+    ("the line per second does not say it", 'level=%d/%d " NO_SENSOR " lux', 'level=%d/%d lux'),
+    ("level 6 without allow", "FREE_LEVEL = 5, MOST", "FREE_LEVEL = 6, MOST"),
+    ("more than level 5 is not asked about", "if (v > FREE_LEVEL && !want.allowed)", "if (false)"),
+    ("level 40 after allow", "MOST_LEVEL = 32;", "MOST_LEVEL = 40;"),
+    ("the climb does not stop at the level", "want.level >= std::min<int>(level_set, max_level(mhz))", "want.level >= max_level(mhz)"),
+    ("level 32 stays after a trip", 'level_set = FREE_LEVEL;\n            snprintf(say, sizeof say, "DARK', 'snprintf(say, sizeof say, "DARK'),
+    ("level 32 stays after forbid", 'level_set = FREE_LEVEL;\n            want.allowed = false;', 'want.allowed = false;'),
+    ("t3 at the level from before", "level_set = (uint8_t)v;\n        reached = 0;", "level_set = (uint8_t)v;"),
+    ("a hang is not seen", "if (since(now, main_beat) > HANG_MS) return Trip::HANG;", ""),
+    ("the guard of GPIO9 acts on a sensor that is not there", "if (PORTAL) return Trip::NONE;  // nothing to measure", "if (PORTAL && !w.lit) return Trip::NONE;"),
+    ("amperes are taken, and nothing keeps them", "if (n > 2 || ink < 0) return no", "if (false) return no"),
+    ("a simulated panel", 'is(0, "cal") || is(1, "panel")', 'is(0, "cal")'),
+    ("the factor for the peak is upside down", "100 / p.oe_low", "p.oe_low"),
+]  # fmt: skip
+PORTAL_BOARD_FAULTS = [  # and devboard.py --program matrixportal
+    ("no level over 5 is refused", "refusals", "if (v > FREE_LEVEL && !want.allowed)", "if (false)"),
+    ("forbid leaves level 6", "allow", 'level_set = FREE_LEVEL;\n            want.allowed = false;', 'want.allowed = false;'),
+    ("OE is left to the display in a restart", "test crash", "route == OE_HELD", "false"),
+]  # fmt: skip
 
-def run(core):
+
+def run(core, test=None, defines=()):
     """(built, passed, last lines)"""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d / "src").mkdir(), (d / "test").mkdir()
         (d / "src/core.hpp").write_text(core)
-        (d / "test/t.cpp").write_text(TEST)
-        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-I", FW / "test", *(f"-DWIRED_{part}={n}" for part, n in WIRED.items()), "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
+        (d / "test/t.cpp").write_text(test or TEST)
+        for name in ("board.h", "pins.h", "pins_matrixportal.h", "pins_matrixportal_bench.h"):
+            (d / "src" / name).write_text((FW / "src" / name).read_text())
+        cc = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-I", FW / "test", *defines, *(f"-DWIRED_{part}={n}" for part, n in WIRED.items()), "-o", d / "t", d / "test/t.cpp"], capture_output=True, text=True)
         if cc.returncode:
-            return False, False, cc.stderr[-600:]
+            return False, False, cc.stderr[-6000:]
         try:
             r = subprocess.run([d / "t"], capture_output=True, text=True, timeout=30)
         except subprocess.TimeoutExpired:
@@ -184,11 +211,17 @@ def run(core):
         return True, r.returncode == 0, r.stdout.strip()
 
 
-def broken(fault):
+def broken_portal(fault):
+    return broken(fault, PORTAL_TEST, ["-DMATRIXPORTAL"])
+
+
+def broken(fault, test=None, defines=()):
     name, old, new = fault
     assert CORE.count(old) == 1, f"{name}: text found {CORE.count(old)} times"
-    built, passed, out = run(CORE.replace(old, new))
+    built, passed, out = run(CORE.replace(old, new), test, defines)
     first = next((line for line in out.splitlines() if "FAILED" in line), out[-200:])
+    if not built and "static assertion failed" in out:  # the sum in core.hpp itself refuses it
+        return name, True, "static_assert"
     return name, built and not passed, first if built else "DOES NOT COMPILE " + out
 
 
@@ -205,27 +238,70 @@ def library():
     return r.returncode == 0, r.stdout.strip()
 
 
-def devboard(core, must_fail=None):
+def devboard(core, must_fail=None, program="board"):
     """Run devboard.py against test/fake_board.cpp made with this core.hpp. It has its own clock, 10 times faster."""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d / "src").mkdir(), (d / "test").mkdir()
         (d / "src/core.hpp").write_text(core)
         (d / "test/f.cpp").write_text((FW / "test/fake_board.cpp").read_text())
-        subprocess.run(["c++", "-std=c++17", "-w", "-I", FW / "test", "-o", d / "fake", d / "test/f.cpp"], check=True)
-        r = subprocess.run([FW / "devboard.py", "--fake", d / "fake"], capture_output=True, text=True, timeout=120)
+        subprocess.run(["c++", "-std=c++17", "-w", *macros(program), "-I", FW / "test", "-o", d / "fake", d / "test/f.cpp"], check=True)
+        r = subprocess.run([FW / "devboard.py", "--fake", d / "fake", "--program", program], capture_output=True, text=True, timeout=120)
     if must_fail:
         return r.returncode != 0 and f"FAIL  {must_fail}:" in r.stdout, r.stdout
     return r.returncode == 0 and "FAIL" not in r.stdout, r.stdout + r.stderr
 
 
-def broken_board(fault):
+def macros(program):
+    return [] if program == "board" else ["-D" + program.upper()]
+
+
+def other_programs():
+    """Each script takes its own program only. validate.py takes only ours."""
+    look = """
+import os, pty, subprocess, sys, tempfile, tty
+from pathlib import Path
+import devboard, validate
+ours, theirs = pty.openpty()
+tty.setraw(theirs)
+p = subprocess.Popen([sys.argv[1], "10"], stdin=ours, stdout=ours)
+with tempfile.TemporaryDirectory() as d:
+    try:
+        validate.Run(validate.File(Path(d), "1"), Path(d), os.ttyname(theirs), validate.Terminal()).connect()
+        print("taken")
+    except devboard.Failed as e:
+        print(e)
+    finally:
+        p.kill()
+"""
+    said = {}
+    with tempfile.TemporaryDirectory() as d:
+        for program in PROGRAMS:
+            subprocess.run(["c++", "-std=c++17", "-w", *macros(program), "-o", f"{d}/{program}", FW / "test/fake_board.cpp"], check=True)
+            for asked in PROGRAMS:
+                if asked != program:
+                    r = subprocess.run([FW / "devboard.py", "--fake", f"{d}/{program}", "--program", asked], capture_output=True, text=True, timeout=60)
+                    said[f"devboard.py for {asked} on {program}"] = r.returncode == 1 and "WRONG PROGRAM" in r.stdout and "PASS" not in r.stdout
+            r = subprocess.run(["uv", "run", "-q", "--with", "pyserial==3.5", "python", "-c", look, f"{d}/{program}"], cwd=FW, capture_output=True, text=True, timeout=60)
+            said[f"validate.py on {program}"] = r.stdout.strip() == "taken" if program == "board" else "WRONG PROGRAM" in r.stdout
+        (Path(d) / "wrong").write_text("#!/bin/sh\nwhile :; do echo 'WRONG BOARD: this is an Adafruit Matrix Portal S3'; sleep 0.1; done\n")
+        (Path(d) / "wrong").chmod(0o755)
+        r = subprocess.run([FW / "devboard.py", "--fake", f"{d}/wrong"], capture_output=True, text=True, timeout=60)
+        said["a program that says WRONG BOARD"] = r.returncode == 1 and "FAIL  WRONG BOARD" in r.stdout
+    return all(said.values()), "\n".join(f"{'refused' if 'on board' not in k or 'devboard' in k else 'taken  '} {k}" if v else f"WRONG   {k}" for k, v in said.items())
+
+
+def broken_portal_board(fault):
+    return broken_board(fault, "matrixportal")
+
+
+def broken_board(fault, program="board"):
     name, check, old, new = fault
     assert CORE.count(old) == 1, f"{name}: text found {CORE.count(old)} times"
-    good, text = devboard(CORE.replace(old, new), check)
+    good, text = devboard(CORE.replace(old, new), check, program)
     if "nobody asked for" in name:
         good = good and text.count("FAIL") == 1 and "the board restarted by itself: crash" in text
-    return good, f"{'caught' if good else 'MISSED'}  devboard.py: {name}"
+    return good, f"{'caught' if good else 'MISSED'}  devboard.py{'' if program == 'board' else ' --program ' + program}: {name}"
 
 
 def clock_board():
@@ -262,34 +338,82 @@ def question():
     return said == {"nobody": "asked", "no": "asked", "yes": "went on", "flag": "went on"}, f"--load asks first: {said}"
 
 
-def program():
+PROGRAMS = {"board": (21, 2, 1 << 21), "matrixportal": (14, None, 1 << 14), "matrixportal_bench": (11, 9, 1 << 11 | 1 << 14)}  # OE, buzzer, and the bits that go high: on the bench also the OE of the panel
+
+
+def upload_port():
+    """build.sh upload: never picks between two ports. A stand-in for uvx shows what would run; nothing is built or loaded."""
+    said = {}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "uvx").write_text('#!/bin/sh\necho "RUNS $*"\n')
+        (d / "uvx").chmod(0o755)
+        for folder in ("dev", "build/pio", "firmware/board-test"):  # a copy, so that the real uvx beside the real tools is not found
+            (d / folder).mkdir(parents=True)
+        (d / "firmware/board-test/build.sh").write_text((FW / "build.sh").read_text())
+        (d / "firmware/board-test/build.sh").chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if k != "PLATFORMIO_UPLOAD_PORT"} | {"PATH": f"{d}:{os.environ['PATH']}", "BOARD_TEST_DEV": str(d / "dev")}
+
+        def port(*words):
+            r = subprocess.run([d / "firmware/board-test/build.sh", *words], env=env, capture_output=True, text=True)
+            if m := re.search(r"RUNS .* -e (\w+) .*-t upload --upload-port (\S+)$", r.stdout.strip()):
+                return f"{m[1]} on {Path(m[2]).name}"
+            return "refused" if r.returncode == 2 and "NOT LOADED" in r.stderr and "RUNS" not in r.stdout else r.stdout + r.stderr
+
+        said["no port"] = port("upload") == "refused"
+        (d / "dev/cu.usbmodem1").touch()
+        said["one port"] = port("upload") == "board on cu.usbmodem1"
+        said["the Matrix Portal without a name"] = port("matrixportal", "upload") == "refused"
+        (d / "dev/ttyACM0").touch()
+        said["two ports"] = port("upload") == "refused"
+        said["two ports, one named"] = port("upload", "/dev/x") == "board on x" and port("matrixportal", "upload", "/dev/x") == "matrixportal on x"
+    return all(said.values()), f"build.sh upload: {said}"
+
+
+def program(env="board"):
     """Read the compiled code: what runs first?"""
+    oe, beep, bits = PROGRAMS[env]
+    fw = BUILD / "fw" / env
+    if not (fw / "firmware.bin").exists():
+        return False, f"WRONG  build/fw/{env} is missing: run ./build.sh{'' if env == 'board' else ' ' + env}"
     tool = str(BUILD / "pio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-objdump")
 
     def code(elf, name):
-        out = subprocess.run([tool, "-d", f"--disassemble={name}", BUILD / "fw/board" / elf], capture_output=True, text=True, check=True).stdout
+        out = subprocess.run([tool, "-d", f"--disassemble={name}", fw / elf], capture_output=True, text=True, check=True).stdout
         return out[out.index(f"<{name}>:") :]
 
     def calls(text):
         return re.findall(r"call\d+\s+\w+ <(\w+)>", text)
 
     def oe_first(text):
-        """Before any call: GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and GPIO_FUNC21_OUT_SEL, then the buzzer low: GPIO_OUT_W1TC, GPIO_ENABLE_W1TS and GPIO_FUNC2_OUT_SEL."""
+        """Before any call: GPIO_OUT_W1TS, GPIO_ENABLE_W1TS and the GPIO_FUNC_OUT_SEL of OE, then the buzzer low: GPIO_OUT_W1TC, GPIO_ENABLE_W1TS and its GPIO_FUNC_OUT_SEL."""
         head = re.split(r"\bcallx?\d+\b", text)[0]
-        base, stores = {}, []
+        base, stores, value, written = {}, [], {}, []
         for op, reg, rest in re.findall(r"\t(\S+)\s+(a\d+), (.*)", head):
+            if op in ("movi", "movi.n"):
+                value[reg] = int(rest, 0)
+            elif op == "slli" and value.get(rest.split(", ")[0]) is not None:
+                value[reg] = value[rest.split(", ")[0]] << int(rest.split(", ")[1])
+            elif not op.startswith(("s32i", "memw")):
+                value.pop(reg, None)
             if op == "l32r":
-                base[reg] = int(m[1], 16) if (m := re.search(r"\((\w+) <", rest)) else None
+                base[reg] = value[reg] = int(m[1], 16) if (m := re.search(r"\((\w+) <", rest)) else None
             elif op.startswith("s32i"):
                 to, offset = rest.split(", ")
                 if base.get(to):
                     stores.append(base[to] + int(offset, 0))
+                    written.append(value.get(reg))
             elif not op.startswith(("s", "b", "memw")) or op.startswith(("sl", "sr", "sub", "sext")):
                 base.pop(reg, None)
         buzzer = [s for s in stores[3:] if 0x60004000 <= s < 0x60005000]
-        return stores[:3] == [0x60004008, 0x60004024, 0x600045A8] and buzzer[:3] == [0x6000400C, 0x60004024, 0x6000455C]
+        sel = lambda pin: 0x60004554 + 4 * pin  # noqa: E731
+        return stores[:3] == [0x60004008, 0x60004024, sel(oe)] and written[:2] == [bits, bits] and buzzer[:3] == ([] if beep is None else [0x6000400C, 0x60004024, sel(beep)])
 
-    everything = subprocess.run([tool, "-d", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
+    def reads_e():
+        """Bootloader of the Matrix Portal: the pull-down of GPIO21, and no other write to that pin."""
+        return ("60009058" in code("bootloader.elf", "bootloader_before_init")) and "600045a8" not in code("bootloader.elf", "bootloader_before_init")
+
+    everything = subprocess.run([tool, "-d", fw / "firmware.elf"], capture_output=True, text=True, check=True).stdout
     others = set()
     function = ""
     for line in everything.splitlines():
@@ -306,21 +430,28 @@ def program():
         "a brown-out writes OE high first": oe_first(code("firmware.elf", "_ZL11on_brownoutv")),
         f"nobody goes round them ({', '.join(sorted(others))})": others == {"__wrap_esp_panic_handler", "__wrap_esp_restart_noos"},
     }
+    if env != "board":
+        results["the bootloader leaves GPIO21 (E there, OE on our board) to a weak pull-down"] = reads_e()
     for name in ("bootloader.bin", "firmware.bin"):  # ESP-IDF refuses to start if the flash is smaller than the size in this header
-        head = (BUILD / "fw/board" / name).read_bytes()[:4]
+        head = (fw / name).read_bytes()[:4]
         results[f"{name}: for 4 MB flash or more, not octal"] = head[0] == 0xE9 and head[2] <= 3 and head[3] >> 4 == 2
     main_text = (FW / "src/main.cpp").read_text()
-    results["U8 and U9 are opened at the addresses of core.hpp, at 100 kHz"] = re.findall(r"scl_speed_hz = (\w+)", main_text) == ["100000"] and re.findall(r"device_address = (\w+);(?:(?!device_address).)*?&(\w+)\)\);", main_text, re.S) == [("U8_ADDRESS", "veml"), ("U9_ADDRESS", "u9")]
+    results["U8 and U9 are opened at the addresses of core.hpp, at 100 kHz"] = re.findall(r"scl_speed_hz = (\w+)", main_text) == ["100000"] * 2 and re.findall(r"device_address = (\w+);(?:(?!device_address).)*?&(\w+)\)\);", main_text, re.S)[:2] == [("U8_ADDRESS", "veml"), ("U9_ADDRESS", "u9")]
+    begin = main_text[main_text.index("void app_main(void)") :]
+    order = [begin.index(s) for s in ("lis3dh() == ON_PORTAL", "if (ON_PORTAL && right) {\n        gpio_set_level(GPIO_NUM_21, 0)", "} else if (!right) {\n        gpio_set_level((gpio_num_t)PIN_OE, 0);", "if (right) lines_low(", "if (!right) wrong_board();", "nvs_flash_init", "xTaskCreate")]
+    results["it looks for the motion sensor of the Matrix Portal before it drives a line, and starts nothing on the wrong board"] = order == sorted(order) and begin.count("lines_low(") == 1 and "return" not in main_text[main_text.index("void wrong_board()") :].split("\n}\n")[0]
+    first = re.findall(r"call\d+\s+\w+ <(\w+)>", code("firmware.elf", "app_main"))
+    results["so it is in the finished program too"] = "_ZL6lis3dhv" in first and first.index("_ZL6lis3dhv") < min(first.index(n) for n in first if "gpio_set" in n or "lines_low" in n)
     results["the display library gets the clock that was asked for, and the chip its divider"] = "lcd_div_num = divider(c.mhz);" in main_text and "speed = (HUB75_I2S_CFG::clk_speed)(c.mhz * 1000000);" in main_text
     results["the display library gets the refresh rate that was asked for"] = "speed, 0, c.phase, c.refresh, 8);" in (FW / "src/main.cpp").read_text()
-    made = (BUILD / "fw/board/config/sdkconfig.h").read_text()
+    made = (fw / "config/sdkconfig.h").read_text()
     results["the main task has 8192 bytes of stack"] = "#define CONFIG_ESP_MAIN_TASK_STACK_SIZE 8192\n" in made
     results["a crash also writes to USB, the log does not"] = "#define CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG 1\n" in made and "esp_log_set_vprintf" in code("firmware.elf", "app_main")
     config = int(re.search(r"l32r\s+a\d+, .*\((\w+) <", code("firmware.elf", "esp_brownout_init"))[1], 16)  # its brownout_hal_config_t: threshold, enabled, ...
-    data = subprocess.run([tool, "-s", f"--start-address={config}", f"--stop-address={config + 2}", BUILD / "fw/board/firmware.elf"], capture_output=True, text=True, check=True).stdout
+    data = subprocess.run([tool, "-s", f"--start-address={config}", f"--stop-address={config + 2}", fw / "firmware.elf"], capture_output=True, text=True, check=True).stdout
     results["brown-out reset on, at level 4 = 2.84 V"] = re.search(rf"^ {config:x} (\w+)", data, re.M)[1] == "0401"
     results["the program leaves the PSRAM alone"] = not re.search(r"<esp_psram_(init|chip_init|impl_enable)>:", everything)
-    return all(results.values()), "\n".join(f"{'ok    ' if good else 'WRONG '} {what}" for what, good in results.items())
+    return all(results.values()), f"The program for {env}:\n" + "\n".join(f"{'ok    ' if good else 'WRONG '} {what}" for what, good in results.items())
 
 
 def pins():
@@ -330,12 +461,16 @@ def pins():
 
 built, passed, out = run(CORE)
 print("rules as written:", out)
+built, good, out = run(CORE, PORTAL_TEST, ["-DMATRIXPORTAL"])
+passed &= good
+print("rules for the Matrix Portal S3:", out)
 with ThreadPoolExecutor(3) as pool:
-    others = [pool.submit(f) for f in (library, program, pins, variants, question)]
-    results = list(pool.map(broken, FAULTS))
+    others = [pool.submit(f) for f in (library, pins, variants, question, upload_port, other_programs)] + [pool.submit(program, env) for env in PROGRAMS]
+    results = list(pool.map(broken, FAULTS)) + list(pool.map(broken_portal, PORTAL_FAULTS))
 with ThreadPoolExecutor(3) as pool:  # after the others: it measures time
     good_board, clock = pool.submit(devboard, CORE), pool.submit(clock_board)
-    boards = list(pool.map(broken_board, BOARD_FAULTS))
+    portals = [pool.submit(devboard, CORE, None, program) for program in PROGRAMS if program != "board"]
+    boards = list(pool.map(broken_board, BOARD_FAULTS)) + list(pool.map(broken_portal_board, PORTAL_BOARD_FAULTS))
 for name, caught, first in results:
     print(f"{'caught' if caught else 'MISSED'}  {name}: {first}")
 missed = [name for name, caught, _ in results if not caught]
@@ -347,5 +482,9 @@ for job in [*others, clock]:
 good, text = good_board.result()
 passed &= good and all(caught for caught, _ in boards)
 print("\ndevboard.py against a simulated board:\n" + text + "\n".join(line for _, line in boards))
+for job in portals:
+    good, text = job.result()
+    passed &= good
+    print("\ndevboard.py against a simulated Matrix Portal S3:\n" + text)
 print("\nALL PROVED" if passed and not missed else "\nNOT PROVED")
 sys.exit(bool(missed) or not passed)
