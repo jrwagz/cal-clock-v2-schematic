@@ -22,12 +22,18 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 - **ESP32-S3-WROOM-1-N8R2** (C2913204; owner, Dec 25, 2026, in place of N8R8): rated to 85 C (N8R8: 65 C
   without PSRAM ECC) and cheaper. 2 MB quad PSRAM; the firmware is built for it. A heap log on
-  hardware can reverse this with no new layout. If the N8R2 is sold out when the first five boards are ordered, the N16R2 (C2913205) goes
-  on (owner, Dec 30, 2026): 16 MB flash, the same PSRAM, pins and 85 C. Dual-antenna footprint: lay out
+  hardware can reverse this with no new layout. Dual-antenna footprint: lay out
   for WROOM-1 (edge placement, antenna overhang/keepout, the end of the
   WROOM-1U on silkscreen) so WROOM-1U drops in with no respin. 1U is never
   powered without an antenna (≤2.33 dBi; antenna is a separate BOM
   line only on 1U builds).
+- **If the N8R2 is sold out when the first five boards are ordered, the N8R8 (C2913201) goes on** (owner, Jan 1, 2027; before, the N16R2,
+  C2913205, which was sold out that day). Nothing is bought ahead. Same pads, flash, moisture class (MSL 3), reel (650) and JLCPCB
+  assembly type (Standard Only). What it costs these boards ([datasheet](https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf) v1.8, table 1-1 and the pin table):
+  - **GPIO35–37 belong to its PSRAM.** `J6.1`, `J6.2` and `J6.4` stay open, also as a pin for a repair.
+  - **65 C around the module, not 85 C.** With PSRAM ECC 85 C, for 1/16 of the PSRAM.
+  - **The build setting of the PSRAM differs:** octal, not quad. The board test firmware never starts the PSRAM and runs unchanged,
+    but its guided test stops at the step `identity`, which expects 2 MB.
 - **J6 expansion** (owner, Dec 28, 2026, supersedes the Dec 25 no-connect decision).
   Reserve GPIO35–40, 47 and 48 exclusively for [J6](../README.md#expansion-header-j6).
   GPIO3, 45 and 46 stay unconnected because they select startup settings. BOOT uses GPIO0 with a pull-up.

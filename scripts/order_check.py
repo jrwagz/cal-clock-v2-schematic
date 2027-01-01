@@ -51,7 +51,7 @@ LAYERS = {"gtl": "F.Cu", "gbl": "B.Cu", "gts": "F.Mask", "gbs": "B.Mask", "gtp":
           "gto": "F.Silkscreen", "gbo": "B.Silkscreen", "gm1": "Edge.Cuts"}  # fmt: skip
 SHEET = 40  # KiCad sheet position = panel position + 40 (placement-constraints.yaml)
 # The owner's approved substitutes, only if the fitted part is sold out (BOM.md): {fitted: (substitute, JLCPCB's name)}
-SUBSTITUTES = {"C160390": ("C51940129", "XY-BM04B-SRSS-TB"), "C2913204": ("C2913205", "ESP32-S3-WROOM-1-N16R2")}
+SUBSTITUTES = {"C160390": ("C51940129", "XY-BM04B-SRSS-TB"), "C2913204": ("C2913201", "ESP32-S3-WROOM-1-N8R8")}
 # Pads that JLCPCB's drawing numbers in another way than our footprint: {part number: {its number: ours}}
 RENUMBER = {
     "C460314": {"4": "2"},  # U2: the tab
