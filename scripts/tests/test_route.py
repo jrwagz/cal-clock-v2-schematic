@@ -599,6 +599,17 @@ class ApartTests(unittest.TestCase):
             near, count = self.dives(out)
             self.assertEqual(count > 1 and near < 2 - 1e-6, close, (near, count))
 
+    def test_the_third_dive_keeps_away_from_the_first(self):
+        """One way with three dives: to the right under a wall, down under the next one, and back to the left beside the first dive."""
+        front = [wall(4.8, 0, 5.2, 12, (0,)), wall(0, 3.6, 20, 4, (0,))]
+        back = [wall(0, 0, 20, 2.6, (1,)), wall(0, 3.4, 11, 4, (1,)), wall(7, 2.6, 11, 12, (1,)), wall(13, 2.6, 20, 12, (1,))]  # room at the three crossings only
+        items = [pad("A", 2, 3, 0), pad("A", 2, 5, 1), *front, *back]
+        for apart, close in ((0, True), (2.0, False)):
+            code, out, text = route(items, self.SHORT | {"apart": apart})
+            self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+            near, count = self.dives(out)
+            self.assertEqual((count, near < 2 - 1e-6), (3, close), near)
+
     def test_the_corner_of_the_board_is_free(self):
         """A net that has no dive yet may begin anywhere, so also near the first cell of the grid."""
         code, _, text = route([pad("A", 1, 1, 0, layers=(1,)), pad("A", 5, 1, 1, layers=(1,))], PLAIN | {"apart": 2.0, "rounds": 3})
