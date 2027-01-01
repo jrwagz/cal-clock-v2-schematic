@@ -17,7 +17,7 @@ Usage:
   COPPER     pad_copper.py: the pads in its list are solid, every other pad in a pour has a thermal relief,
              no pour touches the inputs of the current sensor, and no via has its hole beside a pad with solder paste
   PATHS      copper_paths.py: no leftover copper, and each 5 V and 3.3 V path is wide enough without one via alone
-  LAYOUT     score/gate.py: the layout-score limits for ground and vias
+  LAYOUT     score/gate.py: ground, vias and paths to discharge clamps
   VERSION    the version on the silkscreen against the VERSION file
   NETLIST    schematic and board against netlist-check.txt
   VALUES     resistor and capacitor values against their part numbers
@@ -290,6 +290,7 @@ def rules():
         "is 0.050 mm from C14.2 on F.Cu, needs 0.10 mm",
         "warning track_dangling",
         "warning via_dangling",
+        "layout: D6 at (69.95, 16.50): branch 3.00 mm",
         "paths: HUB_CLK_BUF: track F.Cu (24.95, 34.40) to (24.95, 46.20) is there 2 times",
         "paths: HUB_LAT_MCU: track F.Cu (51.40, 23.00) to (51.40, 26.00) is not needed",
         "paths: GND: track F.Cu (5.00, 13.00) to (8.00, 13.00) ends in nothing at (8.00, 13.00)",

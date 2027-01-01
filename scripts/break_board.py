@@ -165,4 +165,8 @@ for t in list(b.GetTracks()):
     if name == "+3V3" and t.GetClass() == "PCB_TRACK" and T(t.GetWidth()) == 0.8 and T(t.GetLength()) > 7:
         t.SetWidth(F(0.3))
 
+# The BOOT line still works, but its clamp sits at the end of a long branch.
+fp["D6"].Move(V(-3, 0))
+track("BOOT_IO0", pcbnew.F_Cu, 109.95, 56.5, 112.95, 56.5, 0.2)
+
 b.Save(sys.argv[1])

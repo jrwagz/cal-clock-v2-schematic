@@ -65,3 +65,28 @@ drawing was read, and the check cannot see whether it was.
 
 No check sees a pad of one of our own footprints that gets narrower in the board and in `CalClock.pretty/` alike. The checks were
 tried with one planted mistake at a time, so two at once, where one hides the other, may pass.
+
+## Static discharge
+
+LAYOUT checks the two button clamps D5 and D6 and the USB protection chip U1.
+A clamp diverts a spark to ground. Long wires in that path raise the voltage at the processor.
+
+- For each button contact, follow the shortest copper path to the processor.
+  Measure the shortest way from the clamp pad to that path. Use the worse contact.
+  A pad on the path gives zero. Ignore a missing button and clamp only if both are absent.
+- Both USB data lines go through U1. Each has separate input and output pins.
+  Check that both socket contacts reach the input and that the output reaches the processor.
+  This leaves no side branch. D1 shares a wide sheet of 5 V copper with several loads.
+  There is no single branch to measure there, so inspect D1 separately.
+- From each clamp's ground pad, follow copper on the same side to the first ground via.
+  Both distances start at pad edges. The check uses the same 0.1 mm grid as the capacitor check.
+  A missing path fails. Positions are in mm from the panel's top left as seen from behind.
+
+**Allow at most 1 mm each for the branch and the return.** This is a layout target.
+[The button diode data sheet, page 6](https://assets.nexperia.com/documents/data-sheet/PESD5V0S1BA.pdf#page=6)
+asks for a short return and small loops.
+[The USB example, section 2.2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf#page=4)
+uses 6 nH per 10 mm of 0.5 mm wide trace and 24 A/ns for an 8 kV contact discharge.
+That adds about 14.4 V per mm. We budget about 15 V per leg, roughly the size of the
+example's 13 V negative clamp voltage. Trace width, the ground plane and the via itself
+change the actual voltage. Test a real board for resets and damage.
