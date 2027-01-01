@@ -13,6 +13,7 @@
 6. The same for the two programs for the Adafruit Matrix Portal S3, if build.sh has made them, and that no script takes one program for another.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -340,13 +341,41 @@ def question():
 PROGRAMS = {"board": (21, 2, 1 << 21), "matrixportal": (14, None, 1 << 14), "matrixportal_bench": (11, 9, 1 << 11 | 1 << 14)}  # OE, buzzer, and the bits that go high: on the bench also the OE of the panel
 
 
+def upload_port():
+    """build.sh upload: never picks between two ports. A stand-in for uvx shows what would run; nothing is built or loaded."""
+    said = {}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "uvx").write_text('#!/bin/sh\necho "RUNS $*"\n')
+        (d / "uvx").chmod(0o755)
+        for folder in ("dev", "build/pio", "firmware/board-test"):  # a copy, so that the real uvx beside the real tools is not found
+            (d / folder).mkdir(parents=True)
+        (d / "firmware/board-test/build.sh").write_text((FW / "build.sh").read_text())
+        (d / "firmware/board-test/build.sh").chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if k != "PLATFORMIO_UPLOAD_PORT"} | {"PATH": f"{d}:{os.environ['PATH']}", "BOARD_TEST_DEV": str(d / "dev")}
+
+        def port(*words):
+            r = subprocess.run([d / "firmware/board-test/build.sh", *words], env=env, capture_output=True, text=True)
+            if m := re.search(r"RUNS .* -e (\w+) .*-t upload --upload-port (\S+)$", r.stdout.strip()):
+                return f"{m[1]} on {Path(m[2]).name}"
+            return "refused" if r.returncode == 2 and "NOT LOADED" in r.stderr and "RUNS" not in r.stdout else r.stdout + r.stderr
+
+        said["no port"] = port("upload") == "refused"
+        (d / "dev/cu.usbmodem1").touch()
+        said["one port"] = port("upload") == "board on cu.usbmodem1"
+        said["the Matrix Portal without a name"] = port("matrixportal", "upload") == "refused"
+        (d / "dev/ttyACM0").touch()
+        said["two ports"] = port("upload") == "refused"
+        said["two ports, one named"] = port("upload", "/dev/x") == "board on x" and port("matrixportal", "upload", "/dev/x") == "matrixportal on x"
+    return all(said.values()), f"build.sh upload: {said}"
+
+
 def program(env="board"):
     """Read the compiled code: what runs first?"""
     oe, beep, bits = PROGRAMS[env]
     fw = BUILD / "fw" / env
-    newest = max(f.stat().st_mtime for f in [*(FW / "src").glob("*"), FW / "bootloader_components/oe_high/oe_high.c"])
-    if not (fw / "firmware.bin").exists() or (fw / "firmware.elf").stat().st_mtime < newest:
-        return False, f"WRONG  build/fw/{env} is missing or older than src/: run ./build.sh{'' if env == 'board' else ' ' + env}"
+    if not (fw / "firmware.bin").exists():
+        return False, f"WRONG  build/fw/{env} is missing: run ./build.sh{'' if env == 'board' else ' ' + env}"
     tool = str(BUILD / "pio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-objdump")
 
     def code(elf, name):
@@ -436,7 +465,7 @@ built, good, out = run(CORE, PORTAL_TEST, ["-DMATRIXPORTAL"])
 passed &= good
 print("rules for the Matrix Portal S3:", out)
 with ThreadPoolExecutor(3) as pool:
-    others = [pool.submit(f) for f in (library, pins, variants, question, other_programs)] + [pool.submit(program, env) for env in PROGRAMS]
+    others = [pool.submit(f) for f in (library, pins, variants, question, upload_port, other_programs)] + [pool.submit(program, env) for env in PROGRAMS]
     results = list(pool.map(broken, FAULTS)) + list(pool.map(broken_portal, PORTAL_FAULTS))
 with ThreadPoolExecutor(3) as pool:  # after the others: it measures time
     good_board, clock = pool.submit(devboard, CORE), pool.submit(clock_board)

@@ -9,7 +9,7 @@ For testing a new clock board, not the clock itself. Ten modes, T0 to T9, for th
 You need a computer with [uv](https://docs.astral.sh/uv/), and a USB cable (tried on macOS only). Do the first load with the board **off the panel**.
 
 1. Hold BOOT, plug the board into the computer, release BOOT. (Later loads work without BOOT.)
-2. In this folder: `./build.sh upload`. The first build needs the internet: 1 to 3 minutes if PlatformIO is already on the computer, otherwise about 5 minutes and 4 GB.
+2. In this folder: `./build.sh upload`. It refuses if more than one USB serial port is there, also an adapter: then `./build.sh upload PORT`. The first build needs the internet: 1 to 3 minutes if PlatformIO is already on the computer, otherwise about 5 minutes and 4 GB.
 3. Press RESET.
 4. 3.3 V serial adapter with 1 kohm in both data wires: RX to `TP8`, TX to `TP9`, ground to `TP10`. **Leave its supply wire off. Board power first, adapter last;
    adapter off first, then the power.**
@@ -101,10 +101,12 @@ tied to ground there. Nothing below has run on a real Matrix Portal yet.
 | `matrixportal_bench` | No panel. The rules of our own board, tried on a few small parts at the pin row | `./devboard.py --port PORT --program matrixportal_bench --load` |
 
 - **Load with no panel on it and nothing at its screw terminals.** `devboard.py` asks that, looks at the chip, loads, then runs 15 (`matrixportal`) or 17 (`matrixportal_bench`) checks.
-- It does not load? Hold BOOT, press and release RESET, release BOOT, again. This replaces Adafruit's own loader; [the way back](https://learn.adafruit.com/adafruit-matrixportal-s3/factory-reset).
+- **First load:** hold BOOT, press and release RESET, release BOOT. Only then look up PORT: with Adafruit's own program it has another name. "no new start seen" afterwards: press RESET, and run the line again without `--load`. This replaces Adafruit's own loader; [the way back](https://learn.adafruit.com/adafruit-matrixportal-s3/factory-reset).
 - Serial line: the same USB, or a 3.3 V adapter at its pins TX, RX and GND. The button UP is our USER button, `t0` to `t8` at the level that is set.
 - **Wrong board:** before they drive any panel line, all three programs look for the board's motion sensor (LIS3DH at 0x19, pins 16 and 17). If it does not fit, they print `WRONG BOARD` once a second and do nothing else.
-  Not seen: a Matrix Portal with a dead sensor (our own program would run on it), and the time before the program starts, when the loader has already set OE. In download mode no script can tell the boards apart.
+  Not seen: a Matrix Portal with a dead sensor (our own program would run on it), and the time before the program starts, when the loader has already set OE.
+  **Our own program on a Matrix Portal:** its loader holds pin 21 high for about 0.3 s at each start (estimated, not measured). If the jumper for E is closed and a panel is plugged in, a buffer output of the Matrix Portal
+  works against the panel's ground for that time, which can damage it. In download mode no script can tell the boards apart.
 
 **`matrixportal`, what is different**
 
@@ -182,7 +184,7 @@ Nothing wired to the pins. About 3 minutes, and 1 more to load; it fills Wi-Fi c
 ./devboard.py --port PORT            # checks again
 ```
 
-For a development board load only like this: `./build.sh upload` picks a port by itself. A program that has looked at the pin picture adds `--pins-free`.
+For a development board load only like this: `./build.sh upload` asks nothing about the pins. A program that has looked at the pin picture adds `--pins-free`.
 
 It prints PASS or FAIL for each of 17 checks and ends with 0 if all passed: dark start; wrong commands refused; T2, T3, T4 during T2; `t4 full` ends after
 30 s; T5 with a line per second; `watch`; T6 at 8, 10, 16, 20 MHz with phase and drive; T7; free stack of the program; a tone that ends by itself; reading stuck at 0; storage through RESET; `test hang`; `test crash`.

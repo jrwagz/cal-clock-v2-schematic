@@ -457,10 +457,7 @@ def load(port, pins_free=False, program="board"):
         sys.exit(f"esptool cannot talk to the chip: {r.stderr.strip()}\nHold BOOT, press RESET, release BOOT, and try again.")
     if why := unsuitable(r.stdout, program):
         sys.exit(f"NOT LOADED: {why}")
-    if program != "board":
-        subprocess.run([HERE / "build.sh", program, "upload", port], check=True)
-        return
-    subprocess.run([HERE / "build.sh", "upload"], check=True, env=os.environ | {"PLATFORMIO_UPLOAD_PORT": port})
+    subprocess.run([HERE / "build.sh", *([] if program == "board" else [program]), "upload", port], check=True)
 
 
 def unsuitable(text, program="board"):

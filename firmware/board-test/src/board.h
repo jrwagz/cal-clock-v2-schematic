@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CERN-OHL-P-2.0
-// Which board? MATRIXPORTAL comes from [env:matrixportal...] in platformio.ini, and for the bootloader from its CMakeLists.txt.
+// Which board? MATRIXPORTAL comes from [env:matrixportal...] in platformio.ini, for the bootloader too.
 #pragma once
 #if defined(MATRIXPORTAL_BENCH)
 #include "pins_matrixportal_bench.h"
