@@ -27,6 +27,7 @@ def values(**changes):
         "clk_bare_mm": 0.5,
         "clk_vias": 0,
         "GND J2 to J1": 2.0,
+        "VBUS J1 to F1 at 2.5 A": 3.45,
         "+5V F1 to J2": 5.0,
         "+3V3 U2 to U3": 20.0,
         "top_y": 4.0,
@@ -70,6 +71,7 @@ TABLE = (
     ("Panel clock without facing ground", "clk_bare_mm", ("at most", 2), None, "mm"),
     ("Panel clock vias", "clk_vias", ("at most", 1), None, ""),
     ("Ground drop, J2 to J1", "GND J2 to J1", ("at most", 10), None, "mV"),
+    ("Input drop, J1 to F1 at 2.5 A", "VBUS J1 to F1 at 2.5 A", ("at most", 11.5), None, "mV"),
     ("+5V drop, F1 to J2", "+5V F1 to J2", ("at most", 10), None, "mV"),
     ("+3V3 drop, U2 to U3", "+3V3 U2 to U3", ("at most", 35), None, "mV"),
     ("Topmost copper, y (antenna)", "top_y", ("at least", 3), None, "mm"),
@@ -96,8 +98,8 @@ class ReportTests(unittest.TestCase):
 
     def test_judge_has_all_checks(self):
         checks = report.judge(values())
-        self.assertEqual(len(checks), 21)
-        self.assertEqual(sum(c["limit"] is not None for c in checks), 18)
+        self.assertEqual(len(checks), 22)
+        self.assertEqual(sum(c["limit"] is not None for c in checks), 19)
         self.assertEqual(sum(c["goal"] is not None for c in checks), 5)
         for check in checks:
             self.assertEqual(
@@ -107,7 +109,7 @@ class ReportTests(unittest.TestCase):
 
     def test_every_limit_goal_and_table_cell(self):
         checks = report.judge(values())
-        self.assertEqual(len(TABLE), 21)
+        self.assertEqual(len(TABLE), 22)
         self.assertEqual([c["label"] for c in checks], [row[0] for row in TABLE])
         text = report.markdown(values())
         lines = text.splitlines()
@@ -150,7 +152,7 @@ class ReportTests(unittest.TestCase):
             "| Signals without facing ground | 3.0 % | at most 5 % | at most 1.5 % | goal missed |",
             text,
         )
-        self.assertIn("**18 of 18 limits met, 4 of 5 goals met.**", text)
+        self.assertIn("**19 of 19 limits met, 4 of 5 goals met.**", text)
 
         vals = values(tight_mm=4.0)
         r = row("Longest run with a gap below 0.25 mm", vals)
@@ -180,7 +182,7 @@ class ReportTests(unittest.TestCase):
             "| +5V drop, F1 to J2 | not measured | at most 10 mV |  | **not measured** |",
             text,
         )
-        self.assertIn("**16 of 18 limits met, 4 of 5 goals met.**", text)
+        self.assertIn("**17 of 19 limits met, 4 of 5 goals met.**", text)
 
     def test_limit_missed_is_over_the_limit(self):
         vals = values(plane_pct=80.0, top_y=1.0, ground_pieces=2)
@@ -240,7 +242,7 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values())
         lines = text.splitlines()
         self.assertEqual(lines[0], "### Layout score")
-        self.assertEqual(lines[2], "**18 of 18 limits met, 5 of 5 goals met.**")
+        self.assertEqual(lines[2], "**19 of 19 limits met, 5 of 5 goals met.**")
         self.assertNotIn("Against", text)
         self.assertIn("| Check | Now | Limit | Goal | Result |", text)
         self.assertNotIn("| Check | Now | Limit | Goal | Result | Change |", text)
@@ -255,10 +257,10 @@ class ReportTests(unittest.TestCase):
     def test_summary_with_base_same(self):
         vals = values()
         text = report.markdown(vals, vals, "HEAD")
-        self.assertIn("**18 of 18 limits met, 5 of 5 goals met.** Against HEAD: no change.", text)
+        self.assertIn("**19 of 19 limits met, 5 of 5 goals met.** Against HEAD: no change.", text)
         self.assertIn("| Check | Now | Limit | Goal | Result | Change |", text)
         self.assertIn("| Board fact | Now | Base |", text)
-        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 21)
+        self.assertEqual(sum(line.endswith("| same |") for line in text.splitlines()), 22)
 
     def test_summary_with_better_and_worse(self):
         now = values(plane_pct=93.0, cut_mm=5.0)
@@ -514,7 +516,7 @@ class ReportTests(unittest.TestCase):
         key = "VBUS J1 to F1 at 2.5 A"
         got = report.drops(f"{key} | F1.1 11.90 mV\nVBUS J1 to F1 | F1.1 12.14 mV")
         self.assertEqual(got[key], 11.90)
-        self.assertFalse(report.rank(values(**got))["valid"])
+        self.assertFalse(report.rank(values(**{key: got[key]}))["valid"])
         self.assertFalse(report.rank(values(**{key: 11.51}))["valid"])
         self.assertTrue(report.rank(values(**{key: 11.50}))["valid"])
 
@@ -528,10 +530,11 @@ class ReportTests(unittest.TestCase):
             ]
         )
         got = report.drops(text)
-        self.assertEqual(set(got), {"GND J2 to J1", "+5V F1 to J2", "+3V3 U2 to U3"})
+        self.assertEqual(set(got), {"GND J2 to J1", "VBUS J1 to F1 at 2.5 A", "+5V F1 to J2", "+3V3 U2 to U3"})
         self.assertAlmostEqual(got["GND J2 to J1"], 2.39)
         self.assertAlmostEqual(got["+3V3 U2 to U3"], 21.68)
         self.assertIsNone(got["+5V F1 to J2"])
+        self.assertIsNone(got["VBUS J1 to F1 at 2.5 A"])
 
     def test_drops_all_three(self):
         text = "\n".join(
@@ -712,10 +715,11 @@ class ReportTests(unittest.TestCase):
             ("cap_way", 2.0, 33),
             ("usb_bare_mm", 1.0, 32),
             ("clk_bare_mm", 1.0, 32),
-            ("clk_vias", 1, 37),
+            ("clk_vias", 1, 36),
             ("GND J2 to J1", 4.0, 31),
+            ("VBUS J1 to F1 at 2.5 A", 4.60, 31),
             ("+5V F1 to J2", 6.0, 31),
-            ("+3V3 U2 to U3", 27.5, 32),
+            ("+3V3 U2 to U3", 27.5, 31),
             ("noise_pct", 13.5, 31),
             ("noise_clock_fast_pct", 12.4, 31),
             ("noise_latch_fast_pct", 15.3, 31),
