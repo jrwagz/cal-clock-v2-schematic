@@ -1104,6 +1104,7 @@ src = ["plan: Read GPIO9 on the serial line", "plan: GPIO9 0.16 to 0.34 V and 0.
 
 [[phase.step]]
 id = "TP15_1"
+quiet = true
 how = "meter"
 flows = "amps_1"
 ready = "<METER>"
@@ -1170,6 +1171,7 @@ min = 0.7
 
 [[phase.step]]
 id = "calibrate"
+quiet = true
 how = "auto"
 do = "calibrate"
 ask = "Work out offset and scale, store them in the board, and read the current again: error"
@@ -1191,6 +1193,7 @@ src = ["plan: **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending",
 
 [[phase.step]]
 id = "amps_2"
+quiet = true
 how = "meter"
 ready = "<OFF> TWO resistors side by side, the first meter in the + lead again. <ON>"
 send = "t0"
@@ -1834,6 +1837,7 @@ src = ["plan: `TP16` reads 0.07 to 0.09 V more than `C2.1`", "plan: 0.07 to 0.09
 
 [[phase.step]]
 id = "m3_ship_meter"
+quiet = true
 after = ["m3_A_2.1"]
 how = "meter"
 about = "supply"
@@ -2118,6 +2122,7 @@ src = ["plan: Write down the gap at `TP2`, not the one of the switch"]
 
 [[phase.step]]
 id = "gaps_edge"
+quiet = true
 how = "meter"
 ready = "The same switch. Set it to the shortest gap that reset the chip: 20 times. Then to a gap just under it: 20 times."
 ask = "How many of these 40 starts were bad (the chip hangs)? Only the number"
@@ -2172,6 +2177,7 @@ setup = "Supply A at J1, then the serial adapter again. Press RESET, WITHOUT BOO
 
 [[phase.step]]
 id = "flicker_second_{0}"
+quiet = true
 each = [["8", "2", "0 to 6", "7 or more"], ["7", "3", "0 to 7", "8 or more"]]
 boards = "first"
 after = ["flicker_blind"]
@@ -2577,6 +2583,7 @@ hours = 0.08
 
 [[phase.step]]
 id = "m14_taps_{0}"
+quiet = true
 each = [["4", "m14_slams_wall", "0.25"], ["6", "m14_slams_wall_4", "0.38"]]
 after_id = "{1}"
 boards = "first"
@@ -2584,7 +2591,7 @@ needs = ["m14_taps"]
 how = "auto"
 do = "taps"
 arg = ["20"]
-ready = "Has the sensor the threshold {0} now? If not, type quit. In a terminal: './build.sh monitor PORT', 'tap {0}', wait for 'Tap threshold {2} g', leave it, and start this program again. Do not switch the power off: that brings 9 back. The closed clock stands on the table."
+ready = "Has the sensor the threshold {0} now? If not, type quit. In a terminal: './build.sh monitor PORT', 'tap {0}', wait for 'Tap threshold {2} g', leave it, and start this program again. Power and adapter stay on: without power it is 9 again. The closed clock stands on the table."
 ask = "'tap {0}': 20 taps with a finger: how many are felt"
 expect = "18 to 20"
 own = "more than 20: one tap counts twice"
@@ -2603,7 +2610,7 @@ how = "auto"
 do = "false_taps"
 arg = ["5"]
 send = "t2 0.5; t3"
-ready = "Still 'tap {1}', the power was never off. Closed clock {2}. In the next 5 minutes: firm steps on the floor beside it, and 5 slammed doors. Do not touch the clock."
+ready = "Still 'tap {1}', power and adapter stayed on. Closed clock {2}. In the next 5 minutes: firm steps on the floor beside it, and 5 slammed doors. Do not touch the clock."
 ask = "'tap {1}': false taps from steps and doors, {2}"
 expect = "0 to 0"
 own = "0: none, as the plan says in words"
