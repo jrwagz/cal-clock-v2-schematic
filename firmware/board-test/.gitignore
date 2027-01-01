@@ -1,5 +1,6 @@
 .pio/
 boards/
 sdkconfig.board
+sdkconfig.matrixportal*
 managed_components/
 dependencies.lock
