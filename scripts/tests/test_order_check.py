@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -28,10 +29,10 @@ REF = {
     "net": {"U1.1": "A", "R1.1": "A", "J4.1": "A", "U1.2": "B", "R1.2": "B", "U1.3": "GND", "J4.2": "GND", "X1.2": "GND", "U1.4": "unconnected U1.4", "X1.1": "unconnected X1.1"},
     "pads": PADS,
     "drawings": {"C1": [["1", -1, 1], ["2", -1, -1], ["3", 1, -1], ["4", 1, 1]], "C2": [["1", -1, 0], ["2", 1, 0]]},
-    "names": {"C1": "CHIP", "C2": "10K"},
+    "names": {"C1": "CHIP", "C2": "10K"}, "packages": {"C1": "SO-4", "C2": "0805"},
     "board": [0, 0, 20, 20], "window": [12, 12, 16, 16], "logo": [1, 15, 5, 19], "holes": {"H1": (18, 2, 3.2)},
 }  # fmt: skip
-BOM = [{"Comment": "CHIP", "Designator": "U1", "LCSC Part #": "C1", "Quantity": "1"}, {"Comment": "10K", "Designator": "R1", "LCSC Part #": "C2", "Quantity": "1"}]
+BOM = [{"Comment": "CHIP", "Designator": "U1", "Footprint": "SO-4", "LCSC Part #": "C1", "Quantity": "1"}, {"Comment": "10K", "Designator": "R1", "Footprint": "0805", "LCSC Part #": "C2", "Quantity": "1"}]
 CPL = [{"Designator": "U1", "Mid X": "5", "Mid Y": "-5", "Rotation": "0.0", "Layer": "top"}, {"Designator": "R1", "Mid X": "5", "Mid Y": "-9", "Rotation": "0.0", "Layer": "top"}]
 VIA = (0.3, 7.5, -6, 7.5, -6)
 J4 = [(1.0, 10, y, 10, y) for y in (-5, -7.54)]
@@ -249,6 +250,8 @@ class TinyBoardTests(unittest.TestCase):
             ([chip, small | {"Quantity": "2"}], ("C2: quantity 2",)),
             ([chip, small | {"Designator": "R1, X1", "Quantity": "2"}], ("X1 is in the list, but must stay empty",)),
             ([chip, small, small], ("R1 is in two rows",)),
+            ([chip, small, small | {"Designator": "X1"}], ("C2 is in 2 rows", "text editor, never in Excel")),
+            ([chip, small | {"Footprint": "805"}], ("C2: the package is 0805 at JLCPCB, the row says 805", "text editor, never in Excel")),
             ([chip | {"Comment": "OTHER"}, small], ("C1 is CHIP at JLCPCB", "OTHER")),
             ([chip | {"Designator": "R1"}, small | {"Designator": "U1"}], ("R1 is C1, needs C2",)),
         ):
@@ -261,14 +264,20 @@ class TinyBoardTests(unittest.TestCase):
         self.b.ref["drawings"]["C1"] = []
         self.found("rotation", "NOT CHECKED")
 
-    def test_approved_substitute_is_a_note(self):
-        fitted, (other, name) = next((k, v) for k, v in order_check.SUBSTITUTES.items() if k == "C160390")
-        self.b.ref["parts"]["U1"] = (fitted, "U", True)
-        self.b.ref["drawings"][other] = []
-        self.b.bom[0] |= {"LCSC Part #": other, "Comment": name}
-        out, notes = self.b.check()
-        self.assertEqual(out, [])
-        self.assertIn("NOT CHECKED", notes[1])
+    def test_approved_substitutes_are_notes(self):
+        for changed in (("C160390",), ("C2913204",), ("C160390", "C2913204")):  # J5, U3, both
+            self.b = Board()
+            for row, (part, kind), fitted in zip(self.b.bom, (("U1", "U"), ("R1", "R")), ("C160390", "C2913204")):
+                other, name = order_check.SUBSTITUTES[fitted]
+                self.b.ref["parts"][part] = (fitted, kind, True)
+                self.b.ref["drawings"][fitted] = self.b.ref["drawings"][row["LCSC Part #"]]
+                self.b.ref["drawings"][other] = [] if fitted == "C160390" else self.b.ref["drawings"][fitted]
+                row["LCSC Part #"] = other if fitted in changed else fitted
+                row["Comment"] = name if fitted in changed else row["Comment"]
+            out, notes = self.b.check()
+            self.assertEqual(out, [], changed)
+            self.assertEqual(sum("is the approved substitute" in n for n in notes), len(changed))
+            self.assertEqual(sum("NOT CHECKED" in n for n in notes), "C160390" in changed)
 
     def test_netlist_and_schematic_differ(self):
         self.b.ref["net"]["Q9.1"] = "A"
@@ -281,6 +290,45 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(order_check.sort_files(names)[1], [])
         self.assertEqual(order_check.sort_files(names[1:])[1], ["F.Cu: 0 files, needs 1"])
         self.assertEqual(order_check.sort_files([*names, "x-In1.g1"])[1], ["x-In1.g1: JLCPCB gives no meaning to this name"])
+
+    def stops(self, read, data, *words):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "file"
+            path.write_bytes(data if isinstance(data, bytes) else data.encode())
+            with self.assertRaises(SystemExit) as e:
+                read(path)
+        for w in ("ORDER CHECK FAILED", *words):
+            self.assertIn(w, str(e.exception))
+
+    def test_a_file_that_is_no_list(self):
+        bom = 'Comment,Designator,Footprint,LCSC Part #,Quantity\r\n10K,"R1, R2",0805,C2,2\r\n'
+        cpl = "Designator,Mid X,Mid Y,Rotation,Layer\nU1,5.0,-5.0,0.0,top\n"
+        both = {"bom": order_check.BOM_COLUMNS, "cpl": order_check.CPL_COLUMNS}
+        for kind, text, words in (
+            ("bom", bom.replace(",", ";"), "the first line must be Comment,Designator"),
+            ("bom", bom.replace("LCSC Part #", "Number"), "the first line must be"),
+            ("bom", cpl, "the first line must be"),
+            ("cpl", cpl.replace(",", ";"), "the first line must be Designator,Mid X"),
+            ("bom", "", "the first line must be"),
+            ("bom", bom.replace('"', ""), "line 2: needs 5 values"),
+            ("bom", bom + ",,,,\r\n", "line 3: needs 5 values"),
+            ("bom", bom + "10K,R3\r\n", "line 3: needs 5 values"),
+            ("bom", bom.replace(",2\r", ",two\r"), "line 2: Quantity is 'two', not a number"),
+            ("cpl", cpl.replace("5.0,-5.0", '"5,0","-5,0"'), "line 2: Mid X is '5,0', not a number"),
+            ("bom", bom.splitlines()[0], "the list is empty"),
+            ("bom", b"PK\x03\x04\xff\xfe", "this is not a text file"),
+        ):
+            with self.subTest(words, text=text):
+                self.stops(lambda p: order_check.read_list(p, both[kind]), text, words, "Take the list of the release again", "text editor, never in Excel")
+
+    def test_a_proper_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "bom.csv"
+            path.write_bytes(b'\xef\xbb\xbfComment,Designator,Footprint,LCSC Part #,Quantity\r\n10K,"R1, R2",0805,C2,2\r\n')
+            self.assertEqual(order_check.read_list(path, order_check.BOM_COLUMNS), [{"Comment": "10K", "Designator": "R1, R2", "Footprint": "0805", "LCSC Part #": "C2", "Quantity": "2"}])
+
+    def test_a_list_in_the_place_of_the_zip(self):
+        self.stops(order_check.read_zip, "Comment,Designator\n", "is not a zip file", "GERBERS.zip BOM.csv CPL.csv")
 
     def test_drill_units_and_slots(self):
         text = "M48\n{}\nT1C{}\n%\nG90\nG05\nT1\nX{}Y{}\nG00X1.0Y2.0\nM15\nG01X3.0Y2.0\nM16\nG05\nM30\n"
