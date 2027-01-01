@@ -32,7 +32,8 @@ def wall(x0, y0, x1, y1, layers=(0, 1)):
     return {"net": "", "layers": list(layers), "keep": True, "poly": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
 
 
-def route(items, options=None, size=(20, 12), node=()):
+def route(items, options=None, size=(20, 12), node=(), board="", limit=120):
+    """(exit code, tracks, printed text). `board` names the board in the message when the router does not end."""
     w, h = size
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
@@ -41,7 +42,12 @@ def route(items, options=None, size=(20, 12), node=()):
         if options is not None:
             (t / "o.json").write_text(json.dumps(options))
             args = [t / "o.json"]
-        p = subprocess.run(["node", *node, JS, t / "i.json", t / "t.json", *args], capture_output=True, text=True, timeout=120)
+        try:
+            p = subprocess.run(["node", *node, JS, t / "i.json", t / "t.json", *args], capture_output=True, text=True, timeout=limit)
+        except subprocess.TimeoutExpired as e:
+            text = b"".join(x for x in (e.stdout, e.stderr) if x).decode(errors="replace")  # bytes, also with text=True
+            done = "written" if (t / "t.json").exists() else "not written"
+            raise AssertionError(f"route.js did not end within {limit} s. Board: {board or 'no name'}. Tracks: {done}. It printed:\n{text}") from None
         out = json.loads((t / "t.json").read_text()) if (t / "t.json").exists() else None
         return p.returncode, out, p.stdout + p.stderr
 
@@ -123,6 +129,32 @@ class Rounds(unittest.TestCase):
         self.assertEqual(few[0], 1)
         self.assertIn("ROUTING INCOMPLETE", few[2])
         self.assertIsNotNone(few[1])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
+class Ending(unittest.TestCase):
+    """Issue 185: process.exit() can wait forever for a compiler thread of Node. So route.js has to run to its end."""
+
+    def preload(self, text):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        js = Path(t.name) / "preload.js"
+        js.write_text(text)
+        return "-r", str(js)
+
+    def test_it_never_calls_exit(self):
+        guard = self.preload("process.exit = () => { console.log('process.exit called'); process.reallyExit(99); };\n")
+        for options, code, says in ((PLAIN | {"rounds": 1}, 1, "ROUTING INCOMPLETE"), (PLAIN | {"typo": 1}, 2, "Unknown option: typo"), (PLAIN, 0, "segs")):
+            got, out, text = route(crossing(), options, node=guard)
+            self.assertEqual((got, out is None), (code, code == 2), text)
+            self.assertIn(says, text)
+
+    def test_the_message_when_it_does_not_end(self):
+        hang = self.preload("process.on('exit', () => { for (;;); });\n")
+        with self.assertRaises(AssertionError) as e:
+            route(two_lines(), PLAIN, node=hang, board="seed 7", limit=5)
+        for part in ("within 5 s", "seed 7", "Tracks: written", "conflict cells", "segs"):
+            self.assertIn(part, str(e.exception))
 
 
 def crossing():
@@ -486,7 +518,7 @@ class OwnVias(unittest.TestCase):
             for n in range(9):
                 for c in range(3):
                     items.append(pad(f"N{n}", r.uniform(1, 19), r.uniform(1, 11), c, 0.4, 0.4, (r.randrange(2),)))
-            _, out, _ = route(items, PLAIN | {"back_cost": 30, "rounds": 12})
+            _, out, _ = route(items, PLAIN | {"back_cost": 30, "rounds": 12}, board=f"seed {seed}")
             for n in range(9):
                 v = sorted(set(map(tuple, vias(out, f"N{n}"))))
                 bad += [(seed, n, a, b) for a in v for b in v if a < b and math.dist(a, b) < 0.58]
