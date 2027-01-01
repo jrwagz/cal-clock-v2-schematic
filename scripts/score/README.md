@@ -14,6 +14,22 @@ explains how it is calculated. Its values are in % of the noise that the input i
 guaranteed to tolerate; above 100 % a wrong level is possible. Changes below 1 point
 in the crosstalk checks count as the same.
 
+## What the score covers
+
+The report now follows each USB wire from the socket through the protection chip to the processor.
+It adds the gaps in the ground under both sections and shows the worse wire. The board still reads
+0.00 mm. A test with gaps of 1.5 and 1 mm on one wire reads 2.5 mm and fails the 2 mm limit.
+
+Some boards leave out the current sensor U7 and its capacitor C14. The ground and pad checks used
+to ask for the missing sensor pins. The score skips a pair only when both parts are absent.
+Leaving out just one still fails. The tests try both mistakes.
+
+The old score started at the fuse. It missed a narrow stretch of copper between the USB socket J1
+and the fuse F1. At 2.5 A the board loses about 10.6 mV there. We allow about 10% more, rounded
+to the nearest half millivolt, for a limit of 11.5 mV. This is a budget for comparing layouts.
+Narrowing 1.05 mm of width to 0.55 mm on a copy passed the design checks but raised the loss
+to 11.91 mV. This calculation excludes the cable, socket contacts and fuse.
+
 ## Ranking two layouts
 
 `score.json` has a `rank` object for `now` and `base` (the latter is `null` without
@@ -25,17 +41,19 @@ in the crosstalk checks count as the same.
 4. Only if that is equal too, price and board size decide. The price is not part of
    this script.
 
+The [automatic router](../routing/auto/README.md) gives small misses the same weight as a hit when choosing a route. The report keeps the exact count.
+
 Each rank has these keys:
 
 - `valid`: true if every check with a limit meets it. A missing value does not count
   as meeting its limit.
 - `goals_met`: how many checks meet their goal.
-- `limits_used_pct`: the average used share of the 15 limits that have a continuous
+- `limits_used_pct`: the average used share of the 16 limits that have a continuous
   measure, as a whole number in %. For an "at most" limit above zero it is
   `100 * value / limit`; for an "at least" limit in % it is
   `100 * (100 - value) / (100 - limit)`. Pass-or-fail limits (exactly one ground
   piece, at most zero USB vias, and the topmost copper distance) are not in the
-  average. A lower `limits_used_pct` is better, and it is `null` if one of the 15
+  average. A lower `limits_used_pct` is better, and it is `null` if one of the 16
   values is missing.
 - `board_cm2`: the board area in cm², rounded to 0.1, or `null` if the board size is
   missing.
@@ -56,6 +74,7 @@ Each rank has these keys:
 | Panel clock without facing ground | HUB75 clock length with no facing ground; the clock needs a close return path. |
 | Panel clock vias | Vias on the panel clock; each one adds inductance and a stub. |
 | Ground drop, J2 to J1 | Ground voltage drop under panel current; bounce shifts logic levels. |
+| Input drop, J1 to F1 at 2.5 A | Voltage lost in the copper from the socket to the fuse. |
 | +5V drop, F1 to J2 | Supply drop to the panel connector; too much browns out the panel. |
 | +3V3 drop, U2 to U3 | Supply drop to the radio module; it needs 3.3 V within tolerance. |
 | Topmost copper, y (antenna) | Closest copper to the top edge; copper near the antenna detunes the radio. |

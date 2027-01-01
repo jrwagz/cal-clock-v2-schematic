@@ -41,8 +41,24 @@ a step on the front. No price is best on every placement, so the checks choose.
 and a price for a panel line above a supply track on the back, so that it crosses the track and does not follow it.
 The price is for each step, not for the longest gap: that would need a search that remembers its way.
 
-The best board has the fewest failed checks, then the fewest findings, then the most goals of the
-[layout score](../../score/), then the smallest share of the limits.
+The router first chooses the fewest failed checks, then the fewest findings. Next it takes the most
+ranking points, then the smallest share of the limits. The [layout score](../../score/) still shows
+which goals each board actually met. All limits stay in force.
+
+A small miss used to cost a whole goal. Now each goal earns one ranking point if the board meets it
+or misses by less than the amount below. At exactly that amount it earns no point. These estimates
+allow for small differences in how we measure the copper and calculate noise.
+
+| Goal | Smallest miss that costs a point |
+|---|---|
+| Signal length without ground opposite | 0.2 percentage points |
+| Longest cut in ground | 1 mm |
+| Longest run close to another wire | 0.5 mm |
+| Board edge without a ground via | 1 mm |
+| Worst noise with fast edges | 6 percentage points (10% of the 60% goal) |
+
+For example, 1.54% without ground still misses the 1.50% goal. Both earn a point.
+A test checks that 1.70% loses the point and that a failed limit still comes first.
 
 ## The board file
 
