@@ -170,7 +170,7 @@ Now do the first half of M2, with resistors instead of the panel.
 
 - **Cold:** black for 2 minutes (step 10). One thermocouple that shows 0.1 C: first on the can of C2, then on the board right beside it. Write both down.
 - **Warm:** after the 5 minutes at 0.5 A (step 11) the same again. The can has gained less than 1 C against the board.
-  **1 C or more:** hold 0.5 A for an hour, measure again, tell the owner.
+  **1 C or more:** hold 0.5 A for an hour, by hand: `watch 0` (otherwise the panel goes dark after 60 s), `t2 0.5`. Then measure again, tell the owner.
 - **Ripple, at the start of M9:** white at 0.5 A, tip on `C2.1`, ground spring on `C2.2`, AC, FFT of the scope. The line at 156 kHz is about 2 mV RMS if the panel has 470 uF of its own, 23 mV if it has none. Limit 10 mV (our choice).
   **Over 10 mV:** the panel has little capacitance of its own, and C2 works harder. Tell the owner.
 - A cool can proves nothing for [pictures with bright bars](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings).
@@ -460,7 +460,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 | Mean of the 3 front directions | -3 dB (+/-3) | More than 8 dB lower |
 | Mean of the 3 back directions | +2 dB (+/-3) | - |
 
-- **Do, by hand: does the lit panel disturb the receiver?** The signal strength does not show it. Closed clock, `t9 6 white` (the channel of the access point), access point moved away until `wifi=` is about -70 dBm. From a computer in the same network `ping -c 300 ADDRESS`, the address from the router's list. Expect 1 % lost or less (our choice).
+- **Do, by hand: does the lit panel disturb the receiver?** The signal strength does not show it. Closed clock, `watch 0` (otherwise the panel goes dark after 60 s), `t9 6 white` (the channel of the access point), access point moved away until `wifi=` is about -70 dBm. From a computer in the same network `ping -c 300 ADDRESS`, the address from the router's list. Expect 1 % lost or less (our choice).
   More: `clock 8`, then `t9 6 white` again, and 300 pings. Then `clock 10`, `drive 0`, `t9 6 white`, and again: each setting makes the panel dark, so it comes before `t9`. One helps: the panel's lines disturb the radio (calculated: probably under 1 dB, far more at worst). Tell the owner. Afterwards RESET.
 - **Outside:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
 - Later, with the first case: [the clock on a wall, and light on the wall](prototype-test-models.md#m12-wi-fi-signal).

@@ -1460,7 +1460,7 @@ how = "look"
 unsure = true
 send = "t2 0.5"
 ask = "C2 again, the same two places: has the can gained less than 1 C against the board since c2_cold?"
-bad = "Hold 0.5 A for an hour, measure again, tell the owner."
+bad = "Hold 0.5 A for an hour: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s), 't2 0.5'. Measure again, tell the owner."
 src = ["plan: - **Warm:** after the 5 minutes at 0.5 A (step 11) the same again. The can has gained less than 1 C against the board"]
 min = 1
 
@@ -2861,9 +2861,9 @@ id = "warm_pixels"
 how = "look"
 send = "clock 20; t6"
 wait = 10
-ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, 1 hour of 't5 1.0' from a terminal, then this command again."
+ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s) and 1 hour of 't5 1.0', then this command again."
 ask = "Can of U3 over 50 C, 20 MHz for 10 minutes: not one wrong pixel?"
-bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'clock 16', 't6'."
+bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'watch 0' (otherwise the panel goes dark after 60 s), 'clock 16', 't6'."
 src = ["plan: Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
 
 [[phase.step]]
