@@ -48,7 +48,7 @@ script. Paths and commands are from the repo root.
 - `scripts/order_check.py` reads the finished zip, `bom.csv` and `positions.csv` as the factory does, without the board file, and compares nets, holes, pads, paste, parts and rotations with the schematic. `scripts/fab_outputs.py` runs it at its end, so each release does too.
   It stops at a list that JLCPCB would not read in full: a part number in two rows, a package that is not JLCPCB's own (Excel turns 0805 into 805), or other columns. Change a list only in a text editor.
   It compares rotations with JLCPCB's own part drawings in `scripts/jlc_pads.json`. After a new part number, run `uv run scripts/order_check.py --add-drawings`. An approved substitute also needs a line in its `SUBSTITUTES`.
-  Only JLCPCB's order preview can decide these: the turn of C2, D1, D3 and D4 (two pads, so a wrong turn still looks well soldered), the four plated slots of J1, and pin 1 of J5 if its substitute C51940129 is fitted (JLCPCB has no drawing of it).
+  Only JLCPCB's order preview can decide these: the turn of C2, D1, D3, D4 and D7 (two pads, so a wrong turn still looks well soldered), the four plated slots of J1, and pin 1 of J5 if its substitute C51940129 is fitted (JLCPCB has no drawing of it). Look at pin 1 of U3 too if its substitute C2913201 is fitted: it fits JLCPCB's drawing, but it is not in `TURN` of `scripts/fab_outputs.py`.
 - Project symbols are in `CalClock.kicad_sym`. No pin may be Unspecified: ERC
   treats that as an error. Give imported symbols real pin types.
 

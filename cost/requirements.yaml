@@ -99,7 +99,7 @@ lines:
     substitutes: []
     combine:
       U8: "No. It is the only chip that senses light."
-    only_source: "No other part with these pads is known. If it is out of stock, U8 and C15 stay empty, and the clock runs at a fixed brightness until they are fitted by hand. The side-view VEML7700-TR (C504893) needs other pads."
+    only_source: "No other part with these pads is known. If it is sold out at the order of the first five boards, the order waits for it (owner, Jan 1, 2027). The side-view VEML7700-TR (C504893) needs other pads."
 
   - id: motion-sensor
     refs: [U9]
