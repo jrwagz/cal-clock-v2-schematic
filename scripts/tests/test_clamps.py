@@ -64,3 +64,25 @@ class Clamps(unittest.TestCase):
         for pad in copper[2:]:
             broken = dict(g, copper=[p for p in copper if p != pad])
             self.assertIn("branch no path", next(clamps.findings(broken)))
+
+    def test_worse_button_contact_sets_branch_length(self):
+        for short in ("SW2.1", "SW2.2"):
+            with self.subTest(short=short):
+                g = button(branch=3)
+                # Only this contact passes D6 on its way to the processor.
+                g["copper"] = [e for e in g["copper"] if e["name"] != short]
+                g["copper"].extend([rect(short, "boot", 4, 4), rect("", "boot", 4, 3, .4, 1)])
+                _, _, branch, _ = next(clamps.paths(g))
+                self.assertAlmostEqual(branch, 3.0, delta=.1)
+
+    def test_second_usb_contact_loses_its_own_track(self):
+        copper = [rect("U1.2", "GND", 0, 6), rect("via", "GND", .3, 6)]
+        for y, (a, b, pin, out, cpu) in enumerate(clamps.USB):
+            copper.extend([rect(a, a, 0, y), rect(pin, a, .3, y), rect(b, a, 2, y),
+                           rect(out, out, 3, y), rect(cpu, out, 3.3, y)])
+        tracks = [rect("", a, .6, y, 1.5) for y, (a, *_) in enumerate(clamps.USB)]
+        g = dict(layers=["F"], copper=copper + tracks)
+        self.assertEqual(list(clamps.findings(g)), [])
+        for remaining in tracks:
+            broken = dict(g, copper=copper + [remaining])
+            self.assertIn("branch no path", next(clamps.findings(broken), ""))
