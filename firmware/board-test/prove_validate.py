@@ -131,7 +131,7 @@ class Script:
             if kind == "point:room" and name == "heat_T2":
                 self.set(chip=32)  # no "ready" before it. 30 - 32 + 2 = 0: 3 more than with Wi-Fi
             return "25 C" if kind == "point:room" else f"{self.point(step, kind[6:]):g} C"
-        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "placed": "ok", "loud": "66 dB", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
+        return {"look": "yes", "confirm": "yes", "again": "no", "port": "/dev/fake", "only": "yes", "cc1": "1.7 V", "cc2": "0.02 V", "note": "FM6124, 74HC245", "turn": "ok", "shown": "ok", "which": "200", "night": "yes", "room": "24 C", "power": "ok", "tapped": "ok", "silent": "100 mA", "sounding": "162 mA", "bz_before": "45 C", "bz_after": "52 C", "pitch": "2700", "placed": "ok", "loud": "67.5 dB", "wifi": AP, "password": PASSWORD, "channel": "6"}[kind]
 
     @staticmethod
     def point(step, name):
@@ -942,6 +942,31 @@ def needless(M=V):
     return bad
 
 
+def close_calls(M=V):
+    """A reading near its limit is TOO CLOSE, neither PASS nor OUTSIDE: no GOOD board, its own place on the page, what comes `after` stays open. The black current: 0.05 A between two boards shows."""
+    steps, bad = M.load_steps("first"), []
+    by = {s["id"]: s for s in steps}
+    run = types.SimpleNamespace(folder=None, file=None)
+    for name, readings in (
+        ("m3_ship", ((3.99, "STOP"), (4.54, "OUTSIDE"), (4.56, "TOO CLOSE"), (4.64, "TOO CLOSE"), (4.66, "PASS"))),
+        ("m7_worst", ((0.79, "PASS"), (0.81, "TOO CLOSE"), (1.39, "TOO CLOSE"), (1.41, "OUTSIDE"))),
+        ("m13_closed", ((3.9, "PASS"), (4.1, "TOO CLOSE"), (7.9, "TOO CLOSE"), (8.1, "OUTSIDE"))),
+        ("flicker_blind", ((6, "PASS"), (7, "TOO CLOSE"), (8, "TOO CLOSE"), (9, "OUTSIDE"))),
+    ):
+        bad += [f"{name} {v}: {got}, not {want}" for v, want in readings if (got := M.Run.judge(run, by[name], v)) != want]
+    with tempfile.TemporaryDirectory() as d:
+        f = M.File(d, "4")
+        f.data |= {"role": "first", "results": {s["id"]: {"result": "PASS", "value": None, "note": "", "time": "2026-12-30T10:00"} for s in steps}}
+        f.put(by["flicker_blind"], "TOO CLOSE", 8)
+        bad += [] if M.verdict(steps, f)[0] == "WORKS, WITH QUESTIONS" and "**Too close to call" in M.report(f) else ["too close, and the page does not say so"]
+        bad += ["the second person is not asked"] if "flicker_blind" in M.blockers(by["flicker_second_8"], steps, f) else []
+        said, _ = main_of(M, d, "", "--accept", "flicker_blind", "--why", "test")
+        bad += [] if V.File(d, "4").result("flicker_blind") == "ACCEPTED" else [f"cannot be accepted: {said[-200:]}"]
+    for name in ("black_supply_cold", "black_panel_cold", "black_supply_warm", "black_panel_warm"):
+        bad += [f"{name}: {values}" for values, want in (((0.23, 0.27), False), ((0.23, 0.25, 0.28), True), ((0.23, 0.35), True)) if M.differs(by[name], values) != want]
+    return bad
+
+
 class Slow(Script):
     """Thinks for 70 s (of the board) at the first question while the panel runs."""
 
@@ -1042,6 +1067,13 @@ TOOL_FAULTS = [
     ("--first forgotten: no way out", "To start again: delete", "Not"),
     ("a step that is not needed keeps the board open", 'if result == "SKIPPED" and step.get("optional"):', "if False:"),
     ("what needs it stays open", 'if v in ("LIMIT", "NOT NEEDED")}', 'if v == "LIMIT"}'),
+    ("too close is a PASS", 'return "TOO CLOSE"', 'return "PASS"'),
+    ("too close is not looked at", 'if step.get("close") and', "if False and"),
+    ("too close still makes a GOOD board", 'if v in ("OUTSIDE", "TOO CLOSE", "ACCEPTED")]', 'if v in ("OUTSIDE", "ACCEPTED")]'),
+    ("too close is not on the page", '("Too close to call: this reading decides nothing", ("TOO CLOSE",)), ', ""),
+    ("too close closes what comes after it", '(*OK, "OUTSIDE", "TOO CLOSE")', '(*OK, "OUTSIDE")'),
+    ("too close cannot be accepted", 'not in ("OUTSIDE", "TOO CLOSE") or', '!= "OUTSIDE" or'),
+    ("a black current 0.05 A apart is not shown", 'if "differ" in step:', "if False:"),
     ("the printed names are missing", 'if name in step["print"] else ""', 'if False else ""'),
 ]
 
@@ -1098,7 +1130,7 @@ def main():
         failed += bool(problems)
         print(f"{'FAILED' if problems else 'ok    '}  {name}{detail}", *problems[:60], sep="\n        " if problems else "", flush=True)
 
-    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("silence and tones with a slow person", tones()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless())
+    tell("gates", gates()), tell("answers", answers()), tell("arithmetic", arithmetic()), tell("the chip's own sensor", chip_sensor()), tell("ten minutes of tone", long_tone()), tell("silence and tones with a slow person", tones()), tell("a command without an answer", asked_again()), tell("the start text after a power switch", power_in_hand()), tell("the closed clock against the open board", quieter()), tell("the order of the blind test", blind_order()), tell("nobody there", nobody()), tell("--accept, --redo", commands()), tell("--redo and --first ask or explain", clears()), tell("printed names", names()), tell("a step that this panel does not need", needless()), tell("too close to call, and the black current", close_calls())
     work = tempfile.mkdtemp()
     try:
         fakes = {"good": compile_fake(work, "good")}
@@ -1158,7 +1190,7 @@ def main():
             tell("buzzer and U9: missing, wrong identity, a tone that never ends, a tap during the tone", fitted)
             slipped, *slips = [s.result() for s in slips]
             tell("no contact, one meter, a break in the middle of a part", slipped)
-            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or tones(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
+            missed = [f[0] for f in TOOL_FAULTS if not (arithmetic(M := broken(f)) or chip_sensor(M) or long_tone(M) or tones(M) or asked_again(M) or power_in_hand(M) or quieter(M) or names(M) or needless(M) or close_calls(M) or answers(M) or clears(M) or reports(good, M) or gates(M))]  # the slow one last
             slow = list(zip(PART_FAULTS + WATCH_FAULTS + STRANGER_FAULTS + BLIND_FAULTS + NIGHT_FAULTS + START_FAULTS + TURN_FAULTS, parts + mutants + slips + blind + dark + starters + turners, strict=True)) + [(f, blind_order(broken(f))) for f in ORDER_FAULTS]
             missed += [f[0] for f, problems in slow if not problems]
             if "-v" in sys.argv:
