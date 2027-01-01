@@ -34,7 +34,8 @@
     "slide": 10,
     "repair": 2,
     "near": { "times": 2.5 },
-    "longest": 5.5
+    "longest": 5.5,
+    "apart": 2.0
   },
   "tries": [
     { "first": [], "back_factor": [{ "nets": "^\\+3V3$", "factor": 0.15 }, { "nets": "^(HUB_(R|G|B|A|C|D|LAT|OE|CLK)|[RGB][12]_MCU|RGB_DATA)", "factor": 10 }], "over": 32 },

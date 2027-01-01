@@ -81,6 +81,7 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `slide` | Price for a step beside an own pad with a gap below 0.1 mm, which no fab can etch. If set, `noise` does not count inside own pads | 0 |
 | `own_via` | Smallest distance between two vias of one net, in mm | 0.58 |
 | `longest` | How far a track may go on the back from where it left the front, in mm, with its branches. A net that then has no way is reported as open. It keeps the slots in the ground of the back short | 0: no limit |
+| `apart` | Smallest distance between two dives of one net to the back, in mm from middle to middle. For a `twin` net 0.7 mm more. The score counts two slots in the ground as one if less than 1.0 mm of ground lies between them, and a slot reaches 0.5 mm from the middle of a via (copper 0.3, clearance of the pour 0.2): so 2.0 | 0: no limit |
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
 | `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py` | off |
