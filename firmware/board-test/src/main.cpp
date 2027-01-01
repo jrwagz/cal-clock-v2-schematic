@@ -35,6 +35,12 @@ using namespace core;
 
 int lcd_div_num = 16;
 
+#ifdef MATRIXPORTAL
+constexpr bool ON_PORTAL = true;
+#else
+constexpr bool ON_PORTAL = false;
+#endif
+
 // ---- OE. The display library never gets this pin: it is told "no OE", and we connect its OE signal ourselves.
 static const int LINES[] = {PIN_R1, PIN_G1, PIN_B1, PIN_R2, PIN_G2, PIN_B2, PIN_A, PIN_B, PIN_C, PIN_D, PIN_LAT, PIN_CLK};
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
@@ -127,7 +133,7 @@ static void guard_task(void *) {
     TickType_t t = xTaskGetTickCount();
     for (;;) {
         int mv = 0;
-        const bool ok = adc_mv(PIN_PANEL_I, cali_i, mv);
+        const bool ok = PIN_PANEL_I < 0 || adc_mv(PIN_PANEL_I, cali_i, mv);  // without a sensor only the hang is watched
         portENTER_CRITICAL(&mux);
         const Want w = shared;
         const Cal cal = shared_cal;
@@ -151,8 +157,9 @@ static void guard_task(void *) {
 // ---- T7: six lines from one register write, 1 MHz, on CPU 1. Interrupts make short pauses.
 static volatile bool six;
 static void IRAM_ATTR six_task(void *) {
-    constexpr uint32_t mask = 1u << PIN_R1 | 1u << PIN_G1 | 1u << PIN_B1 | 1u << PIN_R2 | 1u << PIN_G2 | 1u << PIN_B2;
-    static_assert(PIN_R1 < 32 && PIN_G1 < 32 && PIN_B1 < 32 && PIN_R2 < 32 && PIN_G2 < 32 && PIN_B2 < 32);
+    constexpr uint32_t mask = 1u << PIN_R1 % 32 | 1u << PIN_G1 % 32 | 1u << PIN_B1 % 32 | 1u << PIN_R2 % 32 | 1u << PIN_G2 % 32 | 1u << PIN_B2 % 32;
+    constexpr int bank = PIN_R1 / 32;
+    static_assert(PIN_G1 / 32 == bank && PIN_B1 / 32 == bank && PIN_R2 / 32 == bank && PIN_G2 / 32 == bank && PIN_B2 / 32 == bank);
     constexpr uint32_t HALF = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ / 2;  // 0.5 us
     for (;;) {
         uint32_t t = esp_cpu_get_cycle_count();
@@ -162,9 +169,11 @@ static void IRAM_ATTR six_task(void *) {
             if (esp_cpu_get_cycle_count() - t > HALF) t = esp_cpu_get_cycle_count();  // late: do not catch up
         };
         while (six) {
-            GPIO.out_w1ts = mask;
+            if (bank) GPIO.out1_w1ts.val = mask;
+            else GPIO.out_w1ts = mask;
             wait();
-            GPIO.out_w1tc = mask;
+            if (bank) GPIO.out1_w1tc.val = mask;
+            else GPIO.out_w1tc = mask;
             wait();
         }
         vTaskDelay(5);
@@ -423,14 +432,14 @@ static Pins measure() {
     int edges = 0, high = 0, all = 0;
     bool was = true;
     const int64_t t1 = esp_timer_get_time();
-    while (esp_timer_get_time() - t1 < 20000) {
+    while (PIN_BUZZER >= 0 && esp_timer_get_time() - t1 < 20000) {
         const bool now = gpio_get_level((gpio_num_t)PIN_BUZZER);
         edges += now && !was;
         high += now, all++;
         was = now;
     }
     p.tone_khz = edges / 20.f;
-    p.tone_high = 100.f * high / all;
+    p.tone_high = PIN_BUZZER >= 0 ? 100.f * high / all : 0;
     p.inverted = GPIO.func_out_sel_cfg[PIN_CLK].inv_sel;
     gpio_drive_cap_t d;
     gpio_get_drive_capability((gpio_num_t)PIN_CLK, &d);
@@ -652,7 +661,7 @@ static void info() {
 
 static void publish() {
     static Sim sim = Sim::OFF;
-    if (c.want.sim != sim) {
+    if (PIN_PANEL_I >= 0 && c.want.sim != sim) {
         sim = c.want.sim;
         gpio_pulldown_en((gpio_num_t)PIN_PANEL_I);  // an open pin must read 0, not anything
     }
@@ -732,7 +741,7 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
     shown.lux = lx;
     shown.chip = chip;
     shown.online = heard;
-    shown.motion = read_g(c, shown.g);
+    shown.motion = !ON_PORTAL && read_g(c, shown.g);
     shown.taps = ear.taps;
     shown.during = ear.during;
     shown.rssi = rssi;
@@ -750,12 +759,56 @@ static void status(uint32_t now, temperature_sensor_handle_t temp) {
 static FILE *log_to;
 static int log_uart(const char *format, va_list a) { return vfprintf(log_to, format, a); }
 
+// ---- Which board is this? The Matrix Portal S3 has a motion sensor LIS3DH at 0x19 on GPIO16 and 17. On our board these are two colour
+// lines, which may move while OE is high. GPIO14 and 21 are OE and E on one board, LAT and OE on the other: nothing drives them new before this.
+static bool lis3dh() {
+    esp_log_level_set("i2c.master", ESP_LOG_NONE);
+    i2c_master_bus_config_t b = {};
+    b.i2c_port = I2C_NUM_0;
+    b.sda_io_num = GPIO_NUM_16;
+    b.scl_io_num = GPIO_NUM_17;
+    b.clk_source = I2C_CLK_SRC_DEFAULT;
+    b.glitch_ignore_cnt = 7;
+    b.flags.enable_internal_pullup = true;
+    i2c_master_bus_handle_t bus;
+    i2c_master_dev_handle_t dev;
+    ESP_ERROR_CHECK(i2c_new_master_bus(&b, &bus));
+    i2c_device_config_t d = {};
+    d.device_address = 0x19;
+    d.scl_speed_hz = 100000;
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &d, &dev));
+    const uint8_t who_am_i = 0x0f;
+    uint8_t id = 0;
+    bool yes = false;
+    for (int i = 0; i < 3 && !yes; i++) yes = i2c_master_transmit_receive(dev, &who_am_i, 1, &id, 1, 20) == ESP_OK && id == 0x33;
+    ESP_ERROR_CHECK(i2c_master_bus_rm_device(dev));
+    ESP_ERROR_CHECK(i2c_del_master_bus(bus));
+    return yes;
+}
+// Nothing more starts: no display, no radio, no command
+[[noreturn]] static void wrong_board() {
+    for (;;) {
+        print("WRONG BOARD: %s. Nothing is driven, and no command works. %s\r\n",
+              ON_PORTAL ? "this program is for the Adafruit Matrix Portal S3, and its motion sensor does not answer" : "this is an Adafruit Matrix Portal S3, and the program is for the clock board",
+              ON_PORTAL ? "For the clock board: ./build.sh upload" : "Load: ./build.sh matrixportal upload PORT");
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
 extern "C" void app_main(void) {
     log_to = fopen("/dev/uart/0", "w");
     assert(log_to);
     setvbuf(log_to, nullptr, _IOLBF, 128);
     esp_log_set_vprintf(log_uart);
-    lines_low(c.drive);
+    const bool right = !ON_PORTAL || lis3dh();
+    if (ON_PORTAL && right) {
+        gpio_set_level(GPIO_NUM_21, 0);  // PIN_E: ground in the panel
+        gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT);
+    } else if (ON_PORTAL) {  // not our OE, then: let go of it
+        gpio_reset_pin((gpio_num_t)PIN_OE);
+        if (PANEL_OE_TOO) gpio_reset_pin(GPIO_NUM_14);
+    }
+    if (right) lines_low(c.drive);
     ESP_ERROR_CHECK(esp_brownout_register_callback(on_brownout));
 
     const uart_config_t uart = {.baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE, .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
@@ -767,6 +820,7 @@ extern "C" void app_main(void) {
 
     usb_serial_jtag_driver_config_t usb = {.tx_buffer_size = 4096, .rx_buffer_size = 512};
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
+    if (!right) wrong_board();
 
     if (nvs_flash_init() != ESP_OK) {
         nvs_flash_erase();
@@ -779,19 +833,21 @@ extern "C" void app_main(void) {
 
     const adc_oneshot_unit_init_cfg_t unit = {.unit_id = ADC_UNIT_1, .clk_src = ADC_RTC_CLK_SRC_DEFAULT, .ulp_mode = ADC_ULP_MODE_DISABLE};
     ESP_ERROR_CHECK(adc_oneshot_new_unit(&unit, &adc));
-    cali_i = adc_pin(PIN_PANEL_I, ADC_ATTEN_DB_12);
+    if (PIN_PANEL_I >= 0) cali_i = adc_pin(PIN_PANEL_I, ADC_ATTEN_DB_12);
     gpio_set_direction((gpio_num_t)PIN_USER, GPIO_MODE_INPUT);  // R8 pulls it up
     gpio_pullup_en((gpio_num_t)PIN_USER);                      // for a development board without R8
     led_start();
     veml_start();
-    c.real_board = veml_read(7, c.u8_id);  // U8
-    c.u9_id = u9_identity();
-    gpio_set_direction((gpio_num_t)PIN_MOTION_INT, GPIO_MODE_INPUT);
-    gpio_pulldown_en((gpio_num_t)PIN_MOTION_INT);  // a board without U9: an open pin must not look like taps
-    gpio_set_intr_type((gpio_num_t)PIN_MOTION_INT, GPIO_INTR_POSEDGE);
-    ESP_ERROR_CHECK(gpio_install_isr_service(0));
-    ESP_ERROR_CHECK(gpio_isr_handler_add((gpio_num_t)PIN_MOTION_INT, on_motion, nullptr));
-    beep_start();
+    c.real_board = veml_read(7, c.u8_id) && !ON_PORTAL;  // U8. Not a breakout board of this sensor
+    if (!ON_PORTAL) c.u9_id = u9_identity();
+    if (PIN_MOTION_INT >= 0) {
+        gpio_set_direction((gpio_num_t)PIN_MOTION_INT, GPIO_MODE_INPUT);
+        gpio_pulldown_en((gpio_num_t)PIN_MOTION_INT);  // a board without U9: an open pin must not look like taps
+        gpio_set_intr_type((gpio_num_t)PIN_MOTION_INT, GPIO_INTR_POSEDGE);
+        ESP_ERROR_CHECK(gpio_install_isr_service(0));
+        ESP_ERROR_CHECK(gpio_isr_handler_add((gpio_num_t)PIN_MOTION_INT, on_motion, nullptr));
+    }
+    if (PIN_BUZZER >= 0) beep_start();
     temperature_sensor_handle_t temp;
     const temperature_sensor_config_t range = TEMPERATURE_SENSOR_CONFIG_DEFAULT(20, 100);
     ESP_ERROR_CHECK(temperature_sensor_install(&range, &temp));
@@ -803,6 +859,9 @@ extern "C" void app_main(void) {
     last = Last{};
     last.magic = LAST_MAGIC;
     print("\r\n\r\nCalClock board test firmware %s, " __DATE__ "\r\n", VERSION);
+#ifdef PROGRAM
+    print("Made for the ADAFRUIT MATRIX PORTAL S3, and its motion sensor answers. Program: " PROGRAM "\r\n");
+#endif
     info();
 
     main_beat = ms();

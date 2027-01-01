@@ -10,6 +10,21 @@
 
 namespace core {
 
+// PORTAL: the Adafruit Matrix Portal S3 drives a real panel. No current sensor, no buzzer, no U9, no D2.
+// Its bench program (pins_matrixportal_bench.h) never lights a panel, so there every rule is the one of our own board.
+#if defined(MATRIXPORTAL_BENCH)
+constexpr bool PORTAL = false;
+#define PROGRAM "matrixportal_bench"
+#define WHERE "PORTAL-BENCH, no panel: "
+#elif defined(MATRIXPORTAL)
+constexpr bool PORTAL = true;
+#define PROGRAM "matrixportal"
+#define WHERE "PORTAL "
+#else
+constexpr bool PORTAL = false;
+#define WHERE ""
+#endif
+
 constexpr const char *VERSION = "1.6";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
@@ -33,6 +48,13 @@ constexpr int T1_LEVEL = 8;
 constexpr int BRIGHT_LEVEL = 8;       // of 48 to 56: from here GPIO9 must have risen ...
 constexpr float RISE_MV = 20;         // ... by 40 mA over black
 constexpr float FULL_SCALE_MV = 3000;  // 6 A: impossible
+// Without a current sensor only the brightness limits the current. The OE pulse is level / 64 of the time at most, so the panel takes at most
+// WORST_IDLE_A + WORST_PEAK_A x level / 64: 0.45 A at level 5, and after "allow" 2.05 A at level 32.
+constexpr float WORST_PEAK_A = 3.8f;  // plan, M2
+constexpr float WORST_IDLE_A = 0.15f;  // assumed: "black" on the meter must not be more
+constexpr int FREE_LEVEL = 5, MOST_LEVEL = 32;
+static_assert(WORST_IDLE_A + WORST_PEAK_A * FREE_LEVEL / 64 < 0.5f && WORST_IDLE_A + WORST_PEAK_A * MOST_LEVEL / 64 < SET_MAX_A);
+#define NO_SENSOR "NO CURRENT SENSOR: only your meter protects the panel"
 
 enum class Trip : uint8_t { NONE, OVER, STUCK_HIGH, STUCK_LOW, HANG, NO_ADC, CRASH, SILENT };
 inline const char *trip_text(Trip t) {
@@ -253,6 +275,7 @@ struct Guard {
         bad = adc_ok ? 0 : bad + 1;
         if (!w.lit) return Trip::NONE;
         if (since(now, main_beat) > HANG_MS) return Trip::HANG;
+        if (PORTAL) return Trip::NONE;  // nothing to measure
         if (bad > 20) return Trip::NO_ADC;
         if (!avg.full()) return Trip::NONE;
         const float m = avg.mean();
@@ -314,6 +337,7 @@ class Control {
     uint32_t tap_id = 0;      // changes when U9 must be set up again and the count starts at 0
     int watch_s = 0;          // "watch": dark after this silence; 0 = off
     char ask = 0;             // 'i' info, 'p' pins, 'j' joints: the main loop measures and answers
+    uint8_t level_set = 0;    // PORTAL: the brightness of every picture, "level"
     float target = 0;
     char say[960] = "";
 
@@ -325,6 +349,12 @@ class Control {
         watch_s = 0;
         shown = heard = now;
         int n = snprintf(say, sizeof say, "Start after %s. Dark, mode T0. Type help.", reset_text(why));
+        if (PORTAL) {
+            level_set = FREE_LEVEL;
+            n += snprintf(say + n, sizeof say - n, "\r\n" NO_SENSOR ". Level 1 to %d; up to %d after \"allow\".", FREE_LEVEL, MOST_LEVEL);
+            if (why >= Reset::SOFTWARE && last.magic == LAST_MAGIC) snprintf(say + n, sizeof say - n, "\r\nBefore the restart: T%d, level %d, protection: %s.", last.mode, last.level, trip_text(last.trip));
+            return;
+        }
         if (why >= Reset::SOFTWARE && last.magic == LAST_MAGIC)
             snprintf(say + n, sizeof say - n, "\r\nBefore the restart: T%d, level %d, %.2f A, protection: %s.", last.mode, last.level, last.amps, trip_text(last.trip));
     }
@@ -334,6 +364,10 @@ class Control {
         enter(0, now);
         want.allowed = false;
         reached = 0;
+        if (PORTAL) {
+            level_set = FREE_LEVEL;
+            return (void)snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d. \"allow\" is off again.", trip_text(why), was, lvl);
+        }
         snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d, %.2f A. \"allow\" is off again.", trip_text(why), was, lvl, amps);
     }
 
@@ -360,6 +394,7 @@ class Control {
             }
             return;
         }
+        if (PORTAL) return rise(now);
         if (!climbing || !fresh) return;
         const float a = limit_a(mv, st.cal);
         if (want.level == 0) {
@@ -424,6 +459,8 @@ class Control {
             ask = w[0][0];
             return;
         }
+        if (PORTAL && (is(0, "joints") || is(0, "tone") || is(0, "tap") || is(0, "cal") || is(1, "panel") || is(1, "stuck"))) return no("not on this board");
+        if (PORTAL && is(0, "level")) return set_level(n, w, now);
         if (is(0, "joints") && n == 1) {
             if (!real_board) return no("U8 does not answer, so this may be a development board: it has none of our resistors, and nobody knows what hangs on its pins. Nothing judged, no pin touched");
             if (mode || want.lit || want.tone_hz) return no("joints only in T0 and without a tone: type t0 first");
@@ -433,6 +470,7 @@ class Control {
         if (is(0, "allow") && n == 1) {
             if (want.sim != Sim::OFF) return no("no allow with the simulated panel: restart first");
             want.allowed = true;
+            if (PORTAL) return ok("Level 6 to 32 is allowed until the next restart or \"forbid\". Watch the meter");
             return ok("White over 1.0 A is allowed until the next restart, \"forbid\" or protection");
         }
         float v = 0;
@@ -468,6 +506,10 @@ class Control {
         if (is(0, "forbid") && n == 1) {
             settings(now);
             want.allowed = false;
+            if (PORTAL) {
+                level_set = FREE_LEVEL;
+                return ok("Dark. Level 5 at most");
+            }
             return ok("Dark. White over 1.0 A is refused");
         }
         if (is(0, "clock")) {
@@ -550,6 +592,33 @@ class Control {
     uint32_t tone_left = 0, tone_since = 0;  // ms after this piece
     uint32_t tx_since = 0, heard = 0, shown = 0;
 
+    // PORTAL: climb to the level that was set, not to a current
+    void rise(uint32_t now) {
+        if (!climbing || since(now, want.changed) < (want.level ? STEP_MS : BASE_MS)) return;
+        if (want.level < std::min<int>(level_set, max_level(mhz))) {
+            want.level++;
+            want.changed = now;
+            return;
+        }
+        climbing = false;
+        holding = true;
+        if (mode == 2 && want.pic == Pic::WHITE) reached = want.level;
+        snprintf(say, sizeof say, "T%d holds level %d of %d. Read the meter.", mode, want.level, max_level(mhz));
+    }
+    void set_level(int n, char **w, uint32_t now) {
+        float v = 0;
+        if (n != 2 || !number(w[1], v) || v != std::floor(v) || v < 1 || v > MOST_LEVEL) return no("level 1 to 32");
+        if (v > FREE_LEVEL && !want.allowed) return no("over level 5 only after the command allow");
+        level_set = (uint8_t)v;
+        reached = 0;
+        if (mode == 3) settings(now);  // it blinks at the old level
+        else if (climbing || holding) {
+            if (want.level > level_set) want.level = level_set, want.changed = now;
+            climbing = true;
+            holding = false;
+        }
+        snprintf(say, sizeof say, "Level %d.", level_set);
+    }
     void piece(uint32_t now) {
         want.tone_ms = std::min(tone_left, TONE_PIECE_MS);
         tone_left -= want.tone_ms;
@@ -599,6 +668,17 @@ class Control {
         float amps = 0.5f;
         Pic color = Pic::WHITE;
         auto is = [&](int i, const char *s) { return i < n && !strcmp(w[i], s); };
+        if (PORTAL && (m == 2 || m == 5)) {
+            int ink = 0;
+            if (n > 1)
+                for (ink = 3; ink >= 0 && !is(1, INKS[ink].name);) ink--;
+            if (n > 2 || ink < 0) return no("no amperes on this board, because it cannot measure them: first level, then t2 or t5, then white, red, green or blue");
+            go(m, now);
+            reached = 0;
+            want.net = m == 5;
+            climb((Pic)((int)Pic::WHITE + ink), 0);
+            return;
+        }
         if (m == 2 || m == 5) {
             if (n > 1 && (!number(w[1], amps) || amps < 0.1f)) return no("the current: 0.1 to 2.1 (A)");
             if (amps > SET_MAX_A) return no("more than 2.1 A is not possible");
@@ -646,7 +726,8 @@ class Control {
                 else if (is(i, "led")) led = true;
                 else if (!is(i, "black")) return no("t8 black or white, then led for D2");
             }
-            if (white && !want.allowed) return no("white in T8 is 1.5 A: first the command allow");
+            if (PORTAL && led) return no("D2 is not on this board");
+            if (!PORTAL && white && !want.allowed) return no("white in T8 is 1.5 A: first the command allow");
             go(8, now);
             want.led = led;
             if (white) climb(Pic::WHITE, T8_A);
@@ -677,7 +758,7 @@ class Control {
             want.ink = ink;
             want.share = face_share(pic, INKS[ink]);
             // So few LEDs in one colour do not draw the 40 mA that the guard wants to see from BRIGHT_LEVEL on
-            if (ink) top = BRIGHT_LEVEL - 1;
+            if (ink) top = BRIGHT_LEVEL - 1;  // not on PORTAL: rise() has its own limit
             return;
         }
         const bool lines = m == 6 && is(1, "lines");
@@ -703,6 +784,16 @@ class Control {
         ok(s);
     }
     void help() {
+        if (PORTAL)
+            return (void)snprintf(say, sizeof say,
+                 NO_SENSOR "\r\n"
+                 "t0 or off: dark | level 1-5, with allow 1-32: brightness, also of the picture that is on | t1 black | t2 [white|red|green|blue] | t3 black/white\r\n"
+                 "t4 [burst|full|off] radio | t5 long run | t6 checkerboard, t6 lines|clock|three [COLOUR] | t7 six lines, dark\r\n"
+                 "t8 [black|white] light sensor VEML7700 | t9 CHANNEL [black|white] Wi-Fi signal | allow, forbid: over level 5\r\n"
+                 "clock 8|10|16|20 | refresh 60|200|500 | phase false|true | drive 0-3 | chip NAME | pins: lit share of OE, for the peak current\r\n"
+                 "stored: board N | wifi name NAME | wifi pass PASSWORD | wifi clear\r\n"
+                 "watch SECONDS: dark if the computer sends no line for so long; watch 0: off, as after each start\r\n"
+                 "info | test hang | test crash: the panel must go dark");
         snprintf(say, sizeof say,
                  "t0 or off: dark | t1 black | t2 [A] [white|red|green|blue] | t3 black/white at the level of t2\r\n"
                  "t4 [burst|full|off] radio, full for 30 s, also with t1 t2 t3 t5 | t5 [A] long run | t6 checkerboard, t6 lines|clock|three [COLOUR] | t7 six lines, dark\r\n"
@@ -870,7 +961,10 @@ inline void status_line(char *to, size_t size, const Control &c, const Shown &s,
     if (s.lux >= 0) snprintf(light, sizeof light, "%.2f", s.lux);
     if (s.online) snprintf(signal, sizeof signal, "%d", s.rssi), snprintf(ap, sizeof ap, " ap=%d/%02x%02x", s.channel, s.ap[0], s.ap[1]);
     static const char *tx[] = {"", "+burst", "+full"};
-    snprintf(to, size, "t=%lu board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s lux=%s chip=%.0fC wifi=%sdBm%s g=%s%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
+    if (PORTAL)
+        return (void)snprintf(to, size, "t=%lu " WHERE "board=%d T%d%s %s level=%d/%d " NO_SENSOR " lux=%s chip=%.0fC wifi=%sdBm%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board, c.mode,
+                              tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode >= 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), light, s.chip, signal, ap, reset_text(why));
+    snprintf(to, size, "t=%lu " WHERE "board=%d T%d%s %s level=%d/%d gpio9=%.0fmV raw=%.3fA cor=%.3fA%s lux=%s chip=%.0fC wifi=%sdBm%s g=%s%s reset=%s\r\n", (unsigned long)(s.t / 1000), c.st.board,
              c.mode, tx[(int)c.want.tx], !c.want.lit ? "dark" : c.holding ? "holds" : c.mode == 3 || c.mode >= 8 ? "lit" : "climbs", c.want.level, max_level(c.mhz), s.mv, raw_a(s.mv),
              cor_a(s.mv, c.st.cal), c.want.sim != Sim::OFF ? " SIMULATED" : "", light, s.chip, signal, ap, motion, c.want.tone_hz ? " TONE" : "", reset_text(why));
 }
@@ -881,6 +975,10 @@ struct Pins {
     float tone_khz = 0, tone_high = 0;  // GPIO2 itself; tone_high: % of the time
 };
 inline void pins_line(char *to, size_t size, const Pins &p) {
+    if (PORTAL) {
+        const int n = snprintf(to, size, "pins: clk=%.2fMHz r1=%.2fMHz oe_low=%.1f%% phase=%s drive=%d", p.clk_mhz, p.r1_mhz, p.oe_low, p.inverted ? "true" : "false", p.drive);
+        return (void)(p.oe_low > 0 ? snprintf(to + n, size - n, ". Peak = meter x %.1f\r\n", 100 / p.oe_low) : snprintf(to + n, size - n, ". Dark\r\n"));
+    }
     snprintf(to, size, "pins: clk=%.2fMHz r1=%.2fMHz oe_low=%.1f%% phase=%s drive=%d buzzer=%.2fkHz/%.0f%%\r\n", p.clk_mhz, p.r1_mhz, p.oe_low, p.inverted ? "true" : "false", p.drive, p.tone_khz, p.tone_high);
 }
 // What the bootloader found in the OE pin's routing register before it wrote it: did OE stay high through the restart?
@@ -891,11 +989,16 @@ inline const char *oe_text(uint32_t route) {
     if ((route & 0x1ff) == OE_LCD) return "LEFT-WITH-DISPLAY";
     return "unknown";
 }
+#ifdef PROGRAM
+#define VERSION_OF "-" PROGRAM
+#else
+#define VERSION_OF ""
+#endif
 inline void info_line(char *to, size_t size, const Control &c, Reset why, uint32_t route, const uint8_t *mac, unsigned flash_mb, int psram_mb) {
     char u8[8] = "none", u9[8] = "none";
     if (c.u9_id >= 0) snprintf(u9, sizeof u9, "0x%02X", c.u9_id);
     if (c.real_board) snprintf(u8, sizeof u8, "0x%04X", c.u8_id);
-    snprintf(to, size, "info: version=%s board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s u9=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
+    snprintf(to, size, "info: version=%s" VERSION_OF " board=%d mac=%02x:%02x:%02x:%02x:%02x:%02x flash=%uMB psram=%dMB chip=%s refresh=%d cal=%.3fmV*%.3f u8=%s reset=%s oe_restart=%s u9=%s\r\n", VERSION, c.st.board, mac[0], mac[1], mac[2],
              mac[3], mac[4], mac[5], flash_mb, psram_mb, CHIP_NAMES[c.st.chip], c.refresh, c.st.cal.offset_mv, c.st.cal.scale, u8, reset_text(why), oe_text(route), u9);
 }
 // The main task's stack since the start. devboard.py fails under 500

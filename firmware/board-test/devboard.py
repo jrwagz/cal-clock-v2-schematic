@@ -9,6 +9,9 @@
     ./devboard.py --port /dev/cu.usbserial-XXXX --load     ask, read the variant, load, then all checks
     ./devboard.py --port /dev/cu.usbserial-XXXX            all checks
 
+    ./devboard.py --port PORT --program matrixportal [--load]          the Adafruit Matrix Portal S3, before a panel is on it
+    ./devboard.py --port PORT --program matrixportal_bench [--load]    the same board with the rules of ours: see README.md
+
 It never searches for a board. It sends each command, reads the answer and prints PASS or FAIL. Ends with 0 if all passed.
 GPIO9 has no panel to measure, so the firmware simulates one ("test panel"); the real ADC reading is part (b) of the README.
 Fills Wi-Fi channel 1 for 30 s.
@@ -28,12 +31,15 @@ import serial
 HERE = Path(__file__).resolve().parent
 PENV = HERE.parents[1] / "build/pio/penv/bin"
 STATUS = re.compile(
-    r"t=(?P<t>\d+) board=\d+ T(?P<mode>\d)(?P<tx>\+burst|\+full)? (?P<state>dark|holds|climbs|lit) level=(?P<level>\d+)/(?P<top>\d+) "
-    r"gpio9=(?P<mv>-?\d+)mV .*?(?P<sim> SIMULATED)? lux=.* reset=(?P<reset>\S+)"
+    r"t=(?P<t>\d+) (?P<where>PORTAL |PORTAL-BENCH, no panel: )?board=\d+ T(?P<mode>\d)(?P<tx>\+burst|\+full)? (?P<state>dark|holds|climbs|lit) level=(?P<level>\d+)/(?P<top>\d+) "
+    r"(?:NO CURRENT SENSOR|gpio9=(?P<mv>-?\d+)mV) ?.*?(?P<sim> SIMULATED)? lux=.* reset=(?P<reset>\S+)"
 )
 PINS = re.compile(r"pins: clk=(?P<clk>[\d.]+)MHz r1=(?P<r1>[\d.]+)MHz oe_low=(?P<oe>[\d.]+)% phase=(?P<phase>\w+) drive=(?P<drive>\d)(?: buzzer=(?P<beep>[\d.]+)kHz/(?P<high>\d+)%)?")
 INFO = re.compile(r"info: version=\S+ board=\d+ mac=\S+ flash=(?P<flash>\d+)MB psram=(?P<psram>-?\d+)MB chip=\S+ refresh=(?P<refresh>\d+) cal=(?P<cal>-?[\d.]+)mV\S+ u8=(?P<u8>none|0x[0-9A-F]{4}) reset=(?P<reset>\S+) oe_restart=(?P<oe>\S+) u9=(?P<u9>none|0x[0-9A-F]{2})")
 
+
+PROGRAM = re.compile(r"info: version=[\d.]+(?:-(?P<name>\w+))? ")
+WHERE = {None: "board", "PORTAL ": "matrixportal", "PORTAL-BENCH, no panel: ": "matrixportal_bench"}
 
 STACK_MIN = 500
 
@@ -48,6 +54,8 @@ def need(ok, what):
 
 
 class Board:
+    program = "board"  # the only one that validate.py takes
+
     def __init__(self, port, fake=None, speed=1.0):
         self.port, self.fake, self.speed = port, fake, speed
         self.s, self.rest, self.log, self.queue = None, b"", [], []
@@ -74,12 +82,19 @@ class Board:
                     raise Failed(f"cannot open {self.port}: {e}") from None
                 self.sleep(0.3)
 
+    def refuse(self, line):
+        """Another program, or the program says that it is on the wrong board."""
+        need("WRONG BOARD:" not in line, line)
+        name = WHERE[m["where"]] if (m := STATUS.search(line)) else m["name"] or "board" if (m := PROGRAM.search(line)) else self.program
+        need(name == self.program, f"WRONG PROGRAM: the chip runs '{name}', not '{self.program}'. Nothing was tested. {line}")
+
     def lines(self, seconds):
         """Every line that comes in this time."""
         end = self.now() + seconds
         while self.now() < end:
             while self.queue:  # the caller may stop at any line: the others stay here
                 self.log.append(self.queue.pop(0))
+                self.refuse(self.log[-1])
                 if m := STATUS.search(self.log[-1]):
                     if int(m["t"]) < self.t:
                         self.restarts.append(m["reset"])
@@ -166,6 +181,10 @@ class Board:
                 last = int(m["level"])
         raise Failed("never holds")
 
+    def white(self):
+        """T2 as dim as it goes: 0.5 A, or level 5 where the program cannot measure the current."""
+        return self.climb("t2" if self.program == "matrixportal" else "t2 0.5", 2)
+
 
 def near(value, want, part):
     return abs(value - want) <= want * part
@@ -183,6 +202,11 @@ def check_start(b):
 
 
 def check_refusals(b):
+    if b.program == "matrixportal":
+        wrong = ("t2 0.5", "t5 0.5", "t3", "level 6", "level 33", "level 0", "clock 15", "refresh 100", "test panel", "test stuck", "watch 601", "t9 12", "tone", "tap 9", "cal offset 1", "joints", "t8 led", "nonsense")
+        for command in wrong:
+            b.ask(command, "REFUSED")
+        return f"{len(wrong)} wrong commands refused"
     for command in ("t2 1.1", "t2 2.2", "t3", "t8 white", "clock 15", "refresh 100", "test stuck", "watch 601", "t9 12", "tone 1000", "tone 2700 601", "tap 9", "nonsense"):
         b.ask(command, "REFUSED")
     return "13 wrong commands refused"
@@ -196,8 +220,8 @@ def check_panel(b):
 
 
 def check_t2(b):
-    level = b.climb("t2 0.5", 2)
-    need(level == 9, f"holds level {level}, not 9")
+    level, want = b.white(), 5 if b.program == "matrixportal" else 9
+    need(level == want, f"holds level {level}, not {want}")
     p = b.pins()
     need(near(p["clk"], 10, 0.02), f"CLK {p['clk']} MHz")
     need(near(p["oe"], 100 * level / 64, 0.25), f"OE low {p['oe']} % of the time, not about {100 * level / 64:.0f} %")
@@ -212,7 +236,7 @@ def check_t3(b):
 
 
 def check_t4(b):
-    b.climb("t2 0.5", 2)
+    b.white()
     b.ask("t4", "T2 with radio bursts", 5)
     m = b.wait(r"T2\+burst holds", 5)
     for _ in range(4):
@@ -231,7 +255,7 @@ def check_full(b):
 
 
 def check_t5(b):
-    b.ask("t5 0.5", r"T5\.")
+    b.ask("t5" if b.program == "matrixportal" else "t5 0.5", r"T5\.")
     b.wait(r"^t=\d+ .* T5 ", 3)
     start = b.now()
     for _ in range(5):
@@ -242,7 +266,7 @@ def check_t5(b):
 
 
 def check_watch(b):
-    b.climb("t2 0.5", 2)
+    b.white()
     b.ask("watch 3", "Watch on")
     for _ in range(3):
         b.sleep(2)
@@ -253,7 +277,7 @@ def check_watch(b):
     took = b.now() - start
     need(2 < took < 4.5, f"dark after {took:.1f} s")
     need(b.pins()["oe"] == 0, "OE still opens")
-    b.climb("t2 0.5", 2)
+    b.white()
     b.ask("watch 0", "Watch off")
     b.sleep(5)
     need(b.pins()["oe"] > 5, "dark, although watch is off")
@@ -285,7 +309,7 @@ def check_tone(b):
     """GPIO2, read back by the chip. No buzzer needed."""
     quiet = lambda: (p := b.pins())["beep"] == 0 and p["high"] == 0  # noqa: E731
     need(quiet(), "GPIO2 is not low before the tone")
-    b.climb("t2 0.5", 2)
+    b.white()
     b.ask("tone 2700 1", "Tone of 2700 Hz for 1.0 s")
     p = b.pins()
     need(near(p["beep"], 2.7, 0.04) and 40 <= p["high"] <= 60, f"GPIO2: {p['beep']} kHz, {p['high']} % high")
@@ -330,7 +354,36 @@ def check_stuck(b):
     return f"dark at level {m[1]}"
 
 
+def check_allow(b):
+    """Only without a current sensor: the brightness is the limit. Level 6 is enough to see it, if a panel is there by mistake."""
+    b.ask("allow", "Level 6 to 32 is allowed")
+    b.ask("level 6", "Level 6")
+    need(b.white() == 6, "does not hold level 6")
+    b.ask("forbid", "Level 5 at most")
+    need(b.pins()["oe"] == 0, "OE still opens")
+    b.ask("level 6", "REFUSED")
+    need(b.white() == 5, "the level is not back at 5")
+    return "level 6 only after allow, back to 5 with forbid"
+
+
+def check_stored_board(b):
+    old = re.search(r" board=(\d+) ", b.wait(r"^t=\d+ .*", 3)[0])[1]
+    try:
+        b.ask("board 77", "Board number stored")
+        b.climb("t1", 1)
+        b.reset()  # RESET while the panel runs
+        m, text = b.info()
+        need(" board=77 " in m[0], f"after RESET: {m[0]}")
+        need(m["oe"] in ("held", "pin-reset"), f"OE through RESET: {m['oe']}")
+        need("Dark, mode T0" in text, text)
+    finally:
+        b.ask(f"board {max(1, int(old))}", "Board number stored")
+    return f"board number still there after RESET, OE {m['oe']}"
+
+
 def check_stored(b):
+    if b.program == "matrixportal":
+        return check_stored_board(b)
     old = b.info()[0]["cal"]
     try:
         b.ask("cal offset 12.5", "Calibration stored")
@@ -346,13 +399,14 @@ def check_stored(b):
 
 
 def restart(b, what, reason, protection):
-    b.ask("test panel", "SIMULATED PANEL")
-    b.climb("t2 0.5", 2)
+    if b.program != "matrixportal":
+        b.ask("test panel", "SIMULATED PANEL")
+    level = b.white()
     b.ask(f"test {what}", "must go dark")
     b.started()
     m, text = b.info()
     need(m["reset"] == reason and f"Start after {reason}" in text, f"start after {m['reset']}, not {reason}")
-    need(re.search(rf"Before the restart: T2, level 9, .*{protection}", text), f"text about the restart: {text}")
+    need(re.search(rf"Before the restart: T2, level {level}, .*{protection}", text), f"text about the restart: {text}")
     need(m["oe"] in ("held", "pin-reset"), f"OE through the restart: {m['oe']}")
     need(b.pins()["oe"] == 0, "OE opens after the restart")
     return f"start after {reason}, dark, OE {m['oe']}"
@@ -371,18 +425,26 @@ CHECKS = [
     ("T4 full", check_full), ("T5", check_t5), ("watch", check_watch), ("T6", check_t6), ("T7", check_t7), ("stack", check_stack), ("tone", check_tone), ("sensor stuck at 0", check_stuck), ("stored through RESET", check_stored),
     ("test hang", check_hang), ("test crash", check_crash),
 ]  # fmt: skip
+NEED_SENSOR = {"simulated panel", "tone", "sensor stuck at 0"}  # not on the Matrix Portal with a panel: its program has no sensor and no buzzer
 
 
+def checks_for(program):
+    if program != "matrixportal":
+        return CHECKS
+    return [c for c in CHECKS if c[0] not in NEED_SENSOR] + [("allow", check_allow)]
+
+
+QUESTION_PORTAL = """Is this the Adafruit Matrix Portal S3, with NO panel on it and nothing at its two screw terminals? (yes) """
 QUESTION = """Our program drives GPIO 1, 2, 4 to 18, 21, 41 and 42. On some boards they switch relays or work against another part.
 Relay, motor, screen, camera, radio or battery on this board: no. Its pin picture shows these pins free, or only a LED or a button: yes.
 Are they free? (yes) """
 
 
-def load(port, pins_free=False):
+def load(port, pins_free=False, program="board"):
     """Ask, read the variant, and load only if this program can run on it."""
     if not pins_free:  # all S3 chips look alike over USB: only a person knows the board
         try:
-            answer = input(QUESTION)
+            answer = input(QUESTION if program == "board" else QUESTION_PORTAL)
         except EOFError:
             answer = ""
         if answer.strip().lower() != "yes":
@@ -393,12 +455,15 @@ def load(port, pins_free=False):
     print(r.stdout.strip())
     if r.returncode:
         sys.exit(f"esptool cannot talk to the chip: {r.stderr.strip()}\nHold BOOT, press RESET, release BOOT, and try again.")
-    if why := unsuitable(r.stdout):
+    if why := unsuitable(r.stdout, program):
         sys.exit(f"NOT LOADED: {why}")
+    if program != "board":
+        subprocess.run([HERE / "build.sh", program, "upload", port], check=True)
+        return
     subprocess.run([HERE / "build.sh", "upload"], check=True, env=os.environ | {"PLATFORMIO_UPLOAD_PORT": port})
 
 
-def unsuitable(text):
+def unsuitable(text, program="board"):
     if not re.search(r"ESP32-S3(?!\w)", text):
         return "this is not an ESP32-S3"
     if re.search(r"flash type set in efuse: octal", text, re.I):
@@ -406,6 +471,8 @@ def unsuitable(text):
     size = re.search(r"Detected flash size: (\d+)(MB|KB)", text)
     if not size or size[2] == "KB" or int(size[1]) < 4:
         return "it needs 4 MB flash or more"
+    if program != "board" and not (size[1] == "8" and re.search(r"Embedded PSRAM 2MB", text)):
+        return "the Matrix Portal S3 has 8 MB flash and 2 MB PSRAM, this chip has not"
     return None
 
 
@@ -414,6 +481,7 @@ def main():
     a.add_argument("--port", help="the port of the board: compare `ls /dev/cu.*` before and after you plug it in")
     a.add_argument("--load", action="store_true", help="read the variant and load the firmware first")
     a.add_argument("--pins-free", action="store_true", help="with --load: somebody has looked at the pin picture of this board; no question")
+    a.add_argument("--program", choices=sorted(WHERE.values()), default="board", help="which program is on the chip, or is to be loaded; another one is refused")
     a.add_argument("--fake", metavar="PROGRAM", help="for prove.py: talk to this program (test/fake_board.cpp), not to a board")
     a = a.parse_args()
     if bool(a.port) == bool(a.fake):
@@ -429,13 +497,15 @@ def main():
         port = os.ttyname(theirs)
         fake = subprocess.Popen([a.fake, str(speed)], stdin=ours, stdout=ours)
     elif a.load:
-        load(port, a.pins_free)
+        load(port, a.pins_free, a.program)
     failed = 0
     try:
         b = Board(port, fake, speed)
+        b.program = a.program
         if fake:
             b.wait("info:", 50, never=None)  # it is running
-        for name, check in CHECKS:
+        checks = checks_for(a.program)
+        for name, check in checks:
             try:
                 result = f"PASS  {name}: {check(b)}"
             except Failed as e:
@@ -449,7 +519,7 @@ def main():
             print(result, flush=True)
             if result.startswith("FAIL"):
                 failed += 1
-                if name == CHECKS[0][0]:  # no answer, or a clock board: go no further
+                if name == checks[0][0]:  # no answer, or a clock board: go no further
                     print("Stopped. See README.md, 'No text from the board'.")
                     return 1
         b.send("t0")
@@ -459,7 +529,7 @@ def main():
     finally:
         if fake:
             fake.kill()
-    print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} passed")
+    print(f"\n{len(checks) - failed} of {len(checks)} passed")
     return failed != 0
 
 
