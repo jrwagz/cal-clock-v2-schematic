@@ -12,7 +12,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import yaml  # noqa: E402
+
+import cost_report  # noqa: E402
 import fab_outputs  # noqa: E402
+import order_check  # noqa: E402
 import release  # noqa: E402
 from check import ROOT  # noqa: E402
 
@@ -324,6 +328,19 @@ class FabOutputsTests(unittest.TestCase):
             (assembly, "Removal of the edge rails", "Our files do not fix it: take what the form sets"),
         ):  # fmt: skip
             self.assertEqual(table.count(f"\n| {option} | {value}"), 1, option)
+
+    def test_checklist_for_the_order_day(self):
+        text = release.manifest("v0", "commit", "date")
+        line = lambda words: next(l for l in text.split("### Before you pay\n", 1)[1].split("### After you pay")[0].splitlines() if words in l)
+        parts = yaml.safe_load((ROOT / "cost" / "parts.yaml").read_text())["parts"]
+        pieces = lambda c: cost_report.buy(parts[c], release.BOARDS)[0]
+        self.assertIn(f"J5 needs {pieces('C160390')} pieces (JLCPCB adds one), U3 needs {pieces('C2913204')}.", line("no stock shortage"))
+        for spare, _ in order_check.SUBSTITUTES.values():
+            self.assertIn(spare, line("no stock shortage"))
+        self.assertLess(text.index("First `git checkout v0`"), text.index("--refresh-parts"))  # it changes a file, and git then refuses the checkout
+        self.assertIn("X-ray U9 on all five boards and send us the pictures", line("assembly remark"))
+        self.assertIn("5 boards, 5 assembled, Standard, top side, HASL (with lead), all ", line("**Last look in the cart,**"))
+        self.assertIn("\nCounted on the day of this release.", text)
 
     def test_checklist_is_split_at_the_payment(self):
         """The production file comes only after the payment."""
