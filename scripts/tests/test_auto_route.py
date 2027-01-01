@@ -200,13 +200,14 @@ FAB CHECK FAILED"""
     def test_the_judge_counts_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             board = Path(tmp) / "calclock.kicad_pcb"
-            (Path(tmp) / "score.json").write_text(json.dumps({"checks": [], "rank": {"now": {"goals_met": 5, "limits_used_pct": 20}}}))
+            (Path(tmp) / "score.json").write_text(json.dumps({"now": {"bare_pct": 1.54}, "checks": [], "rank": {"now": {"goals_met": 0, "limits_used_pct": 20}}}))
             quiet = {n: mock.DEFAULT for n in ("drc", "panel", "pads", "copper", "paths", "layout")}
             with mock.patch.multiple(auto.gate, **quiet) as checks, mock.patch.object(auto, "run", return_value=(0, "")), mock.patch.object(auto, "fab", return_value=["a slit"]):
                 for m in checks.values():
                     m.return_value = []
                 bad = auto.judge(board)
             self.assertEqual(bad[0]["FAB"], 1)
+            self.assertEqual(bad[1], 1)
             self.assertGreater(auto.rank(bad), auto.rank(({"FAB": 0}, 2, 90)))
 
 
