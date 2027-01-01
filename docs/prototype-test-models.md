@@ -113,9 +113,10 @@ Production has no current sensor, so GPIO9 is free there and could read +5V. **T
 
 **Only if** in M10 a supply restarted or the computer reported an overload. It may save the soft start: no new part, only another value.
 
-1. Board 4 as ordered: M10 with that supply or computer, 5 times. It must fail here too. If not, stop: board 1 is the odd one, look there.
+1. Board 4 as ordered: M10 with that supply or computer, 20 times. It must fail here too. If not, stop: board 1 is the odd one, look there.
+   20 and not 5, for the same reason as in M10: a fault in 1 of 10 stays unseen in 59 of 100 tests with 5, in 12 with 20.
 2. No power, `TP1` under 1 V. Take C2 off with hot air. Solder 220 uF in its place, **plus on `C2.1`**: a polymer capacitor for 6.3 V or more. `TP1` against `TP3` as in the table of section 1.
-3. The same 5 times. Then M3 with supply A at 2.1 A, and the short power gaps of M10, because C2 bridges them.
+3. The same 20 times. Then M3 with supply A at 2.1 A, and the short power gaps of M10, because C2 bridges them.
 
 - **Decides:** no failure, `C2.1` never under 4.5 V, no bad start: propose 220 uF. It still fails: soft start (eFuse) on the next board.
   Its switch costs about 60 mV at 2.5 A (assumed), so `C2.1` in M3 needs that much more than 4.5 V. It passes at the plug but not in M3 or in the gaps: also soft start.
@@ -430,7 +431,7 @@ Date, room temperature and scope: ______________________ Panel's capacitance: __
 | M12 clock minus bare board: all / front / back | |
 | M13 loudness at 10 cm / closed case at 1 m | |
 | Trial +5V on GPIO9: largest error after the correction | |
-| Trial 220 uF at C2: failures of 5 / lowest +5V, A, 2.1 A | |
+| Trial 220 uF at C2: failures of 20, before / after; lowest +5V, A, 2.1 A | |
 | Trial 33 ohm: `U5.11` before / after, wrong pixels | |
 
 | Supply (M1), volts | None | 0.5 A | 1.0 A | 1.5 A | 2.0 A | 2.5 A | After 1 h at 2 A |

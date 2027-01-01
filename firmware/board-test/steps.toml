@@ -1104,6 +1104,7 @@ src = ["plan: Read GPIO9 on the serial line", "plan: GPIO9 0.16 to 0.34 V and 0.
 
 [[phase.step]]
 id = "TP15_1"
+quiet = true
 how = "meter"
 flows = "amps_1"
 ready = "<METER>"
@@ -1170,6 +1171,7 @@ min = 0.7
 
 [[phase.step]]
 id = "calibrate"
+quiet = true
 how = "auto"
 do = "calibrate"
 ask = "Work out offset and scale, store them in the board, and read the current again: error"
@@ -1188,6 +1190,47 @@ expect = "0 to 0.04 A"
 own = "0: no change"
 bad = "Average more readings. If it stays: set the cap lower by that amount."
 src = ["plan: **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending", "plan: Expect less than 0.04 A of change"]
+
+[[phase.step]]
+id = "amps_2"
+quiet = true
+how = "meter"
+ready = "<OFF> TWO resistors side by side, the first meter in the + lead again. <ON>"
+send = "t0"
+ask = "A third point, which the correction does not know. Current on the meter"
+expect = "0.85 to 1.05 A"
+stop = "over 1.5 A"
+gate = true
+own = "about 0.95 A, with 10 % for the supply and the resistors; over 1.5 A cannot come from two of them"
+bad = "Check the resistors."
+src = ["plan: The real check is a third point: 2 resistors, about 0.95 A"]
+min = 2
+
+[[phase.step]]
+id = "gpio9_2"
+quiet = true
+how = "auto"
+read = "amps"
+send = "t0"
+at = "TP15"
+ask = "The same current from GPIO9, corrected"
+expect = "0 to 2.1 A"
+own = "wide on purpose: the next step judges the difference"
+bad = "R18, U7, R19."
+src = ["plan: 2 resistors, about 0.95 A, GPIO9 within 0.05 A of the meter (our choice)"]
+
+[[phase.step]]
+id = "third_point"
+needs = ["amps_2"]
+how = "meter"
+ask = "Difference between the last two readings, the meter and GPIO9. Without a sign"
+expect = "0 to 0.05 A"
+stop = "over 0.13 A"
+gate = true
+own = "0: no difference"
+bad = "Measure amps_2 again (--redo amps_2). The same again: R18, U7 and the ADC. Use the meter on R18 until it is found."
+src = ["plan: 2 resistors, about 0.95 A, GPIO9 within 0.05 A of the meter (our choice)", "plan: GPIO9 wrong by more than 0.13 A at 2 A after the correction"]
+min = 0.5
 
 # ============================================================ Panel, dark
 
@@ -1759,7 +1802,7 @@ title = "M3. +5V while the panel turns white, supplies A, B and C"
 power = true
 panel = true
 boards = "first"
-setup = "Probes that hold by themselves: clips, or short wires soldered on. Tip 1 on C2.1, ground C2.2. Tip 2 on TP16, ground C1.2. 1 V and 1 ms per division, one shot, falling edge, 20 MHz limit on."
+setup = "Probes that hold by themselves: clips, or short wires soldered on. Tip 1 on C2.1, ground C2.2. Tip 2 on TP16, ground C1.2. 0.2 V per division with offset, so that the screen shows about 4 to 5.5 V; 1 ms per division, one shot, falling edge, 20 MHz limit on."
 
 [[phase.step]]
 id = "m3_{0}_{1}"
@@ -1791,6 +1834,50 @@ ask = "Same picture: how much more is TP16 than C2.1 at the lowest point (drop a
 expect = "0.13 to 0.16 V"
 bad = "Much more: F1 or its solder."
 src = ["plan: `TP16` reads 0.07 to 0.09 V more than `C2.1`", "plan: 0.07 to 0.09 V more than `C2.1` at 1.0 A, and 0.13 to 0.16 V more at 2.1 A"]
+
+[[phase.step]]
+id = "m3_ship_meter"
+quiet = true
+after = ["m3_A_2.1"]
+how = "meter"
+about = "supply"
+wait = 10
+ready = "<OFF> Into J1: the supply that we want to ship, with its own cable. That is the cheapest safe one that stayed over 4.6 V at 2.1 A. None did: supply A. <ON> Now 10 minutes of steady white: a cold F1 reads better."
+send = "allow; t2 2.1; t4"
+at = "C2.1 to C2.2"
+ask = "Steady white, F1 warm: the METER, 20 V range. Keep the number"
+expect = "over 4.6 V"
+stop = "under 4.0 V"
+bad = "As m3_ship."
+src = ["plan: **Ship** the cheapest safe supply that stays over 4.6 V at the final cap", "plan: only after 10 minutes of white, because a cold F1 reads better", "plan: **Switch off below 4.0 V** (our choice)"]
+min = 3
+
+[[phase.step]]
+id = "m3_ship_scope"
+after = ["m3_ship_meter"]
+quiet = true
+how = "scope"
+about = "supply"
+send = "allow; t2 2.1; t4"
+at = "C2.1 to C2.2"
+ask = "The same steady white on the SCOPE, mean value. Meter minus scope is its correction: keep it, with its sign"
+expect = "4.5 to 5.25 V"
+own = "4.5: the limit of U4 and U5; 5.25: a supply 5 % high. The next step judges"
+bad = "Far from the meter: the offset of the scope, or the probe is not set to x10."
+src = ["plan: Then steady white, meter and scope on `C2.1`: add the difference to the scope's value", "plan: **Limit: 4.5 V**"]
+
+[[phase.step]]
+id = "m3_ship"
+after = ["m3_ship_scope"]
+how = "scope"
+about = "supply"
+send = "allow; t2 2.1; t4; t3"
+at = "C2.1 to C2.2"
+ask = "Black and white now: LOWEST +5V on the scope, plus that correction"
+expect = "over 4.65 V"
+stop = "under 4.0 V"
+bad = "4.55 to 4.65 V is too close to call and counts as not passed, less is not enough: a thicker cable, or a lower cap."
+src = ["plan: **Ship** the cheapest safe supply that stays over 4.6 V at the final cap", "plan: **4.55 to 4.65 V is too close to call:** it counts as not passed. Thicker cable, or a lower cap", "plan: **Switch off below 4.0 V** (our choice)"]
 
 [[phase]]
 id = "ripple"
@@ -1961,11 +2048,21 @@ min = 0.2
 [[phase.step]]
 id = "m10_computer"
 how = "look"
-ready = "Now the computer at J1 instead of supply A, 5 times. Mode T0 only: a port may give just 0.5 A."
-ask = "No restart, and the computer reported no overload?"
+ready = "Now the computer at J1 instead of supply A, 20 times. TP1 under 1 V before each. Mode T0 only: a port may give just 0.5 A."
+ask = "20 times without a restart, and the computer reported no overload?"
 bad = "Soft start (eFuse) on the next board."
-src = ["plan: Supply A 5 times at J1", "panel: Attach, with the panel fitted: scope on C1.1 and TP1"]
-min = 4
+src = ["plan: Supply A 5 times at J1, then a computer 20 times, then the supply that we ship 20 times, `TP1` under 1 V before each", "panel: Attach, with the panel fitted: scope on C1.1 and TP1"]
+min = 8
+
+[[phase.step]]
+id = "m10_ship"
+after = ["m3_ship"]
+how = "look"
+ready = "Now the supply of m3_ship at J1, the one that we want to ship, 20 times. TP1 under 1 V before each."
+ask = "20 times: both rose once, without a gap, and the supply did not restart?"
+bad = "Soft start (eFuse) on the next board."
+src = ["plan: Supply A 5 times at J1, then a computer 20 times, then the supply that we ship 20 times, `TP1` under 1 V before each"]
+min = 7
 
 [[phase.step]]
 id = "3V3_rise_{0}"
@@ -2024,6 +2121,18 @@ ask = "The gaps at TP2 (not at the switch), in ms: which were the shortest that 
 src = ["plan: Write down the gap at `TP2`, not the one of the switch"]
 
 [[phase.step]]
+id = "gaps_edge"
+quiet = true
+how = "meter"
+ready = "The same switch. Set it to the shortest gap that reset the chip: 20 times. Then to a gap just under it: 20 times."
+ask = "How many of these 40 starts were bad (the chip hangs)? Only the number"
+expect = "0 to 0"
+own = "0: none, as for the 60 before"
+bad = "As gaps."
+src = ["plan: Then 20 more at the shortest gap that resets the chip, and 20 just under it"]
+min = 8
+
+[[phase.step]]
 id = "start_dark_{0}"
 each = [["power", "Socket board off TP1 and TP3 first, then supply A into J1. 20 times power off and on", "At most ONE weak flash each time, and nothing else"], ["reset", "20 times RESET", "Never any light"]]
 how = "look"
@@ -2065,6 +2174,24 @@ title = "M11. The light sensor"
 power = true
 panel = true
 setup = "Supply A at J1, then the serial adapter again. Press RESET, WITHOUT BOOT: the chip can still be in download mode. Case closed with its light shaft, or the sensor free. Nothing in J5. One lamp for all five boards, always at the same place."
+
+[[phase.step]]
+id = "flicker_second_{0}"
+quiet = true
+each = [["8", "2", "0 to 6", "7 or more"], ["7", "3", "0 to 7", "8 or more"]]
+boards = "first"
+after = ["flicker_blind"]
+optional = true
+how = "auto"
+do = "blind"
+send = "clock 10"
+ready = "ONLY if flicker_blind (M8) had exactly {0} right answers, otherwise type skip: a SECOND person does the same test. Bright room, 1 m away, look past the clock. Judge the flicker, not the brightness. If you see no difference, guess."
+ask = "Second person, 200 or 500 pictures per second: right answers of 10"
+expect = "{2}"
+own = "{3} makes 15 of 20 together with the {0} of the first person"
+bad = "15 of 20 or more: 287 pictures per second can be told from 514. Tell the owner."
+src = ["plan: **Two or three wrong answers are too close to call:** a second person does the same, and 15 of 20 together count as seen"]
+min = 6
 
 [[phase.step]]
 id = "lx_{0}"
@@ -2455,6 +2582,44 @@ min = 2
 hours = 0.08
 
 [[phase.step]]
+id = "m14_taps_{0}"
+quiet = true
+each = [["4", "m14_slams_wall", "0.25"], ["6", "m14_slams_wall_4", "0.38"]]
+after_id = "{1}"
+boards = "first"
+needs = ["m14_taps"]
+how = "auto"
+do = "taps"
+arg = ["20"]
+ready = "Has the sensor the threshold {0} now? If not, type quit. In a terminal: './build.sh monitor PORT', 'tap {0}', wait for 'Tap threshold {2} g', leave it, and start this program again. Power and adapter stay on: without power it is 9 again. The closed clock stands on the table."
+ask = "'tap {0}': 20 taps with a finger: how many are felt"
+expect = "18 to 20"
+own = "more than 20: one tap counts twice"
+bad = "Compare 4, 6 and 9: the number to choose feels the taps and not the slams. None does both: ask the owner."
+src = ["plan: Do the taps on each face and the slams at `tap` 4, 6 and 9", "plan: - **Tap:** 20 taps with a finger on the top, the sides and the back of the closed case. At least 18 are felt (our choice)"]
+min = 4
+
+[[phase.step]]
+id = "m14_slams_{0}_{1}"
+each = [["shelf", "4", "on a shelf", "m14_taps_4"], ["wall", "4", "flat on a wall", "m14_slams_shelf_4"], ["shelf", "6", "on a shelf", "m14_taps_6"], ["wall", "6", "flat on a wall", "m14_slams_shelf_6"]]
+after_id = "{3}"
+quiet = true
+boards = "first"
+needs = ["m14_taps"]
+how = "auto"
+do = "false_taps"
+arg = ["5"]
+send = "t2 0.5; t3"
+ready = "Still 'tap {1}', power and adapter stayed on. Closed clock {2}. In the next 5 minutes: firm steps on the floor beside it, and 5 slammed doors. Do not touch the clock."
+ask = "'tap {1}': false taps from steps and doors, {2}"
+expect = "0 to 0"
+own = "0: none, as the plan says in words"
+bad = "Compare 4, 6 and 9: the number to choose feels the taps and not the slams. None does both: ask the owner."
+src = ["plan: Do the taps on each face and the slams at `tap` 4, 6 and 9", "plan: **Then 5 minutes on a shelf and 5 flat on a wall:** firm steps on the floor, and 5 slammed doors. None (our choice)"]
+min = 2
+hours = 0.08
+
+[[phase.step]]
 id = "m13_wakes"
 boards = "first"
 needs = ["m13_ends"]
@@ -2634,6 +2799,17 @@ expect = "{2}"
 bad = "Rising: F1 is overloaded. Lower the cap."
 src = ["plan: Check F1 by its voltage too", "plan: 22 to 37 mV at 0.5 A, 82 to 117 mV at 2.1 A"]
 min = 0.5
+
+[[phase.step]]
+id = "taps_{0}_heat"
+each = [["before", "heat_F1_2.1", "Before the first run in the closed box: type quit. In a terminal: './build.sh monitor PORT', 'tap' and the number that we want to use (not chosen yet: 9), read taps= in a line, leave it, and start this program again. From here to taps_after_heat hands off the box and the table. The number, and taps="], ["after", "heat_seat_1.0", "After the closed runs: type quit at once, and read taps= in the same way, without 'tap'. Then start this program again. The reading now, and how often somebody touched the box"]]
+after_id = "{1}"
+quiet = true
+optional = true
+needs = ["m14_id"]
+how = "note"
+ask = "{2}"
+src = ["plan: Note `taps=` also before and after the closed runs of M4, hands off"]
 
 [[phase.step]]
 id = "heat_chip_{0}"

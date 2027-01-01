@@ -7,21 +7,21 @@ calculated, unless they say "assumed", "data sheet" or "our choice". Reasons, mo
 
 ## What to do on which evening
 
-The program has the same order, with two exceptions in M8: **it never asks for the whine, do that by hand on evening 3,** and it asks for the smallest brightness in M11. `quit` stops it; the same command goes on there. Times are its own estimates: about 18 h of your time in all.
+The program has the same order, with two exceptions in M8: **it never asks for the whine, do that by hand on evening 3,** and it asks for the smallest brightness, and for the second person of the flicker test, in M11. `quit` stops it; the same command goes on there. Times are its own estimates: about 20 h of your time in all.
 
 | When | Do | Board | Your time + waiting | Decides |
 |---|---|---|---|---|
 | With the order | Buy [tools](#tools) and [loose parts](#loose-parts-and-spares). Ask JLCPCB for X-ray pictures of all five U9 ([M14](#m14-the-motion-sensor)). Measure the panel: [panel day](panel-day.md) | - | - | Spacers, J4 |
 | Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters | - | 45 min + 7 h, stay at home | Which supplies may be used; if the slots cool enough |
 | Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each, 2 h 30 min in all | Which boards may get power |
-| Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 10 min | If the other boards may go onto a panel |
-| Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 20 min + 30 min | `clkphase`, drive strength, clock; **supply and cable** |
-| Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it | 1 | 2 h + 1 h 15 min | Soft start, reset chip, buzzer, sensor |
-| 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 10 min + 12 h | **The rule for the firmware, and so the current cap** |
+| Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 20 min | If the other boards may go onto a panel |
+| Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 30 min + 40 min | `clkphase`, drive strength, clock; **supply and cable** |
+| Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it. Too long for one evening: stop after M11, that is 1 h 45 min | 1 | 2 h 45 min + 1 h 35 min | Soft start, reset chip, buzzer, sensor |
+| 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 15 min + 12 h | **The rule for the firmware, and so the current cap** |
 | Evening 5 | M12, then in the closed case: Wi-Fi, reach of the service holes, FM radio | 1 | 1 h | Metal, paint and cables near the antenna |
-| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 45 min + 50 min | If board 1 was typical |
-| 2 days at home | M4 again | 2 | 1 h 35 min + 10 h | The same |
-| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 30 min each + 50 min | Clock speed, buffers, U9 in production |
+| Evening 6 | Section 2, M2, M7, M8, M11, M13, M14 | 2 | 1 h 50 min + 50 min | If board 1 was typical |
+| 2 days at home | M4 again | 2 | 1 h 40 min + 10 h | The same |
+| Evenings 7 to 9 | As evening 6, without M7 | 3, 4, 5 | 1 h 35 min each + 50 min | Clock speed, buffers, U9 in production |
 | After all that | [Trials](#trials-that-change-a-board): a fast test, then changed boards | 1 to 5 | 3 h or more | Parts of the next board |
 
 **The three results that matter most:** which supply and cable we ship (M1 to M3), how much current the firmware may allow (M2 to M4), and whether the case with its slots cools as calculated (M4, M5).
@@ -213,6 +213,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
   With a [thermal camera](thermal-camera.md), after 10 minutes with four resistors: F1 40 C (32 to 48) and R18 36 C (30 to 42), nothing else over 40 C. Calculated for the board off the panel and a room of 25 C. Hotter: a bad joint there.
   Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
+  **The correction fits these two points, so its own check always reads 0.** The real check is a third point: 2 resistors, about 0.95 A, GPIO9 within 0.05 A of the meter (our choice).
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Expect less than 0.04 A of change.
   **Outside:** average more readings; if it stays, set the cap lower by that amount.
 - **Second half, panel on, mode T2:** only after the first half has passed. White at 2.1 A comes here for the first time. Tip 2 on `J4.15` (HUB_OE), ground on `J4.16`, 5 ms per division. The share of time that it is **low** is the lit share. Peak = average / lit share.
@@ -238,7 +239,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 **How deep does +5V fall when the panel turns white?**
 
 - **Probes that hold by themselves:** clips, or short wires soldered on. A clip that slips off `C2.1` onto ground is a short.
-- **Probe:** tip 1 on `C2.1`, ground on `C2.2`. Tip 2 on `TP16`, ground on `C1.2`. 1 V per division from 0 V or 0.2 V with offset; 1 ms per division; one shot, falling edge. 20 MHz limit on.
+- **Probe:** tip 1 on `C2.1`, ground on `C2.2`. Tip 2 on `TP16`, ground on `C1.2`. 0.2 V per division with offset (the screen shows about 4 to 5.5 V); 1 ms per division; one shot, falling edge. 20 MHz limit on.
 - **Firmware:** T2, then T3, white set to 1.0, 1.5 and 2.1 A (supply C: 1.0 and 1.2 A). Wi-Fi sending (T4).
 
 | Lowest +5V at `C2.1` | 1.0 A | 1.2 A | 1.5 A | 2.1 A |
@@ -252,6 +253,8 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Limit: 4.5 V**, the data sheet minimum of U4 and U5. Less is never a pass, also where the table expects it (B and C): it is a fault of the supply, not of the board. **Switch off below 4.0 V** (our choice).
 - **Outside:** `TP16` is low too: the supply or its cable; use A, or a shorter and thicker cable. Only `C2.1` is low: F1 or its solder. Still low with A: lower the cap. **A larger C2 does not help.**
 - **Ship** the cheapest safe supply that stays over 4.6 V at the final cap (0.1 V of reserve is our choice).
+  **For this number:** 0.2 V per division, because at 1 V a scope may be 0.25 V wrong, and only after 10 minutes of white, because a cold F1 reads better. Then steady white, meter and scope on `C2.1`: add the difference to the scope's value.
+  **4.55 to 4.65 V is too close to call:** it counts as not passed. Thicker cable, or a lower cap. One supply does not speak for its type: M1 with 4 resistors on each one that we ship, at most 0.05 V under the tested one (our choice).
 
 ### M4. Temperatures at three loads
 
@@ -352,6 +355,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - `U5.8`: the height, up or down, whichever is larger. **Only the first spike shrinks with the drive strength.**
 - **The worst case is not in T7:** also T6 at drive 1, `clkphase` false: tip 1 on `J4.13`, ground on `J4.16`, 0.5 V per division, trigger on its falling edge. After that edge expect up to 1.3 V in truth, less on this scope.
+  **0.8 to 1.4 V is too close to call:** a spike of 1 ns shows only about 0.6 of its height on this scope. Then the wrong pixels of M8 decide.
   **Over 1.4 V:** 47 ohm in R17, by hand on this one board. Otherwise R17 stays 0 ohm, unless step 7e or the name of the buffer says TTL.
 - **Decides:** drive strength 1 if it passes M8. 0 is no better, because the second spike stays. Higher only if 1 fails M8 for slow edges.
 - **Outside:** under 0.24 V at `U5.11`, after the zero test: the noise model is too pessimistic, and no measure is needed. Over 0.8 V: it is too optimistic; plan 33 ohm at each buffer output on the next board.
@@ -379,6 +383,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **The panel's inputs:** read the marks on its input and driver chips. [This table](../hub75-timing.md#panel-limit) says what to do for each. Setup and hold are assumed as 5 ns; another chip: look it up.
 - **Flicker, 200 against 500:** 10 MHz, white at 1.0 A, bright room, 1 m away, look past the clock. Switch between 200 and 500 (287 and 514 real) 10 times in a random order; the person says which one it is.
   9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
+  **Two or three wrong answers are too close to call:** a second person does the same, and 15 of 20 together count as seen. Judge the flicker, not the brightness: the two can differ by one step.
 - **Whine, 1 minute:** 10 MHz, quiet room, ear 30 cm from the panel, the supply as far away as its cable allows. Black, evening (white at 0.5 A) and white at 1.0 A, each at 200 and 500 pictures per second.
   **Decides** the refresh rate: 200, if it is silent and passes the flicker test. Only 500 does: ask the owner, because [C2 then gets over its limit](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings) with bright bars. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
@@ -403,10 +408,11 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 **Does plugging in overload anything, and does the chip always start?** Probes that hold by themselves, as in M3. Do not touch the ground clips while you plug in. Mode T0, serial adapter off.
 
-- **Plugging in,** panel fitted: tip 1 on `C1.1`, ground on `C1.2`. Tip 2 on `C2.1`, ground on `C2.2`. 1 V and 1 ms per division, one shot at 1 V rising. Supply A 5 times at J1, then a computer 5 times.
+- **Plugging in,** panel fitted: tip 1 on `C1.1`, ground on `C1.2`. Tip 2 on `C2.1`, ground on `C2.2`. 1 V and 1 ms per division, one shot at 1 V rising. Supply A 5 times at J1, then a computer 20 times, then the supply that we ship 20 times, `TP1` under 1 V before each.
   **Expect:** both rise once, without a gap. +5V reaches 90 % after about 0.9 ms if the panel holds almost nothing, 2.4 ms if the panel holds 1000 uF, 3.8 ms with 2000 uF. Highest value 5.3 V, never over 5.5 V. A USB-C supply can be slower.
   The voltage between the two tips is the drop across F1, 35 mV per ampere. At the calculated peak of 21 A that is 0.75 V for about 0.1 ms.
   **Outside:** the supply restarts, or the computer reports an overload: soft start (eFuse) on the next board. Over 5.5 V: other supply.
+  **5 good ones prove little:** a fault in 1 of 10 stays unseen in 59 of 100 tests. That is why it is 20 times.
 - **Rise, for each supply:** tip 1 on `TP2` (+3V3), tip 2 on `TP12` (EN), ground on `TP3`. 1 V and 2 ms per division, one shot on tip 1. Plug in 5 times each at J1.
   Expect +3V3 from 0 to 3.3 V in under 3 ms, and EN passing 0.8 V 1 to 3.5 ms after +3V3 passes 2.8 V.
   **Outside:** under 0.05 ms, or a rise of over 5 ms: do not ship that supply without 20 good starts, and tell the owner: reset chip on the next board.
@@ -414,6 +420,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Outside:** later than 1 ms (our choice), or low again afterwards: check R5, C4 and C8.
 - **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
   Expect a normal start or no interruption every time: 0 bad starts of 60. Write down the gap at `TP2`, not the one of the switch.
+  Then 20 more at the shortest gap that resets the chip, and 20 just under it: a hang is likeliest there. Only then "reset chip no".
   **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat: in `firmware/board-test/sdkconfig.defaults` change `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4` to `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_3`, then `build.sh upload`.
   **Before each upload: supply off, socket board off `TP1` and `TP3`, only then the USB cable. USB out before the socket board goes back on.** Two 5 V sources would feed each other.
   Afterwards change it back and load again: **`git diff` must be empty.** If it still hangs, tell the owner: reset chip on the next board.
@@ -466,6 +473,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
   **Then in dBA with a calibrated meter, by hand:** closed, on a shelf and flat on a wall, 1 m in front and at the pillow. Microphone at three places 10 cm apart; the lowest counts. Expect about 62 at 1 m (58 to 64). **That this wakes a sleeper is not proved:** [why](prototype-test-models.md#m13-and-m14-buzzer-and-motion-sensor).
   **At 1 m the closed clock is at most 6 dB (assumed) quieter than the open board, on a shelf and on a wall:** same phone, same room, same distance.
+  **4 to 8 dB is too close to call:** one pure tone changes by some dB from place to place. Take the mean of six places, 10 cm apart, open and closed.
   Try 2 to 4 kHz: the case can move the loudest pitch.
 - **Long tone:** 10 minutes at 2.7 kHz, panel at 0.5 A, closed box: thermocouple on BZ1. Expect 7 C more than in silence. Stop at 80 C; its limit is 85 C. A tone that was cut off there is never a pass.
 - **Decides:** opening in the case, pitch, longest tone, and whether production gets the buzzer.
@@ -482,12 +490,15 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Then 20 on each face alone, by hand:** top, left, right, back and front, on a shelf and flat on a wall. `quit`, `build.sh monitor PORT`, `taps=` before and after. Weakest by calculation: the front.
 - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice).
   **Then 5 minutes on a shelf and 5 flat on a wall:** firm steps on the floor, and 5 slammed doors. None (our choice). A fast slam can look like a tap (calculated): then write down which one, and tell the owner.
+  **One silent hour does not prove it:** 17 false taps a day pass it in half of the cases. Note `taps=` also before and after the closed runs of M4, hands off.
+  **Choose `tap` from both:** the start value 9 is 0.56 g, more than a light tap gives by calculation. Do the taps on each face and the slams at `tap` 4, 6 and 9. No value passes both: too close to call, ask the owner about a double tap, or the sensor only for the position.
 - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again.
 - **X-ray pictures:** ask JLCPCB for those of all five U9, **with the order**. Look for bridges, and for pads with little solder.
 - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
 - **Decides:** threshold of the tap, and whether production gets the sensor.
 - **Outside:** no answer on one board: solder at U9. No answer on all five: SA0, CS or the finish of the board.
   A bad joint of U9, on a board or in an X-ray picture: ask the owner about ENIG in place of HASL for production.
+  **Five good boards do not decide for HASL:** up to 45 % bad joints are still possible. Then ask for X-ray pictures of the production boards too.
 
 ### Trials that change a board
 
@@ -497,7 +508,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 |---|---|---|---|---|---|
 | [Fast test for a later batch](prototype-test-models.md#trial-of-a-fast-test-for-a-later-batch) (changes no board) | First | 1 to 5 | 1.5 h + 8 h | All five pass, no false alarm, 150 s or less, every planted fault found | How later batches are tested |
 | [+5V on GPIO9](prototype-test-models.md#trial-5v-on-gpio9) | Always | 3 | 1.5 h, with putting it back | Right to 0.05 V after one correction. **Never a panel, and never `allow`:** the current limit is blind | Two resistors that let the production board see a weak supply |
-| [Smaller C2](prototype-test-models.md#trial-smaller-c2) | Only if M10 found a restart or an overload | 4 | 2 h | No failure of 5, `C2.1` never under 4.5 V, no bad start | 220 uF, or a soft start |
+| [Smaller C2](prototype-test-models.md#trial-smaller-c2) | Only if M10 found a restart or an overload | 4 | 2 h 20 min | No failure of 20, `C2.1` never under 4.5 V, no bad start | 220 uF, or a soft start |
 | [33 ohm in six lines](prototype-test-models.md#trial-33-ohm-in-the-six-colour-lines) | Only if `U5.11` passed 0.8 V in M7, or pixels stay wrong at 10 MHz after all of M8 | 5 | 3 h | `U5.11` under 0.8 V, or no wrong pixels any more. **It can cost the board** | Output resistors on the next board |
 
 [Weak supplies](prototype-test-models.md#weak-supplies), [memory and D2](prototype-test-models.md#questions-for-the-clocks-own-firmware) wait for the clock's own firmware.
@@ -517,7 +528,8 @@ T7 six lines at 1 MHz, panel dark. T8 light sensor, black or white at 1.5 A. T9 
 
 ## 5. Results
 
-`validate.py --compare` shows all boards side by side. Then fill in, and give it to the owner:
+`validate.py --compare` shows all boards side by side. Then fill in, and give it to the owner. **Near a limit write "too close", not yes or no:** M3, M7, M8, M13 and M14 say where that begins.
+No reading decides J5 (bright enough), the buzzer (wakes somebody) and D2: they are the owner's judgement.
 
 **Decided after M4 on two boards:** cap ______ A (0.5 A without the rule for the firmware), the 14 of that rule ______, supply and cable ______ (over 4.6 V at this cap; price ______), J5 yes / no. Slots: yes (must)
 
