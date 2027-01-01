@@ -412,7 +412,13 @@ function route(n, m, pf, pair) {
   const room = O.apart && O.apart + 2 * more,
     taken = room && new Int32Array(N).fill(-1);
   const near2 = (a, b) => Math.hypot((a % NX) - (b % NX), ((a / NX) | 0) - ((b / NX) | 0)) * G < room - 1e-6;
-  const joins = (from_, up, k) => room && ((taken[k] != -1 && taken[k] != from_) || (up >= 0 && near2(up, k)));
+  const joins = (from_, up, k) => {
+    if (!room) return false;
+    if (taken[k] != -1 && taken[k] != from_) return true;
+    // Back along the way from the last rise: all of each dive, and from its start on to the rise of the dive before it.
+    for (let c = up; c >= 0; c = rose[c]) for (c += N; c >= N; c = from[c]) if (near2(c - N, k)) return true;
+    return false;
+  };
   let tries = 0;
   stepGen++;
   while (gs.length) {
@@ -482,13 +488,13 @@ function route(n, m, pf, pair) {
         if (nx < 0 || ny < 0 || nx >= NX || ny >= NY) continue;
         const kk = ny * NX + nx,
           cc = l * N + kk;
-        if (cl[cc] == gen || m.T[l][kk] || (l && (far(dive[c], kk) || joins(dive[c], rose[c], kk)))) continue;
+        if (cl[cc] == gen || m.T[l][kk] || (l && far(dive[c], kk))) continue;
         if (stepAt[cc] != stepGen) {
           stepAt[cc] = stepGen;
           step[cc] = S0[l][kk] * (l ? back : 1) + hist[l][kk] + surcharge(pay[l], own, l, kk);
         }
         const ng = g[c] + (d & 1 ? 1.414 : 1) * step[cc] * (1 + pf * occT[l][kk]) + turn * 1.5;
-        if (st[cc] != gen || ng < g[cc] - 1e-4) {
+        if ((st[cc] != gen || ng < g[cc] - 1e-4) && !(l && joins(dive[c], rose[c], kk))) {
           st[cc] = gen;
           g[cc] = ng;
           from[cc] = c;

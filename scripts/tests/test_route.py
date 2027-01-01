@@ -574,9 +574,11 @@ class ApartTests(unittest.TestCase):
         self.assertEqual(self.hop(2.0, apart=2.0), (None, 1))
 
     def test_two_walls_far_apart_stay_two_dives(self):
-        near, count = self.hop(3.2, apart=2.0)
+        """And they come as close as the rule allows: 2.8 mm between the walls leave just 2.0 mm between the vias."""
+        near, count = self.hop(2.8, apart=2.0)
         self.assertEqual(count, 2)
         self.assertGreaterEqual(near, 2 - 1e-6)
+        self.assertLess(near, 2.05)
 
     def test_two_vias_side_by_side_need_more(self):
         """Two lanes on the back with a bridge on the front between them: there the pairs of vias face each other."""
@@ -604,7 +606,8 @@ class ApartTests(unittest.TestCase):
 
     def test_on_boards_with_many_walls(self):
         """Six pads on both layers among walls 1 to 2 mm apart. Nets that find no way there are not the point."""
-        for seed in (3, 7, 20, 31, 72):  # without the rule, or with a part of it only, dives come too close on these
+        # Without the rule, or with a part of it only, dives come too close on these. The last two need the whole way back.
+        for seed in (3, 7, 20, 31, 72, 125 * 7919 + 5, 160 * 7919 + 5):
             r = random.Random(seed)
             u, xs = r.uniform, [1.0]
             while xs[-1] < 8.5:
