@@ -10,7 +10,7 @@ export KRT_WRAP="..."          # optional: the command that starts a program in 
 uv run scripts/routing/auto/route.py PLACED.kicad_pcb OUT_DIR
 ```
 
-It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes about 16 minutes on a busy Mac. The result is
+It needs KiCad 10, Node.js, uv and KiCadRoutingTools (below). It takes about 16 minutes on a busy Mac, twice that if it needs a second round. The result is
 `OUT_DIR/calclock.kicad_pcb`. `OUT_DIR/N/judge.txt` lists all findings for each set of prices. It exits 1 if a check fails
 on the best board. All old tracks, vias and pours are left out; rule areas and drawings stay.
 
@@ -23,7 +23,7 @@ on the best board. All old tracks, vias and pours are left out; rule areas and d
 | 3 | KiCadRoutingTools | Nets that must stay on the front, then the wide supplies |
 | 4 | `copper.py` | Pair supply vias, with 0.15 mm from each new hole to any pad that gets paste, widen narrow exits and lead short tracks out of fine-pitch supply pads |
 | 5 | `../route.js` | Try +3V3 together with the signals at three prices. Repair each result |
-| 6 | `copper.py`, `../stitch.py` | Supply pours, but 1 mm away from ground pads that carry heat (`SOLID` in `pad_copper.py`), ground on both sides, stitching vias, also beside the bus and between its lines, one via in each piece of the front ground that KiCad would leave out, and no gap below 0.1 mm between a pour and copper of its own net. The pours keep the names of the board |
+| 6 | `copper.py`, `../stitch.py` | The second ground via at each pad of `VIA_PADS` (below), supply pours, but 1 mm away from ground pads that carry heat (`SOLID` in `pad_copper.py`), ground on both sides, stitching vias, also beside the bus and between its lines, one via in each piece of the front ground that KiCad would leave out, and no gap below 0.1 mm between a pour and copper of its own net. The pours keep the names of the board |
 | 7 | The checks of this repository, also `fab_check.py` on the order files | Judge each board and keep the best |
 
 In steps 1 and 3, thin areas without tracks ("fences") lie on the short ways that later nets need. If a net
@@ -33,6 +33,12 @@ The zero-length fallback removes both protections. The result has no fences.
 Before signal routing, back tracks on each supply get at least the smallest width for that net in
 `copper_paths.PATHS`. At `by_track` pads the router can narrow a ground stub to 0.4 mm to make room.
 The front pours carry the higher currents. Check the finished paths because individual branches can need more width.
+
+The check of the layout wants two ground vias that copper joins to each pad of `VIA_PADS` (`scripts/score/parts.py`): the
+large capacitor, the clamp and the two drivers. Step 2 gives each pad one. The second one comes after the signals and before the
+pours, so no signal has to move for it. If the signals have taken its room, the tries fail this check. If even the best board
+does, a second round of tries starts at step 1 with both vias in step 2. Its boards get the numbers after those of the first
+round, and the best of all is kept. A second round doubles the time.
 
 In all three tries +3V3 and the signals can move around each other. A step of +3V3 on the back costs 6, 7 or 8 times
 a step on the front. No price is best on every placement, so the checks choose.
@@ -72,7 +78,7 @@ rules, net classes and limits of this repository.
 | Key | Meaning |
 |---|---|
 | `pair` | The two nets, their width and gap in mm |
-| `ground` | `skip`: parts or pads without automatic ground vias. `vias`: number at a part, if not 1. `edge`: spacing along the edge in mm. `beside`: nets with ground vias along both sides of their tracks |
+| `ground` | `skip`: parts or pads without automatic ground vias. `vias`: number at a part, if not 1. Pads of `VIA_PADS` get a second one in any case, if they are not in `skip`. `edge`: spacing along the edge in mm. `beside`: nets with ground vias along both sides of their tracks |
 | `front` | Nets for the front only |
 | `supplies` | In routing order. `with_signals`: `route.js` routes it. Add it to `first` to fix it before negotiation. `width` of the track; `pour`: total width of the pour; `spoke`: width of its spokes at pads with a thermal relief, 0.5 if not given; `back_width`: widest track on the back; `twin`: second vias; `by_track`: pads that no pour may touch, and the width of their track |
 | `escape` inside a supply | Per footprint reference, `width` and `groups` of pin numbers. Each group joins adjacent supply pads in order and extends from the first pad away from the footprint centre. An absent part is skipped. Check these short tracks after changing footprints. |
@@ -148,6 +154,19 @@ C12 stand elsewhere. Each row has the three tries, at a +3V3 price on the back o
 All selected boards pass the checks of `route.py`, but for the LED distance wish on alpha.13. On E and B, +3V3 dived twice
 beside U9, 0.8 or 1.4 mm apart, in all tries without `apart`. On the other two placements it did not, so there the better
 result can be chance: of their six tries, two gained a goal or more and three lost one.
+
+**The second ground vias**, with `apart` at 2.0, on the same four placements. The number is the fewest joined ground vias at a
+pad of `VIA_PADS` (limit 2), then the goals of the selected board. Bold is what the chain selects now.
+
+| Placement | Without | After the signals | Second round: before the signals |
+|---|---|---|---|
+| alpha.13 | 1, 5 | **2, 5** | 2, 3 |
+| Production | 1, 5 | 1, 5 | **2, 5** |
+| E | 1, 5 | 1, 5 | **2, 5** |
+| B | 1, 4 | **2, 4** | 2, 2 |
+
+On production and E the signals had taken the room at U5.19 in all tries. On alpha.13 and B the early vias brought the front
+copper of the boards with more goals to 77.9 %, just below the limit of 78 %. So neither order is enough alone.
 
 **With the settings before these:**
 

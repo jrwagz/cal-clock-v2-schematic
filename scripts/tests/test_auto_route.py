@@ -249,5 +249,49 @@ class RankTests(unittest.TestCase):
         self.assertEqual(sorted([(none, 3, 3, None), (none, 3, 3, 48), (none, 3, 3, 39)], key=auto.rank), [(none, 3, 3, 39), (none, 3, 3, 48), (none, 3, 3, None)])
 
 
+class RoundTests(unittest.TestCase):
+    """The second round, with the second ground vias before the signals, comes only if the best board of the first has too few."""
+
+    def rounds(self, *boards):
+        """boards: (vias, goals) of each try. Returns the rounds, the folders and the number of the best board."""
+        seen = []
+
+        class Chain:
+            def __init__(self, *_):
+                pass
+
+            def start(self, placed, *early):
+                seen.append(early)
+                return len(seen)
+
+            def finish(self, supplied, i, folder):
+                folder.mkdir()
+                (folder / "round").write_text(f"{supplied} {i}")
+                (folder / "calclock.kicad_pcb").write_text(folder.name)
+                return folder / "calclock.kicad_pcb"
+
+        def judge(board):
+            joined, goals = boards[int(board.parent.name)]
+            rows = [{"label": c["label"], "limit_met": None if c["limit"] is None else c["key"] != "cap_gnd_vias" or joined >= 2} for c in auto.CHECKS]
+            (board.parent / "score.json").write_text(json.dumps({"checks": rows}))
+            (board.parent / "judge.txt").write_text("")
+            return {"LAYOUT": int(joined < 2)}, goals, goals, 30
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(auto, Chain=Chain, judge=judge), mock.patch.object(auto.fab_outputs, "tool"):
+            with mock.patch.object(sys, "argv", ["route.py", "x.kicad_pcb", tmp]), mock.patch.dict(auto.os.environ, KRT="x", KRT_PYTHON="x"), mock.patch("builtins.print"):
+                with self.assertRaises(SystemExit) as end:
+                    auto.main()
+            folders = [(p / "round").read_text() for p in sorted(Path(tmp).iterdir()) if p.is_dir()]
+            return seen, folders, (Path(tmp) / "calclock.kicad_pcb").read_text(), end.exception.code
+
+    def test_one_round_is_enough(self):
+        self.assertEqual(self.rounds((1, 5), (2, 3), (1, 5)), ([()], ["1 0", "1 1", "1 2"], "1", False))
+
+    def test_a_second_round_and_all_boards_compete(self):
+        both = ["1 0", "1 1", "1 2", "2 0", "2 1", "2 2"]
+        self.assertEqual(self.rounds((1, 5), (1, 5), (1, 5), (2, 3), (2, 4), (1, 5)), ([(), ("early",)], both, "4", False))
+        self.assertEqual(self.rounds((1, 4), (1, 5), (1, 3), (1, 4), (1, 4), (1, 4)), ([(), ("early",)], both, "1", True))
+
+
 if __name__ == "__main__":
     unittest.main()

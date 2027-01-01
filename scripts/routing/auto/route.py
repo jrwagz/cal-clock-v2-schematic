@@ -37,6 +37,7 @@ from parts import CAP_PINS  # noqa: E402
 from report import CHECKS  # noqa: E402
 
 AT_ONCE = 3  # boards: each is one busy core while it is routed, and three while it is judged
+VIA_LABEL = next(c["label"] for c in CHECKS if c["key"] == "cap_gnd_vias")
 NOT_A_PAIR = ("failed_diff_pairs", "partial_diff_pairs", "single_ended_diff_pairs", "uncoupled_diff_pairs", "member_incomplete_pairs")
 
 
@@ -129,12 +130,13 @@ class Chain:
         print(f"{name}: {time.time() - t:.0f} s, fences up to {best[0]} mm" + (f", LEFT OPEN: {', '.join(best[1])}" if best[1] else ""), flush=True)
         return dst
 
-    def start(self, placed):
-        """What all tries share: the pair first, because it has the least freedom, then ground vias and supplies."""
+    def start(self, placed, *early):
+        """What all tries of a round share: the pair first, because it has the least freedom, then ground vias and supplies.
+        "early": the second vias of VIA_PADS too, before the signals can take their room."""
         empty, ground = self.work / "empty.kicad_pcb", self.work / "ground.kicad_pcb"
         shutil.copy(placed, self.work / "placed.kicad_pcb")
         self.copper("clear", self.work / "placed.kicad_pcb", empty)
-        self.copper("ground", self.file, self.outside("pair", empty), ground)
+        self.copper("ground", self.file, self.outside("pair", empty), ground, *early)
         twins = self.work / "twins.kicad_pcb"
         self.copper("twins", self.file, self.outside("supplies", self.outside("front", ground)), twins)
         return twins
@@ -230,6 +232,12 @@ def rank(result):
     return sum(map(bool, found.values())), sum(found.values()), -points, -goals, 999 if used is None else used
 
 
+def few_vias(folder):
+    """True if a pad of VIA_PADS has fewer joined ground vias than the limit of the score."""
+    checks = json.loads((folder / "score.json").read_text())["checks"]
+    return any(c["label"] == VIA_LABEL and not c["limit_met"] for c in checks)
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("placed", type=Path)
@@ -242,19 +250,20 @@ def main():
     t, out = time.time(), a.out.resolve()
     config = json.loads(a.config.read_text())
     chain = Chain(config, a.config.resolve(), (a.work or out / "work").resolve())
-    supplied = chain.start(a.placed)
-
-    def one(i):
-        return judge(chain.finish(supplied, i, out / str(i)))
-
     fab_outputs.TOOLS.mkdir(parents=True, exist_ok=True)
     fab_outputs.tool("Fabrication-Toolkit")  # here, so that the boards do not download it at the same time
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        results = list(pool.map(one, range(len(config["tries"]))))
+    results, tries = [], len(config["tries"])
+    best = lambda: min(range(len(results)), key=lambda i: rank(results[i]))
+    for early in [], ["early"]:
+        supplied, first = chain.start(a.placed, *early), len(results)
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            results += pool.map(lambda i: judge(chain.finish(supplied, i, out / str(first + i))), range(tries))
+        if not few_vias(out / str(best())):
+            break
     for i, (found, points, goals, used) in enumerate(results):
         bad = ", ".join(f"{k} {n}" for k, n in found.items() if n)
         print(f"try {i}: {'FAIL ' + bad if bad else f'all {len(found)} checks pass'}, {points} ranking points, {goals} goals met, {used} % of the limits")
-    best = min(range(len(results)), key=lambda i: rank(results[i]))
+    best = best()
     shutil.copy(out / str(best) / "calclock.kicad_pcb", out)
     project(out, "calclock")
     print(f"Best: try {best}, {time.time() - t:.0f} s. Result: {out / 'calclock.kicad_pcb'}\n" + (out / str(best) / "judge.txt").read_text())
