@@ -86,6 +86,8 @@ b.Add(twin)
 # score/gate.py: C2 keeps one ground via. The others stand where they were, but no copper joins them to the pad.
 x, y = pad("C2", "2")
 stubs = [t for t in b.GetTracks() if t.GetClass() == "PCB_TRACK" and fp["C2"].FindPadByNumber("2").HitTest(t.GetStart())]
+# Keep the rightmost via so moving its neighbour left separates them.
+stubs.sort(key=lambda t: (t.GetEnd().x, t.GetEnd().y), reverse=True)
 kept = stubs[0].GetEnd()
 for t in stubs[1:]:
     b.Delete(t)
@@ -122,7 +124,8 @@ fp["R5"].SetPosition(V(x, y + 4))
 fp["C9"].Move(V(-0.5, 0))
 # USB pair skew and uncoupled length: a long detour on one side
 for t in list(b.GetTracks()):
-    if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 25:
+    # A horizontal run would double back on itself when shifted left.
+    if t.GetNetname().lstrip("/") == "USB_DN" and T(t.GetLength()) > 25 and t.GetStart().x == t.GetEnd().x:
         (x0, y0), (x1, y1) = [(T(p.x), T(p.y)) for p in (t.GetStart(), t.GetEnd())]
         b.Delete(t)
         for a, c in (((x0, y0), (x0 - 3, y0)), ((x0 - 3, y0), (x1 - 3, y1)), ((x1 - 3, y1), (x1, y1))):
@@ -138,8 +141,9 @@ for i in range(int(abs(y1 - y0) / 2)):
     for dx in (-0.55, 0.55):
         track("UART_RX", pcbnew.F_Cu, x0 + dx, y, x0 + dx, y + 0.5)
 # screw head, on each layer: +3V3 2.4 from the centre of H3
+x, y = spot(fp["H3"])
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-    track("+3V3", layer, 109.5, 112.9, 109.5, 113.7)
+    track("+3V3", layer, x + 2.4, y - 0.4, x + 2.4, y + 0.4)
 # missing courtyard
 for g in list(fp["R2"].GraphicalItems()):
     if g.GetLayer() == pcbnew.F_CrtYd:
