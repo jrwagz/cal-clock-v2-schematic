@@ -164,7 +164,7 @@ For the clock's firmware. Calculated with 470 uF assumed on the panel, picture a
 
 | Symptom | Likely cause | Try |
 |---|---|---|
-| Fully dark | OE held high, wrong `driver`, no panel power | D3 lit? 5 V at J2? OE toggling at TP4? Then the `FM6126A` setting |
+| Fully dark | OE held high, wrong `driver`, no panel power | D3 lit? 5 V at J2? OE toggling at R5.2? Then the `FM6126A` setting |
 | Image shifted by one pixel | Wrong clock edge | Flip `clkphase` |
 | Random sparkle or wrong pixels | Timing margin or a ringing clock | 10 MHz, then scope CLK |
 | Faint copy of a row above or below | Row switching while lit | `latch_blanking` 8 at 10 MHz |
@@ -188,7 +188,7 @@ G2** (2.5 to 3.6 mm; pin 16 is 13 to 18 mm from R1, B1 and G2), and at pin 16 fo
 | Signal | Before the buffer (3.3 V) | At the panel connector (5 V) |
 |---|---|---|
 | CLK | U5 pin 8, the third pin from the left end of the upper row; ground at pin 10, the end of that row, 2.5 mm away | J4 pin 13, or R17, marked CLK |
-| OE | TP4 | J4 pin 15 |
+| OE | R5.2, the left end of R5. Not TP4: a 5 V leg of U4 is 0.9 mm beside it | J4 pin 15 |
 | R1, for data timing | - | J4 pin 1 |
 | LAT | - | J4 pin 14 |
 | +5V | TP1 ([no bench supply together with USB](panel-verification.md#never-two-5-v-supplies-never-a-live-plug)) | J2 pins 3 and 4, ground on pins 1 and 2 |
