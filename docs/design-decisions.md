@@ -89,8 +89,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
   download mode without the firmware's current cap. The LED data line on GPIO5 is not driven, and R13 holds it low = LED idle. After a reset
   GPIO5 has no pull-up (datasheet, Table 2-1), so R13 works alone.
 
-  GPIO39 to 42 are the pins for JTAG through pins. I2C and J6 use them, so that is not available. JTAG over USB still works. None of the
-  signals is on a strapping pin except BOOT. BTN_USER on GPIO4 can wake the chip from deep sleep (RTC_GPIO4), with the external pull-up R8.
+  GPIO39 to 42 are the pins for JTAG through pins. I2C and J6 use them, so only JTAG over USB works. No
+  signal is on a strapping pin except BOOT. BTN_USER can wake the chip from deep sleep (RTC_GPIO4), with pull-up R8.
+  **GPIO4 (BTN_USER) and GPIO0 (BOOT_IO0) stay inputs in every firmware:** no resistor lies between pin and button, so a press shorts a high pin to GND.
 - **I2C on a STEMMA QT connector** (owner, Dec 25, 2026; the owner had removed it on Dec 24): J5, the vertical JST BM04B-SRSS-TB (C160390;
   in the released v0.1.0-alpha.7 the side-entry SM04B-SRSS-TB), with 5.1 kΩ pull-ups R6 and R7. Pins: 1 GND, 2 +3V3, 3 SDA, 4 SCL.
   No I2C test pads. Fitted on prototypes; open for production. If C160390 is sold out when the first five boards are ordered, the XYECONN
@@ -105,12 +106,10 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
 
 ### Circuit
 
-- 2× **Nexperia 74HCT245D,653** (C5979; the maker matters: 28 ns maximum delay against 33 ns for TI's
-  CD74HCT245, which sets the highest panel clock.  wide 7.5 mm SOIC-20 body — narrow SOP-20 is
-  not interchangeable; chosen Dec 23, 2026 over SN74AHCT245DWR for cost and stock.
-  Slower: 10 or 20 MHz is decided on the prototype, `hub75-timing.md`. The
-  SN74AHCT245DWR fits the same pads, but do not fit it on this board: it can make wrong clock edges (calculated, run 53)), DIR=+5 V (A→B), /OE=GND, 10 kΩ pull-up on
-  OE_MCU (MCU side, to +3V3) holds the panel blanked at boot.
+- U4, U5: 2× **Nexperia 74HCT245D,653** (C5979), **never the SN74AHCT245DWR**: it fits, but can make wrong
+  clock edges on this board ([calculated](../hub75-timing.md#prototype-test-10-or-20-mhz)). The maker matters: the maximum delay, 28 ns (TI's CD74HCT245: 33),
+  limits the panel clock: 10 or 20 MHz, the prototype decides. Wide 7.5 mm SOIC-20, not SOP-20.
+  Chosen Dec 23, 2026. DIR=+5 V (A→B), /OE=GND, 10 kΩ from OE_MCU to +3V3 holds the panel blanked at boot.
   U4 carries G1, G2, B, D, LAT and OE; its two unused inputs (pins 2 and 3) are tied to GND, and their outputs are NC.
   U5 carries R1, B1, R2, B2, A, C, CLK and the RGB LED data (pin 9 to pin 11).
 - Power: USB-C 5 V-only (5.1 kΩ CC Rd), panel power always-on (no
@@ -264,9 +263,9 @@ Workstreams still open: case/ID, firmware, packaging/shipping.
     The Jiangsu Huaneng MLT-8530 (C94599) is the substitute: same pads, coil and pitch, but only up to 70 °C.
   - No copper on the front under the bare metal below BZ1: the four areas `BZ1_TAB_` and `BZ1_SPOT_`.
   - **Firmware:** PWM of 50 % at about 2.7 kHz draws about 62 mA on average (calculated). A pin that stays high draws 0.2 A and heats the coil with 0.64 W, at worst
-    0.84 W: end each tone low, with a time limit in hardware or a watchdog. Allow 1 s of steady current at most (assumed). Power-on, RESET and brown-out end it;
-    a software restart, a crash or the task watchdog resets only the CPUs and may not ([which restarts](../hub75-timing.md#current-cap-21-a)): set the pin low first.
-    Do not use MOTION_INT while the buzzer sounds.
+    0.84 W: allow 1 s at most (assumed). **The RMT unit's loop counter must end each tone,** as in the test firmware, even in a hang.
+    A software restart, a crash or the task watchdog resets only the CPUs, not the pin: [set it low first](../hub75-timing.md#current-cap-21-a).
+    A core or system reset releases it, and R22 holds it low. Do not use MOTION_INT while the buzzer sounds.
 - Bulk cap: Honor Elec HV0J687M0607PZ (C5246507), SMD polymer
   680 µF/6.3 V, D6.3×L7.7 mm. The tallest part is J2 with its plug, 10.5 mm; check case
   stack height.
