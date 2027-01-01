@@ -33,7 +33,7 @@
     "over": 4,
     "slide": 10,
     "repair": 2,
-    "near": { "times": 2.5 },
+    "near": { "times": 2.5, "loops": 1.05, "feeds": [["U2.3", "U3.2"], ["U2.3", "J6.11"], ["U2.3", "J6.12"]] },
     "longest": 5.5,
     "apart": 2.0
   },

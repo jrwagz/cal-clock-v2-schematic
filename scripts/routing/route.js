@@ -21,7 +21,7 @@ const PLAIN = {
   own_via: 0.58,
   rounds: 60,
   repair: 0,
-  near: { pairs: [], times: 0 },
+  near: { pairs: [], times: 0, loops: 0, feeds: [] },
   longest: 0,
   apart: 0,
 };
@@ -815,13 +815,18 @@ function way(n, path, [from_, to]) {
   }
   return Infinity;
 }
+// The two lots of pads of each pair that net n has, and the straight way between them.
+const pairOf = (n, [part, pin]) => [(it) => it.name?.startsWith(part + "."), (it) => it.name == pin].map((f) => nets[n].filter((it) => it.pad && f(it)));
+const straight = (pair) =>
+  Math.min(...pair[0].flatMap((a) => pair[1].flatMap((b) => a.poly.map((p) => (inside(b.poly, ...p) ? 0 : edist(b.poly, ...p))).concat(b.poly.map((p) => edist(a.poly, ...p))))));
+const touched = new Set(); // the nets that `near` gave a track
 if (O.near.times && !left && !open.size) {
   for (const [part, pin] of O.near.pairs) {
     put(best);
     const n = rest.find((n) => nets[n].some((it) => it.name == pin));
-    const pair = n && [(it) => it.name?.startsWith(part + "."), (it) => it.name == pin].map((f) => nets[n].filter((it) => it.pad && f(it)));
+    const pair = n && pairOf(n, [part, pin]);
     if (!pair || !pair[0].length) continue;
-    const line = Math.min(...pair[0].flatMap((a) => pair[1].flatMap((b) => a.poly.map((p) => (inside(b.poly, ...p) ? 0 : edist(b.poly, ...p))).concat(b.poly.map((p) => edist(a.poly, ...p))))));
+    const line = straight(pair);
     const before = way(n, P[n], pair);
     if (before <= O.near.times * line) continue;
     const front = { ...M[n], T: [M[n].T[0], new Uint8Array(N).fill(1)] }; // no cell of the back is free, so no via either
@@ -839,10 +844,144 @@ if (O.near.times && !left && !open.size) {
     const after = way(n, P[n], pair);
     const good = !over.length && !failed.size && after < 0.9 * before; // less is not worth moving the others
     console.log(`near: ${part} to ${pin}, straight ${line.toFixed(1)}, ${before.toFixed(1)} to ${after.toFixed(1)}${good ? "" : `, not kept: ${[...over, ...failed].join(",")}`}`);
-    if (good) best = { ...P };
+    if (good) (best = { ...P }), touched.add(n);
     else failed.clear();
   }
 }
+// The track of `near` closes a loop: the old way is still there, and it may dive to the back for nothing (`loops`). Only tracks of this
+// run are asked. Before `near` they had no loop, so what was on the board already, as a supply with two ways on purpose, is no candidate.
+// The cells of a path and the cells each of them leads to.
+function links(path) {
+  const to = new Map();
+  for (const p of path)
+    for (let i = 0; i < p.length; i++)
+      for (const c of [p[i - 1], p[i + 1]]) {
+        if (!to.has(p[i])) to.set(p[i], new Set());
+        if (c !== undefined) to.get(p[i]).add(c);
+      }
+  return to;
+}
+// The stretches of a path on the back, the longest first.
+function dives(n, path) {
+  const to = links(path),
+    own = cells(nets[n]),
+    seen = new Set(),
+    lots = [];
+  const free = (c) => c >= N && !own.has(c) && !seen.has(c);
+  for (const c of to.keys())
+    if (free(c)) {
+      const lot = [c];
+      seen.add(c);
+      for (const a of lot) for (const b of to.get(a)) if (free(b)) seen.add(b), lot.push(b);
+      lots.push(lot);
+    }
+  return lots.sort((a, b) => b.length - a.length);
+}
+// The path without these cells and without the ends that then lead nowhere.
+function without(n, path, lot) {
+  const to = links(path),
+    own = cells(nets[n]),
+    drop = [...lot];
+  const gone = new Set(drop);
+  for (const c of drop)
+    for (const b of to.get(c)) {
+      to.get(b).delete(c);
+      if (!gone.has(b) && !own.has(b) && to.get(b).size < 2) gone.add(b), drop.push(b);
+    }
+  const runs = [];
+  for (const p of path) {
+    let run = [];
+    for (const c of [...p, -1])
+      if (c >= 0 && !gone.has(c)) run.push(c);
+      else {
+        if (run.length > 1) runs.push(run);
+        run = [];
+      }
+  }
+  return runs;
+}
+function joined(n, path) {
+  const to = links(path),
+    lots = {};
+  for (const it of nets[n]) (lots[it.cl] ??= []).push(it);
+  const left = Object.values(lots).map(cells),
+    seen = new Set(left.shift()),
+    todo = [...seen];
+  for (const c of todo) {
+    const i = left.findIndex((s) => s.has(c));
+    for (const b of [...(to.get(c) ?? []), ...(i < 0 ? [] : left.splice(i, 1)[0])]) if (!seen.has(b)) seen.add(b), todo.push(b);
+  }
+  return !left.length;
+}
+// The resistance from pad a to pad b in squares of copper, over the pads and tracks of net n, without the pours that come later:
+// the voltages that a current takes, by conjugate gradients. Only its change counts.
+function resistance(n, path, a, b) {
+  const own = cells(nets[n]),
+    at = new Map([...new Set([...own, ...path.flat()])].map((c, i) => [c, i])),
+    size = at.size,
+    ends = [a, b].map((its) => [...cells(its)].map((c) => at.get(c))),
+    fixed = new Uint8Array(size),
+    V = new Float64Array(size),
+    I = [],
+    J = [],
+    W = [];
+  const link = (c, d, w) => I.push(at.get(c)) && J.push(at.get(d)) && W.push(w);
+  for (const c of own) for (const d of [c % NX < NX - 1 ? c + 1 : -1, c % N < N - NX ? c + NX : -1, c < N ? c + N : -1]) if (own.has(d)) link(c, d, 1);
+  for (const [c, to] of links(path)) for (const d of to) if (c < d) link(c, d, d - c == N ? 1 : cls(n).w / G / (d - c == 1 || d - c == NX ? 1 : Math.SQRT2));
+  for (const i of ends[0]) (fixed[i] = 1), (V[i] = 1);
+  for (const i of ends[1]) fixed[i] = 1;
+  const flow = (x, out) => {
+    out.fill(0);
+    for (let e = 0; e < W.length; e++) {
+      const f = W[e] * (x[I[e]] - x[J[e]]);
+      out[I[e]] += f;
+      out[J[e]] -= f;
+    }
+  };
+  const diag = new Float64Array(size),
+    q = new Float64Array(size),
+    r = new Float64Array(size),
+    d = new Float64Array(size);
+  for (let e = 0; e < W.length; e++) (diag[I[e]] += W[e]), (diag[J[e]] += W[e]);
+  const dot = (x, y, f) => x.reduce((sum, v, i) => (fixed[i] || !diag[i] ? sum : sum + (v * y[i]) / (f ? diag[i] : 1)), 0);
+  flow(V, q);
+  for (let i = 0; i < size; i++) if (!fixed[i] && diag[i]) (r[i] = -q[i]), (d[i] = r[i] / diag[i]);
+  let rz = dot(r, r, true);
+  for (let turn = 0; turn < 20000 && rz > 1e-16; turn++) {
+    flow(d, q);
+    const alpha = rz / dot(d, q);
+    for (let i = 0; i < size; i++) if (!fixed[i]) (V[i] += alpha * d[i]), (r[i] -= alpha * q[i]);
+    const next = dot(r, r, true);
+    for (let i = 0; i < size; i++) if (!fixed[i] && diag[i]) d[i] = r[i] / diag[i] + (next / rz) * d[i];
+    rz = next;
+  }
+  flow(V, q);
+  return 1 / ends[0].reduce((sum, i) => sum + q[i], 0);
+}
+if (O.near.loops)
+  for (const n of touched) {
+    const pad = (name) => nets[n].filter((it) => it.pad && it.name == name),
+      pairs = O.near.pairs.map((p) => pairOf(n, p)).filter(([a, b]) => a.length && b.length),
+      feeds = (O.near.feeds ?? []).map((f) => f.map(pad)).filter(([a, b]) => a.length && b.length);
+    // A way that is short enough for `near` counts as just that, so it may change below this.
+    const ways = (path) => [...pairs.map((pair) => Math.max(way(n, path, pair), O.near.times * straight(pair))), ...feeds.map(([a, b]) => resistance(n, path, a, b))];
+    for (let again = true; again; ) {
+      again = false;
+      for (const lot of dives(n, best[n])) {
+        const path = without(n, best[n], lot);
+        if (!joined(n, path)) continue;
+        const before = ways(best[n]),
+          after = ways(path),
+          more = Math.max(...after.map((v, i) => v / before[i]));
+        again = more <= O.near.loops;
+        const [x, y] = [lot[lot.length >> 1] % NX, ((lot[lot.length >> 1] - N) / NX) | 0];
+        console.log(`loop: ${n} on the back at ${(X0 + x * G).toFixed(1)}, ${(Y0 + y * G).toFixed(1)}, ${again ? "taken out" : "stays"}: ways up to ${((more - 1) * 100).toFixed(1)} % worse`);
+        if (!again) continue;
+        best = { ...best, [n]: path };
+        break;
+      }
+    }
+  }
 for (const n of rest) emit(n, best[n]);
 fs.writeFileSync(out, JSON.stringify(segs));
 console.log("segs", segs.length, "vias", segs.filter((s) => s.via).length);

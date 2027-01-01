@@ -645,6 +645,88 @@ class GrowTests(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not here")
+class LoopTests(unittest.TestCase):
+    """Capacitor C4 at pin U2.3, each on a bar to the right. The bars end near each other, with a wall on the front between the
+    ends, so the router joins them by a dive there. Then `near` ties C4 to U2.3, and the dive only closes a loop."""
+
+    ITEMS = [
+        *(bar("V", *line, 0.6, cl=cl) for *line, cl in (((10, 3), (18, 3), 1), ((18, 3), (18, 3.8), 1), ((10, 7), (18, 7), 2), ((18, 6.2), (18, 7), 2))),
+        pad("V", 10, 3, 1, name="C4.1"),
+        pad("V", 10, 7, 2, name="U2.3"),
+        pad("E", 4, 5, 3),
+        pad("E", 15, 5, 4),
+        wall(15.6, 4.7, 20, 5.3, (0,)),
+    ]
+    NEAR = {"pairs": [["C4", "U2.3"]], "times": 2.5}
+    CHEAP = PLAIN | {"back_cost": 1, "via_factor": [{"nets": "V", "factor": 0.1}]}
+
+    def lay(self, near, more=()):
+        items = [*self.ITEMS, *more]
+        code, out, text = route(items, self.CHEAP | {"near": near})
+        self.assertEqual((code, unjoined(items, out)), (0, set()), text)
+        return out, text
+
+    def test_the_dive_goes_with_its_ends(self):
+        before, text = self.lay(self.NEAR)
+        self.assertIn("near: C4", text)
+        self.assertEqual(len(vias(before, "V")), 2)
+        after, _ = self.lay(self.NEAR | {"loops": 1.05})
+        self.assertEqual([s for s in after if s not in before], [])
+        self.assertEqual(vias(after, "V"), [])
+        self.assertLess(max(s[e][0] for s in tracks(after, "V") for e in "ab"), 11)  # nothing is left at the far end
+
+    def test_a_pad_on_the_way_to_the_dive_keeps_its_track(self):
+        """One more pad between a bar and its end of the dive: it stays joined, and the dive goes."""
+        out, _ = self.lay(self.NEAR | {"loops": 1.05}, [pad("V", 19.2, 4.2, 5, 0.4, 0.4)])
+        self.assertEqual(vias(out, "V"), [])
+
+    def test_no_loop_no_change(self):
+        """Without `near` the same dive is the only way."""
+        out, text = self.lay(self.NEAR | {"times": 0, "loops": 1.05})
+        self.assertEqual((len(vias(out, "V")), "loop:" in text), (2, False))
+
+    def test_a_second_way_for_the_current_stays(self):
+        for feeds, count in (([["C4.1", "U2.3"]], 2), ([["U7.1", "U2.3"]], 0)):  # U7 is not on this board
+            out, text = self.lay(self.NEAR | {"loops": 1.05, "feeds": feeds})
+            self.assertEqual(len(vias(out, "V")), count, text)
+        self.assertEqual(vias(self.lay(self.NEAR | {"loops": 2, "feeds": [["C4.1", "U2.3"]]})[0], "V"), [])
+
+    def test_the_size_of_the_change(self):
+        """Squares of copper: the new track alone, and beside it the long way by the bars and the dive."""
+        text = self.lay(self.NEAR | {"loops": 1.05, "feeds": [["C4.1", "U2.3"]]})[1]
+        worse = float(text.split("ways up to ")[1].split(" %")[0])
+        new, old = 3.4 / 0.2, 2 * 7.7 / 0.6 + 2.4 / 0.2
+        self.assertAlmostEqual(worse / 100, new / old, delta=0.12)
+
+    def test_the_dive_stays_as_the_short_way_of_another_pair(self):
+        more = [pad("V", 18, 3, 1, name="C8.1"), pad("V", 18, 7, 2, name="U3.2")]
+        pairs = [["C4", "U2.3"], ["C8", "U3.2"]]
+        for times, count in ((2.5, 2), (6, 0)):  # by the new track it is 5.7 times the straight way: too long, or still short enough
+            out, text = self.lay(self.NEAR | {"loops": 1.05, "pairs": pairs, "times": times}, more)
+            self.assertIn("near: C4", text)
+            self.assertEqual(len(vias(out, "V")), count, text)
+
+    def test_a_dive_that_a_pad_needs_stays(self):
+        """One more pad behind a wall, below the lower bar: its dive is the only way, the one in the loop is not."""
+        more = [pad("V", 14, 10.4, 5), wall(12, 8.6, 16, 9, (0,)), wall(12, 9, 12.4, 12, (0,)), wall(15.6, 9, 16, 12, (0,))]
+        out, text = self.lay(self.NEAR | {"loops": 1.05}, more)
+        self.assertEqual([y > 7.5 for _, y in vias(out, "V")], [True, True], text)
+
+    def test_two_loops_in_one_net(self):
+        """The same board twice, one above the other, joined by one bar."""
+        low = [i | {"poly": [[x, y + 10] for x, y in i["poly"]], "net": i["net"] and i["net"].replace("E", "E2")} for i in self.ITEMS]
+        for i in low:
+            if i["net"] == "V":
+                i |= {"cl": i["cl"] + 1, "name": {"C4.1": "C5.1", "U2.3": "U5.3"}.get(i["name"], "")}
+            elif i["net"]:
+                i["cl"] += 10
+        items = [*self.ITEMS, *low, bar("V", (10, 7), (10, 13), 0.6, cl=2)]
+        for loops, count in ((0, 4), (1.05, 0)):
+            code, out, text = route(items, self.CHEAP | {"near": self.NEAR | {"loops": loops, "pairs": [["C4", "U2.3"], ["C5", "U5.3"]]}}, size=(20, 22))
+            self.assertEqual((code, unjoined(items, out), len(vias(out, "V"))), (0, set(), count), text)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not here")
 class NearTests(unittest.TestCase):
     """Capacitor C4 at pin U2.3, 3.4 mm apart. Fixed copper of the same net joins them the long way round, and E runs between them."""
 

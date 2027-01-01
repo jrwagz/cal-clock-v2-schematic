@@ -84,7 +84,7 @@ An unknown option is an error. Without a file, `route.js` uses the values of the
 | `apart` | Smallest distance between two dives of one net to the back, in mm from middle to middle. For a `twin` net 0.7 mm more. The score counts two slots in the ground as one if less than 1.0 mm of ground lies between them, and a slot reaches 0.5 mm from the middle of a via (copper 0.3, clearance of the pour 0.2): so 2.0 | 0: no limit |
 | `rounds` | Rounds until it gives up | 60 |
 | `repair` | Turns of the repair pass: each net on the back may push others aside, and that stays only if all together get cheaper | 0 |
-| `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py` | off |
+| `near` | `pairs` of a part and a pad, as `["C4", "U2.3"]`. After the repair, where the copper between them is longer than `times` the straight way, a track on the front joins them and the other nets move out of its way. The rest of this net stays. All that stays only if every net still has a way and this one got at least a tenth shorter. `route.py` fills in the pairs from `CAP_PINS` in `scripts/score/parts.py`<br>`loops`: that new track closes a loop, and the old way may dive to the back for nothing. Such a dive goes, with the tracks that then lead nowhere, if every pad stays joined, no way of a pair gets too long again, and no resistance between two pads of `feeds` grows by more than this factor. `feeds` are the source and the load of a supply: a second way that carries current stays. Copper from before this router, as a supply with two ways on purpose, is never asked | off |
 
 If nets still have no way after the last round, it writes what it has, names them in `ROUTING INCOMPLETE: ...` and exits 1.
 
@@ -128,6 +128,12 @@ C12 stand elsewhere. Each row has the three tries, at a +3V3 price on the back o
 All selected boards pass the checks of `route.py`, but for the LED distance wish on alpha.13. On E and B, +3V3 dived twice
 beside U9, 0.8 or 1.4 mm apart, in all tries without `apart`. On the other two placements it did not, so there the better
 result can be chance: of their six tries, two gained a goal or more and three lost one.
+
+**With `loops`** (`near`), on the same twelve tries: in five, +3V3 had seven dives in a loop. Five dives went, in four tries;
+their boards have 31 vias fewer. Two stay on production at price 7, because without them a way gets 5.2 or 11.1 % worse. The other eight tries
+are the same to the last track. No goal is lost, one is gained (production at price 6: 1.52 to 1.50 % without facing ground),
+and the +3V3 drop rises by at most 0.07 mV. No ground cut changes: these dives were not in the longest one. On E, the tries
+at prices 6 and 7 now tie (5 goals, 29 % of the limits), so the first is selected; it has more noise, 40 % and not 31.
 
 **With the settings before these:**
 
