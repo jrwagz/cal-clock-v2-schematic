@@ -800,13 +800,15 @@ extern "C" void app_main(void) {
     assert(log_to);
     setvbuf(log_to, nullptr, _IOLBF, 128);
     esp_log_set_vprintf(log_uart);
-    const bool right = !ON_PORTAL || lis3dh();
+    const bool right = lis3dh() == ON_PORTAL;
     if (ON_PORTAL && right) {
         gpio_set_level(GPIO_NUM_21, 0);  // PIN_E: ground in the panel
         gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT);
     } else if (ON_PORTAL) {  // not our OE, then: let go of it
         gpio_reset_pin((gpio_num_t)PIN_OE);
         if (PANEL_OE_TOO) gpio_reset_pin(GPIO_NUM_14);
+    } else if (!right) {
+        gpio_set_level((gpio_num_t)PIN_OE, 0);  // there it is address line E, ground in the panel; the 10 k at GPIO14 keeps the panel dark
     }
     if (right) lines_low(c.drive);
     ESP_ERROR_CHECK(esp_brownout_register_callback(on_brownout));

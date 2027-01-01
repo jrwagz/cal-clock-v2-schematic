@@ -90,6 +90,54 @@ It says why, and what ran. Then type the mode again.
 4. `gpio9` rises, but no light: `TP4` must pulse while lit. If it does, look at `J4.15`.
 5. Wrong or shifted picture: `phase true`, then the chip setting.
 
+## The Adafruit Matrix Portal S3 (product 5778)
+
+For tests of a real panel before our own board is there. **Never load the program for our board on it:** pin 14 is OE there and the latch here, pin 21 is OE here and may be
+tied to ground there. Nothing below has run on a real Matrix Portal yet.
+
+| Program | For | Load, with PORT from `ls /dev/cu.usbmodem*` |
+|---|---|---|
+| `matrixportal` | A real panel. **No current sensor: only the brightness limits the current, and only your meter sees it** | `./devboard.py --port PORT --program matrixportal --load` |
+| `matrixportal_bench` | No panel. The rules of our own board, tried on a few small parts at the pin row | `./devboard.py --port PORT --program matrixportal_bench --load` |
+
+- **Load with no panel on it and nothing at its screw terminals.** `devboard.py` asks that, looks at the chip, loads, then runs 15 (`matrixportal`) or 17 (`matrixportal_bench`) checks.
+- It does not load? Hold BOOT, press and release RESET, release BOOT, again. This replaces Adafruit's own loader; [the way back](https://learn.adafruit.com/adafruit-matrixportal-s3/factory-reset).
+- Serial line: the same USB, or a 3.3 V adapter at its pins TX, RX and GND. The button UP is our USER button, `t0` to `t8` at the level that is set.
+- **Wrong board:** before they drive any panel line, all three programs look for the board's motion sensor (LIS3DH at 0x19, pins 16 and 17). If it does not fit, they print `WRONG BOARD` once a second and do nothing else.
+  Not seen: a Matrix Portal with a dead sensor (our own program would run on it), and the time before the program starts, when the loader has already set OE. In download mode no script can tell the boards apart.
+
+**`matrixportal`, what is different**
+
+| Type | It does |
+|---|---|
+| `level 5` | Brightness of every picture, 1 to 5; after `allow` up to 32. Start value 5. The picture that is on follows |
+| `t2`, `t2 red`, `t5`, `t6`, `t8 white`, `t9 6 white` | As on our board, but always without amperes |
+| `pins` | `oe_low` = lit share of the time, and **Peak = meter x** the number it prints. First take the current of `t1` off the meter |
+| `tone`, `tap`, `joints`, `cal`, `test panel`, `test stuck`, `t8 led` | "not on this board" |
+
+The limit is a sum, not a measurement. The plan (M2) expects a peak of 2.6 to 3.8 A, and the panel is lit for at most level / 64 of the time. 0.15 A for the dark panel is assumed.
+
+- Level 5: 0.15 + 3.8 x 5 / 64 = **0.45 A**. Level 32: 0.15 + 3.8 x 32 / 64 = **2.05 A**.
+- Meter over 0.5 A at level 5, or over 0.2 A with `t1`: the sum is wrong for this panel. Switch off.
+- The protection against a hang, `watch`, and OE high from the loader on, in a crash and in a restart are those of our board.
+
+**`matrixportal_bench`** keeps pin 14, the panel's OE, high in every moment, so a panel stays dark whatever the program does. Its own OE is A4, the reading A3, the buzzer line A2.
+Its texts still say "GPIO9" and "GPIO2". It protects nothing real: each line starts with `PORTAL-BENCH, no panel`. Wire the circuit of (b) below with **A4 for GPIO21, A3 for GPIO9, A2 for GPIO2**.
+
+**What of (a) and (b) below works on this board**
+
+| Check | On the Matrix Portal S3 |
+|---|---|
+| (a) 14 of the 17: start, refusals, T2, T3, T4, `t4 full`, T5, `watch`, T6, T7, stack, storage, hang, crash | `matrixportal`, no panel. T2 holds level 5, storage is tried with the board number. One check more: `allow` and `forbid` |
+| (a) simulated panel, tone, sensor stuck at 0; and all 17 again | `matrixportal_bench` |
+| (b) 1 power-on | `matrixportal`, no panel, scope on contact 15 of the panel connector, ground on 16. Buzzer line: our own board only |
+| (b) 2 to 7: T2, T3, hang, crash, broken sensor, allow | `matrixportal_bench` with the circuit. Hang and crash also with `matrixportal` at contact 15 |
+| (b) 8 clock phase | `matrixportal`, contacts 13 (CLK) and 1 (R1), then 6 (G2). Its buffers are in between, so 48 to 52 ns does not count, only which edge |
+| (b) 9 drive | **Not here:** the buffers hide the edges. Our own board, or a DevKitC-1 |
+| (b) 10 T7 | `matrixportal`, contacts 1 and 5. Contact 15 stays high |
+| (b) 11 button, 12 Wi-Fi | `matrixportal`; the button is UP |
+| (b) 13, 14 tone | `matrixportal_bench`, scope on A2 |
+
 ## Before the boards arrive: a development board
 
 Any plain ESP32-S3 board without a panel, display or camera. (a) needs only the USB cable. (b) needs parts, wires and a scope.
@@ -197,9 +245,10 @@ USER button, if wanted: GPIO4 -- button -- GND.
 |---|---|
 | `src/core.hpp`, `src/main.cpp` | All rules and commands; the hardware |
 | `src/pins.h` | Made from the board file by `gen_pins.py`. A test in `scripts/tests/` compares them on every pull request |
+| `src/board.h`, `src/pins_matrixportal.h`, `src/pins_matrixportal_bench.h` | Which board; the pins of the Matrix Portal S3, from Adafruit's schematic |
 | `build.sh`, `devboard.py` | Build and load; the checks on a development board |
 | `validate.py`, `steps.toml`, `prove_validate.py` | [The guided test](guided-test.md): leads a person through the test of one board, with this firmware |
-| `prove.py`, `test/` | Every proof that needs no board, in about a minute. Needs `./build.sh` first. Run it after each change |
+| `prove.py`, `test/` | Every proof that needs no board, in about 3 minutes. Needs `./build.sh`, `./build.sh matrixportal` and `./build.sh matrixportal_bench` first. Run it after each change |
 
 ## Licences
 

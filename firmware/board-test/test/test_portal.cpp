@@ -78,6 +78,10 @@ int main() {
     CHECK(e.no("level 33") && e.holds("t2", 1) && e.holds("level 32", 32));
     e.cmd("level 3");
     CHECK(e.c.want.level == 3);  // down at once
+    CHECK(e.holds("t2", 3) && e.holds("level 32", 32));
+    e.cmd("t0"), e.cmd("level 3");
+    CHECK(e.no("t3"));  // not at the 32 that t2 held before
+    CHECK(e.holds("t2", 3));
     CHECK(e.holds("level 20", 20));
     e.cmd("forbid");
     CHECK(!e.c.want.lit && e.no("level 6") && e.no("t3") && e.holds("t2", 5));

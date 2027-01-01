@@ -25,7 +25,7 @@ constexpr bool PORTAL = false;
 #define WHERE ""
 #endif
 
-constexpr const char *VERSION = "1.6";  // of this firmware, not of the board
+constexpr const char *VERSION = "1.7";  // of this firmware, not of the board
 
 // ---- Numbers. "Plan" = docs/prototype-test-plan.md, section 4. The others are our choice.
 constexpr float MV_PER_A = 500;       // U7 and R18: 0.5 V per ampere
@@ -364,11 +364,11 @@ class Control {
         enter(0, now);
         want.allowed = false;
         reached = 0;
+        snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d, %.2f A. \"allow\" is off again.", trip_text(why), was, lvl, amps);
         if (PORTAL) {
             level_set = FREE_LEVEL;
-            return (void)snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d. \"allow\" is off again.", trip_text(why), was, lvl);
+            snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d. \"allow\" is off again.", trip_text(why), was, lvl);
         }
-        snprintf(say, sizeof say, "DARK: %s. Was T%d, level %d, %.2f A. \"allow\" is off again.", trip_text(why), was, lvl, amps);
     }
 
     // Called every 10 ms. `mv` is the average of the guard, `fresh` is false while there is none.
@@ -394,7 +394,6 @@ class Control {
             }
             return;
         }
-        if (PORTAL) return rise(now);
         if (!climbing || !fresh) return;
         const float a = limit_a(mv, st.cal);
         if (want.level == 0) {
@@ -406,7 +405,8 @@ class Control {
         }
         before = a;
         const char *why = nullptr;
-        if (a + biggest > target) why = "set current reached";  // one more step would pass it
+        if (PORTAL) why = want.level >= std::min<int>(level_set, max_level(mhz)) ? "" : nullptr;  // the level is the limit, not a current
+        else if (a + biggest > target) why = "set current reached";  // one more step would pass it
         else if (want.level >= top) why = mode == 1 ? "black picture, open as far as T1 goes" : top < max_level(mhz) ? "a coloured clock picture goes no further" : "FULL BRIGHTNESS, set current not reached";
         if (!why) {
             want.level++;
@@ -416,6 +416,7 @@ class Control {
         climbing = false;
         holding = true;
         if (mode == 2 && want.pic == Pic::WHITE) reached = want.level;
+        if (PORTAL) return (void)snprintf(say, sizeof say, "T%d holds level %d of %d. Read the meter.", mode, want.level, max_level(mhz));
         snprintf(say, sizeof say, "T%d holds level %d of %d at %.3f A: %s.", mode, want.level, max_level(mhz), a, why);
     }
 
@@ -503,13 +504,15 @@ class Control {
             return;
         }
         // All that follows makes the panel dark first
+        if (PORTAL && is(0, "forbid") && n == 1) {
+            settings(now);
+            level_set = FREE_LEVEL;
+            want.allowed = false;
+            return ok("Dark. Level 5 at most");
+        }
         if (is(0, "forbid") && n == 1) {
             settings(now);
             want.allowed = false;
-            if (PORTAL) {
-                level_set = FREE_LEVEL;
-                return ok("Dark. Level 5 at most");
-            }
             return ok("Dark. White over 1.0 A is refused");
         }
         if (is(0, "clock")) {
@@ -592,19 +595,7 @@ class Control {
     uint32_t tone_left = 0, tone_since = 0;  // ms after this piece
     uint32_t tx_since = 0, heard = 0, shown = 0;
 
-    // PORTAL: climb to the level that was set, not to a current
-    void rise(uint32_t now) {
-        if (!climbing || since(now, want.changed) < (want.level ? STEP_MS : BASE_MS)) return;
-        if (want.level < std::min<int>(level_set, max_level(mhz))) {
-            want.level++;
-            want.changed = now;
-            return;
-        }
-        climbing = false;
-        holding = true;
-        if (mode == 2 && want.pic == Pic::WHITE) reached = want.level;
-        snprintf(say, sizeof say, "T%d holds level %d of %d. Read the meter.", mode, want.level, max_level(mhz));
-    }
+    // PORTAL: the command "level"
     void set_level(int n, char **w, uint32_t now) {
         float v = 0;
         if (n != 2 || !number(w[1], v) || v != std::floor(v) || v < 1 || v > MOST_LEVEL) return no("level 1 to 32");
@@ -727,7 +718,8 @@ class Control {
                 else if (!is(i, "black")) return no("t8 black or white, then led for D2");
             }
             if (PORTAL && led) return no("D2 is not on this board");
-            if (!PORTAL && white && !want.allowed) return no("white in T8 is 1.5 A: first the command allow");
+            if (PORTAL) {}  // white there is as dim as every picture
+            else if (white && !want.allowed) return no("white in T8 is 1.5 A: first the command allow");
             go(8, now);
             want.led = led;
             if (white) climb(Pic::WHITE, T8_A);
@@ -758,7 +750,7 @@ class Control {
             want.ink = ink;
             want.share = face_share(pic, INKS[ink]);
             // So few LEDs in one colour do not draw the 40 mA that the guard wants to see from BRIGHT_LEVEL on
-            if (ink) top = BRIGHT_LEVEL - 1;  // not on PORTAL: rise() has its own limit
+            if (ink) top = BRIGHT_LEVEL - 1;
             return;
         }
         const bool lines = m == 6 && is(1, "lines");
