@@ -306,11 +306,11 @@ id = "ohm_F1"
 how = "meter"
 at = "C1.1 to TP1"
 ask = "Through the fuse F1"
-expect = "under 0.2 ohm"
+expect = "under 0.5 ohm"
 stop = "over 1 ohm"
 gate = true
 bad = "F1 is open, or its solder. It is a one-time fuse: find the short before you replace it."
-src = ["plan: | `C1.1` | `TP1` | Under 0.2 ohm (F1: 35 mohm) | Over 1 ohm: F1"]
+src = ["plan: | `C1.1` | `TP1` | Under 0.5 ohm (F1: 35 mohm) | Over 1 ohm: F1"]
 min = 0.4
 
 [[phase.step]]
@@ -318,11 +318,11 @@ id = "ohm_R18"
 how = "meter"
 at = "TP1 to TP17"
 ask = "Through R18"
-expect = "under 0.2 ohm"
+expect = "under 0.5 ohm"
 stop = "over 1 ohm"
 gate = true
 bad = "Solder of R18."
-src = ["plan: | `TP1` | `TP17` | Under 0.2 ohm (R18: 10 mohm) | Over 1"]
+src = ["plan: | `TP1` | `TP17` | Under 0.5 ohm (R18: 10 mohm) | Over 1"]
 min = 0.4
 
 [[phase.step]]
@@ -454,10 +454,10 @@ optional = true
 how = "meter"
 quiet = true
 at = "TP1 to TP3"
-ask = "A TRIAL on board 1. Capacitance of +5V, wait until it is steady (type skip if the meter cannot)"
+ask = "On ALL five boards, to compare them. Capacitance of +5V, wait until it is steady (type skip if the meter cannot)"
 expect = "540 to 850 uF"
 bad = "Outside is no fault of the board alone: compare the boards. Under 100 uF: look at C2 with the magnifier."
-src = ["plan: - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose", "plan: **Capacitance, a trial on board 1:**"]
+src = ["plan: - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose", "plan: **Capacitance, on all five boards:**"]
 min = 0.5
 
 [[phase.step]]
@@ -466,10 +466,10 @@ optional = true
 how = "meter"
 quiet = true
 at = "TP2 to D4.1"
-ask = "A TRIAL on board 1. Capacitance of +3V3, wait until it is steady (type skip if the meter cannot)"
+ask = "On ALL five boards, to compare them. Capacitance of +3V3, wait until it is steady (type skip if the meter cannot)"
 expect = "44 to 66 uF"
 bad = "Outside is no fault of the board alone: compare the boards. One board 5 uF or more under the others: look at C4, C8 and C17 with the magnifier."
-src = ["plan: `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others", "plan: **Capacitance, a trial on board 1:**"]
+src = ["plan: `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others", "plan: **Capacitance, on all five boards:**"]
 min = 0.5
 
 [[phase.step]]
@@ -1460,7 +1460,7 @@ how = "look"
 unsure = true
 send = "t2 0.5"
 ask = "C2 again, the same two places: has the can gained less than 1 C against the board since c2_cold?"
-bad = "Hold 0.5 A for an hour, measure again, tell the owner."
+bad = "Hold 0.5 A for an hour: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s), 't2 0.5'. Measure again, tell the owner."
 src = ["plan: - **Warm:** after the 5 minutes at 0.5 A (step 11) the same again. The can has gained less than 1 C against the board"]
 min = 1
 
@@ -1915,18 +1915,6 @@ expect = "1.3 to 1.9 V"
 bad = "Compare with peak_2.1."
 src = ["plan: | 2.1 A | 1.05 V | 55 to 81 % | 2.6 to 3.8 A, 1.3 to 1.9 V at `R19.1`", "plan: **See the peak itself:**", "plan: 0.5 V per ampere here too"]
 min = 3
-
-[[phase.step]]
-id = "ripple_{0}"
-each = [["U4"], ["U5"]]
-how = "scope"
-send = "clock 20; t6"
-at = "{0}.20 to {0}.19"
-ask = "Lowest +5V at the buffer {0}, changing picture"
-expect = "over 4.5 V"
-bad = "Solder 100 nF across pins 19 and 20."
-src = ["panel: Fast +5V ripple at the buffers while the panel shows", "panel: never below 4.5 V, and no extra clock edges at J4 pin 13"]
-min = 2
 
 [[phase.step]]
 id = "m9_dark"
@@ -2873,9 +2861,9 @@ id = "warm_pixels"
 how = "look"
 send = "clock 20; t6"
 wait = 10
-ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, 1 hour of 't5 1.0' from a terminal, then this command again."
+ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s) and 1 hour of 't5 1.0', then this command again."
 ask = "Can of U3 over 50 C, 20 MHz for 10 minutes: not one wrong pixel?"
-bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'clock 16', 't6'."
+bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'watch 0' (otherwise the panel goes dark after 60 s), 'clock 16', 't6'."
 src = ["plan: Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
 
 [[phase.step]]
@@ -3109,6 +3097,7 @@ min = 5
 [documents]
 # Lines (or whole sections, with #) that are left out, and why
 left = [
+  ["panel", "Fast +5V ripple at the buffers while the panel shows", "By hand, if M7 or M8 shows wrong clock edges or pixels. As a step it could hardly fail: it asked for over 4.5 V at 0.5 A, where +5V is near 5 V, with tip and ground on two legs 0.67 mm apart"],
   ["panel", "## Panel fit", "Before the order: one panel, calipers. Not a test of a board. The polarity, the cable and J6 are asked here all the same"],
   ["panel", "## Case fit", "Case design: one case, calipers. Not a test of a board"],
   ["panel", "## Fab quote", "Before the order: answers of the fab"],

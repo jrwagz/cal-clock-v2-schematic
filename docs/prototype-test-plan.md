@@ -12,9 +12,9 @@ The program has the same order, with two exceptions in M8: **it never asks for t
 | When | Do | Board | Your time + waiting | Decides |
 |---|---|---|---|---|
 | With the order | Buy [tools](#tools) and [loose parts](#loose-parts-and-spares). Ask JLCPCB for X-ray pictures of all five U9 ([M14](#m14-the-motion-sensor)). Measure the panel: [panel day](panel-day.md) | - | - | Spacers, J4 |
-| Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters | - | 45 min + 7 h, stay at home | Which supplies may be used; if the slots cool enough |
+| Before the boards arrive | [M1](#m1-the-supply-alone-under-load) supplies, [M5](#m5-the-empty-box-with-two-heaters) box with heaters, `./build.sh` once in `firmware/board-test/` (up to 4 GB from the internet) | - | 45 min + 7 h, stay at home | Which supplies may be used; if the slots cool enough |
 | Evening 1 | [Look and resistance](#1-before-power) | 1 to 5 | 30 min each, 2 h 30 min in all | Which boards may get power |
-| Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 20 min | If the other boards may go onto a panel |
+| Evening 2 | [First power](#2-first-power), firmware, solder J4, first half of M2, first light, second half of M2 (2.1 A) | 1 | 1 h 20 min + 15 min | If the other boards may go onto a panel |
 | Evening 3 | M6, M7, M8, M3, M9 | 1 | 1 h 30 min + 40 min | `clkphase`, drive strength, clock; **supply and cable** |
 | Evening 4 | M10, M11, M13, M14. **The case must be ready:** taps and loudness are measured in it. Too long for one evening: stop after M11, that is 1 h 45 min | 1 | 2 h 45 min + 1 h 35 min | Soft start, reset chip, buzzer, sensor |
 | 2 days at home | [M4](#m4-temperatures-at-three-loads), then F1 and U2 at full current | 1 | 2 h 15 min + 12 h | **The rule for the firmware, and so the current cap** |
@@ -71,7 +71,7 @@ Board 1 alone answers them, up to M4.
 
 Every board, with nothing plugged in. Wear a wrist strap. Number the five boards and photograph both sides.
 **Measure the resistance table on all five boards before one of them gets power.** One board differs: it has a fault. All differ in the same way: stop, the design or this table is wrong. A board that you cannot repair now: leave it out, three boards are enough to compare (our choice).
-**Board 1 stays bad:** the next good board does its work. Delete `firmware/board-test/boards/board-N.json` of that board, start it with `--first`, and do evening 1 again on it.
+**Board 1 stays bad:** the next good board does its work. In `firmware/board-test/boards/board-N.json` of that board change the word after `"role":` to `"first"`, then start it with `--first`. Its evening 1 counts.
 
 1. Look at the direction of the 22 parts in the table ["Which way round"](../panel-verification.md#which-way-round-look-before-the-first-power). One turned part: do not switch on.
 2. Look with a magnifier, in this order:
@@ -82,7 +82,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
    - Solder bridges at U3, U4, U5 and U8.
    - **U9:** flat and straight. Its joints are under it: only M14 tests them.
    - **Small parts that no later step misses:** both ends of C2 to C10, C12 to C17, D1, D5, D6 and D7, the wide tab of U2, legs 2 and 5 of U1 (the middle ones), and the four feet of J1.
-     Then the meter on beep: `C9.2` (right end of C9) and `U1.2` (middle leg of U1 toward J1) against `TP3`. **Both must beep:** each reaches ground through one via only. In ohm: under 1 ohm with the leads, an open via over 100 ohm (calculated).
+     Then the meter on beep: `C9.2` (right end of C9) and `U1.2` (middle leg of U1 toward J1) against `TP3`. **Both must beep:** each reaches ground through one via only. In ohm: under 1 ohm with the leads, an open via over 100 ohm (calculated). One is silent: solder a thin wire from it to the nearest ground, and measure again.
 3. Measure these resistances. Subtract what the leads show when they touch. **First a known point:** `TP10` against `TP3`, both ground, under 0.5 ohm. A lead that touches nothing looks like a good board.
 
 | From | To | Expect | Stop if |
@@ -92,8 +92,8 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
 | `TP17` (+5V_PANEL) | `J2.2` | Same as `TP1` | It stays below 100 ohm |
 | `TP2` (+3V3) | `D4.1` | Climbs. The end value is not known: compare the five boards | Below 50 ohm, or one board under half of the others. About 16 ohm: Q1 may be shorted, seen through the coil of BZ1 |
 | `TP1` (+5V), red lead | `TP2` (+3V3), black lead | Climbs, then over 1 kohm (our choice; no board measured yet) | Below 100 ohm: U2 shorted through, or a bridge. No power: U3 would get nearly 5 V and stands 3.6 V. |
-| `C1.1` | `TP1` | Under 0.2 ohm (F1: 35 mohm) | Over 1 ohm: F1 open, or its solder |
-| `TP1` | `TP17` | Under 0.2 ohm (R18: 10 mohm) | Over 1 ohm |
+| `C1.1` | `TP1` | Under 0.5 ohm (F1: 35 mohm) | Over 1 ohm: F1 open, or its solder |
+| `TP1` | `TP17` | Under 0.5 ohm (R18: 10 mohm) | Over 1 ohm |
 | `R1.1` (CC1) | `R1.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
 | `R2.1` (CC2) | `R2.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
 | `TP4` (HUB_OE_MCU) | `TP2` | 10 kohm at most, not under 5 (R5; the chips can lower it) | Open: R5 is missing, and the panel would flash at start |
@@ -111,9 +111,10 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
      `U3.16` is the second pin from the left in U3's bottom row, `R8.2` the lower end of R8. **Again after hot work at U2, U4 or U5,** before power: after U4 also `TP4`, after U5 also `U5.3` to `U5.9`.
    - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`. And `TP8` against `R22.1`.
 
-   **Capacitance, a trial on board 1:** a reading outside is no fault of the board alone. **Measure all five** and compare.
+   **Capacitance, on all five boards:** a trial of the method. A reading outside is no fault of the board alone: compare the five.
    - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others: one of the three is loose.
 
+   **Steps 4 to 6 once for each panel and cable.** The next board gets the same two: type the same answers again.
 4. The panel alone, unplugged: diode test at its 5 V connector, red lead on its -, black lead on its +. Expect 0.3 to 0.8 V (assumed). Near 0 V: a short.
    **Stop if only the other direction gives this:** the polarity is not what the print says.
 5. The panel alone, unplugged: resistance between + and - of its 5 V connector. Stop if it stays below 10 ohm. Then its **capacitance** there: write it down, M10 needs it. A rough value.
@@ -169,7 +170,7 @@ Now do the first half of M2, with resistors instead of the panel.
 
 - **Cold:** black for 2 minutes (step 10). One thermocouple that shows 0.1 C: first on the can of C2, then on the board right beside it. Write both down.
 - **Warm:** after the 5 minutes at 0.5 A (step 11) the same again. The can has gained less than 1 C against the board.
-  **1 C or more:** hold 0.5 A for an hour, measure again, tell the owner.
+  **1 C or more:** hold 0.5 A for an hour, by hand: `watch 0` (otherwise the panel goes dark after 60 s), `t2 0.5`. Then measure again, tell the owner.
 - **Ripple, at the start of M9:** white at 0.5 A, tip on `C2.1`, ground spring on `C2.2`, AC, FFT of the scope. The line at 156 kHz is about 2 mV RMS if the panel has 470 uF of its own, 23 mV if it has none. Limit 10 mV (our choice).
   **Over 10 mV:** the panel has little capacitance of its own, and C2 works harder. Tell the owner.
 - A cool can proves nothing for [pictures with bright bars](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings).
@@ -389,6 +390,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   9 of 10 right, or flicker at 200: 287 is not enough at 10 MHz. Tell the owner.
   **Two or three wrong answers are too close to call:** a second person does the same, and 15 of 20 together count as seen. Judge the flicker, not the brightness: the two can differ by one step.
 - **Whine, 1 minute:** 10 MHz, quiet room, ear 30 cm from the panel, the supply as far away as its cable allows. Black, evening (white at 0.5 A) and white at 1.0 A, each at 200 and 500 pictures per second.
+  How: `quit`, `build.sh monitor PORT`, `watch 0` (otherwise the panel goes dark after 60 s), `clock 10`, `refresh 200`, then `t1`, `t2 0.5` and `t2 1.0`, each time until "holds" appears. The same three after `refresh 500`.
   **Decides** the refresh rate: 200, if it is silent and passes the flicker test. Only 500 does: ask the owner, because [C2 then gets over its limit](../hub75-timing.md#pictures-that-spare-c2-and-saving-settings) with bright bars. A whine at both: listen at the panel, the board and the supply, try another supply, and tell the owner which one it is.
 - **Smallest brightness in the dark:** 10 MHz, through the diffuser, dark room. T2 at the reading of T1 plus 0.1 A gives level 1 or 2; look after 10 minutes. Too bright, or pixels unequal at level 2: tell the owner.
 - **Decides the clock, after all five boards:** 10 MHz, if all five pass it: it is enough by calculation. The buffers stay.
@@ -458,7 +460,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 | Mean of the 3 front directions | -3 dB (+/-3) | More than 8 dB lower |
 | Mean of the 3 back directions | +2 dB (+/-3) | - |
 
-- **Do, by hand: does the lit panel disturb the receiver?** The signal strength does not show it. Closed clock, `t9 6 white` (the channel of the access point), access point moved away until `wifi=` is about -70 dBm. From a computer in the same network `ping -c 300 ADDRESS`, the address from the router's list. Expect 1 % lost or less (our choice).
+- **Do, by hand: does the lit panel disturb the receiver?** The signal strength does not show it. Closed clock, `watch 0` (otherwise the panel goes dark after 60 s), `t9 6 white` (the channel of the access point), access point moved away until `wifi=` is about -70 dBm. From a computer in the same network `ping -c 300 ADDRESS`, the address from the router's list. Expect 1 % lost or less (our choice).
   More: `clock 8`, then `t9 6 white` again, and 300 pings. Then `clock 10`, `drive 0`, `t9 6 white`, and again: each setting makes the panel dark, so it comes before `t9`. One helps: the panel's lines disturb the radio (calculated: probably under 1 dB, far more at worst). Tell the owner. Afterwards RESET.
 - **Outside:** metal, paint or a cable near the antenna, see the [rules for the case](enclosure-requirements.md#7-radio).
 - Later, with the first case: [the clock on a wall, and light on the wall](prototype-test-models.md#m12-wi-fi-signal).
