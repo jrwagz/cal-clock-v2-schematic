@@ -4,9 +4,9 @@
   copper.py clear IN OUT                   no tracks, vias or pours
   copper.py fence IN OUT LONGEST [--pair P N] NET...    keep the outside tool off the short ways that other nets need later. NET: nets without a fence
   copper.py take IN ROUTED OUT             IN with the tracks and vias of ROUTED, and nothing else of it
-  copper.py ground CONFIG IN OUT           a ground via with a short track at each ground pad, and vias along the board edge
+  copper.py ground CONFIG IN OUT [early]   a ground via with a short track at each ground pad, and vias along the board edge. early: two at the pads of VIA_PADS
   copper.py twins CONFIG IN OUT            a second via beside each via of a supply
-  copper.py pours CONFIG IN OUT [BOARD]    supply pours along their tracks, with the names they have in BOARD, and ground on both sides
+  copper.py pours CONFIG IN OUT [BOARD]    the second via at the pads of VIA_PADS (score/parts.py), supply pours along their tracks, with the names they have in BOARD, and ground on both sides
 """
 
 import json
@@ -16,9 +16,10 @@ from fnmatch import fnmatchcase
 from itertools import combinations
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (1, 2)]
+sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (1, 2)] + [str(Path(__file__).resolve().parents[2] / "score")]
 import pcbnew  # noqa: E402
 from common import B_Cu, F_Cu, T, Board, edge_dist, is_via, own_clearance, xy  # noqa: E402
+from parts import VIA_PADS  # noqa: E402
 from pcbnew import FromMM as F  # noqa: E402
 
 HEAT = 1.0  # mm of ground round a pad that carries heat away
@@ -143,10 +144,10 @@ def pad_vias(B, pad, count):
     return n
 
 
-def ground(B, spec):
+def ground(B, spec, early=False):
     pads = [(f"{r}.{q.GetNumber()}", r, q) for r, f in B.fp.items() for q in f.Pads() if q.GetNetname() == "GND" and not q.GetDrillSize().x]
     for name, ref, q in sorted(pads, key=lambda p: (p[0], *xy(p[2].GetPosition()))):
-        want = 0 if {name, ref} & set(spec["skip"]) else spec["vias"].get(ref, 1)
+        want = 0 if {name, ref} & set(spec["skip"]) else max(spec["vias"].get(ref, 1), 2 * (early and name in VIA_PADS))
         if want and (n := pad_vias(B, q, want)) < want:
             print(f"ground vias at {name}: {n} of {want} fit")
     # 1 mm inside the board edge: later a supply along the edge would leave no room
@@ -157,6 +158,21 @@ def ground(B, spec):
                 x, y = x0 + ((x1 - x0) * i - (y1 - y0)) / length, y0 + ((y1 - y0) * i + (x1 - x0)) / length
                 if min((math.dist((x, y), v[:2]) for v in B.vias if v[2] == "GND"), default=99) >= spec["edge"] and B.gnd_via_fits(x, y):
                     B.via("GND", x, y)
+
+
+def second_vias(B, spec):
+    """Two ground vias with a track at each pad of VIA_PADS, before the pours take the room. The signals are there already, and stay."""
+    near = lambda p, q: math.dist(p, q) < 0.01
+    ground_vias = [v[:2] for v in B.vias if v[2] == "GND"]
+    for name in VIA_PADS:
+        ref, number = name.split(".")
+        for q in B.fp[ref].Pads() if ref in B.fp and not {name, ref} & set(spec["skip"]) else []:
+            if q.GetNumber() != number or q.GetNetname() != "GND":
+                continue
+            ends = [t[2:4] for t in B.tracks if t[5] == "GND" and t[6] == F_Cu and near(t[:2], xy(q.GetPosition()))]
+            have = sum(any(near(v, e) for e in ends) for v in ground_vias)
+            if have < 2 and (n := pad_vias(B, q, 2 - have)) < 2 - have:
+                print(f"ground vias at {name}: {have + n} of 2 fit")
 
 
 def free(B, shape, layer, net, to_pads=0.25):
@@ -354,7 +370,7 @@ def main(what, *args):
         take(B, rest[0])
         dst = rest[1]
     elif what == "ground":
-        ground(B, config["ground"])
+        ground(B, config["ground"], rest[1:] == ["early"])
         dst = rest[0]
     elif what == "twins":
         twins(B, config)
@@ -362,6 +378,7 @@ def main(what, *args):
         escape(B, config["supplies"])
         dst = rest[0]
     elif what == "pours":
+        second_vias(B, config["ground"])
         pours(B, config["supplies"], pour_names(Board(rest[1]).b) if rest[1:] else {})
         dst = rest[0]
     else:

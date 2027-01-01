@@ -4,6 +4,8 @@
 They need KiCad's Python. Under another Python, one test runs this file in KiCad's, or skips itself where KiCad is missing.
 """
 
+import contextlib
+import io
 import json
 import math
 import subprocess
@@ -209,6 +211,63 @@ else:
             top = sorted(u for u, v in vias(B, "GND") if abs(v - 1) < 0.01)
             self.assertGreaterEqual(len(top), 4)
             self.assertLess(max(b - a for a, b in zip(top, top[1:])), 11)
+
+        AT = {"C2.2": (8, 8), "D1.1": (16, 8), "U4.19": (24, 8), "C3.2": (32, 8)}  # the score asks for two at C2.2 and U4.19
+
+        def joined(self, skip=(), more={}, walls=(), net="GND", steps=("early",), later=()):
+            """Ground vias at the end of a front track from the middle of each pad, and what the steps say. later: pads that come after the first step."""
+            B = made({n.split(".")[0]: (net, *p) for n, p in self.AT.items()} | {"G1": ("GND", 20, 22), "S1": ("S", 35, 25)} | {f"W{i}": ("S", *p) for i, p in enumerate(walls)})
+            for n in self.AT:
+                B.fp[n.split(".")[0]].FindPadByNumber("1").SetNumber(n.split(".")[1])
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                for step in steps:
+                    spec = {"skip": skip, "vias": more, "edge": 99}
+                    copper.second_vias(B, spec) if step == "late" else copper.ground(B, spec, step == "early")
+                    for p in later:
+                        B.track("S", 0.2, [p, (p[0] + 0.1, p[1])])
+            near = lambda p, q: math.dist(p, q) < 0.01
+            ends = lambda p: [t[2:4] for t in B.tracks if near(t[:2], p) and t[5] == "GND" and t[6] == pcbnew.F_Cu]
+            return [sum(any(near(v, e) for e in ends(p)) for v in vias(B, "GND")) for p in self.AT.values()], said.getvalue()
+
+        def test_two_at_the_pads_that_the_score_asks_for(self):
+            self.assertEqual(self.joined(), ([2, 1, 2, 1], ""))
+
+        def test_the_board_file_can_ask_for_more_or_for_none(self):
+            self.assertEqual(self.joined(more={"C2": 3, "U4": 1, "C3": 2}), ([3, 1, 2, 2], ""))
+            self.assertEqual(self.joined(skip=["C2", "U4.19"]), ([0, 1, 0, 1], ""))
+
+        def test_no_ground_via_at_a_pad_of_another_net(self):
+            self.assertEqual(self.joined(net="S"), ([0, 0, 0, 0], ""))
+
+        def test_late_vias_come_after_the_signals_and_not_twice(self):
+            self.assertEqual(self.joined(steps=["ground"]), ([1, 1, 1, 1], ""))
+            for steps in ["ground", "late"], ["ground", "late", "late"], ["late"], ["early", "late"]:
+                self.assertEqual(self.joined(steps=steps)[0][::2], [2, 2], steps)
+            self.assertEqual(self.joined(steps=["ground", "late"]), ([2, 1, 2, 1], ""))
+            self.assertEqual(self.joined(steps=["ground", "late"], skip=["C2", "U4.19"]), ([0, 1, 0, 1], ""))
+            self.assertEqual(self.joined(steps=["ground", "late"], net="S"), ([0, 0, 0, 0], ""))
+
+        def test_a_late_via_has_no_room_where_signals_took_it(self):
+            round_ = [(8 + r * math.cos(a), 8 + r * math.sin(a)) for r in (1, 1.7, 2.4) for a in (i * math.pi / 6 for i in range(12))]
+            self.assertEqual(self.joined(steps=["ground", "late"], later=round_), ([1, 1, 2, 1], "ground vias at C2.2: 1 of 2 fit\n"))
+            self.assertEqual(self.joined(steps=["early", "late"], later=round_), ([2, 1, 2, 1], ""))
+
+        def test_the_steps_of_the_command_line(self):
+            """ground alone: one via. ground early, or the pours: two."""
+            B = made({"C2": ("GND", 8, 8), "A1": ("V", 20, 8)}, [("V", 0.6, [(20, 8), (25, 8)], pcbnew.F_Cu)])
+            B.fp["C2"].FindPadByNumber("1").SetNumber("2")
+            src, cfg, one, two, late = (str(Path(TMP.name) / n) for n in ("s.kicad_pcb", "s.json", "s1.kicad_pcb", "s2.kicad_pcb", "s3.kicad_pcb"))
+            B.save(src)
+            Path(cfg).write_text(json.dumps({"ground": {"skip": [], "vias": {}, "edge": 99}, "supplies": {"V": {"width": 0.6, "pour": 2}}}))
+            copper.main("ground", cfg, src, one), copper.main("ground", cfg, src, two, "early"), copper.main("pours", cfg, one, late)
+            near = lambda f: sum(math.dist(v, (8, 8)) < 3 for v in vias(Board(f), "GND"))
+            self.assertEqual([near(one), near(two), near(late)], [1, 2, 2])
+
+        def test_it_says_where_the_second_has_no_room(self):
+            turn = lambda a, r=1.4: (8 + r * math.cos(math.radians(a)), 8 + r * math.sin(math.radians(a)))
+            ring = [turn(0, 1.9), *(turn(a) for a in range(45, 316, 30))]  # one free place, to the right of the pad
+            self.assertEqual(self.joined(walls=ring), ([1, 1, 2, 1], "ground vias at C2.2: 1 of 2 fit\n"))
 
     class FreeTests(unittest.TestCase):
         """Room for a track of V along y = 15, 0.6 mm wide."""
@@ -437,7 +496,7 @@ else:
                 old.zone(name, "V", pcbnew.F_Cu, [(5, 5), (5 + size, 5), (5 + size, 9), (5, 9)], 4)
             src, cfg, dst, before = (str(Path(TMP.name) / n) for n in ("names.kicad_pcb", "names.json", "named.kicad_pcb", "before.kicad_pcb"))
             made_().save(src), old.save(before)
-            Path(cfg).write_text(json.dumps({"supplies": {"V": {"width": 0.6, "pour": 2}}}))
+            Path(cfg).write_text(json.dumps({"ground": {"skip": []}, "supplies": {"V": {"width": 0.6, "pour": 2}}}))
             for more, names in ([], ["V", "V_2", "V_3"]), ([before], ["V_BIG", "V_SMALL", "V_BIG_3"]):
                 copper.main("pours", cfg, src, dst, *more)
                 zones = {z.GetZoneName(): z for z in pcbnew.LoadBoard(dst).Zones() if z.GetNetname() == "V"}
