@@ -211,6 +211,18 @@ FAB CHECK FAILED"""
 
 
 class RankTests(unittest.TestCase):
+    def test_small_misses_do_not_break_a_tie(self):
+        exact = dict(bare_pct=1.5, cut_mm=7, tight_mm=3, edge_mm=20, noise_fast_pct=60)
+        for key, floor in zip(exact, (0.2, 1, 0.5, 1, 6)):
+            with self.subTest(key=key):
+                at = exact[key] + floor
+                self.assertEqual(auto.ranking_goals({**exact, key: at - 0.01}), 5)
+                self.assertEqual(auto.ranking_goals({**exact, key: at}), 4)
+                self.assertEqual(auto.ranking_goals({**exact, key: None}), 4)
+        near = auto.ranking_goals(dict(exact, bare_pct=1.54))
+        self.assertLess(auto.rank(({}, near, 28)), auto.rank(({}, 5, 30)))
+        self.assertGreater(auto.rank(({"SCORE": 1}, near, 28)), auto.rank(({}, 4, 30)))
+
     def test_order(self):
         best_first = [
             ({"DRC": 0, "PATHS": 0}, 2, 90),

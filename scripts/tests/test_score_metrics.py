@@ -362,6 +362,14 @@ class MetricsTests(unittest.TestCase):
                 self.assertNear(result["signal_mm"], 20)
                 self.assertNear(result["bare_mm"], {})
 
+    def test_usb_gap_on_both_sides_of_protection(self):
+        for net in ("USB_DP", "USB_DN"):
+            other = "USB_DN" if net == "USB_DP" else "USB_DP"
+            tracks = [track(net + "_CONN", "F", 3, 5, 9, 5), track(net, "F", 9, 5, 20, 5),
+                      track(other + "_CONN", "F", 3, 10, 9, 10), track(other, "F", 9, 10, 20, 10)]
+            result = metrics.measure(board(back=[(5, 4, 6.5, 6), (13, 4, 14, 6)], tracks=tracks))
+            self.assertNear(result["usb_bare_mm"], 2.5)
+
     def test_missing_usb_conn_track(self):
         tracks = [
             track("USB_DP", "F", 5, 5, 25, 5),

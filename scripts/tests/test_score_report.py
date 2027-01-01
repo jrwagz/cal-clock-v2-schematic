@@ -510,6 +510,14 @@ class ReportTests(unittest.TestCase):
         text = report.markdown(values())
         self.assertNotIn("Where:", text)
 
+    def test_input_drop_uses_the_panel_current(self):
+        key = "VBUS J1 to F1 at 2.5 A"
+        got = report.drops(f"{key} | F1.1 11.90 mV\nVBUS J1 to F1 | F1.1 12.14 mV")
+        self.assertEqual(got[key], 11.90)
+        self.assertFalse(report.rank(values(**got))["valid"])
+        self.assertFalse(report.rank(values(**{key: 11.51}))["valid"])
+        self.assertTrue(report.rank(values(**{key: 11.50}))["valid"])
+
     def test_drops_ignores_other_cases_and_missing(self):
         text = "\n".join(
             [
