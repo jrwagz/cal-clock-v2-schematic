@@ -878,7 +878,9 @@ class ThroughTests(unittest.TestCase):
         items = self.items()
         for i in items:
             i["cl"] = 0 if i["name"] in ("S.1", "U.5") else i["cl"]
-        self.assertEqual(route(items, PLAIN | self.RULE)[:2], route(items, PLAIN)[:2])
+        code, out, text = route(items, PLAIN | self.RULE)
+        self.assertEqual((code, out), route(items, PLAIN)[:2])
+        self.assertNotIn("through: ", text)  # no search for a way that cannot be
 
 
 if __name__ == "__main__":
