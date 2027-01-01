@@ -508,7 +508,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 |---|---|---|---|---|---|
 | [Fast test for a later batch](prototype-test-models.md#trial-of-a-fast-test-for-a-later-batch) (changes no board) | First | 1 to 5 | 1.5 h + 8 h | All five pass, no false alarm, 150 s or less, every planted fault found | How later batches are tested |
 | [+5V on GPIO9](prototype-test-models.md#trial-5v-on-gpio9) | Always | 3 | 1.5 h, with putting it back | Right to 0.05 V after one correction. **Never a panel, and never `allow`:** the current limit is blind | Two resistors that let the production board see a weak supply |
-| [Smaller C2](prototype-test-models.md#trial-smaller-c2) | Only if M10 found a restart or an overload | 4 | 2 h | No failure of 5, `C2.1` never under 4.5 V, no bad start | 220 uF, or a soft start |
+| [Smaller C2](prototype-test-models.md#trial-smaller-c2) | Only if M10 found a restart or an overload | 4 | 2 h 20 min | No failure of 20, `C2.1` never under 4.5 V, no bad start | 220 uF, or a soft start |
 | [33 ohm in six lines](prototype-test-models.md#trial-33-ohm-in-the-six-colour-lines) | Only if `U5.11` passed 0.8 V in M7, or pixels stay wrong at 10 MHz after all of M8 | 5 | 3 h | `U5.11` under 0.8 V, or no wrong pixels any more. **It can cost the board** | Output resistors on the next board |
 
 [Weak supplies](prototype-test-models.md#weak-supplies), [memory and D2](prototype-test-models.md#questions-for-the-clocks-own-firmware) wait for the clock's own firmware.
