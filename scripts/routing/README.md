@@ -80,6 +80,9 @@ scores a plan, or runs simulated annealing on all cores to try thousands of
 placements and pin maps and write the best few plans, SVGs and `summary.md`.
 It uses only the Python standard library and never touches a KiCad file; it is
 a design aid, not a CI check.
+It keeps test pads (TP...) away from 5 V as `probe-off-5v` in
+[placement-constraints.yaml](../../docs/placement-constraints.yaml) asks. For that, a problem with test pads
+gives these pads and the 5 V pads their size: `[number, net, x, y, width, height]`.
 
 ```sh
 python3 scripts/routing/floorplan.py score PROBLEM PLAN

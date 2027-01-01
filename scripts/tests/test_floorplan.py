@@ -294,6 +294,48 @@ class LegalityTests(FloorplanTestCase):
         self.assertEqual(ev2.illegal_count, 0)
         self.assertEqual(problems2, [])
 
+    def probe_problem(self, tp=("TP1", "EN"), size=(1.0, 1.0), **more):
+        """A round test pad and U1, whose 5 V pad is 2 wide and 0.6 high."""
+        return make_problem({
+            tp[0]: make_part(pads=[[1, tp[1], 0, 0, *size]], x=(-20, 20), y=(-20, 20), **more),
+            "U1": make_part(pads=[[1, "+5V", 0, 0, 2.0, 0.6], [2, "GND", 0, 5]], turns=[0, 90], **more),
+        })
+
+    def test_test_pad_stays_off_5_v(self):
+        for gap, count in ((2.4, 1), (2.5, 0), (2.6, 0)):
+            for turn, half in ((0, 1.0), (90, 0.3)):  # U1 turned: its pad is narrow along x
+                _, _, problems = self.evaluate(self.probe_problem(), {"TP1": [half + gap + 0.5, 0.0, 0], "U1": [0.0, 0.0, turn]})
+                self.assertEqual(len(problems), count, (gap, turn, problems))
+        self.assertEqual(problems, [])
+        _, _, problems = self.evaluate(self.probe_problem(), {"TP1": [2.0, 0.0, 0], "U1": [0.0, 0.0, 0]})
+        self.assertEqual(problems, ["TP1: pad 1 is 0.50 mm from 5 V at U1.1, need 2.5"])
+        for tp in (("TP1", "GND"), ("TP1", "+5V_PANEL"), ("R1", "EN")):  # the rule is not for these
+            _, _, problems = self.evaluate(self.probe_problem(tp), {tp[0]: [2.0, 0.0, 0], "U1": [0.0, 0.0, 0]})
+            self.assertEqual(problems, [], tp)
+
+    def test_the_5_v_part_may_come_first(self):
+        """Parts stand in the order of their names, so C1 is the first of its pair and U1 the second."""
+        data = self.probe_problem()
+        data["parts"]["C1"] = data["parts"].pop("U1")
+        _, _, problems = self.evaluate(data, {"TP1": [2.0, 0.0, 0], "C1": [0.0, 0.0, 0]})
+        self.assertEqual(problems, ["TP1: pad 1 is 0.50 mm from 5 V at C1.1, need 2.5"])
+
+    def test_test_pad_moves_count_as_a_fresh_plan_does(self):
+        """Also with one overlapping box at each part, which adds to the same pair."""
+        data = self.probe_problem(boxes=[[-1, -1, 1, 1]])
+        ev, _, _ = self.evaluate(data, {"TP1": [9.0, 0.0, 0], "U1": [0.0, 0.0, 0]})
+        for x, count in ((1.0, 2), (3.0, 1), (4.0, 0), (1.5, 2)):
+            ev.set_part("TP1", x, 0.0, 0)
+            fresh, _, problems = self.evaluate(data, {"TP1": [x, 0.0, 0], "U1": [0.0, 0.0, 0]})
+            self.assertEqual((ev.illegal_count, fresh.illegal_count, len(problems)), (count,) * 3, x)
+            self.assertAlmostEqual(ev.penalty_score, fresh.penalty_score)
+
+    def test_test_pad_without_a_size_is_an_error(self):
+        with self.assertRaisesRegex(floorplan.ProblemError, "TP1: pad 1 needs its width and height"):
+            self.load_problem(self.probe_problem(size=()))
+        with self.assertRaisesRegex(floorplan.ProblemError, "size must be above 0"):
+            self.load_problem(self.probe_problem(size=(0, 1)))
+
     def test_rule1_origin_and_turn(self):
         data = make_problem(
             {"A": fixed_part(boxes=[], x=(0, 0), y=(0, 0), turns=[0])})

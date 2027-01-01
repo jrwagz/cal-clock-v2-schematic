@@ -32,6 +32,10 @@ from xml.sax.saxutils import escape
 
 TOL = 1e-6
 GRID = 0.05
+# probe-off-5v in docs/placement-constraints.yaml. A unit test compares them.
+PROBE_GAP = 2.5
+PROBE_5V = ("VBUS_RAW", "+5V", "+5V_PANEL")
+PROBE_EXEMPT = ("GND",)
 PENALTY_CONSTANT = 1.0
 PENALTY_SLOPE = 4.0
 MOVE_KINDS = (
@@ -135,6 +139,7 @@ class PadSpec:
     net: str | None
     x: float
     y: float
+    box: tuple | None = None
 
 
 @dataclass
@@ -154,8 +159,15 @@ class PartSpec:
     pads_out: list
     pad_by_number: dict = field(default_factory=dict)
     fixed_value: bool = field(default=False, init=False)
+    probes: list = field(default_factory=list, init=False)  # test pads that must stay off 5 V
+    live: list = field(default_factory=list, init=False)    # 5 V pads
 
     def __post_init__(self):
+        # Nets from a slot group do not count: no free pin may carry 5 V.
+        self.live = [p for p in self.pads if p.net in PROBE_5V]
+        if self.ref.startswith("TP"):
+            self.probes = [p for p in self.pads
+                           if p.net not in PROBE_5V + PROBE_EXEMPT]
         self.fixed_value = (
             abs(self.xmax - self.xmin) <= 1e-12 and
             abs(self.ymax - self.ymin) <= 1e-12 and
@@ -378,9 +390,10 @@ def load_problem(path):
         pads = []
         pad_by_number = {}
         for i, p in enumerate(raw_pads):
-            if not isinstance(p, (list, tuple)) or len(p) != 4:
+            if not isinstance(p, (list, tuple)) or len(p) not in (4, 6):
                 raise ProblemError(
-                    f"part {ref}: pad {i} must be [number, net, x, y]")
+                    f"part {ref}: pad {i} must be [number, net, x, y] "
+                    "or [number, net, x, y, width, height]")
             number = _number_str(p[0])
             net = p[1]
             if net is not None and not isinstance(net, str):
@@ -390,6 +403,13 @@ def load_problem(path):
             if number in pad_by_number:
                 raise ProblemError(f"part {ref}: duplicate pad {number}")
             pad = PadSpec(number, len(pads), net, px, py)
+            if len(p) == 6:
+                w = _num(p[4], f"part {ref} pad {number} width") / 2
+                h = _num(p[5], f"part {ref} pad {number} height") / 2
+                if w <= 0 or h <= 0:
+                    raise ProblemError(
+                        f"part {ref}: pad {number} size must be above 0")
+                pad.box = (px - w, py - h, px + w, py + h)
             pads.append(pad)
             pad_by_number[number] = len(pads) - 1
 
@@ -423,6 +443,18 @@ def load_problem(path):
             pads_in=pads_in, pads_out=pads_out,
             pad_by_number=pad_by_number,
         )
+
+    # Without the size of these pads the rule could not be kept.
+    probing = [p for p in parts.values() if p.probes]
+    feeding = [p for p in parts.values() if p.live]
+    if probing and feeding and not all(
+            p.fixed_value for p in probing + feeding):
+        for part in probing + feeding:
+            for pad in part.probes + part.live:
+                if pad.box is None:
+                    raise ProblemError(
+                        f"part {part.ref}: pad {pad.number} needs its width "
+                        "and height, for the distance of a test pad to 5 V")
 
     raw_slots = data.get("slots", {})
     if not isinstance(raw_slots, dict):
@@ -965,6 +997,31 @@ def single_problems(part, problem):
     return texts
 
 
+def probe_score(a, b, texts=None):
+    """A test pad of one part too close to a 5 V pad of the other."""
+    count = 0
+    pen = 0.0
+    for tp, hot in ((a, b), (b, a)):
+        for p in tp.spec.probes:
+            for q in hot.spec.live:
+                ax0, ay0, ax1, ay1 = transform_box(
+                    p.box, tp.x, tp.y, tp.turn)
+                bx0, by0, bx1, by1 = transform_box(
+                    q.box, hot.x, hot.y, hot.turn)
+                dist = math.hypot(max(bx0 - ax1, ax0 - bx1, 0.0),
+                                  max(by0 - ay1, ay0 - by1, 0.0))
+                if dist < PROBE_GAP - TOL:
+                    count += 1
+                    pen += (PENALTY_CONSTANT +
+                            PENALTY_SLOPE * (PROBE_GAP - dist))
+                    if texts is not None:
+                        texts.append(
+                            f"{tp.spec.ref}: pad {p.number} is {dist:.2f} mm "
+                            f"from 5 V at {hot.spec.ref}.{q.number}, "
+                            f"need {PROBE_GAP:g}")
+    return count, pen
+
+
 def pair_score(a, b, problem, texts=None):
     sa, sb = a.spec, b.spec
     if sa.fixed_value and sb.fixed_value:
@@ -973,8 +1030,7 @@ def pair_score(a, b, problem, texts=None):
     if not sa.loose and not sb.loose:
         needed = sa.gap if sa.gap >= sb.gap else sb.gap
     limit = needed - TOL
-    count = 0
-    pen = 0.0
+    count, pen = probe_score(a, b, texts)
     boxes_a = a.boxes
     boxes_b = b.boxes
     if len(boxes_a) == 1 and len(boxes_b) == 1:
@@ -1000,8 +1056,9 @@ def pair_score(a, b, problem, texts=None):
             if texts is not None:
                 texts.append(
                     f"{sa.ref} and {sb.ref}: boxes 0,0 too close")
-            return 1, PENALTY_CONSTANT + PENALTY_SLOPE * missing
-        return 0, 0.0
+            return count + 1, pen + (
+                PENALTY_CONSTANT + PENALTY_SLOPE * missing)
+        return count, pen
     for ia in range(len(boxes_a)):
         ax0, ay0, ax1, ay1 = boxes_a[ia]
         for ib in range(len(boxes_b)):
@@ -1513,8 +1570,7 @@ class Evaluator:
             old_pair = self.pair_score[key]
             boxes_a = part.boxes
             boxes_b = other_part.boxes
-            count = 0
-            pen = 0.0
+            count, pen = probe_score(part, other_part)
             if len(boxes_a) == 1 and len(boxes_b) == 1:
                 ax0, ay0, ax1, ay1 = boxes_a[0]
                 bx0, by0, bx1, by1 = boxes_b[0]
@@ -1534,9 +1590,9 @@ class Evaluator:
                         ay1 if ay1 < by1 else by1)
                 dist = dx if dx >= dy else dy
                 if dist < limit:
-                    count = 1
-                    pen = (PENALTY_CONSTANT +
-                           PENALTY_SLOPE * (needed - dist))
+                    count += 1
+                    pen += (PENALTY_CONSTANT +
+                            PENALTY_SLOPE * (needed - dist))
             else:
                 for ax0, ay0, ax1, ay1 in boxes_a:
                     for bx0, by0, bx1, by1 in boxes_b:

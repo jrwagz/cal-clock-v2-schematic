@@ -548,6 +548,19 @@ constraints:
           old: no pads for EN, BOOT_IO0, ALS_OUT and PANEL_I
           reason: The owner wants them on the prototype.
 
+    - id: probe-off-5v
+      rule: A test pad (TP...) that is not itself on one of these 5 V nets or on GND stands at least this far, edge to edge,
+        from every bare pad on them, surface pads and pins through the board alike.
+      values: {gap_mm: 2.5, nets_5v: [VBUS_RAW, +5V, +5V_PANEL], exempt: [GND]}
+      level: hard
+      basis: decision
+      source: owner, Jan 1, 2027; the number is our own
+      why: A probe that slips from a signal or from 3.3 V to 5 V destroys the module. With the distance, the test plan needs no
+        special instruction for a dangerous pad. GND is exempt, because a slip there is a short at the supply, not 5 V on a pin,
+        and TP3 stands beside TP1 on purpose. floorplan.py holds the same number and nets.
+      check: constraints.py
+      changed: []
+
     - id: fiducials
       rule: There are exactly this many marks on the front, no other front copper is inside a circle of clear_mm
         diameter around a mark, each centre is at least edge_mm from the board edge and every cutout, the box around
@@ -825,8 +838,9 @@ constraints:
 free:
   - what: The position of every part that no constraint above fixes. The board's size and shape are fixed since Dec 27, 2026.
     source: owner, Dec 25 and 27, 2026
-  - what: The position of every test pad. Put it where it routes shortest. A row above the logo is not required.
-    source: owner, Dec 24, 2026
+  - what: The position of every test pad, as far as `probe-off-5v` allows. There, put it where it routes shortest. A row above
+      the logo is not required.
+    source: owner, Dec 24, 2026, and Jan 1, 2027 for `probe-off-5v`
   - what: The position of the RGB LED D2. It is open until the prototype.
     source: docs/design-decisions.md, "Circuit"
   - what: J1 and SW1 may slide along the whole left edge, and U3 along the top edge.

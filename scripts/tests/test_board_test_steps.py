@@ -17,11 +17,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "firmware/board-test"))
 import validate  # noqa: E402
-from sexpr import kids, props, sexpr  # noqa: E402
 
 DOCS = {"plan": "docs/prototype-test-plan.md", "panel": "panel-verification.md", "time": "hub75-timing.md", "bom": "BOM.md", "firmware": "firmware/board-test/README.md"}
 STEPS = validate.load_steps(None)
 LISTS = tomllib.loads((ROOT / "firmware/board-test/steps.toml").read_text())["documents"]
+# What the steps touch or look at with power on, besides test pads (Jan 1, 2027)
+POWERED = """BZ1 C1.1 C1.2 C2.1 C2.2 C3.2 C7.1 C7.2 D2 D3 D4.1 F1 J1 J2.2 J4 J4.1 J4.4 J4.6 J4.8 J4.13 J4.15 J4.16 J6.11 J6.13 J6.15 Q1.3
+    R1.1 R1.2 R2.1 R17.1 R18.1 R18.2 R19.1 R22.1 R22.2 SW1 SW2.4 SW3.3 U2.2 U3.13 U3.14 U3.39 U3.40 U4.8 U4.10
+    U5.8 U5.10 U5.11 U8 U8.1 U8.3 U8.4 U9""".split()
 WHOLE = {"M2": "gpio9_", "M4": "heat_", "M8": "steady_", "M11": "lx_"}  # the steps of a measurement; the others start with its name
 
 
@@ -152,40 +155,21 @@ class Steps(unittest.TestCase):
         named = set(re.findall(r"\b(?:[UR]\d+\.\d+|TP\d+)\b", every_time.split("black on ")[1]))
         self.assertEqual(named, {"U5.2", "U3.13", "U3.14", "U3.16", "R8.2", "TP15"})  # ... the two data lines at U1, the vias at U3's corner, and the USER line at U2
         self.assertEqual((nets["R8.2"], nets["TP15.1"]), (nets["U3.4"], nets["U3.17"]))  # the same copper as the pin of U3
-        self.assertTrue(all(words in after_work for words in ("TP4", "U5.3 to U5.9")))
+        self.assertIn("U5.3 to U5.9", after_work)
         plan = next(line for line in doc("plan").splitlines() if "**5 V beside a pin of U3:**" in line)
         self.assertEqual(set(re.findall(r"`([^`]+)`", plan.split("against")[1].split(". ")[0])), named)
 
-    def test_oe_is_not_measured_at_tp4_with_power(self):
-        """TP4 is 0.9 mm from the 5 V leg U4.1. R5.2 is the same line, and far from 5 V."""
-        nets = {pin: net for net, pins in re.findall(r"^(\S+): (.*)", (ROOT / "netlist-check.txt").read_text(), re.M) for pin in pins.split(", ")}
-        self.assertEqual(nets["R5.2"], nets["TP4.1"])
-        self.assertEqual([s["id"] for s in STEPS if s["phase"].get("power") and "TP4" in (s.get("at"), s.get("gnd"), *s.get("show", []))], [])
-        self.assertEqual({s["id"] for s in STEPS if s.get("at") == "R5.2"}, {"OE_empty", "OE_T0", "download_dark"})
-        board = sexpr((ROOT / "calclock.kicad_pcb").read_text())
-        parts = {props(f)["Reference"]: f for f in kids(board, "footprint")}
+    def test_power_is_on_only_at_known_places(self):
+        """With power on, a step touches a test pad, which `probe-off-5v` keeps away from 5 V, or one of these places. No new ones: use a test pad."""
+        places = {p for s in STEPS if s["phase"].get("power") for p in (s.get("at"), s.get("gnd"), *s.get("show", [])) if p and not p.startswith("TP")}
+        self.assertEqual(places - set(POWERED), set(), "a new place that is no test pad")
+        self.assertEqual(set(POWERED) - places, set(), "no step touches it any more: take it out of POWERED")
 
-        def box(ref, pin):
-            """Centre and half size of a pad, as the board lies. The parts stand at right angles."""
-            at = [float(v) for v in kids(parts[ref], "at")[0][1:]] + [0]
-            pad = next(p for p in kids(parts[ref], "pad") if p[1] == pin)
-            (x, y, *own), (w, h) = ([float(v) for v in kids(pad, k)[0][1:]] for k in ("at", "size"))
-            turn, across = math.radians(at[2]), (own or [0])[0] % 180 == 90
-            centre = (at[0] + x * math.cos(turn) + y * math.sin(turn), at[1] - x * math.sin(turn) + y * math.cos(turn))
-            return centre, (h / 2, w / 2) if across else (w / 2, h / 2)
-
-        def gap(one, two):
-            (a, ha), (b, hb) = box(*one), box(*two)
-            return math.hypot(*(max(abs(a[i] - b[i]) - ha[i] - hb[i], 0) for i in (0, 1)))
-
-        self.assertLess(gap(("TP4", "1"), ("U4", "1")), 1)  # why TP4 is out. If this fails, TP4 may be good again
-        self.assertGreater(gap(("R5", "2"), ("U4", "1")), 2.4)
-
-    def test_ground_pads_on_one_via_are_tested(self):
-        """C9.2 and U1.2 reach ground through one via each. The step must ask for both, and a 'no' must not pass."""
+    def test_ground_pad_on_one_via_is_tested(self):
+        """U1.2 reaches ground through one via. The step must ask for it, and a 'no' must not pass."""
         step = next(s for s in STEPS if s["id"] == "mag_small")
-        self.assertEqual((step["how"], step["at"], step["gnd"], step["boards"]), ("look", "C9.2", "TP3", "all"))
-        self.assertRegex(step["ask"], r"C9\.2 .* and U1\.2 .* BOTH beep\?$")
+        self.assertEqual((step["how"], step["at"], step["gnd"], step["boards"]), ("look", "U1.2", "TP3", "all"))
+        self.assertRegex(step["ask"], r"U1\.2 .* does it beep\?$")
 
     def test_limits_let_a_good_board_pass_and_stop_a_bad_one(self):
         steps = {s["id"]: s for s in STEPS}
