@@ -87,7 +87,7 @@ It says why, and what ran. Then type the mode again.
 1. No text at `TP8`: D4 lit? Adapter wires swapped? Load again with BOOT held.
 2. Text, but `REFUSED`: read the reason. Over 1.0 A needs `allow`; T3 needs T2.
 3. `level` climbs and `gpio9` does not: panel power (J2), then `chip fm6126a`, then the other chips. **Read the marking on the panel's chips first.**
-4. `gpio9` rises, but no light: `TP4` must pulse while lit. If it does, look at `J4.15`.
+4. `gpio9` rises, but no light: `R5.2` (left end of R5) must pulse while lit. If it does, look at `J4.15`. **Never measure at `TP4`:** it is 0.9 mm from a 5 V leg of U4, and a slip there can destroy the module.
 5. Wrong or shifted picture: `phase true`, then the chip setting.
 
 ## Before the boards arrive: a development board
