@@ -97,7 +97,10 @@ def holes_beside_paste(b):
 def check(b):
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     zones = [z for z in b.Zones() if not z.GetIsRuleArea()]
-    out, missing = set(), {**SOLID, **POUR_FREE}
+    out, missing = set(), SOLID.copy()
+    # Production boards omit the current sensor and its capacitor together.
+    if any(f.GetReference() in ("U7", "C14") for f in b.GetFootprints()):
+        missing.update(POUR_FREE)
     for f in b.GetFootprints():
         solid_pads = []
         for pad in f.Pads():

@@ -512,7 +512,8 @@ class GroundViaTests(unittest.TestCase):
 
     def test_j2_return_on_current_and_historical_boards(self):
         with mock.patch.object(parts, "CAP_PINS", (("C2", "R18.1", "J2.1"),)):
-            copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"), *via("GND", 1.5, 3.5)]
+            copper = [entry("pad", "GND", "F", (1, 3, 2, 4), name="C2.2"),
+                      entry("pad", "+5V", "F", (2, 1, 3, 2), name="R18.1"), *via("GND", 1.5, 3.5)]
             def measure(*pins):
                 pads = [entry("pad", "GND", "F", (6, 3, 7, 4), name=f"J2.{i}") for i in pins]
                 return parts.ground_via(geometry(copper + pads))

@@ -297,7 +297,8 @@ def measure(m):
 
     usb_bare_mm = None
     if has_tracks(usb_bare_names):
-        usb_bare_mm = round(max(raw_bare.get(n, 0.0) for n in usb_bare_names), 2)
+        # Follow each wire across U1, then report the worse of the two.
+        usb_bare_mm = round(max(raw_bare[n] + raw_bare[n + "_CONN"] for n in usb_bare_names), 2)
 
     usb_vias = None
     if has_tracks(usb_via_names):
