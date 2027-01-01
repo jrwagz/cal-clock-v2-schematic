@@ -84,16 +84,16 @@ JLCPCB file and pays no feeder fee: order it separately from LCSC.
 ## Substitutes for the Extended parts
 
 For use if a part runs out. Not fitted: a swap needs the owner's approval and a PR. The owner has already approved two
-for the first five boards (Dec 30, 2026), only if the fitted part is sold out at the order: C51940129 for J5 and C2913205 for U3.
+for the first five boards, only if the fitted part is sold out at the order: C51940129 for J5 (Dec 30, 2026) and C2913201 for U3 (Jan 1, 2027). Nothing is bought ahead.
 **These two need no PR on the day.** In a copy of the order's own `bom.csv`, the coordinator changes the number and the name (`XY-BM04B-SRSS-TB` or
-`ESP32-S3-WROOM-1-N16R2`). Then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` must pass with that copy, and only then is it uploaded.
+`ESP32-S3-WROOM-1-N8R8`). Then `uv run scripts/order_check.py GERBERS.zip BOM.csv CPL.csv` must pass with that copy, and only then is it uploaded.
 JLCPCB stock on Dec 23, 2026; 50 boards need 50 of each, or 100 for U4 and U5. "Datasheet" means that pins, package and main ratings were read there.
 "Listing" means that only JLCPCB's catalogue data was: read the datasheet first.
 
 | Refs | Fitted, stock | Substitute | Stock | Checked | Difference |
 |---|---|---|--:|---|---|
-| U3 | C2913204, 6,631 (Dec 30, 2026) | ESP32-S3-WROOM-1-N8R8, C2913201 | 15,186 (Dec 25, 2026) | Datasheet; fitted until Dec 25, 2026 | Leave J6 GPIO35–37 open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC) |
-| U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 883 (Dec 30, 2026) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C. **Goes on the first five boards if C2913204 is sold out** (owner, Dec 30, 2026) |
+| U3 | C2913204, 6,231 (Jan 1, 2027) | ESP32-S3-WROOM-1-N8R8, C2913201 | 14,262 (Jan 1, 2027) | Datasheet; fitted until Dec 25, 2026 | **Goes on the first five boards if C2913204 is sold out** (owner, Jan 1, 2027). Leave GPIO35–37 (`J6.1`, `J6.2`, `J6.4`) open and verify memory operation. 8 MB octal PSRAM, so other firmware build settings; rated to 65 C, not 85 C (85 C with PSRAM ECC). [What it costs these boards](docs/design-decisions.md#module-and-pins) |
+| U3 | | ESP32-S3-WROOM-1-N16R2, C2913205 | 0 (Jan 1, 2027) | Datasheet | 16 MB flash, 2 MB quad PSRAM as fitted; same pins, same 85 C. Was the choice for the first five boards until Jan 1, 2027 |
 | U3 | | ESP32-S3-WROOM-1-N16R8, C2913202 | 14,355 | Listing | 16 MB flash, 8 MB octal PSRAM; other firmware build settings. Leave J6 GPIO35–37 open and verify memory operation |
 | U4, U5 | C5979, 7,168 | onsemi MC74HCT245ADWR2G, C7582 | 3,412 | Datasheet | Same 28 ns maximum to 85 C; about $0.22 dearer each |
 | U4, U5 | | TI CD74HCT245M96, C2676067 | 2,413 | Datasheet | Slower: 33 ns maximum to 85 C |
