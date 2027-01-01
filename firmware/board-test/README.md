@@ -31,6 +31,7 @@ A computer port may give only 0.5 A. **Use supply A for every lit mode**, and on
 | `t5 1.5` | As T2, with Wi-Fi traffic; the lines also come over Wi-Fi. On the computer: `nc -ul 4210` |
 | `t6` | Checkerboard, 0.5 A at most |
 | `t6 lines` | One still picture that shows an open, joined or swapped data or address line: see below |
+| `t6 clock`, `t6 three` | A still clock face, 471 LEDs lit; or the same large digit, small letters and thin line three times, 18 LEDs (45 mm) apart, to compare three distances of the diffuser, 414 LEDs lit. White, 0.5 A at most. `t6 clock red`, `green`, `blue`, `amber`: only to level 7, because so little light is too little for the check of GPIO9 |
 | `t7` | Six colour lines at 1 MHz, panel dark |
 | `t8`, `t8 white`, `t8 led`, `t8 white led` | Light sensor U8, with black or 1.5 A white, D2 off or on |
 | `t9 6`, `t9 6 white` | Wi-Fi signal once per second, only on this channel (1 to 11), with black (works without a panel) or 0.5 A white. First `wifi name` and `wifi pass`. `ap=6/3fa2` = channel and end of the address of the access point: it must stay the same |

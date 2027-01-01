@@ -220,6 +220,8 @@ static bool panel_on(const Control &c) {
                     panel->drawPixelRGB888(x, y, v(0), v(1), v(2));
                 }
             break;
+        case Pic::CLOCK:
+        case Pic::THREE: draw_face(*panel, c.want.pic, INKS[c.want.ink]); break;
         default: break;  // begin() has made it black
     }
     // The library sets strength 3, and some chip settings change clkphase: what was asked for wins

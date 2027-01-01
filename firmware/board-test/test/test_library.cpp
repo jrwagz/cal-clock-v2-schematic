@@ -166,6 +166,19 @@ int main() {
             for (int x = 0; x < 64; x++)
                 for (int k = 0; k < 3; k++) right &= (t.on[y][x][k] > 0) == core::line_lit(k + y / 16 * 3, y % 16, x);
         CHECK(right);  // "t6 lines" too
+        for (auto pic : {core::Pic::CLOCK, core::Pic::THREE})
+            for (const core::Ink &ink : core::INKS) {
+                p.clearScreen();
+                core::draw_face(p, pic, ink);
+                const Seen u = look();
+                right = true;
+                double sum = 0;
+                for (int y = 0; y < 32; y++)
+                    for (int x = 0; x < 64; x++)
+                        for (int k = 0; k < 3; k++) right &= (u.on[y][x][k] > 0) == (core::face_lit(pic, x, y) && ink.rgb[k]), sum += u.on[y][x][k];
+                CHECK(right);
+                CHECK(std::abs(sum / (u.oe_open / 16.0 * 3 * 2048) / core::face_share(pic, ink) - 1) < 0.03);  // the part of the full white that the picture draws
+            }
         p.fillScreenRGB888(255, 0, 0);
         const Seen red = look();
         CHECK(red.on[20][30][0] > 0 && !red.on[20][30][1] && !red.on[20][30][2]);
