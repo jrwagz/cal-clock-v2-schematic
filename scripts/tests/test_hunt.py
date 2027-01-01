@@ -12,4 +12,7 @@ class Hunt(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / "in").mkdir()
             sh(sys.executable, HERE / "gen.py", f"{t}/in")
-            sh(sys.executable, HERE / "hunt.py", shutil.which("node"), HERE.parent / "routing/route.js", f"{t}/in", f"{t}/out", "215", "3", "12")
+            tight = ["--max-old-space-size=11", "--stress-maglev"]
+            R = HERE.parent / "routing"
+            ps = [subprocess.Popen([sys.executable, HERE / "ab.py", shutil.which("node"), R / js, "200", "6", f"{t}/in", *fl]) for js, fl in (("route.js", tight), ("route_new.js", tight), ("route.js", []))]
+            [p.wait() for p in ps]
