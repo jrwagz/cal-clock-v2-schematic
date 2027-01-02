@@ -271,6 +271,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   In the closed box two more, only to read, without a limit: flush in the seat of the panel where it carries most, near U3, and at the left keyhole. Write them down at the end of the runs at 0.5 and 1.0 A. The program keeps them in the file `boards/board-N.json`, not on the page.
 - **Firmware:** T5, always from low to high load. Settled means: nothing moves by more than 1 C in 10 minutes.
   In a slow box a reading may still be up to 6 C low (calculated): a point that close to its limit gets one more round, `--redo` at once, 20 minutes.
+- **Store the Wi-Fi name first, on each board:** without it T5 sends nothing, and the board stays too cool. `wifi=` must show a number before the first run at 0.5 A, and at the end of the closed run at 1.0 A.
 - **Chip sensor, corrected once per board,** before its first heat test: the board off the panel and without power for at least 1 hour, in a room of 20 to 28 C, a thermometer beside it.
   Switch on, mode T0, and take the mean of `chip=` in the first 10 lines. Correction = room + 1 - mean. Add it to every later reading.
 - **Stop at the first of these,** in every run. **A stop is a result, not a fault.** No limit is raised to finish a table.
@@ -288,6 +289,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Closed box, on the next morning, begun cold:** the bad case, as if all slots were blocked. The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6). So:
   1. 0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop: write down current, time and all temperatures, and tell the owner.
   2. 1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**
+     **Read the panel's back without a pause, and press Ctrl+C at the limit:** the program asks only every 10 minutes. From 65 C to 70 C takes about 10 minutes (5 to 14), in a hot box no time at all; the first question can come 8 C too late ([calculated](prototype-test-models.md#m4-temperatures)).
   3. Calculate the rest for each point: the rise above the room at 0.5 and at 1.0 A, and a straight line through both, gives 1.5 and 2.1 A. Compare them with the table: in the closed box 1.5 A is not reached, and 2.1 A is not run.
 
 | Closed box, room 25 C, in C | 0.5 A | 1.0 A | 1.5 A | 2.1 A |
@@ -327,7 +329,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   Panel plate: 10, 10 and 15 ohm side by side, 6.7 W at 5.0 V. Board plate: 15 ohm, 1.7 W. Spread them over the plate. Measure the voltage: watts = volts x volts / ohms.
 - **Probe:** a thermocouple in the middle of each plate, on the side of the gap between them. Wait until the drift is under 0.2 C in 10 minutes.
 - **Expect at 25 C:** slots closed: panel plate 80 C (73 to 89), board plate 74 C (68 to 82). Slots open: 72 C (67 to 82) and 60 C (57 to 70).
-- **Outside:** correct the model of the case before you print the final one. Slots gain less than 5 C on the board plate: something blocks the air; change their place, not their size.
+- **Outside:** correct the model of the case before you print the final one. Slots gain less than 5 C on the board plate (above the room, at equal watts): something blocks the air; change their place, not their size.
 
 ### M6. The clock edge against the data
 
@@ -345,7 +347,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - **Probe:** tip 1 on `U5.11` (LED data, held low), ground spring on `U5.10`, 9 mm away across the chip. Then tip 1 on `U5.8` (clock input, held low), ground on `U5.10`: lines fall, **two spikes** about 10 ns apart. Note them apart.
   Tip 2 on `J4.1`, ground on `J4.4`, is the trigger. 100 mV and 5 ns per division, **full** bandwidth.
-- **Zero test first:** tip and ground both on `U5.10`, all lines switching: the probe's own error. If it is over 0.1 V, shorten the ground.
+- **Zero test first:** tip and ground both on `U5.10`, all lines switching: the probe's own error. If it is over 0.1 V, shorten the ground. **A spike of less than twice this value is the probe, not a result** (our choice).
 - **Firmware:** T7 (panel dark). Repeat for drive strength 3, 2, 1 and 0.
 
 | Lowest and highest, on a 100 MHz scope | Typical chip | In range |
@@ -371,7 +373,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 **10, 16 or 20 MHz?**
 
-- **Probe:** as M6, then tip 2 on `J4.6` (HUB_G2), ground `J4.4`: the line through the other buffer.
+- **Probe:** as M6, with the difference between the probes subtracted, then tip 2 on `J4.6` (HUB_G2), ground `J4.4`: the line through the other buffer.
 - **Firmware:** T6 at 10, 16 and a **true** 20 MHz, with the settings from M6 and M7: measure the clock at `J4.13` first. Then look at the picture for 10 minutes: count wrong pixels. Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz. A fail: 16 MHz, then 10, still warm.
   **The same refresh rate at every clock:** ask for 200 pictures per second (the start value) in all of M8. The library then gives 287, 240 and 300 at 10, 16 and 20 MHz.
 
@@ -425,11 +427,13 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Outside:** under 0.05 ms, or a rise of over 5 ms: do not ship that supply without 20 good starts, and tell the owner: reset chip on the next board.
 - **Light at plug-in:** tip 1 on `TP17` (+5V_PANEL), tip 2 on `J4.15` (HUB_OE), ground on `TP3`. 1 V and 0.5 ms per division. Expect HUB_OE to follow +5V, 0 to 0.4 ms late.
   **Outside:** later than 1 ms (our choice), or low again afterwards: check R5, C4 and C8.
-- **Short power gaps:** J1 empty, supply A through the socket board and the switch to `TP1` and `TP3`. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Probes as for the rise.
-  Expect a normal start or no interruption every time: 0 bad starts of 60. Write down the gap at `TP2`, not the one of the switch.
+- **Short power gaps:** J1 empty, adapter off, [the switch](prototype-test-models.md#the-switch-for-the-gaps-of-m10) to `TP1` and `TP3`. **This way passes F1 by:** feed it from a bench supply (5.0 V, limit 3 A), or from supply A through the socket board and a 3 A fuse.
+  First the switch alone on 10 ohm: each gap as long as asked. Then switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each. Tip 1 on `TP2`, tip 2 on `TP8` (TX), ground on `TP3`.
+  Expect a normal start or no interruption every time: 0 bad starts of 60. The panel is dark anyway, so look at `TP8`, 0.5 s per division: **good = one burst of text each second**, after a reset with the start text before it. Silent for 5 s: the chip hangs.
+  Write down the gap at `TP2`, not the one of the switch.
   Then 20 more at the shortest gap that resets the chip, and 20 just under it: a hang is likeliest there. Only then "reset chip no".
   **Outside, the chip hangs:** the test firmware has its brown-out reset at 2.84 V. Set the next level, 2.98 V, and repeat: in `firmware/board-test/sdkconfig.defaults` change `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_4` to `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_3`, then `build.sh upload`.
-  **Before each upload: supply off, socket board off `TP1` and `TP3`, only then the USB cable. USB out before the socket board goes back on.** Two 5 V sources would feed each other.
+  **Before each upload: supply off, the switch's wires off `TP1` and `TP3`, only then the USB cable. USB out before the wires go back on.** Two 5 V sources would feed each other.
   Afterwards change it back and load again: **`git diff` must be empty.** If it still hangs, tell the owner: reset chip on the next board.
 
 <a id="m11-the-two-light-sensors-side-by-side"></a>
@@ -442,6 +446,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Firmware:** first RESET without BOOT, because the chip can still be in download mode. T8. D2 off. Nothing in J5. U8 under its shaft, or free. The same lamp at the same place for all boards.
 - **No lux meter: skip these steps** (all but the covered sensor). Light that was set by U8 itself proves nothing.
 - **Read U8** at about 0, 1, 10, 50, 100, 400 and 1,000 lx. Expect the lux of the meter, 30 % down to 40 % up (our choice). Covered: 0.5 lx at most (our choice).
+  Write down each board's factor at 100 lx (meter / U8): the firmware can correct it.
 - **I2C level at U8:** tip on `U8.4` (SDA), then `U8.1` (SCL), ground on `U8.3`, 0.1 V per division. Expect the low level under 0.05 V.
   **Outside, over 0.2 V** (our choice): look for a bad ground at U8.
 - **Then:** dark room, panel from black to 1.5 A, D2 off and on. U8 should not change by more than 1 lx (our choice). Repeat after M4, when the board is hot.
@@ -475,7 +480,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 - **Probe:** `R22.1` (BUZZER), `Q1.3` (coil), ground on `R22.2`. A meter in the + lead of the supply for the current.
 - **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
 - **First tone, board 1 only:** 1 s, with a x10 probe on `Q1.3`, one shot. After a pulse it jumps to about 4.1 V. **Over 6 V: D7 is open or turned, no more tones**, Q1 suffers.
-  Boards 2 to 5 have no such step: there only the magnifier finds a loose or turned D7.
+  Boards 2 to 5 have no such step: the same machine places all D7, so a turned one shows on board 1. A loose one only the magnifier finds.
 - **Tone of 2.7 kHz, 50 %:** the supply current rises by about 62 mA (50 to 82). `Q1.3` falls under 0.3 V in each pulse (our choice).
 - **Loudness:** 10 cm in front of the sound port, at least 85 dB at 3.6 V by the data sheet, so a little less here. A phone is good enough to compare. Then the closed case, from 1 m: it must wake somebody (our choice).
   **Then in dBA with a calibrated meter, by hand:** closed, on a shelf and flat on a wall, 1 m in front and at the pillow. Microphone at three places 10 cm apart; the lowest counts. Expect about 62 at 1 m (58 to 64). **That this wakes a sleeper is not proved:** [why](prototype-test-models.md#m13-and-m14-buzzer-and-motion-sensor).

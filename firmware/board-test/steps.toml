@@ -114,6 +114,14 @@ src = ["plan: slots closed: panel plate 80 C", "plan: panel plate 80 C (73 to 89
 min = 3
 hours = 1
 
+[[phase.step]]
+id = "m5_gain"
+how = "look"
+ask = "Board plate minus room, at the same volts at the resistors: at least 5 C less with open slots than with closed ones?"
+bad = "Something blocks the air: change the place of the slots, not their size. Then measure again."
+src = ["plan: Slots gain less than 5 C on the board plate (above the room, at equal watts): something blocks the air"]
+min = 0.2
+
 # ============================================================ Every board. No power
 
 [[phase]]
@@ -1658,7 +1666,7 @@ quiet = true
 how = "scope"
 send = "drive 3; t7"
 at = "U5.10 to U5.10"
-ask = "Zero test: tip and spring both on U5.10. Highest peak you see"
+ask = "Zero test: tip and spring both on U5.10. Highest peak you see. Keep the number: a spike of less than twice this is the probe, not a result"
 expect = "0 to 0.1 V"
 own = "0: a perfect probe"
 bad = "Shorten the ground before you go on: this is the probe's own error."
@@ -1714,7 +1722,7 @@ id = "speed"
 title = "M8. Clock speed"
 power = true
 panel = true
-setup = "As M6: tip 1 on the clock J4.13, ground J4.16. The settings of M6 and M7 are used if a first board has them, otherwise phase false, drive 1."
+setup = "As M6: tip 1 on the clock J4.13, ground J4.16. Both tips on J4.13 first: subtract their difference from every time below. The settings of M6 and M7 are used if a first board has them, otherwise phase false, drive 1."
 
 [[phase.step]]
 id = "clk_{0}"
@@ -2142,13 +2150,24 @@ src = ["plan: **Light at plug-in:**", "plan: 0 to 0.4 ms late"]
 min = 2
 
 [[phase.step]]
+id = "gap_switch"
+quiet = true
+how = "look"
+ready = "J1 EMPTY. The switch of 'The switch for the gaps of M10' (second page of the plan) ALONE, not on the board: 10 ohm / 10 W from its output to ground, scope across it. Feed: a bench supply, 5.0 V, limit 3 A, or supply A through the socket board and a 3 A fuse."
+ask = "Nothing at the output with the pin low, the full supply with it high, and the gaps of 5, 10, 20, 50 and 200 ms and 2 s as long as asked, 10 % either way?"
+bad = "Do not connect it to the board. Look at the transistor and the gate resistor."
+src = ["plan: feed it from a bench supply (5.0 V, limit 3 A), or from supply A through the socket board and a 3 A fuse", "plan: First the switch alone on 10 ohm: each gap as long as asked. Then switch off for 5, 10, 20, 50 and 200 ms"]
+min = 5
+
+[[phase.step]]
 id = "gaps"
+needs = ["gap_switch"]
 how = "meter"
-ready = "J1 EMPTY. Supply A through the socket board and the switch (relay or MOSFET) to TP1 (+) and TP3 (-). Tips on TP2 and TP12. Mode T0. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each."
+ready = "J1 EMPTY, serial adapter OFF. The switch, same feed as before, to TP1 (+) and TP3 (-): this way has no F1. Tip 1 on TP2, tip 2 on TP8 (TX), ground TP3. Mode T0. 10 ms per division shows the gap; 0.5 s per division shows the start: good = one burst of text each second on TX, silent for 5 s = the chip hangs. Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each."
 ask = "How many of the 60 starts were bad (the chip hangs)? Only the number"
 expect = "0 to 0"
-bad = "Brown-out reset at 2.98 V instead of 2.84 V (M10 in the test plan says how), and again. BEFORE each upload: supply off, socket board off TP1 and TP3, only then the USB cable. USB out before the socket board goes back on. If it still hangs, tell the owner: reset chip on the next board."
-src = ["plan: **Short power gaps:**", "plan: Switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each"]
+bad = "Brown-out reset at 2.98 V instead of 2.84 V (M10 in the test plan says how), and again. BEFORE each upload: supply off, the switch's wires off TP1 and TP3, only then the USB cable. USB out before the wires go back on. If it still hangs, tell the owner: reset chip on the next board."
+src = ["plan: **Short power gaps:**", "plan: **good = one burst of text each second**", "plan: Then switch off for 5, 10, 20, 50 and 200 ms and for 2 s, 10 times each"]
 min = 12
 
 [[phase.step]]
@@ -2159,6 +2178,7 @@ src = ["plan: Write down the gap at `TP2`, not the one of the switch"]
 
 [[phase.step]]
 id = "gaps_edge"
+needs = ["gap_switch"]
 quiet = true
 how = "meter"
 ready = "The same switch. Set it to the shortest gap that reset the chip: 20 times. Then to a gap just under it: 20 times."
@@ -2171,7 +2191,7 @@ min = 8
 
 [[phase.step]]
 id = "start_dark_{0}"
-each = [["power", "Socket board off TP1 and TP3 first, then supply A into J1. 20 times power off and on", "At most ONE weak flash each time, and nothing else"], ["reset", "20 times RESET", "Never any light"]]
+each = [["power", "The switch's wires off TP1 and TP3 first, then supply A into J1. 20 times power off and on", "At most ONE weak flash each time, and nothing else"], ["reset", "20 times RESET", "Never any light"]]
 how = "look"
 ready = "{1}. Look at the panel each time."
 ask = "{2}?"
@@ -2734,24 +2754,50 @@ src = ["plan: | A box of PLA | 50 C |"]
 min = 0.1
 
 [[phase.step]]
+id = "heat_wifi"
+quiet = true
+how = "auto"
+do = "wifi"
+arg = ["set"]
+ask = "A Wi-Fi for the heat tests, any channel from 1 to 11. Name and password go into the board only; heat_wifi_clear erases them"
+src = ["plan: **Store the Wi-Fi name first, on each board:**", "firmware: | `wifi name NAME`, `wifi pass PASSWORD`, `wifi clear` |"]
+min = 1
+
+[[phase.step]]
+id = "heat_radio"
+quiet = true
+needs = ["heat_wifi"]
+how = "auto"
+read = "rssi_dBm"
+send = "t5 0.5"
+wait = 1
+ask = "The board is in the Wi-Fi, so T5 sends"
+expect = "-90 to -10 dBm"
+own = "any signal at all: only that it is connected counts"
+bad = "Move the access point nearer. Without traffic the heat readings are too low."
+src = ["plan: **Store the Wi-Fi name first, on each board:**", "plan: `wifi=` must show a number before the first run at 0.5 A"]
+min = 1
+
+[[phase.step]]
 id = "heat_{0}_{1}"
-each = [["open", "0.5", "", "", ["U2 34", "U3 34", "F1 28", "J1 28"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["open", "1.5", "allow; ", "heat_open_0.5", ["U2 38", "U3 38", "F1 35", "J1 32"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["open", "2.1", "allow; ", "heat_open_1.5", ["U2 41", "U3 42", "F1 43", "J1 37"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5],
-  ["closed", "0.5", "", "box_not_pla", ["air 39 to 48", "back 44 to 56", "U2 47 to 58", "U3 47 to 57", "F1 42 to 52", "J1 41 to 52"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "0.5 A, then 1.0 A, each until it settles", "If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan.", 1.5],
-  ["closed", "1.0", "", "heat_closed_0.5", ["air 45 to 60", "back 56 to 77", "U2 57 to 74", "U3 56 to 72", "F1 52 to 69", "J1 51 to 67"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "write down current, time and all temperatures, and tell the owner", "0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan. Without this step no lines to 1.5 and 2.1 A.", 1.5],
-  ["closed", "1.5", "allow; ", "heat_closed_1.0", ["air 52 to 71", "back 68 to 95", "U2 67 to 89", "U3 66 to 87", "F1 64 to 86", "J1 62 to 83"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "No limit is raised to finish a table", "1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**", "LIMIT", "This is the bad case, all slots blocked: the slots stay a must.", 0.5]]
-needs = ["{3}"]
+each = [["open", "0.5", "", ["heat_radio"], ["U2 34", "U3 34", "F1 28", "J1 28"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5, "", false],
+  ["open", "1.5", "allow; ", ["heat_open_0.5"], ["U2 38", "U3 38", "F1 35", "J1 32"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5, "", false],
+  ["open", "2.1", "allow; ", ["heat_open_1.5"], ["U2 41", "U3 42", "F1 43", "J1 37"], "| Open on the table, without the warmth of the panel: U2 / U3 / F1 / J1 | 34 / 34 / 28 / 28 | - | 38 / 38 / 35 / 32 | 41 / 42 / 43 / 37", "**Open on the table:** 0.5, 1.5 and 2.1 A", "Settled means: nothing moves by more than 1 C in 10 minutes", "OUTSIDE", "It is far too hot for an open board.", 1.5, "", false],
+  ["closed", "0.5", "", ["box_not_pla", "heat_radio"], ["air 39 to 48", "back 44 to 56", "U2 47 to 58", "U3 47 to 57", "F1 42 to 52", "J1 41 to 52"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "0.5 A, then 1.0 A, each until it settles", "If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan.", 1.5, "", false],
+  ["closed", "1.0", "", ["heat_closed_0.5"], ["air 45 to 60", "back 56 to 77", "U2 57 to 74", "U3 56 to 72", "F1 52 to 69", "J1 51 to 67"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "write down current, time and all temperatures, and tell the owner", "0.5 A, then 1.0 A, each until it settles. If a limit comes already here, stop", "LIMIT", "Outside or a limit so early: first the room (the ranges are for 25 C), then the thermocouple of a point that is alone outside, then the case. See M4 in the test plan. Without this step no lines to 1.5 and 2.1 A.", 1.5, "", false],
+  ["closed", "1.5", "allow; ", ["heat_closed_1.0"], ["air 52 to 71", "back 68 to 95", "U2 67 to 89", "U3 66 to 87", "F1 64 to 86", "J1 62 to 83"], "| Air behind the board | **42** (39 to 48) | **51** (45 to 60) | **60** (52 to 71) | **71** (60 to 85", "No limit is raised to finish a table", "1.5 A **only until the first limit**, then dark at once. Write down the same. **Do not run 2.1 A in the closed box.**", "LIMIT", "This is the bad case, all slots blocked: the slots stay a must.", 0.5, " READ THE PANEL'S BACK WITHOUT A PAUSE: the program asks only every 10 minutes, and 70 C can come much sooner. At any limit press Ctrl+C at once: dark. Read all points. Then start this program again and type skip here.", true]]
+needs = "{3}"
+optional = "{12}"
 how = "heat"
 send = "{2}t5 {1}"
-ready = "Box {0}. Room near 25 C. Closed at 0.5 A: begin only when the panel's back is within 3 C of the room. Otherwise type quit, and go on the next morning."
+ready = "Box {0}. Room near 25 C.{11} Closed at 0.5 A: begin only when the panel's back is within 3 C of the room. Otherwise type quit, and go on the next morning."
 ask = "Box {0}, {1} A"
 points = "{4}"
 at_limit = "{8}"
 limits = ["back 70", "J1 80", "air 80", "airF1 64", "U2 110"]
 bad = "Stopped by a limit: a result, not a fault. {9}"
 own = "the values are for a room of 25 C; open: only middle values are calculated"
-src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |", "plan: {6}", "plan: {7}", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
+src = ["plan: {5}", "plan: | Panel's back | 49 (44 to 56) | **65** (56 to 77) | 80 (68 to 95) | 96 (81 to 115", "plan: | U2, tab | 52 (47 to 58) | 64 (57 to 74) | 76 (67 to 89) | 91 (79 to 107", "plan: | U3, can | 51 (47 to 57) | 63 (56 to 72) | 75 (66 to 87) | 89 (78 to 105", "plan: | F1 | 46 (42 to 52) | 59 (52 to 69) | 74 (64 to 86) | 92 (80 to 108", "plan: | J1 | 46 (41 to 52) | 58 (51 to 67) | 71 (62 to 83) | **87** (75 to 102", "plan: The panel's back should reach its stop at 70 C at about 1.2 A (0.8 to 1.6)", "plan: Stop at the first of these", "plan: | Panel's back | 70 C |", "plan: | J1, metal shell | 80 C |", "plan: | Air beside U3 | 80 C |", "plan: | Air beside F1 | 64 C |", "plan: | U2, tab | 110 C |", "plan: {6}", "plan: {7}", "plan: **Read the panel's back without a pause, and press Ctrl+C at the limit:**", "panel: **Set-up for the next three tests (F1, J6, U2). Never 2.1 A in the closed case:**"]
 min = 12
 hours = "{10}"
 
@@ -2783,6 +2829,29 @@ optional = true
 how = "note"
 ask = "Closed box, {0} A, the two extra thermocouples now, in C: seat of the panel near U3 / left keyhole. No limit. None fitted: type skip"
 src = ["plan: In the closed box two more, only to read, without a limit", "plan: Write them down at the end of the runs at 0.5 and 1.0 A"]
+
+[[phase.step]]
+id = "heat_radio_end"
+after_id = "heat_closed_1.0"
+quiet = true
+needs = ["heat_closed_1.0"]
+how = "auto"
+read = "rssi_dBm"
+send = "t5 1.0"
+ask = "Still in the Wi-Fi at the end of the run"
+expect = "-90 to -10 dBm"
+own = "as heat_radio"
+bad = "The Wi-Fi was lost, so the readings may be too low: repeat heat_closed_1.0."
+src = ["plan: `wifi=` must show a number before the first run at 0.5 A, and at the end of the closed run at 1.0 A"]
+
+[[phase.step]]
+id = "heat_limit"
+after_id = "heat_closed_1.5"
+quiet = true
+needs = ["heat_closed_1.0"]
+how = "note"
+ask = "1.5 A in the closed box, if you stopped it by Ctrl+C: the minutes, the point that reached its limit, and all temperatures with the room. Otherwise: type none"
+src = ["plan: 1.5 A **only until the first limit**, then dark at once. Write down the same"]
 
 [[phase.step]]
 id = "heat_line_{0}"
@@ -2892,7 +2961,7 @@ id = "m9_warm"
 boards = "first"
 quiet = true
 how = "scope"
-ready = "At once after the last run in the case. Open it, probe as in m9_dark, be quick. After a break, or if the can of U3 is under 50 C: do first what warm_pixels says, 1 hour of 't5 1.0'."
+ready = "At once after the last run in the case. Open it, probe as in m9_dark, be quick. After a break, or if the can of U3 is under 50 C: do first what warm_pixels says, 1 hour of 't5 1.0' (M4 stopped at 1.0 A: 't5 0.5')."
 send = "t0"
 at = "C7.1 to C7.2"
 ask = "Warm: as m9_dark, both looks"
@@ -2906,7 +2975,7 @@ id = "warm_pixels"
 how = "look"
 send = "clock 20; t6"
 wait = 10
-ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s) and 1 hour of 't5 1.0', then this command again."
+ready = "Box closed. After a break, or if the can of U3 is under 50 C: type quit, then in a terminal 'watch 0' (otherwise the panel goes dark after 60 s) and 1 hour of 't5 1.0' (M4 stopped at 1.0 A: 't5 0.5'), then this command again."
 ask = "Can of U3 over 50 C, 20 MHz for 10 minutes: not one wrong pixel?"
 bad = "20 MHz does not pass warm. Then 16, then 10, still warm, by hand: 'watch 0' (otherwise the panel goes dark after 60 s), 'clock 16', 't6'."
 src = ["plan: Cold, and again warm after M4, at 20 MHz only. A pass there covers 10 and 16 MHz", "time: Run the test images below at 10, 16 and a true 20 MHz", "plan: Then look at the picture for 10 minutes"]
@@ -2962,6 +3031,15 @@ own = "0: no change"
 bad = "Average more readings. If it stays: set the cap lower by that amount."
 src = ["plan: **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending", "plan: Expect less than 0.04 A of change"]
 min = 0
+
+[[phase.step]]
+id = "heat_wifi_clear"
+quiet = true
+how = "auto"
+do = "wifi"
+arg = ["clear"]
+ask = "The Wi-Fi name and password are erased from the board. (Board 1 asks for them again in M12)"
+src = ["firmware: clear it before you give a board away"]
 
 [[phase]]
 id = "table"
