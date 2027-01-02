@@ -219,7 +219,7 @@ class Steps(unittest.TestCase):
             places = [ids.index(n) for n in order]
             self.assertEqual(places, sorted(places))
             self.assertEqual(ids.index("heat_radio_end"), ids.index("heat_closed_1.0") + 1)  # before anything switches the panel dark
-            self.assertEqual([steps[n]["needs"] for n in order[1:6]], [["heat_wifi"], ["heat_radio"], ["box_not_pla", "heat_radio"], ["heat_closed_0.5"], ["heat_closed_1.0"]])
+            self.assertEqual([steps[n]["needs"] for n in order[1:8]], [["heat_wifi"], ["heat_radio"], ["box_not_pla", "heat_radio"], ["heat_closed_0.5"], *[["heat_closed_1.0"]] * 3])
             self.assertEqual([(steps[n]["do"], steps[n]["arg"]) for n in ("heat_wifi", "heat_wifi_clear")], [("wifi", ["set"]), ("wifi", ["clear"])])
             self.assertEqual([(steps[n]["read"], steps[n]["send"]) for n in ("heat_radio", "heat_radio_end")], [("rssi_dBm", ["t5 0.5"]), ("rssi_dBm", ["t5 1.0"])])
             self.assertEqual(steps["heat_radio"]["wait"], 1)  # minutes, to find the access point

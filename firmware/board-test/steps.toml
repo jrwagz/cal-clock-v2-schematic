@@ -2773,7 +2773,6 @@ send = "t5 0.5"
 wait = 1
 ask = "The board is in the Wi-Fi, so T5 sends"
 expect = "-90 to -10 dBm"
-signed = true
 own = "any signal at all: only that it is connected counts"
 bad = "Move the access point nearer. Without traffic the heat readings are too low."
 src = ["plan: **Store the Wi-Fi name first, on each board:**", "plan: `wifi=` must show a number before the first run at 0.5 A"]
@@ -2841,7 +2840,6 @@ read = "rssi_dBm"
 send = "t5 1.0"
 ask = "Still in the Wi-Fi at the end of the run"
 expect = "-90 to -10 dBm"
-signed = true
 own = "as heat_radio"
 bad = "The Wi-Fi was lost, so the readings may be too low: repeat heat_closed_1.0."
 src = ["plan: `wifi=` must show a number before the first run at 0.5 A, and at the end of the closed run at 1.0 A"]
