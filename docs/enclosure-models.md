@@ -98,6 +98,6 @@ A 3D field model of module, board, panel, case and cables. Uncertainty: about 1.
 - **Strong enough:** one M3 breaks at 370 N or more ([maker's table](https://www.nbk1560.com/en/products/technical/23_plasticscrew_tokusei/), second-hand); five times the estimated weight of the clock is 21 N.
 - **What has a clamp (ENC-SAFE-3):** USB, USER and BOOT, but at BOOT it is not enough for a wire in the hand. RESET has only a capacitor.
 - **USB plug (ENC-OPEN-1):** 12.85 x 7.0 mm assumed, from second-hand sources ([1](https://yksi.ai/learn/usb-c-dimensions/), [2](https://github.com/crimpdeq/crimpdeq-case/pull/7)).
-- **Pull on the cable (ENC-CABLE-4, -7):** if 10 N move the tip of the plug by 0.1 mm without a board, they bend the board by no more than that. Without any play in the socket this takes 7 N out of the board's plane, and the strain is 70 % of our limit of 500 µε.
-  With the usual play of about 0.08 mm (assumed) about 1 N reaches the socket. Calculated with the board fixed at H1 to H4; on the panel it gives way more, so the load is smaller. Without a holder 10 N on the cable give 1,170 µε.
+- **Pull on the cable (ENC-CABLE-4, -7):** if 10 N move the tip of the plug by 0.1 mm without a board, they bend the board by no more than that. Without any play in the socket this takes 7 N out of the board's plane, right at the socket's face: 50 µε per newton, 70 % of our limit of 500.
+  With the usual play of about 0.08 mm (assumed) about 1 N reaches the socket. Calculated with the board fixed at H1 to H4; on the panel it gives way more, so the load is smaller. Without a holder 10 N on the cable give 1,170 µε: they pull with an arm of 20 mm (assumed), so 117 per newton.
 - **Shrinking (ENC-MAKE-4):** 0.5 % of 160 mm would be 0.8 mm, assumed for ASA.

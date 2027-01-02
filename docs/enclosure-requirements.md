@@ -313,5 +313,7 @@ Older steps: [log up to Jan 1, 2027](https://github.com/jrwagz/cal-clock-v2-sche
 | Date | What changed |
 |---|---|
 | Jan 1, 2027 | **Clearer, no limit changed:** positions from KiCad and STEP, ENC-HEAT-4, ENC-SAFE-1, ENC-LIGHT-5, neck of ENC-USE-4. New tests: ENC-HEAT-3, ENC-CABLE-4, -7. Cable tied to the foot (ENC-CABLE-7; was a tooth) |
+| Jan 1, 2027 | **Owner:** both keyholes alike, and the size of the wall screws (ENC-USE-4; was: one 3 mm wider, heads up to 8 mm). Bottom slots 15 mm long (ENC-HEAT-3; was 14). A holder for the USB cable may stand out 40 mm (ENC-CABLE-4). What follows: ENC-SIZE-1, ENC-OPEN-9, ENC-CABLE-7, ENC-USE-5, ENC-MAKE-1 |
+| Dec 31, 2026 | **Owner:** the front frame comes off again (ENC-Q-15 closed: ENC-MOUNT-5, ENC-MAKE-3). ENC-Q-16 closed: ENC-LIGHT-1 tries 7 mm (was 8), ENC-SIZE-6 names the thinner walls, ENC-CABLE-4 is a must (was should). ENC-MAKE-4: how much ASA shrinks stays open |
 
 Dropped IDs stay in this list with their date, so that nobody uses them again: none yet.
