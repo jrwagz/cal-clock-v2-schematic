@@ -199,6 +199,11 @@ class Steps(unittest.TestCase):
             for step in (s for s in STEPS if s["id"] in uses and s["id"] != "m10_time"):  # the hour: OUTSIDE rejects a supply too. amps_reset protects m10_time
                 self.assertEqual(step["needs"], [f"bench:m1_{supply}_drift"], step["id"])
 
+    def test_loose_joints_of_J2_and_J4_stop_the_test(self):
+        """One contact of J2 alone would carry 1.9 A, and an open OE can light the panel."""
+        steps = {s["id"]: (s.get("gate"), s["expect"].text) for s in STEPS if s["id"] in ("J2_wires", "J4_OE")}
+        self.assertEqual(steps, dict.fromkeys(("J2_wires", "J4_OE"), (True, "under 0.5 ohm")))
+
     def test_the_first_tone_of_board_1_is_watched(self):
         """An open D7 lets the coil hurt Q1 at every pulse."""
         steps = validate.load_steps("first")
