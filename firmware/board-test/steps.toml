@@ -2027,7 +2027,7 @@ min = 0.5
 [[phase.step]]
 id = "m9_weak"
 how = "scope"
-ready = "The same with 4.75 V at J1: adjustable supply on a USB-C plug or a cut USB cable, set before you connect it (type skip if you have none: then this stays open). <OFF> Change the supply. <ON>"
+ready = "The same with 4.75 V at J1: adjustable supply on the cut USB cable, set before you connect it (type skip if you have none: then this stays open). <OFF> Change the supply. <ON>"
 send = "allow; t2 2.1; t4"
 at = "C7.1 to C7.2"
 ask = "4.75 V at J1, 2.1 A: LOWEST +3V3"
@@ -2035,7 +2035,7 @@ expect = "3.12 to 3.35 V"
 stop = "under 3.0 V"
 own = "as m9_low"
 src = ["panel: +3V3 at the radio module during a Wi-Fi burst"]
-bad = "10 uF across C7, and measure again."
+bad = "10 uF on top of C7, and measure again."
 min = 4
 
 [[phase]]
@@ -2309,7 +2309,7 @@ min = 13
 id = "buzzer"
 title = "M13. The buzzer"
 power = true
-setup = "<OFF> Cable off J2, board OFF the panel. A meter in the + lead of the supply, range 200 mA or more. <ON>"
+setup = "<OFF> Cable off J2, board OFF the panel. A meter in the + lead of the supply, range 200 mA or more: supply A into the socket board, its + through the meter to the + wire of the cut USB cable, its - to the - wire, the plug into J1. <ON>"
 
 [[phase.step]]
 id = "buzzer_fitted"
@@ -2498,8 +2498,8 @@ others = "under 0.1 g"
 ready = "{1} Hold it still."
 ask = "The axis that points up"
 expect = "0.9 to 1.1 g"
-bad = "U9's joints or a damaged part. Compare with a second board. If the readings are noisy at rest: solder 10 uF across C16 by hand and measure again."
-src = ["plan: - **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again"]
+bad = "U9's joints or a damaged part. Compare with a second board. If the readings are noisy at rest: solder 10 uF on top of C16 by hand and measure again."
+src = ["plan: - **Position:** board flat, then standing, then on its side. Each time one axis shows 1 g (0.9 to 1.1; our choice) and the two others less than 0.1 g", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF on top of C16 by hand and measure again"]
 min = 0.5
 
 [[phase.step]]
@@ -2597,7 +2597,7 @@ needs = ["m14_id"]
 how = "auto"
 do = "taps"
 arg = ["20"]
-ready = "<OFF> Take the meter out of the + lead. Board on the panel, cable in J2, case closed, serial wires led out. <ON> The clock stands on the table."
+ready = "<OFF> Meter and cut cable away: supply A straight into J1. Board on the panel, cable in J2, case closed, serial wires led out. <ON> The clock stands on the table."
 ask = "20 taps with a finger: how many are felt"
 expect = "18 to 20"
 own = "more than 20: one tap counts twice"
@@ -2618,8 +2618,8 @@ ready = "For the next hour: music beside the clock, now and then a door that clo
 ask = "False taps in 1 hour"
 expect = "0 to 0"
 own = "0: none, as the plan says in words"
-bad = "A higher threshold ('tap 14'), then m14_taps and this step again. If taps are counted while Wi-Fi is sending: solder 10 uF across C16 by hand and measure again."
-src = ["plan: - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice)", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again"]
+bad = "A higher threshold ('tap 14'), then m14_taps and this step again. If taps are counted while Wi-Fi is sending: solder 10 uF on top of C16 by hand and measure again."
+src = ["plan: - **False taps:** 1 hour in silence, with the panel changing from black to white, music beside it, a door closed, a hand on the table. None (our choice)", "plan: - **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF on top of C16 by hand and measure again"]
 min = 5
 hours = 1
 

@@ -478,6 +478,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - **Firmware:** command `tone`, in every mode; it ends by itself. Never let GPIO2 stay high for more than 1 s (assumed): the coil then takes 0.2 A.
 - **Probe:** `R22.1` (BUZZER), `Q1.3` (coil), ground on `R22.2`. A meter in the + lead of the supply for the current.
+  **The meter in the + lead:** supply A into the socket board. From its + through the meter to the + wire of a cut USB cable, its - to the - wire, the plug into J1. First find the two wires without power: cut cable into the socket board, and beep from its + and -. Tape over the other wires.
 - **Silence:** after RESET and in download mode nothing is heard, and `R22.1` stays under 0.1 V (our choice).
 - **First tone, board 1 only:** 1 s, with a x10 probe on `Q1.3`, one shot. After a pulse it jumps to about 4.1 V. **Over 6 V: D7 is open or turned, no more tones**, Q1 suffers.
   Boards 2 to 5 have no such step: the same machine places all D7, so a turned one shows on board 1. A loose one only the magnifier finds.
@@ -504,7 +505,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
   **Then 5 minutes on a shelf and 5 flat on a wall:** firm steps on the floor, and 5 slammed doors. None (our choice). A fast slam can look like a tap (calculated): then write down which one, and tell the owner.
   **One silent hour does not prove it:** 17 false taps a day pass it in half of the cases. Note `taps=` also before and after the closed runs of M4, hands off.
   **Choose `tap` from both:** the start value 9 is 0.56 g, more than a light tap gives by calculation. Do the taps on each face and the slams at `tap` 4, 6 and 9. No value passes both: too close to call, ask the owner about a double tap, or the sensor only for the position.
-- **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF across C16 by hand and measure again.
+- **Noisy readings at rest, or taps counted while Wi-Fi is sending:** solder 10 uF on top of C16 by hand and measure again.
 - **X-ray pictures:** ask JLCPCB for those of all five U9, **with the order**. Look for bridges, and for pads with little solder.
 - **With the buzzer:** 10 tones. MOTION_INT may fire then: write down how often. The firmware ignores it while the buzzer sounds.
 - **Decides:** threshold of the tap, and whether production gets the sensor.

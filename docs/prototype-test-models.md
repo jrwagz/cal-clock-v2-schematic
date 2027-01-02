@@ -12,13 +12,13 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 ### Tools
 
 - **Two multimeters.** One with a 10 A range: it stays in the + lead in M2. The other with a 200 mV range, a capacitance range (to 10 mF if possible) and a K-type thermocouple.
-- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Ten thermocouples of type K, eleven for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
+- Oscilloscope, 100 MHz (assumed), two x10 probes with **ground springs**. **Nine thermocouples of type K, ten for board 1** (M4 needs them all at the same time), and a meter with several inputs, or plugs that you change in a fixed order every 10 minutes. Small clips, or thin wire to solder on.
 - USB-C **socket** on a small board, with 5.1 kohm from CC1 and from CC2 to ground. Without these two resistors, a USB-C supply gives nothing.
-- Resistors: five of 10 ohm / 10 W, and two of 15 ohm / 10 W. They get too hot to touch: put them on a **ceramic tile**. For step 7e: two of 1 kohm, one of 1.5 kohm, and jumper wires that fit the panel's pins.
+- Resistors: five of 10 ohm / 10 W ([C334306](https://www.lcsc.com/product-detail/C334306.html)), and two of 15 ohm / 10 W ([C3395196](https://www.lcsc.com/product-detail/C3395196.html), sold out on Jan 1, 2027). They get too hot to touch: put them on a **ceramic tile**. For step 7e: jumper wires that fit the panel's pins.
 - A 3.3 V serial adapter (its supply wire stays off) with **1 kohm in its TX and in its RX wire**. A USB adapter without data wires, for supply C.
 - **An ESP32-S3 development board that may be lost:** supply C could put 9 V on it (M1). Not the one that switches the gaps in M10.
-- For M13 and M14: a USB-C plug and socket on one small board, 3 A, that passes CC1 and CC2, with its + opened for the meter. Two wires for 3 A with clips, for M2.
-- **Optional, for M9:** an adjustable supply, 5 V and 3 A, with a USB-C plug or a cut USB cable for J1. Without it stays open if +3V3 holds with only 4.75 V at J1 and full current.
+- For M13 and M14: a USB cable for 3 A with a USB-C plug, cut through: [how the meter goes in](prototype-test-plan.md#m13-the-buzzer). Two wires for 3 A with clips, for M2.
+- **Optional, for M9:** an adjustable supply, 5 V and 3 A, on the same cut cable. Without it stays open if +3V3 holds with only 4.75 V at J1 and full current.
 - For M10: [the switch for the gaps](#the-switch-for-the-gaps-of-m10), and a bench supply with a current limit (or a fast 3 A fuse for supply A).
 - A stopwatch (a phone will do), for M14 and the trials.
 - **Safety glasses,** from the first power on.
@@ -28,39 +28,45 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 
 ### Loose parts and spares
 
-**The one list of what JLCPCB does not deliver on the boards.** Order it together with the boards, not before. Part numbers are those of [`BOM.md`](../BOM.md).
-How many spares is not decided: one of each is enough for one repair (our proposal). LCSC sells small parts only in larger packs.
+**The one list of what JLCPCB does not deliver on the boards.** Order it together with the boards, not before. The links were opened on Jan 1, 2027; parts of the board have the numbers of [`BOM.md`](../BOM.md).
+One spare is enough for one repair (our proposal). LCSC sells small parts only in larger packs.
 
 | What | LCSC number | How many | For |
 |---|---|---|---|
-| J4, socket 2 x 8 | C30734 | 6: one per board, one to practise on | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
-| J2 cable, crossed | C49384153 | 2, less those you have from panel day | One to use, one to cut (M2) |
-| M3 screws, and spacers of 0.5 mm, not metal | - | 4 of each per board on a panel | Step 7b. Screw length: [panel fit](../panel-verification.md#panel-fit) |
-| STEMMA QT cable | - | 1 | J5 |
-| Red LEDs, and resistors of 1 kohm, all with legs | - | 2 and 3 | Lamp cable and planted faults: [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) |
-| Resistors 0805 of 10, 22 and 33 ohm | - | 1 of each | R17 (M7) |
-| Resistor 0805 of 47 ohm | - | 1, or one per board if [panel day](panel-day.md) finds a buffer with HCT, AHCT, ACT or LS in its name | R17 (M7, step 9) |
-| 0 ohm, 0805 | C17477 | 1 | Back into R17 after a trial |
-| Clip-on ferrite for the USB cable | - | 1 | Only if the FM radio hears the clock (M12) |
-| Jumper wires, female to female | - | 16 | Panel header with other pins |
-| F1, D1, D5 or D6, U1 | C136349, C193402, C19224, C7519 | Spares | Blown fuse, shorted clamp |
-| J1, U2, U3 | C165948, C460314, C2913204 | Spares | Socket, regulator, module |
-| U4 or U5 | C5979 | Spare | Also for a test on the bench, with a SOIC-20 wide breakout board |
-| U8, U9 | C1850416, C189624 | Spares | Silent sensor |
-| BZ1, Q1, D7 | C49246948, C2150, C81598 | Spares | Silent buzzer |
-| C2 | C5246507 | 2 | One turned or damaged, one for the [trial on board 4](#trial-smaller-c2) |
-| D2 to D4, U7 | C22461793, C84256, C2059691 | Spares | Part that was turned |
-| 10 uF, 1206 | C13585 | 2 | Across C7 (M9) and C16 (M14) |
-| Thin insulated wire, 30 AWG, rated at least 5 V | - | 1 m | U1 jumpers and signal repairs |
-| Straight male pin header, 2 x 8, 2.54 mm pitch, rated at least 5 V and 1 A per pin | - | 1 | Bench wiring in the J4 holes |
-| Optional 0 ohm jumper, 1206, 70 A | C2988666 | 1 only for the bypass | R18 bypass disables current measurement |
-| R18 | C188070 | Spare | Open current shunt |
-| 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
-| 33 ohm, 0603 | - | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
-| 5.1 kohm 1 %, 0805 | C27834 | 1 | [Trial of +5V on GPIO9](#trial-5v-on-gpio9), board 3. The 10 kohm is R19 itself |
-| 220 uF, 6.3 V, polymer, 6.3 x 6 mm: Panasonic 6SVPC220MV | [C128504](https://jlcpcb.com/partdetail/6SVPC220MV/C128504) | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4. Same diameter as C2; 15 mohm, 3.16 A at 100 kHz (part page, Jan 1, 2027) |
-| Reset chip TLV803S, electrolytic 47 uF, 3.3 V module | - | 1 of each | Chip does not start; U2 not stable or dead |
+| J4, socket 2 x 8 | [C30734](https://www.lcsc.com/product-detail/C30734.html) | 6: one per board, one to practise on | You solder it (step 7b). **Another socket if the frame is deeper than 9.0**: [panel fit](../panel-verification.md#panel-fit) |
+| J2 cable, crossed | [C49384153](https://www.lcsc.com/product-detail/C49384153.html) | 1 for each panel in use, and 1 to cut, less those from panel day | M2; the cut one is the lamp cable later |
+| M3 screws (pan, button or socket head, 5.7 wide or less), and insulating spacers, 0.5 mm, for M3 | - | 4 of each if all boards use one panel in turn; 20 if each board stays on its own | Step 7b. Length of the screws: [panel fit](../panel-verification.md#panel-fit) |
+| STEMMA QT (Qwiic) cable, JST SH with 4 contacts to 4 loose pins | - | 1 | J5, fast test |
+| Resistors with legs, 0.25 W: 1 kohm | [C119324](https://www.lcsc.com/product-detail/C119324.html) | 8 | Serial adapter 2, step 7e 2, switch of M10 1, lamp cable 2, planted faults 1 |
+| The same: 1.5 kohm, 100 ohm, 10 kohm | [C119328](https://www.lcsc.com/product-detail/C119328.html), [C119304](https://www.lcsc.com/product-detail/C119304.html), [C119347](https://www.lcsc.com/product-detail/C119347.html) | 1, 1, 2 | Step 7e; switch of M10 |
+| P-channel MOSFET DMP3010LK3 | [C154730](https://www.lcsc.com/product-detail/C154730.html) | 1 | [Switch of M10](#the-switch-for-the-gaps-of-m10) |
+| 3 A fuse, blade type, with a holder | [C151092](https://www.lcsc.com/product-detail/C151092.html) | 1, only without a bench supply that limits | M10 |
+| Red LED with legs, 5 mm | [C6926004](https://www.lcsc.com/product-detail/C6926004.html) | 2 | Lamp cable: [trial of a fast test](#trial-of-a-fast-test-for-a-later-batch) |
+| 47 ohm, 0805 | [C17714](https://www.lcsc.com/product-detail/C17714.html) | 5: one per board if the panel's input is TTL ([panel day](panel-day.md), step 7e). Otherwise 1 | R17 (M7, step 9) |
+| 0 ohm, 0805 | [C17477](https://www.lcsc.com/product-detail/C17477.html) | 1 | Back into R17 after a trial |
+| Clip-on ferrite for about 100 MHz, hole as thick as the USB cable | - | 1 | Only if the FM radio hears the clock (M12) |
+| Jumper wire, female to female, 200 mm | [C368916](https://www.lcsc.com/product-detail/C368916.html) | 16 | Panel header with other pins |
+| F1, D1, D5 or D6, U1 | [C136349](https://www.lcsc.com/product-detail/C136349.html), [C193402](https://www.lcsc.com/product-detail/C193402.html), [C19224](https://www.lcsc.com/product-detail/C19224.html), [C7519](https://www.lcsc.com/product-detail/C7519.html) | 1 of each | Blown fuse, shorted clamp |
+| J1, U2, U3 | [C165948](https://www.lcsc.com/product-detail/C165948.html), [C460314](https://www.lcsc.com/product-detail/C460314.html), [C2913204](https://www.lcsc.com/product-detail/C2913204.html) | 1 of each | Socket, regulator, module |
+| U4 or U5 | [C5979](https://www.lcsc.com/product-detail/C5979.html) | 1 | Dead buffer |
+| U8, U9 | [C1850416](https://www.lcsc.com/product-detail/C1850416.html), [C189624](https://www.lcsc.com/product-detail/C189624.html) | 1 of each | Silent sensor. U8 was sold out on Jan 1, 2027 |
+| BZ1, Q1, D7 | [C49246948](https://www.lcsc.com/product-detail/C49246948.html), [C2150](https://www.lcsc.com/product-detail/C2150.html), [C81598](https://www.lcsc.com/product-detail/C81598.html) | 1, 2, 1 | Silent buzzer. The second Q1 is for the switch of M10 |
+| C2 | [C5246507](https://www.lcsc.com/product-detail/C5246507.html) | 2 | One turned or damaged, one back into board 4 after the [trial](#trial-smaller-c2) |
+| D2, D3 or D4, U7 | [C22461793](https://www.lcsc.com/product-detail/C22461793.html), [C84256](https://www.lcsc.com/product-detail/C84256.html), [C2059691](https://www.lcsc.com/product-detail/C2059691.html) | 1 of each | Part that was turned |
+| 10 uF, 25 V, **0805** | [C15850](https://www.lcsc.com/product-detail/C15850.html) | 6 | On top of C7 (M9, one board) and of C16 (M14, up to five). Same size as the part below |
+| Thin insulated wire, 30 AWG | - | 1 m | U1 jumpers and signal repairs |
+| Male pin header, 2 x 8, 2.54 mm | [C779499](https://www.lcsc.com/product-detail/C779499.html) | 1 | Bench wiring in the J4 holes |
+| R18 | [C188070](https://www.lcsc.com/product-detail/C188070.html) | 1 | Open current shunt |
+| 0 ohm, 1206, 70 A | [C2988666](https://www.lcsc.com/product-detail/C2988666.html) | 1, only without a spare R18 | Bypass of R18: no current reading any more |
+| 10 kohm and 100 nF, 0805 | [C17414](https://www.lcsc.com/product-detail/C17414.html), [C49678](https://www.lcsc.com/product-detail/C49678.html) | 1 and 2 | In place of R5; across pins 19 and 20 of U4 and U5 |
+| 33 ohm, 0603 | [C23140](https://www.lcsc.com/product-detail/C23140.html) | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
+| 5.1 kohm 1 %, 0805 | [C27834](https://www.lcsc.com/product-detail/C27834.html) | 1 | [Trial of +5V on GPIO9](#trial-5v-on-gpio9), board 3. The 10 kohm is R19 itself |
+| 220 uF, 6.3 V, polymer, 6.3 x 6 mm: Panasonic 6SVPC220MV | [C128504](https://www.lcsc.com/product-detail/C128504.html) | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4. Same diameter as C2; 15 mohm, 3.16 A at 100 kHz |
+| Reset chip TLV803SDBZR, 2.93 V, SOT-23 | [C132016](https://www.lcsc.com/product-detail/C132016.html) | 1 | Chip does not start |
+| 47 uF, 50 V, electrolytic with legs | [C242141](https://www.lcsc.com/product-detail/C242141.html) | 1 | Across C4, if U2 is not stable |
+| 3.3 V module, 1 A: [Pololu 2830](https://www.pololu.com/product/2830) | - | 1, only without a spare U2 | In place of a dead U2 |
 
+Also: a round wooden toothpick (BOOT in the closed case), dark card 1 x 1 m (M12), a printer for the six drawings of the fast test.
 What each spare repairs: [prototype repairs](prototype-repairs.md).
 
 ### The switch for the gaps of M10
@@ -69,9 +75,9 @@ A P-channel MOSFET in the + wire, with an NPN transistor in front of its gate. *
 
 | Part | Connect |
 |---|---|
-| P-channel MOSFET, 4 A or more, 50 mohm or less **at 4.5 V** at its gate | Source to + of the supply, drain to `TP1` |
+| P-channel MOSFET DMP3010LK3 (10 mohm **at 4.5 V** at its gate). Seen from above, tab up: gate left, source right | Source to + of the supply, drain (the tab, insulate it) to `TP1` |
 | 10 kohm | Gate to source |
-| NPN transistor, such as Q1 (C2150) | Collector through 100 ohm to the gate, emitter to ground |
+| NPN transistor, as Q1: 1 = base, 2 = emitter, 3 = collector | Collector through 100 ohm to the gate, emitter to ground |
 | 1 kohm | Pin of a development board to the base |
 | 10 kohm | Base to ground |
 | Ground | Supply -, emitter, ground of the development board and `TP3` all joined |
