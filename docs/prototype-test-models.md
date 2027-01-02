@@ -330,7 +330,7 @@ Every pixel of T6 changes, so R1 changes in each clock cycle. The expected edges
 - **The same clock flat on a wall** (once the case has its keyholes): 50 readings with the front to the access point, then the back. Calculated, Dec 30, 2026, against the bare board, mean of all / front / back:
   plasterboard -0.8 / -2.3 / +0.3 dB, brick -2.5 / -3.7 / -1.4 dB (+/-1.5). More than 4 dB lower in the mean: look for steel in the wall behind the antenna.
 - **Light on the wall, first case with its shaft** (firmware T8, D2 off, panel black; [why](enclosure-requirements.md#light-at-the-sensors-enc-q-4-and-enc-q-6)): hang the clock flat on a white wall, then on a dark one (a sheet of dark card, 1 x 1 m, will do), in the light of the room, about 100 lx or more.
-  Hold a lux meter flat against the front, facing the room, and read U8 at the same time. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
+  First the dark readings: cover the meter, and the opening of the shaft with black tape, and read both. Then hold the lux meter flat against the front, facing the room, and read U8 at the same time. Subtract each dark reading from its own value. **U8 shows at least 5 % of the meter on both walls** (our choice). Calculated, room and paint assumed: 18 to 24 % on white, 7 to 11 % on dark.
   **Outside:** matte white paint missing or thin in the shaft, the opening covered, or the shade not over U8.
 
 ### M13 and M14. Buzzer and motion sensor
