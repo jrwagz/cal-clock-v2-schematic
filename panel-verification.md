@@ -135,7 +135,7 @@ The other parts work either way round, also D5 and D6: they clamp both polaritie
 ### Power-up order
 
 1. No power, no panel. Measure resistance to ground on VBUS_RAW, +5V, +5V_PANEL and +3V3. No short; the reading climbs while the capacitors charge.
-2. Before each connection, measure voltage and polarity at the ends of the leads, and set the supply's overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 0.5 A.
+2. Before each connection, measure voltage and polarity at the ends of the leads, and set the supply's overvoltage protection to 5.5 V if it has one. Bench supply on TP1 (+) and TP3 (-): 5.0 V, limit 50 mA, through one 10 ohm resistor.
    **No bench supply:** a USB supply and one 10 ohm resistor, [first power, step 1](docs/prototype-test-plan.md#2-first-power). Hold RESET: about 4 to 10 mA (calculated). Above 20 mA, look for a short or a turned part. +3V3 always comes up together with +5V.
 3. Bench supply off and **disconnected**. Then USB: first the bundled supply, then a computer. Load the firmware: see "Programming".
 4. Power off. Solder J4 in its place, screwed to the panel: [first power, step 7b](docs/prototype-test-plan.md#without-the-panel). **First do steps 7c to 8 of the test plan**, then fit the board on the panel and plug in J2. Power on, and repeat the supply rows.

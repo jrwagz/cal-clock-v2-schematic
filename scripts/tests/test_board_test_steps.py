@@ -21,9 +21,9 @@ import validate  # noqa: E402
 DOCS = {"plan": "docs/prototype-test-plan.md", "panel": "panel-verification.md", "time": "hub75-timing.md", "bom": "BOM.md", "firmware": "firmware/board-test/README.md"}
 STEPS = validate.load_steps(None)
 LISTS = tomllib.loads((ROOT / "firmware/board-test/steps.toml").read_text())["documents"]
-# What the steps touch or look at with power on, besides test pads (Jan 1, 2027)
+# What the steps of the parts with power touch or look at, besides test pads (Jan 1, 2027). U4.16: only while the power is off
 POWERED = """BZ1 C1.1 C1.2 C2.1 C2.2 C3.2 C7.1 C7.2 D2 D3 D4.1 F1 J1 J2.2 J4 J4.1 J4.4 J4.6 J4.8 J4.13 J4.15 J4.16 J6.11 J6.13 J6.15 Q1.3
-    R1.1 R1.2 R2.1 R17.1 R18.1 R18.2 R19.1 R22.1 R22.2 SW1 SW2.4 SW3.3 U2.2 U3.13 U3.14 U3.39 U3.40 U4.8 U4.10
+    R1.1 R1.2 R2.1 R17.1 R18.1 R18.2 R19.1 R22.1 R22.2 SW1 SW2.4 SW3.3 U2.2 U3.13 U3.14 U3.39 U3.40 U4.8 U4.10 U4.16
     U5.8 U5.10 U5.11 U8 U8.1 U8.3 U8.4 U9""".split()
 WHOLE = {"M2": "gpio9_", "M4": "heat_", "M8": "steady_", "M11": "lx_"}  # the steps of a measurement; the others start with its name
 
@@ -149,6 +149,10 @@ class Steps(unittest.TestCase):
         named = lambda step: {frozenset(map(int, p)) for p in re.findall(r"\b(\d+)-(\d+)\b", steps[step]["ask"])}  # noqa: E731
         self.assertEqual(named("pairs") | {frozenset((13, "R12.1"))}, chips)
         self.assertIn("R12.1 to R17.1", steps["pairs"]["ask"])
+        unused = {(u, k) for u in ("U4", "U5") for k in range(11, 19) if nets[f"{u}.{k}"] == "NC" and nets[f"{u}.{20 - k}"] == "GND"}  # its input is on ground: it drives low
+        fights = {f"{u}.{k}" for u, k in unused for n in (k - 1, k + 1) if (u, n) not in unused and nets[f"{u}.{n}"] != "GND"}
+        self.assertEqual((unused, fights), ({("U4", 17), ("U4", 18)}, {"U4.17"}))
+        self.assertIn("U4.16 to U4.17", steps["pairs"]["ask"])
         self.assertEqual(named("J4_pairs"), socket)
         self.assertEqual({nets["U3.12"], nets["U5.1"]}, {nets["U5.2"], "+5V"})  # 5 V beside a line to U3 ...
         every_time, after_work = steps["near_5V"]["ask"].split("(Only after")
@@ -192,6 +196,13 @@ class Steps(unittest.TestCase):
             for test in (s["id"] for s in STEPS if s["id"].startswith(f"m1_{supply}_") and s["stop"] and s["id"] != "m1_C_fast"):  # that one is with the data wires
                 for step in (s for s in STEPS if s["id"] in uses):
                     self.assertIn(f"bench:{test}", step["after"], step["id"])
+            for step in (s for s in STEPS if s["id"] in uses and s["id"] != "m10_time"):  # the hour: OUTSIDE rejects a supply too. amps_reset protects m10_time
+                self.assertEqual(step["needs"], [f"bench:m1_{supply}_drift"], step["id"])
+
+    def test_loose_joints_of_J2_and_J4_stop_the_test(self):
+        """One contact of J2 alone would carry 1.9 A, and an open OE can light the panel."""
+        steps = {s["id"]: (s.get("gate"), s["expect"].text) for s in STEPS if s["id"] in ("J2_wires", "J4_OE")}
+        self.assertEqual(steps, dict.fromkeys(("J2_wires", "J4_OE"), (True, "under 0.5 ohm")))
 
     def test_the_first_tone_of_board_1_is_watched(self):
         """An open D7 lets the coil hurt Q1 at every pulse."""

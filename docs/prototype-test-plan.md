@@ -93,7 +93,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
 | `TP1` | `TP17` | Under 0.5 ohm (R18: 10 mohm) | Over 1 ohm |
 | `R1.1` (CC1) | `R1.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
 | `R2.1` (CC2) | `R2.2` | 4.9 to 5.3 kohm | Outside 4.9 to 5.3 kohm |
-| `TP4` (HUB_OE_MCU) | `TP2` | 10 kohm at most, not under 5 (R5; the chips can lower it) | Open: R5 is missing, and the panel would flash at start |
+| `TP4` (HUB_OE_MCU) | `TP2` | 10.2 kohm at most, not under 5 (R5, and the error of the meter; the chips can lower it) | Open: R5 is missing, and the panel would flash at start |
 | `R17.1` | `R17.2` | Under 0.5 ohm | Open: no panel clock |
 | `J4.1`, `J4.2`, `J4.3`, `J4.5`, `J4.6`, `J4.7`, `J4.9`, `J4.10`, `J4.11`, `J4.12`, `J4.13`, `J4.14`, `J4.15` | `J4.4` | Over 1 kohm each (our choice) | Under 100 ohm: a bridge |
 | `U4.1` and `U5.1` (+5V), `U4.10` and `U5.10` (ground) | `U4.20`, `U5.20`, `U4.19`, `U5.19` | Under 0.5 ohm from leg to leg | Over 10 ohm: one of the two legs is loose |
@@ -107,6 +107,7 @@ Every board, with nothing plugged in. Wear a wrist strap. Number the five boards
    - **5 V beside a pin of U3:** `TP1` against `U5.2`, `U3.13`, `U3.14`, `U3.16`, `R8.2` and `TP15`.
      `U3.16` is the second pin from the left in U3's bottom row, `R8.2` the lower end of R8. **Again after hot work at U2, U4 or U5,** before power: after U5 also `U5.3` to `U5.9`.
    - **Two outputs of U4 or U5:** at the empty holes of J4 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, then 2-6, 6-10, 10-12, 12-14, 14-15; `R12.1` against `R17.1`. And `TP8` against `R22.1`.
+     Then from leg to leg `U4.16` against `U4.17`, the 5th and the 4th from the right in the lower row: leg 17 has no line, but it drives low, against OE. **Again after hot work at U4,** before power.
 
    **Capacitance, on all five boards:** a trial of the method. A reading outside is no fault of the board alone: compare the five.
    - `TP1` against `TP3`: 540 to 850 uF (C2). Under 100 uF: C2 is loose. `TP2` against `D4.1`: 44 to 66 uF (C4, C8, C17, and about 12 uF inside U3). One board 5 uF or more under the others: one of the three is loose.
@@ -127,25 +128,27 @@ Do M1 first: no board gets power from an unknown supply.
 
 | Step | Do | Expect | If not, switch off and |
 |---|---|---|---|
-| 1 | Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait. **D4 dark:** step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
+| 1 | **Glasses on, until step 3 is done.** Supply A into the USB-C socket board. From its + through **one 10 ohm resistor** to `TP1`, and its - to `TP3`. J1 stays empty. Solder short wires to `TP1` and `TP3`, and join `TP12` (EN) to ground with a third: it holds RESET. Look for a warm part now, while the resistor lets at most 0.5 A into a short | 40 to 100 mV across the resistor (4 to 10 mA). D3 and D4 lit | **Over 200 mV (20 mA):** look for a short or a turned part. Do not wait. **D4 dark:** step 2 first. With 3.25 to 3.35 V there it is R15 or D4, not U2 |
 | 2 | RESET still held: `TP2` against `D4.1` | 3.25 to 3.35 V | **Over 3.4 V:** U2 is the wrong part or turned, or a bridge joins 5 V to a pin of U3: power off, and the beep test of section 1 again before you replace U2. Under 3.2 V: short on +3V3 |
 | 2b | RESET still held, J1 still empty, all against `TP3`. First `TP1`: 4.75 to 5.35 V. Then `R1.1` and `R2.1`; `U3.14` and `U3.13`; `TP12`; `TP4` and `TP13` | Under 0.1 V; under 3.6 V; 0 V; 3.3 V | **More at `R1.1`, `R2.1`, `U3.14` or `U3.13`:** a bridge to 5 V. **Do not plug in a computer.** Never measure the data wires at U1: its 5 V pin is 0.35 mm beside them |
 | 3 | Unplug all, and take the wires off. Supply A into J1. `TP16` against `C1.2` | 4.75 to 5.35 V | **Over 5.5 V, or a part gets too hot to touch.** 0 V: CC1 or CC2, see step 4 |
-| 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the two: 1.3 to 2.0 V (says "3 A"). The other near 0 V | Both 0 V: solder of J1 |
+| 4 | `R1.1` against `R1.2`, `R2.1` against `R2.2` | One of the two: 1.31 to 2.04 V (says "3 A"). The other near 0 V | Both 0 V: solder of J1 |
 | 4b | Unplug supply A, turn the plug over, plug it in again | D3 and D4 light again | Dark: R1, R2, or pin A5 or B5 of J1 |
 | 5 | First `C1.1` against `TP3`: as step 3. Then `C1.1` against `TP1` | Under 10 mV | **Over 30 mV:** more than 0.6 A flows without a panel |
 | 5b | `TP1` against `TP3` and `TP17` against `J2.2`; `TP12`; `TP13` with BOOT held | As step 3; 3.3 V; 0 V | F1 or R18; the pull-ups or the buttons |
-| 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0 | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
+| 6 | Unplug the supply. Hold BOOT, plug in the computer, release BOOT, load the test firmware, press RESET. Mode T0. Better through a USB hub with its own supply, if you have one: F1 (4 A) does not protect a port of 0.5 A | Serial text on `TP8`, 115,200 baud | No USB device: see ["Programming"](../panel-verification.md#programming) |
 | 6b | Turn the plug at J1 over, plug the computer in again | The computer finds the USB port again | A6, A7, B6 or B7 of J1. Only loading suffers |
 | 6c | J6 and J4 empty, mode T0: command `joints` | "Joints good" | It names the pin: a loose pull resistor (R4, R6, R7, R8, R13), or a bridge between two pins of U3. **R4, R8 and R13 together:** the chip, not three loose resistors. [What it does not judge](prototype-test-models.md#first-power). **Then `info`: `u9=none` = the joints of U9. Reflow it now, before J4 is soldered.** The same if `joints` names GPIO1 alone: a U9 that does not answer can hold that line low. The guided test finds it only in M14 |
 | 7 | `TP4` against `U4.10`, then `J4.15` against `J4.16` | 3.3 V, then about 5 V | **Do not fit the panel:** it would light up without a current limit |
-| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
+| 7b | Power off. **Solder J4 in its place:** plug the loose socket onto the panel (no power, no cable), screw the board on with four M3 screws and its four 0.5 mm spacers, solder from the side with the parts: **leaded solder, iron at 300 C, touches of 2 s at most, [first on a spare socket](prototype-test-models.md#first-power).** **No metal washer, not the panel's own magnetic screws, no screw longer than the thread is deep plus 1 mm:** a washer reaches +5V copper, a long screw presses into the LED board. Take the board off, look for bridges. First its three ground pins 4, 8 and 16 against `TP3`, **red lead in the contact of the socket, not on the pad:** each under 0.5 ohm. In the same way contact 15 (OE) against the leg `U4.16`, under 0.5 ohm: step 7c touches the pin and misses a cold joint there, and an open OE can light the panel. Then repeat the J4 row of section 1. Then the same 13 pins against `TP1` | Over 1 kohm each (our choice) | A bridge: clean it before any power |
 | 7b2 | Still no power. Meter on beep: first `J4.4` against `TP3`, it beeps. Then neighbours at J4: 1-3, 3-5, 5-7, 7-9, 9-11, 11-13, 13-15, then 10-12, 12-14, then 1-2, 5-6, 9-10, 11-12, 13-14 | No beep | A bridge: clean it before any power |
 | 7c | Power on, board still off the panel: `J4.15` against `J4.16` again, now at the soldered pin | About 5 V, as in step 7 | As step 7: the joint of pin 15 |
 
+**Step 1 with a bench supply, if you have one with a current limit:** 5.0 V, limit 50 mA, in place of supply A, still through the 10 ohm resistor. The board needs 4 to 10 mA, and C2 is full after about 0.1 s (calculated). Not up after 1 s: off, as over 200 mV.
+
 **Step 1 with a [thermal camera](thermal-camera.md), optional.** Set it up before you switch on. Only with a good reading, 40 to 100 mV: watch for 1 minute. A good board is nowhere more than about 1 C over the room (calculated).
 **Over 200 mV: off at once, also with a camera.** The search is a second step. Power off: the resistance table again, and the direction of C2, D1, U4 and U5. One of them turned, or C2 damaged: do not switch on again.
-Nothing found: once more through the 10 ohm resistor, for 1 minute at most. Glasses on, hands and leads clear of C2. **C2 gets warm: off at once.**
+Nothing found: once more through the 10 ohm resistor, for 1 minute at most, hands and leads clear of C2. **C2 gets warm: off at once.**
 
 Now do the first half of M2, with resistors instead of the panel.
 
@@ -199,7 +202,7 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 - **Range:** the table counts the cable. The supply's own tolerance adds up to 5 % (0.25 V) either way.
 - **Outside:** over 5.5 V at any time: never connect it to a board, and leave out its part of M3 and M10. Under 4.7 V at 2.5 A: too weak for the cap of 2.1 A; M3 shows what it is good for.
-  More than 0.1 V drift in the hour, or a case too hot to hold: reject it (our choice).
+  More than 0.1 V drift in the hour, or a case too hot to hold: reject it, it never feeds a board (our choice).
 - **Fast charging of C:** test it last, with the data wires connected, on an ESP32-S3 development board that you can afford to lose. Plug it in 10 times with a meter on its 5 V pin.
   Once over 5.5 V: supply C and all like it are out.
 
@@ -207,18 +210,19 @@ Each test has the same form: the question, **Probe** (tip or red lead first, the
 
 **What does the panel really draw, and does GPIO9 tell the truth?**
 
-- **First half, board off the panel:** supply A in J1, never a computer. Mode T0. Cut the spare J2 cable, join its two + wires and its two - wires: one contact carries only 1.5 A. 10 ohm resistors from + to -, with the first meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A (0.44 to 0.56 A and 1.7 to 2.1 A).
+- **First half, board off the panel:** supply A in J1, never a computer. Mode T0. Cut the spare J2 cable. **First without power,** its plug in J2 and the cut wires apart: two wires against `TP17`, the two others against `TP3`, each under 0.5 ohm. More: a loose joint of J2, and the contact beside it would carry 1.9 A.
+  Then join the two + wires and the two - wires, because one contact carries only 1.5 A. 10 ohm resistors from + to -, with the first meter (10 A range) in the + lead. 1, then 4 resistors: about 0.5 and 1.9 A (0.44 to 0.56 A and 1.7 to 2.1 A).
   **The first meter stays in the + lead.** Take the second one for the voltages: without the first the current stops. Only one meter: power off, join the two ends where it was, power on, then measure.
   Read GPIO9 on the serial line, and `TP15` against `C3.2` (200 mV or 2 V DC). **Expect 0.5 V per ampere:**
   - `TP15` 0.19 to 0.31 V and 0.81 to 1.09 V.
   - GPIO9 0.16 to 0.34 V and 0.78 to 1.12 V.
 
   With a [thermal camera](thermal-camera.md), after 10 minutes with four resistors: F1 40 C (32 to 48) and R18 36 C (30 to 42), nothing else over 40 C. Calculated for the board off the panel and a room of 25 C. Hotter: a bad joint there.
-  Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Store offset and scale of each board in the firmware.
+  Check: meter on `R18.1` and `R18.2`, 10 mV per ampere +/-1.2 %. Divide the mV by the amperes of the same moment: 9.4 to 10.6 mohm ([why so wide](prototype-test-models.md#m1-to-m3-supply-and-current)). Store offset and scale of each board in the firmware.
   **The correction fits these two points, so its own check always reads 0.** The real check is a third point: 2 resistors, about 0.95 A, GPIO9 within 0.05 A of the meter (our choice).
 - **Hot, with radio:** repeat the 1.9 A reading with Wi-Fi sending (T4), and once more right after M4. Expect less than 0.04 A of change.
   **Outside:** average more readings; if it stays, set the cap lower by that amount.
-- **Second half, panel on, mode T2:** only after the first half has passed. White at 2.1 A comes here for the first time. Tip 2 on `J4.15` (HUB_OE), ground on `J4.16`, 5 ms per division. The share of time that it is **low** is the lit share. Peak = average / lit share.
+- **Second half, panel on, mode T2:** only after the first half has passed. White at 2.1 A comes here for the first time. Tip 2 on `J4.15` (HUB_OE), ground on `J4.16`, 5 ms per division. The share of time that it is **low** is the lit share. Peak = average / lit share. That counts the idle current as light and reads too high, the safe side; nearer is idle + (average - idle) / lit share.
 - **See the peak itself:** tip 1 on `R19.1`, ground clip on `TP3`. 0.5 V and 2 us per division, 20 MHz limit on. 0.5 V per ampere here too. Only when the lit share is over half; below that, calculate the peak.
 
 | White at | Average, `TP15` | Lit share | Peak |
