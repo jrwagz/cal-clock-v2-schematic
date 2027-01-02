@@ -39,7 +39,7 @@
 | 4 | Both plugs free, latches toward you, openings up. Count from the left. Meter on beep: which panel plug contact answers each J2 contact? | Only 1→4, 2→3, 3→2, 4→1. **Else stop** | |
 | | Cable in the panel, J2 plug held as above. Each contact to the 2nd right leg (row 3). Then the right two together: note | Only the left two beep. **Else stop** | |
 | | Diode test, panel's power connector: red GND, black +5V | 0.3 to 0.8 V. Wait until it is steady. **OL, or only the other way round: stop** | |
-| 10 | Bars from panel edges, at the widest place: top / bottom (9 to 26 right of H2, where J2's pins are) / left. **Again:** H1 down to the opening's lower lip | At most 17.9 / 16.8 / 25. Again: at least 56.45 | |
+| 10 | Bars from panel edges, at the widest place: top / bottom (9 to 26 right of H2, where J2's pins are) / left / right. **Again:** H1 down to the opening's lower lip | At most 17.9 / 16.8 / 25 / no limit, write down. Again: at least 56.45 | |
 | 9 | **Before ordering:** ruler across the frame, caliper depth rod from the **top of the ruler** to the **plastic floor between the pins and the wall** of the left header, best at a short end. Subtract the ruler’s thickness | **8.0 to 9.0.** Below 8.2 use thicker spacers. Over 9.0 change J4. Neither delays the board order | |
 | | Same to: panel PCB / shroud rim / pin tips / tallest can under paper | about 11.5 / record both / 2.3 or more | |
 | 11 | Thread depth H1–H4, top right, bottom right. Flush? | Level. Screw length = depth + 1, head 5.7 wide or less, not the magnetic screws of the panel | |
@@ -48,9 +48,9 @@
 | 13 | Panel width (ruler) / height / front to frame | 160 / 80, +/-0.5 / 15.4 or less | |
 | 14 | H1 to the left and to the top edge | 16.6 / 6.7, +/-0.5 | |
 | 15 | Threads top and bottom right: from right edge, top | Write down | |
-| 16 | Second stud, right side: place, height | Write down | |
+| 16 | Second stud, right side: its middle from the panel's right edge and top edge, its height | Write down. Measure it early: the back of the case may need a post moved | |
 | 17 | Power plug: height above the frame | About 5 | |
-| 18 | Cable length, wire thickness, smallest bend. Panel plug width × height | 200 / 1.7 / record. Plug passes through 24.6 × 25 window or plugs in with board fitted | |
+| 18 | Cable length, wire thickness, smallest bend (inside radius, for example the wire laid round a drill shaft). Panel plug width × height | 200 / 1.7 / record. Plug passes through 24.6 × 25 window or plugs in with board fitted | |
 | 19 | Front: edge to the middle of the first LEDs | 1.25 | |
 | 20 | Frame touches the panel's board? | All round, no gap | |
 | 21 | Weight, with cable | About 176 g | |
