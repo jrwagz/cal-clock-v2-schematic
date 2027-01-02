@@ -210,6 +210,39 @@ class Steps(unittest.TestCase):
         first = next(s for s in steps if any("tone" in c for c in s["send"] + [s.get("do", "")]))
         self.assertEqual((first["id"], first["gate"], first["send"]), ("m13_Q1_top", True, ["tone 2700 1"]))
 
+    def test_heat_runs_have_radio_traffic_and_a_watched_limit(self):
+        """T5 without a stored Wi-Fi name sends nothing. At 1.5 A in the closed box the limit can come long before the program asks."""
+        for role in ("first", "second"):
+            ids = [s["id"] for s in validate.load_steps(role)]
+            steps = {s["id"]: s for s in validate.load_steps(role)}
+            order = ("heat_wifi", "heat_radio", "heat_open_0.5", "heat_closed_0.5", "heat_closed_1.0", "heat_radio_end", "heat_closed_1.5", "heat_limit", "warm_pixels", "heat_wifi_clear")
+            places = [ids.index(n) for n in order]
+            self.assertEqual(places, sorted(places))
+            self.assertEqual(ids.index("heat_radio_end"), ids.index("heat_closed_1.0") + 1)  # before anything switches the panel dark
+            self.assertEqual([steps[n]["needs"] for n in order[1:6]], [["heat_wifi"], ["heat_radio"], ["box_not_pla", "heat_radio"], ["heat_closed_0.5"], ["heat_closed_1.0"]])
+            self.assertEqual([(steps[n]["do"], steps[n]["arg"]) for n in ("heat_wifi", "heat_wifi_clear")], [("wifi", ["set"]), ("wifi", ["clear"])])
+            self.assertEqual([(steps[n]["read"], steps[n]["send"]) for n in ("heat_radio", "heat_radio_end")], [("rssi_dBm", ["t5 0.5"]), ("rssi_dBm", ["t5 1.0"])])
+            self.assertEqual(steps["heat_radio"]["wait"], 1)  # minutes, to find the access point
+            for name in (n for n in ids if steps[n]["how"] == "heat"):  # only this one may end by hand, and then heat_limit keeps the numbers
+                by_hand = name == "heat_closed_1.5"
+                self.assertEqual((bool(steps[name].get("optional")), "WITHOUT A PAUSE" in steps[name].get("ready", ""), "Ctrl+C" in steps[name].get("ready", "")), (by_hand,) * 3, name)
+            self.assertFalse(steps["heat_limit"].get("optional"))
+            for name in ("warm_pixels", "m9_warm") if role == "first" else ("warm_pixels",):  # an hour by hand, without the program
+                self.assertIn("(M4 stopped at 1.0 A: 't5 0.5')", steps[name]["ready"])
+
+    def test_the_switch_is_tried_before_it_feeds_the_board(self):
+        steps = {s["id"]: s for s in STEPS}
+        self.assertEqual([steps[n]["needs"] for n in ("gaps", "gaps_edge")], [["gap_switch"]] * 2)
+        self.assertRegex(steps["gap_switch"]["ready"], "ALONE, not on the board.*limit 3 A.*3 A fuse")
+        self.assertRegex(steps["gaps"]["ready"], r"J1 EMPTY, serial adapter OFF.*TP8 \(TX\).*silent for 5 s = the chip hangs")
+
+    def test_comparisons_are_asked(self):
+        steps = {s["id"]: s for s in STEPS}
+        self.assertEqual((steps["m5_gain"]["how"], steps["m5_gain"]["boards"]), ("look", "bench"))
+        self.assertRegex(steps["m5_gain"]["ask"], "minus room, at the same volts.* at least 5 C less")
+        self.assertIn("less than twice this is the probe", steps["m7_zero"]["ask"])
+        self.assertIn("Both tips on J4.13 first", steps["steady_G2_10"]["phase"]["setup"])
+
     def test_probe_points_are_on_the_board(self):
         board = (ROOT / "calclock.kicad_pcb").read_text()
         self.assertGreater(len(validate.places(STEPS, board)), 70)

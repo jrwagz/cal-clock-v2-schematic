@@ -19,11 +19,12 @@ The second page of the [test plan](prototype-test-plan.md). Read the plan at the
 - **An ESP32-S3 development board that may be lost:** supply C could put 9 V on it (M1). Not the one that switches the gaps in M10.
 - For M13 and M14: a USB-C plug and socket on one small board, 3 A, that passes CC1 and CC2, with its + opened for the meter. Two wires for 3 A with clips, for M2.
 - **Optional, for M9:** an adjustable supply, 5 V and 3 A, with a USB-C plug or a cut USB cable for J1. Without it stays open if +3V3 holds with only 4.75 V at J1 and full current.
-- For M10: a relay for 3 A or more, or a P-channel MOSFET with a resistor from gate to source, switched by a development board with a program of your own (one pin low for 5, 10, 20, 50, 200 and 2,000 ms).
+- For M10: [the switch for the gaps](#the-switch-for-the-gaps-of-m10), and a bench supply with a current limit (or a fast 3 A fuse for supply A).
+- A stopwatch (a phone will do), for M14 and the trials.
 - **Safety glasses,** from the first power on.
 - For repairs from evening 1 on: fine soldering iron, flux, hot air, and **a 65 W iron with a wide tip (2.4 mm) for J4, the tab of U2 and the shell of J1.** Leaded solder. For evening 2: a USB cable with data wires from the computer to USB-C. For M8 and M11: a piece of the diffuser.
 - For M5: the printed box (not PLA), two matte plates and a plastic ring. For M11: a lux meter. For M13: a calibrated sound level meter (dBA). For M12: an access point with a known 20 dBm. For M11 one lamp, always the same. Also a magnifier, a wrist strap, polyimide tape, black tape and a thermometer for the room.
-- **If you do not have it:** a USB hub with its own supply, a bench supply with a current limit, an FM radio (M12), tweezers, a wire stripper, a clamp for the USB cable, desoldering wick, a piece of perfboard to practise J4 on. Only for hard repairs: a microscope, a scalpel, a fine file, a plate that preheats the board to 80 C.
+- **If you do not have it:** a USB hub with its own supply, an FM radio (M12), tweezers, a wire stripper, a clamp for the USB cable, desoldering wick, a piece of perfboard to practise J4 on. Only for hard repairs: a microscope, a scalpel, a fine file, a plate that preheats the board to 80 C.
 
 ### Loose parts and spares
 
@@ -57,10 +58,29 @@ How many spares is not decided: one of each is enough for one repair (our propos
 | 10 kohm and 100 nF, 0805 | C17414, C49678 | 1 and 2 | On top of R5; across pins 19 and 20 of U4 and U5 |
 | 33 ohm, 0603 | - | 6 | Noise, the last way out: [trial on board 5](#trial-33-ohm-in-the-six-colour-lines) |
 | 5.1 kohm 1 %, 0805 | C27834 | 1 | [Trial of +5V on GPIO9](#trial-5v-on-gpio9), board 3. The 10 kohm is R19 itself |
-| 220 uF, 6.3 V or more, polymer | - | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4 |
+| 220 uF, 6.3 V, polymer, 6.3 x 6 mm: Panasonic 6SVPC220MV | [C128504](https://jlcpcb.com/partdetail/6SVPC220MV/C128504) | 1 | [Trial of a smaller C2](#trial-smaller-c2), board 4. Same diameter as C2; 15 mohm, 3.16 A at 100 kHz (part page, Jan 1, 2027) |
 | Reset chip TLV803S, electrolytic 47 uF, 3.3 V module | - | 1 of each | Chip does not start; U2 not stable or dead |
 
 What each spare repairs: [prototype repairs](prototype-repairs.md).
+
+### The switch for the gaps of M10
+
+A P-channel MOSFET in the + wire, with an NPN transistor in front of its gate. **A 3.3 V pin straight at the gate does not work:** it cannot switch off 5 V, and the gate resistor would pull the pin up to 5 V.
+
+| Part | Connect |
+|---|---|
+| P-channel MOSFET, 4 A or more, 50 mohm or less **at 4.5 V** at its gate | Source to + of the supply, drain to `TP1` |
+| 10 kohm | Gate to source |
+| NPN transistor, such as Q1 (C2150) | Collector through 100 ohm to the gate, emitter to ground |
+| 1 kohm | Pin of a development board to the base |
+| 10 kohm | Base to ground |
+| Ground | Supply -, emitter, ground of the development board and `TP3` all joined |
+
+**Pin high = power on, pin low or not driven = off.** The program: pin high, then low for 5, 10, 20, 50, 200 or 2,000 ms, high again for 10 s, 10 times.
+
+**Before the clock board gets it:** 10 ohm / 10 W from drain to ground, scope across it. Pin low: 0 V. Pin high: 5 V, less 0.1 V at most. Each gap is as long as asked, 10 % either way (our choice).
+A relay is no replacement: many need longer than 5 ms, and their contacts bounce.
+**Limit of the bench supply: 3 A.** Less fills C2 and the panel slowly, and then you test a slow supply, not a gap.
 
 ## Trials, step by step
 
@@ -244,6 +264,9 @@ For [the page at the bench](thermal-camera.md). Calculated on Dec 31, 2026 with 
 - The ranges come from the unknown case. The heat model itself, compared with published measurements of other boards, was up to 30 % too low and 39 % too high in the rise above the air.
   The module is assumed to draw 0.10, 0.15 and 0.20 A on average. The air was calculated for slightly more heat on the board, so it is somewhat too warm.
 - **The straight line** through 0.5 and 1.0 A is, in our model, at most 5 C wrong at 2.1 A (panel's back 5 too high, F1 3 too low).
+  Readings add to that: 0.5 A 1 C too low and 1.0 A 1 C too high (or the reverse) move it by 3 C at 1.5 A and by 5.4 C at 2.1 A.
+- **How fast the limit comes at 1.5 A:** settled values of the [heat tool](heat-tool.md)'s case; the panel takes 6 to 16 minutes for two thirds of its way, the box 30 to 90 (both assumed). From 65 C at the panel's back: 70 C after about 10 minutes (5 to 14).
+  A box that settles just under 70 C at 1.0 A is over it at once, and at 75 to 78 C after 10 minutes. At 1.0 A the question comes at most 3 C late, so there it is enough. The long tone of M13 (7 C, asked after 5 and 10 minutes) stays far under its stop.
 - **Thermal camera:** only with the case open, and with [matte tape](#thermal-camera) on U2, U3 and J1, because bare metal reads far too cold. Take the picture within 10 s of opening; it is then still 1 to 3 C too low (calculated).
   **An extra picture only: it replaces no thermocouple.** A plug or a joint that goes bad after the box is closed again heats J1 or U2 while the panel's back stays cool.
 - **Chip sensor:** the 1 C in the correction is what the chip warms itself at once (calculated).

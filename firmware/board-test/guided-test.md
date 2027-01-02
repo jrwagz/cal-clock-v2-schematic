@@ -19,8 +19,8 @@
 | | Steps | Automatic | A person's time (estimated) |
 |---|---|---|---|
 | Boards 3 to 5 | 203 | 48 | About 2 h 5 min, and 50 min of waiting |
-| Second board | 243 | 60 | About 4 h, and 11 hours of waiting, mostly heat tests |
-| First board | 347 | 87 | About 9 h, and 14.1 hours of waiting, mostly heat tests |
+| Second board | 248 | 64 | About 4 h, and 11 hours of waiting, mostly heat tests |
+| First board | 353 | 91 | About 9 h 10 min, and 14.2 hours of waiting, mostly heat tests |
 
 - **The chip's own temperature sensor (M4, first and second board).** Every heat reading also stores what the chip says of itself (`chip=`), so the rule for the firmware needs no second warm-up.
 - **Before you begin:** get the [tools of the plan](../../docs/prototype-test-plan.md#tools), with **two** multimeters. The first start of board 1 needs `--first`: forgotten, delete `boards/board-1.json` and start again.
@@ -39,7 +39,7 @@
   60 s. So keep the computer awake (`caffeinate -i ./validate.py ...`). If nobody answers for 20 minutes, or on `quit` or Ctrl+C, the panel goes dark too.
 - **STOP:** switch off and unplug first. After the repair: `--redo STEP`; for a protecting step it also asks everything after it again. Before it clears more than 5 results, it says how many and waits for "yes".
 - **Outside, but no STOP:** a protecting step keeps the rest closed. Measure again with `--redo STEP`, or the owner decides: `--accept STEP --why "..."`.
-- **Wi-Fi (M12, first board):** the program asks for name, password and channel. They go into the board only, never into a file, and are erased from the board afterwards.
+- **Wi-Fi (M4, first and second board; M12, first board):** the program asks for name, password and channel. They go into the board only, never into a file, and are erased from the board after each part.
 - After M6 and M7, write the result to `boards/chosen.json`, for example `{"phase": "false", "drive": 1}`. All boards then use it.
 
 `boards/` holds the answers and pages of the real boards. It is not in git, because it holds the address of each module.
